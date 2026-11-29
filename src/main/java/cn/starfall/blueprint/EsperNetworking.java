@@ -15,6 +15,21 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class EsperNetworking {
     public record Slot(int skill, int rank, int ticks) {}
 
+    public record ViewInput(Vec3 movement, float yaw, float pitch) implements CustomPacketPayload {
+        static final Type<ViewInput> TYPE = new Type<>(StarfallBlueprint.id("esper_view_input"));
+        static final StreamCodec<RegistryFriendlyByteBuf, ViewInput> CODEC = StreamCodec.of((buf, msg) -> {
+            writeVec(buf, msg.movement); buf.writeFloat(msg.yaw).writeFloat(msg.pitch);
+        }, buf -> new ViewInput(readVec(buf), buf.readFloat(), buf.readFloat()));
+        @Override public Type<ViewInput> type() { return TYPE; }
+    }
+    public record ViewState(boolean enabled, Vec3 eye, float range) implements CustomPacketPayload {
+        static final Type<ViewState> TYPE = new Type<>(StarfallBlueprint.id("esper_view_state"));
+        static final StreamCodec<RegistryFriendlyByteBuf, ViewState> CODEC = StreamCodec.of((buf, msg) -> {
+            buf.writeBoolean(msg.enabled); writeVec(buf, msg.eye); buf.writeFloat(msg.range);
+        }, buf -> new ViewState(buf.readBoolean(), readVec(buf), buf.readFloat()));
+        @Override public Type<ViewState> type() { return TYPE; }
+    }
+
     public record Hud(boolean enabled, int school, int power, int capacity, int charge, List<Slot> slots)
             implements CustomPacketPayload {
         static final Type<Hud> TYPE = new Type<>(StarfallBlueprint.id("esper_hud"));
@@ -58,6 +73,11 @@ public final class EsperNetworking {
 
     static void register(RegisterPayloadHandlersEvent event) {
         var registry = event.registrar("1");
+        registry.playToServer(ViewInput.TYPE, ViewInput.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) EsperProjection.input(p, msg);
+        }));
+        registry.playToClient(ViewState.TYPE, ViewState.CODEC, (msg, ctx) -> ctx.enqueueWork(() ->
+                cn.starfall.blueprint.client.EsperProjectionClient.receive(msg)));
         registry.playToServer(Esper.Cast.TYPE, Esper.Cast.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             if (msg.slot() == Esper.Cast.TOGGLE) Esper.toggleMode(p);
@@ -99,8 +119,10 @@ public final class EsperNetworking {
     }
 
     static void fracture(ServerLevel level, Pattern pattern, Vec3 center, Vec3 normal, float size, int life) {
+        var effect = new Fracture(pattern, center, normal, size, life, level.random.nextLong());
         PacketDistributor.sendToPlayersNear(level, null, center.x, center.y, center.z, 72,
-                new Fracture(pattern, center, normal, size, life, level.random.nextLong()));
+                effect);
+        EsperProjection.sendRemoteFracture(level, effect);
     }
     static void aura(ServerPlayer player, int kind, int count, int life) {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new Aura(player.getId(), kind, count, life));

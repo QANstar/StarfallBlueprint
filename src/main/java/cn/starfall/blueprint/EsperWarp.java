@@ -29,7 +29,7 @@ final class EsperWarp {
         var world=p.serverLevel();
         var jobs=JOBS.computeIfAbsent(world,w->new ArrayDeque<>());
         if(jobs.size()>=16)return false;
-        Vec3 from=p.getEyePosition(),axis=p.getLookAngle(),end=from;
+        Vec3 from=EsperProjection.eye(p),axis=EsperProjection.look(p),end=from;
         Set<BlockPos> cells=new LinkedHashSet<>();
         for(double d=2;d<=10+level*3;d+=.5) {
             Vec3 point=from.add(axis.scale(d));

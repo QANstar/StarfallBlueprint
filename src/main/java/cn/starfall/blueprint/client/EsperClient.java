@@ -71,6 +71,7 @@ public final class EsperClient {
             if (!enabled() || mc.player == null || !mc.player.isAlive() || mc.player.isSpectator()
                     || mc.screen != null || mc.options.hideGui) return;
             drawHud(g, state, age, charging);
+            EsperProjectionClient.draw(g);
         });
     }
 

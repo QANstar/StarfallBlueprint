@@ -48,7 +48,8 @@ public final class Esper {
         SURGE(5, 50, 145, 4, 2, 30), LANCE(4, 36, 55, 3, 3, 23),
         IONIZE(3, 12, 32, 2, 3, 4),
         CAPACITOR(1, 0, 0, 0, 2, 0), RECYCLING(3, 0, 0, 2, 4, 0),
-        ANCHOR(2, 0, 0, 0, 3), RESONANCE(4, 0, 0, 3, 3);
+        ANCHOR(2, 0, 0, 0, 3), RESONANCE(4, 0, 0, 3, 3),
+        PROJECTION(3, 16, 40, 2, 3);
 
         public final int rank, cost, cooldown, column, row, charge;
         public final School school;
@@ -90,6 +91,7 @@ public final class Esper {
                 case LANCE -> java.util.List.of(IONIZE, ARC);
                 case RECYCLING -> java.util.List.of(IONIZE, CAPACITOR);
                 case RESONANCE -> java.util.List.of(ANCHOR, SLASH);
+                case PROJECTION -> java.util.List.of(SLING, STORAGE);
             };
         }
         public Component title() { return label("skill." + key); }
@@ -287,6 +289,9 @@ public final class Esper {
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, EsperEffects::blockDrops);
         NeoForge.EVENT_BUS.addListener(EsperDomain::guardTravel);
         NeoForge.EVENT_BUS.addListener(EsperDomain::commands);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) EsperProjection.restoreGravity(p);
+        });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && p.getPersistentData().contains(DATA)) {
                 var d = data(p);
@@ -323,6 +328,10 @@ public final class Esper {
                 || now < d.getLong("NextCast"))
             return false;
         if (skill.passive()) return false;
+        if (skill == Skill.PROJECTION && EsperProjection.active(p)) {
+            EsperProjection.stop(p);
+            return true;
+        }
         if (skill == Skill.BARRIER && d.contains("Barrier")) {
             EsperEffects.stopBarrier(p, d);
             return true;
@@ -380,7 +389,9 @@ public final class Esper {
         d.putInt("Power", Math.min(d.getInt("Power"), d.getInt("Max")));
     }
     private static void tick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !p.isAlive()) return;
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        if (EsperProjection.active(p)) EsperProjection.tick(p, data(p));
+        if (!p.isAlive()) return;
         EsperDomain.tick(p);
         CompoundTag d = p.getPersistentData().contains(DATA) ? data(p) : p.getPersistentData().getCompound(DATA);
         if (rank(d) == 0) return;
@@ -395,12 +406,13 @@ public final class Esper {
         if (d.getBoolean("Mode") && p.tickCount % 5 == 0) EsperNetworking.sync(p, d, now);
         if (p.tickCount % 20 != 0) return;
         refresh(p, d);
-        if (!d.contains("Shift") && !EsperChannel.active(p))
+        if (!d.contains("Shift") && !EsperChannel.active(p) && !EsperProjection.active(p))
             d.putInt("Power", Math.min(d.getInt("Max"), d.getInt("Power") + d.getInt("Regen")));
         for (Skill skill : school(d).skills()) if (skill.passive() && level(d, skill) > 0)
             d.putInt("Mastery_" + skill.key, Math.min(9999, mastery(d, skill) + 1));
     }
     private static void clonePlayer(PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer original) EsperProjection.stop(original);
         if (!event.getOriginal().getPersistentData().contains(DATA)) return;
         CompoundTag d = data(event.getOriginal()).copy();
         d.remove("Barrier"); d.remove("BarrierHits"); d.remove("Sling"); d.remove("NextCast");
@@ -409,7 +421,10 @@ public final class Esper {
         event.getEntity().getPersistentData().put(DATA, d);
     }
     private static void damage(LivingIncomingDamageEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) EsperEffects.protect(p, event);
+        if (event.getEntity() instanceof ServerPlayer p) {
+            EsperProjection.stop(p);
+            EsperEffects.protect(p, event);
+        }
     }
 
     private static final class Maximizer extends Item {

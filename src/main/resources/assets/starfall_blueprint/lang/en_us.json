@@ -1,4 +1,7 @@
 {
+  "esper.skill.projection": "Spatial Projection",
+  "esper.desc.projection": "Leave your vulnerable body still and move a free viewpoint. WASD moves, jump rises, sneak descends. Range: 16/24/32/40/48 blocks by level. Cast spatial skills remotely; portals link your body to the viewpoint, and Blink moves your body there and exits. Taking a hit, recasting or disabling ability mode ends projection. Costs 16 compute to start and 2 per second.",
+  "esper.projection.hud": "Spatial Projection · Range %s blocks · Recast to exit",
   "item.starfall_blueprint.esper_maximizer": "Apex Calibration Crystal",
   "esper.key.mode": "Toggle ability mode",
   "esper.hud_power": "Compute",

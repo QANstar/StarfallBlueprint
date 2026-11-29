@@ -1,0 +1,1 @@
+PASS: real cast packets, detached camera, keyboard flight with stationary body, Blink to remote view, damage exit and original camera restoration.

@@ -24,17 +24,17 @@ final class EsperChannel {
         Channel(ServerPlayer p, int slot, Esper.Skill skill, int level, long now) {
             world = p.serverLevel(); this.slot = slot; this.skill = skill; this.level = level;
             start = heartbeat = now;
-            Vec3 aimed = skill == Esper.Skill.COLLAPSE ? EsperEffects.trace(p, 12 + level * 2) : p.getEyePosition();
+            Vec3 aimed = skill == Esper.Skill.COLLAPSE ? EsperEffects.trace(p, 12 + level * 2) : EsperProjection.eye(p);
             selected = skill == Esper.Skill.COLLAPSE && EsperEffects.target(p, aimed,
                     e -> EsperEffects.canAffect(p, e) && !e.isInvisibleTo(p)) instanceof LivingEntity living ? living : null;
-            focus = selected == null ? aimed.subtract(p.getLookAngle().scale(.5)) : selected.getBoundingBox().getCenter();
+            focus = selected == null ? aimed.subtract(EsperProjection.look(p).scale(.5)) : selected.getBoundingBox().getCenter();
         }
     }
     static boolean active(ServerPlayer p) { return CHANNELS.containsKey(p); }
     static boolean begin(ServerPlayer p, int slot, Esper.Skill skill, int level, long now) {
         if (active(p) || EsperVolley.active(p)) return false;
         Channel c = new Channel(p, slot, skill, level, now);
-        if (skill == Esper.Skill.COLLAPSE && c.selected == null && c.focus.distanceToSqr(p.getEyePosition()) < 4) return false;
+        if (skill == Esper.Skill.COLLAPSE && c.selected == null && c.focus.distanceToSqr(EsperProjection.eye(p)) < 4) return false;
         CHANNELS.put(p, c);
         if (skill == Esper.Skill.SLASH) EsperEffects.slash(p, level);
         else {
@@ -92,7 +92,7 @@ final class EsperChannel {
     }
     private static void showSphere(ServerPlayer p, Channel c, double radius) {
         EsperNetworking.fracture(c.world, EsperNetworking.Pattern.SINGULARITY, c.focus,
-                p.getLookAngle(), (float) radius, 7);
+                EsperProjection.look(p), (float) radius, 7);
     }
     private static List<LivingEntity> victims(ServerPlayer p, Channel c, double r) {
         return c.world.getEntitiesOfClass(LivingEntity.class, new AABB(c.focus, c.focus).inflate(r),
@@ -108,7 +108,7 @@ final class EsperChannel {
             target.invulnerableTime = 0;
             target.hurt(p.damageSources().playerAttack(p), (16 + c.level * 7) * strength);
         }
-        EsperNetworking.fracture(c.world, EsperNetworking.Pattern.DETONATION, c.focus, p.getLookAngle(), (float) r, 26);
+        EsperNetworking.fracture(c.world, EsperNetworking.Pattern.DETONATION, c.focus, EsperProjection.look(p), (float) r, 26);
         EsperCollapse.enqueue(p, c.focus, r, c.level);
         EsperEffects.sound(c.world, c.focus, net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), .55F);
     }

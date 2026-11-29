@@ -32,6 +32,8 @@ final class EsperSkillIcons {
     private static byte[] make(Esper.Skill skill) {
         Glyph g = new Glyph();
         switch (skill) {
+            case PROJECTION -> g.accent(1, 7, 4, 3, 10, 3, 13, 7, 10, 11, 4, 11, 1, 7)
+                    .ink(7, 4, 10, 7, 7, 10, 4, 7, 7, 4).ink(7, 6, 7, 8);
             case BLINK -> g.accent(1, 10, 5, 10).accent(2, 13, 6, 13).ink(9, 2, 9, 12, 14, 7, 9, 2);
             case PORTAL -> g.accent(3, 1, 11, 1, 13, 4, 13, 10, 11, 13, 3, 13, 1, 10, 1, 4, 3, 1)
                     .ink(5, 3, 8, 2, 10, 5, 10, 9, 8, 12, 5, 11, 4, 7, 5, 3);

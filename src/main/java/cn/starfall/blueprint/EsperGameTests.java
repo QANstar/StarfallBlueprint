@@ -550,6 +550,136 @@ public final class EsperGameTests {
         });
     }
 
+    @GameTest(template = "empty", timeoutTicks = 160)
+    public static void projection_bounds_speed_and_body_anchor(GameTestHelper h) {
+        ServerPlayer low = projectionPlayer(h, 1), high = projectionPlayer(h, 5);
+        Vec3 body = low.position(), origin = low.getEyePosition(), highOrigin = high.getEyePosition();
+        var chunk = new net.minecraft.world.level.ChunkPos(low.blockPosition());
+        for (int z = -4; z <= 4; z++) h.getLevel().setChunkForced(chunk.x, chunk.z + z, true);
+        h.assertTrue(Esper.cast(low, 0) && Esper.cast(high, 0), "Projection is an equipped, paid active skill");
+        h.assertTrue(Esper.data(low).getInt("Power") == 184, "Activation spends 16 compute");
+        EsperProjection.input(low, new EsperNetworking.ViewInput(new Vec3(Double.NaN, 0, 0), 0, 0));
+        h.assertTrue(EsperProjection.eye(low).equals(origin), "Invalid network input cannot move the view");
+        projectionWalk(h, low, high, 90, () -> {
+            h.assertTrue(Math.abs(EsperProjection.eye(low).distanceTo(origin) - 16) < .01,
+                    "Level one clamps at a 16-block sphere");
+            h.assertTrue(Math.abs(EsperProjection.eye(high).distanceTo(highOrigin) - 48) < .01,
+                    "Level five expands the sphere to 48 blocks");
+            h.assertTrue(low.position().equals(body) && !low.isSpectator() && low.isNoGravity(),
+                    "The real body stays vulnerable in its original game mode and location");
+            EsperProjection.stop(low); EsperProjection.stop(high);
+            h.assertTrue(!low.isNoGravity() && !Esper.data(low).contains("ProjectionNoGravity"), "Exit restores gravity");
+            h.succeed();
+        });
+    }
+
+    private static void projectionWalk(GameTestHelper h, ServerPlayer a, ServerPlayer b, int remaining, Runnable done) {
+        h.runAfterDelay(1, () -> {
+            Vec3 previous = EsperProjection.eye(a);
+            for (ServerPlayer p : new ServerPlayer[]{a, b}) {
+                EsperProjection.input(p, new EsperNetworking.ViewInput(new Vec3(0, 0, 100), 0, 0));
+                EsperProjection.input(p, new EsperNetworking.ViewInput(new Vec3(100, 0, 0), 90, 0));
+                EsperProjection.tick(p, Esper.data(p));
+            }
+            h.assertTrue(previous.distanceTo(EsperProjection.eye(a)) <= .60001, "Duplicate packets cannot increase movement speed");
+            if (remaining == 1) done.run(); else projectionWalk(h, a, b, remaining - 1, done);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void projection_remote_slash_and_safe_blink(GameTestHelper h) {
+        ServerPlayer p = projectionPlayer(h, 5);
+        Vec3 body = p.position();
+        h.assertTrue(Esper.cast(p, 0), "Enter projection");
+        projectionWalk(h, p, p, 20, () -> {
+            Vec3 remote = EsperProjection.feet(p);
+            // The target lies outside the body's slash cone, but inside the remote view's cone.
+            EsperProjection.input(p, new EsperNetworking.ViewInput(Vec3.ZERO, 90, 0));
+            h.runAfterDelay(1, () -> {
+                EsperProjection.input(p, new EsperNetworking.ViewInput(Vec3.ZERO, 90, 0));
+                var victim = target(h.getLevel(), remote.add(-6, 0, 0));
+                float health = victim.getHealth();
+                h.assertTrue(Esper.cast(p, 3) && victim.getHealth() < health && p.position().equals(body),
+                        "Slash uses the remote eye and direction without moving the body");
+                EsperChannel.cancel(p);
+                BlockPos solid = BlockPos.containing(remote);
+                h.getLevel().setBlockAndUpdate(solid, Blocks.STONE.defaultBlockState());
+                h.runAfterDelay(5, () -> {
+                    h.assertTrue(!Esper.cast(p, 1) && EsperProjection.active(p) && p.position().equals(body),
+                            "Blink into a solid block fails without exiting or moving the body");
+                    h.getLevel().removeBlock(solid, false);
+                    h.runAfterDelay(5, () -> {
+                        h.assertTrue(Esper.cast(p, 1) && !EsperProjection.active(p) && p.position().distanceToSqr(remote) < .001,
+                                "Blink takes the body exactly to the remote viewpoint and exits");
+                        h.assertTrue(!p.isNoGravity(), "Blink restores the body's original gravity");
+                        victim.discard(); h.succeed();
+                    });
+                });
+            });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void projection_portal_links_body_and_floating_view(GameTestHelper h) {
+        ServerPlayer p = projectionPlayer(h, 5);
+        h.getLevel().addNewPlayer(p);
+        h.assertTrue(Esper.cast(p, 0), "Enter projection");
+        projectionWalk(h, p, p, 20, () -> {
+            Vec3 remote = EsperProjection.feet(p), body = p.position();
+            h.assertTrue(Esper.cast(p, 2) && EsperProjection.active(p) && p.position().equals(body),
+                    "Portal can link the body's vicinity to a floating viewpoint without teleporting the caster");
+            EsperProjection.stop(p);
+            p.setPos(body.add(0, 0, 2.1));
+            h.runAfterDelay(5, () -> {
+                h.assertTrue(p.position().distanceToSqr(remote) < .01, "The created portal actually transports the real player to the remote endpoint");
+                EsperEffects.endModeEffects(p, Esper.data(p)); p.discard(); h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void projection_hit_recast_and_disconnect_cleanup(GameTestHelper h) {
+        ServerPlayer p = projectionPlayer(h, 5);
+        h.assertTrue(Esper.cast(p, 0), "Enter projection");
+        var incoming = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p,
+                new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().generic(), 1));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(incoming);
+        h.assertTrue(!EsperProjection.active(p) && !p.isNoGravity() && !incoming.isCanceled(),
+                "Incoming damage immediately exits projection without making the body invulnerable");
+        EsperProjection.begin(p, 5);
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(Esper.cast(p, 0) && !EsperProjection.active(p), "Recast exits even while activation cooldown is running");
+            EsperProjection.begin(p, 5);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                    new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
+            h.assertTrue(!EsperProjection.active(p) && !p.isNoGravity(), "Logout clears the session and gravity flag");
+            Esper.data(p).putBoolean("ProjectionNoGravity", false); p.setNoGravity(true);
+            EsperProjection.restoreGravity(p);
+            h.assertTrue(!p.isNoGravity(), "A save interrupted during projection cannot leave gravity disabled on login");
+            Esper.data(p).putBoolean("Mode", true);
+            EsperProjection.begin(p, 5);
+            h.runAfterDelay(42, () -> {
+                EsperProjection.tick(p, Esper.data(p));
+                h.assertTrue(!EsperProjection.active(p), "Missing camera heartbeats expire the session");
+                h.succeed();
+            });
+        });
+    }
+
+    private static ServerPlayer projectionPlayer(GameTestHelper h, int level) {
+        ServerPlayer p = player(h);
+        p.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2))).add(0, 270, 0));
+        p.setYRot(0); p.setXRot(0);
+        activate(p, Esper.Skill.BLINK);
+        var d = Esper.data(p);
+        d.putInt("Rank_SPACE", 7); d.putInt("Power", 200);
+        for (Esper.Skill skill : Esper.School.SPACE.skills()) d.putInt("Level_" + skill.key, 5);
+        d.putInt("Level_projection", level);
+        Esper.equip(p, Esper.Skill.PROJECTION.ordinal(), 0); Esper.equip(p, Esper.Skill.BLINK.ordinal(), 1);
+        Esper.equip(p, Esper.Skill.PORTAL.ordinal(), 2); Esper.equip(p, Esper.Skill.SLASH.ordinal(), 3);
+        return p;
+    }
+
     private static net.minecraft.world.entity.animal.Cow target(ServerLevel world, Vec3 position) {
         var victim = net.minecraft.world.entity.EntityType.COW.create(world);
         victim.setNoAi(true);

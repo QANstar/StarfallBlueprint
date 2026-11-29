@@ -66,18 +66,18 @@ public final class EsperVolley {
                 || now < data.getLong("Ready_" + skill.key)) return false;
 
         var level = player.serverLevel();
-        Vec3 eye = player.getEyePosition();
+        Vec3 eye = EsperProjection.eye(player);
         Vec3 end = EsperEffects.trace(player, 44);
         var target = EsperEffects.target(player, end, entity -> EsperEffects.canAffect(player, entity));
         Vec3 aim = target == null ? end : target.getBoundingBox().getCenter();
-        if (aim.distanceToSqr(eye) < 1.0) aim = eye.add(player.getLookAngle().scale(2));
+        if (aim.distanceToSqr(eye) < 1.0) aim = eye.add(EsperProjection.look(player).scale(2));
         var storage = new EsperStorage(player, Esper.level(data, Esper.Skill.STORAGE));
         int count = shotCount(charge.level, now - charge.since);
         int fired = 0;
         for (int lane = 0; fired < count && lane < 8 + 2 * charge.level; lane++) {
             int ammo = storage.firstAmmo();
             if (ammo < 0) break;
-            Vec3 from = origin(player.position(), player.getYRot(), lane);
+            Vec3 from = origin(EsperProjection.feet(player), EsperProjection.yaw(player), lane);
             if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(from))
                     || level.clip(new ClipContext(eye, from, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
                             .getType() != HitResult.Type.MISS) continue;

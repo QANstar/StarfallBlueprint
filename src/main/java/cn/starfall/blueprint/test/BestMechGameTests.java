@@ -595,7 +595,7 @@ public final class BestMechGameTests {
                 tickRider(m, p, 0, 0);
                 peakY = Math.max(peakY, m.getY());
             }
-            h.assertTrue(peakY >= startY + 2.0, "Jump plus short thruster hold lifts mech by at least two blocks: gain=" + (peakY - startY));
+            h.assertTrue(peakY >= startY + 2.0, "Mechanical jump lifts mech by at least two blocks: gain=" + (peakY - startY));
             m.setPilotInput(p, 0);
             for(int x = 3; x <= 7; x++) for(int z = 2; z <= 8; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.WATER);
             var waterStart = h.absolutePos(new BlockPos(5, 1, 3));
@@ -726,6 +726,59 @@ public final class BestMechGameTests {
             h.assertTrue(!deploy(h, p, new BlockPos(5, 0, 5)).consumesAction() && ItemStack.matches(before, p.getMainHandItem()),
                     "Fluid in deployment footprint still rejects cleanly without consuming item");
         } finally { clear(p); }
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void poweredFlightClimbsHoversLandsAndFailsClosed(GameTestHelper h) {
+        floor(h);
+        var pilot = player(h, true);
+        var other = player(h, true);
+        var mech = mech(h, 1_000_000);
+        try {
+            h.assertTrue(pilot.startRiding(mech), "Pilot mounts for powered flight");
+            h.assertTrue(!mech.toggleFlight(other) && mech.toggleFlight(pilot), "Only the controlling pilot starts flight");
+            double ground = mech.getY();
+            for (int i = 0; i < 10; i++) {
+                mech.setPilotInput(pilot, BestMechEntity.INPUT_JUMP);
+                tickRider(mech, pilot, 0, 0);
+            }
+            h.assertTrue(mech.flying() && mech.getY() > ground + 5, "Sustained flight gains more altitude than the mechanical jump: gain="
+                    + (mech.getY() - ground) + ", flying=" + mech.flying() + ", velocity=" + mech.getDeltaMovement().y + ", charge=" + mech.energy());
+            h.assertTrue(mech.energy() == 1_000_000 - 10 * 3 * mech.movementCost(), "Flight ticks bill the propulsion budget once");
+            mech.setPilotInput(pilot, 0);
+            for (int i = 0; i < 10; i++) tickRider(mech, pilot, 0, 0);
+            double hoveringY = mech.getY();
+            double hoveringX = mech.getX();
+            for (int i = 0; i < 8; i++) tickRider(mech, pilot, 1, 0);
+            h.assertTrue(mech.flying() && Math.abs(mech.getY() - hoveringY) < 0.07 && Math.abs(mech.getX() - hoveringX) > 1,
+                    "Holding no vertical input hovers while accepting strafe");
+            // Return over the test floor before commanding a landing.
+            mech.setPos(hoveringX, mech.getY(), mech.getZ());
+            mech.setDeltaMovement(Vec3.ZERO);
+            for (int i = 0; i < 48 && mech.flying(); i++) {
+                mech.setPilotInput(pilot, BestMechEntity.INPUT_DESCEND);
+                tickRider(mech, pilot, 0, 0);
+            }
+            h.assertTrue(mech.onGround() && !mech.flying() && Math.abs(mech.getY() - ground) < 0.1,
+                    "Descending onto solid ground disables flight");
+            h.assertTrue(mech.toggleFlight(pilot), "Flight can be rearmed after landing");
+            mech.setPilotInput(pilot, BestMechEntity.INPUT_JUMP);
+            for (int i = 0; i < 6; i++) tickRider(mech, pilot, 0, 0);
+            pilot.stopRiding();
+            h.assertTrue(!mech.flying(), "Leaving the seat revokes flight immediately");
+            h.assertTrue(pilot.startRiding(mech) && mech.toggleFlight(pilot), "Pilot can resume powered flight in midair");
+            // Empty the battery through saved state without granting flight to the loaded snapshot.
+            var empty = mech.stateTag();
+            empty.putInt("Energy", 0);
+            mech.loadState(empty);
+            mech.setDeltaMovement(Vec3.ZERO);
+            tickRider(mech, pilot, 0, 0);
+            h.assertTrue(!mech.flying() && mech.getDeltaMovement().y < 0, "Insufficient charge ends flight and restores gravity");
+        } finally {
+            clear(other);
+            clear(pilot);
+            mech.discard();
+        }
         h.succeed();
     }
 }

@@ -33,7 +33,7 @@ public final class BestMechEntity extends PathfinderMob {
         spend(cost, 2, 0); return true;
     }
     public static final int CAPACITY = 20_000_000, MAX_HEAT = 1000, RECOVER_HEAT = 400, MAX_WEAR = 2400;
-    public static final int INPUT_JUMP = 1, INPUT_SPRINT = 2, INPUT_PRIMARY = 4, INPUT_SECONDARY = 8;
+    public static final int INPUT_JUMP = 1, INPUT_SPRINT = 2, INPUT_PRIMARY = 4, INPUT_SECONDARY = 8, INPUT_DESCEND = 16;
     private static final EntityDataAccessor<Integer> ENERGY = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HEAT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> WEAR = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
@@ -56,13 +56,14 @@ public final class BestMechEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> VISUAL_WIRELESS = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DRILL_COOLDOWN_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> WEAPON_COOLDOWN_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> BOOSTING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> AMMO_COUNT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFT_TARGET = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> FRIENDLY_FIRE_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> TERRAIN_DAMAGE_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> CHANGCHUAN_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
-    private int weaponCooldown, pilotInput, lastPilotInputTick = Integer.MIN_VALUE, thrusterTicks, jumpCooldown, feedbackTick = Integer.MIN_VALUE, stepSoundTicks;
+    private int weaponCooldown, pilotInput, lastPilotInputTick = Integer.MIN_VALUE, jumpCooldown, feedbackTick = Integer.MIN_VALUE, stepSoundTicks;
     private java.util.UUID mechId=java.util.UUID.randomUUID(), engineeringSource, combatSource;
     public String platformType() { return getType()==BestMechs.COMBAT_TYPE.get()?BestMechProgression.COMBAT:getType()==BestMechs.UNIVERSAL_TYPE.get()?BestMechProgression.UNIVERSAL:BestMechProgression.ENGINEERING; }
     public int upgradeMask() { return entityData.get(UPGRADES); }
@@ -100,6 +101,7 @@ public final class BestMechEntity extends PathfinderMob {
         builder.define(DRILL_COOLDOWN_SYNC, 0);
         builder.define(WEAPON_COOLDOWN_SYNC, 0);
         builder.define(BOOSTING, false);
+        builder.define(FLYING, false);
         builder.define(AMMO_COUNT, -1);
         builder.define(LIFT_TARGET, -1);
         builder.define(FRIENDLY_FIRE_SYNC, false);
@@ -109,6 +111,38 @@ public final class BestMechEntity extends PathfinderMob {
     public int drillCooldown() { return entityData.get(DRILL_COOLDOWN_SYNC); }
     public int weaponCooldownSynced() { return entityData.get(WEAPON_COOLDOWN_SYNC); }
     public boolean boosting() { return entityData.get(BOOSTING); }
+    public boolean flying() { return entityData.get(FLYING); }
+
+    private int flightCost() { return movementCost() * 3; }
+
+    public boolean toggleFlight(Player player) {
+        if (level().isClientSide || player != getControllingPassenger() || !qualifiedFor(player)) return false;
+        if (flying()) {
+            entityData.set(FLYING, false);
+            return true;
+        }
+        if (supportDeployed() || isolated() || isInWater() || isInLava() || !isAlive()
+                || (!player.isCreative() && !ready(flightCost()))) {
+            notifyPilot(player, Component.translatable("message.starfall_blueprint.mech_flight_unavailable"));
+            return false;
+        }
+        entityData.set(FLYING, true);
+        BestMechSounds.jump(this);
+        return true;
+    }
+
+    @Override protected void removePassenger(Entity passenger) {
+        boolean airborne = flying() && !onGround();
+        super.removePassenger(passenger);
+        entityData.set(FLYING, false);
+        pilotInput = 0;
+        lastPilotInputTick = Integer.MIN_VALUE;
+        if (!level().isClientSide && airborne && passenger instanceof ServerPlayer pilot
+                && !pilot.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING)) {
+            pilot.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 300, 0));
+        }
+    }
+
     public int syncedAmmo() { return entityData.get(AMMO_COUNT); }
     public int liftTargetId() { return entityData.get(LIFT_TARGET); }
     public boolean friendlyFireSynced() { return entityData.get(FRIENDLY_FIRE_SYNC); }
@@ -116,15 +150,15 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean changchuanSynced() { return entityData.get(CHANGCHUAN_SYNC); }
     public void setPilotInput(ServerPlayer player, int bits) {
         if (isAlive() && getControllingPassenger() == player && qualifiedFor(player)) {
-            pilotInput = bits & 15;
+            pilotInput = bits & 31;
             lastPilotInputTick = tickCount;
         }
     }
     private int activeInput(Player pilot) {
-        return pilot != null && tickCount - lastPilotInputTick <= 10 ? pilotInput : 0;
+        return pilot != null && lastPilotInputTick != Integer.MIN_VALUE && tickCount - lastPilotInputTick <= 10 ? pilotInput : 0;
     }
     void notifyPilot(Player player, Component message) {
-        if (!level().isClientSide && player != null && tickCount - feedbackTick >= 20) {
+        if (!level().isClientSide && player != null && (feedbackTick == Integer.MIN_VALUE || tickCount - feedbackTick >= 20)) {
             feedbackTick = tickCount;
             player.displayClientMessage(message, true);
         }
@@ -191,7 +225,7 @@ public final class BestMechEntity extends PathfinderMob {
         if(!level().isClientSide) {
             var step = getAttribute(Attributes.STEP_HEIGHT);
             step.removeModifier(CRUISE_STEP);
-            if(!legsKey().isEmpty()) step.addTransientModifier(new AttributeModifier(CRUISE_STEP, -.25, AttributeModifier.Operation.ADD_VALUE));
+            if(!legsKey().isEmpty()) step.addTransientModifier(new AttributeModifier(CRUISE_STEP, .50, AttributeModifier.Operation.ADD_VALUE));
         }
     }
     public boolean installLegs(Player player, InteractionHand hand) {
@@ -591,7 +625,7 @@ public final class BestMechEntity extends PathfinderMob {
         if(!level().isClientSide) {
             Player pilot = getControllingPassenger() instanceof Player operator && qualifiedFor(operator) ? operator : null;
             entityData.set(OPERATOR_QUALIFIED, pilot != null);
-            if(pilot == null) { pilotInput = 0; thrusterTicks = 0; }
+            if(pilot == null) pilotInput = 0;
             if(drillCooldown > 0) drillCooldown--; if(weaponCooldown>0) weaponCooldown--;
             if(jumpCooldown > 0) jumpCooldown--;
             entityData.set(HEAT, Math.max(0, heat() - coolingRate()));
@@ -648,7 +682,7 @@ public final class BestMechEntity extends PathfinderMob {
     @Override public boolean isControlledByLocalInstance() { return !level().isClientSide; }
     @Override protected Vec3 getRiddenInput(Player player, Vec3 input) {
         return !supportDeployed() && qualifiedFor(player) && (player.isCreative() || ready(movementCost()))
-                ? new Vec3(player.xxa * 0.65, 0, player.zza * (player.zza < 0 ? 0.65 : 1.0)) : Vec3.ZERO;
+                ? new Vec3(player.xxa * 0.92, 0, player.zza * (player.zza < 0 ? 0.82 : 1.0)) : Vec3.ZERO;
     }
     @Override protected void tickRidden(Player player, Vec3 input) {
         if(!level().isClientSide && qualifiedFor(player) && (player.isCreative() || ready(0))) {
@@ -676,34 +710,44 @@ public final class BestMechEntity extends PathfinderMob {
 
         Vec3 vel = getDeltaMovement();
         double vx = vel.x, vy = vel.y, vz = vel.z;
-        if (onGround()) thrusterTicks = 0;
-
-        if (operational && jumpHeld) {
+        boolean flight = flying() && operational && !isolated() && !isInWater() && !isInLava()
+                && (creative || ready(flightCost()));
+        boolean descending = (bits & INPUT_DESCEND) != 0;
+        if (flight) {
+            if (descending && onGround()) {
+                flight = false;
+            } else {
+                double verticalTarget = descending ? -0.44 : jumpHeld ? 0.62 : onGround() ? 0.38 : 0;
+                vy = Math.abs(verticalTarget - vy) < 0.012 ? verticalTarget
+                        : net.minecraft.util.Mth.lerp(0.55, vy, verticalTarget);
+                double ceiling = level().getMaxBuildHeight() - getBoundingBox().maxY;
+                if (vy > 0) vy = Math.min(vy, Math.max(0, ceiling));
+                resetFallDistance();
+                if (!creative) spend(flightCost(), sprint ? 4 : 1, 0);
+                if (tickCount % 12 == 0) BestMechSounds.thruster(this);
+            }
+        } else if (operational && jumpHeld) {
             if (isInWater() && (creative || ready(400))) {
                 vy = Math.max(vy + 0.14, 0.26);
                 if (!creative) spend(400, 2, 0);
                 boostingNow = true;
             } else if (onGround() && jumpCooldown == 0 && (creative || ready(2000))) {
-                vy = 0.58;
+                vy = 0.72;
                 jumpCooldown = 8;
                 hasImpulse = true;
                 if (!creative) spend(2000, 15, 0);
                 BestMechSounds.jump(this);
                 boostingNow = true;
-            } else if (!onGround() && !isInWater() && thrusterTicks < 12 && (creative || ready(1200))) {
-                vy = Math.min(0.40, Math.max(vy + 0.12, 0.20));
-                thrusterTicks++;
-                if (!creative) spend(1200, 8, 0);
-                if (thrusterTicks % 4 == 1) BestMechSounds.thruster(this);
-                boostingNow = true;
             }
         }
+        entityData.set(FLYING, flight);
+
         entityData.set(BOOSTING, boostingNow);
 
         if (commanded) {
             float waterMult = isInWater() ? (engineeringCapable() ? 0.85f : 0.65f) : isInLava() ? 0.5f : 1.0f;
-            float airMult = (!onGround() && !isInWater() && !isInLava()) ? 0.72f : 1.0f;
-            float targetSpeed = movementSpeed() * 1.45f * (sprint ? 1.35f : 1.0f) * waterMult * airMult;
+            float airMult = flight ? 1.42f : 1.0f;
+            float targetSpeed = movementSpeed() * 1.85f * (sprint ? 1.50f : 1.0f) * waterMult * airMult;
             double len = input.horizontalDistance();
             double normX = len > 1.0 ? input.x / len : input.x;
             double normZ = len > 1.0 ? input.z / len : input.z;
@@ -711,18 +755,18 @@ public final class BestMechEntity extends PathfinderMob {
             float sin = net.minecraft.util.Mth.sin(rad), cos = net.minecraft.util.Mth.cos(rad);
             double wishX = (normX * cos - normZ * sin) * targetSpeed;
             double wishZ = (normZ * cos + normX * sin) * targetSpeed;
-            double accel = onGround() ? 0.55 : isInWater() ? 0.38 : 0.28;
+            double accel = onGround() ? 0.72 : isInWater() ? 0.52 : 0.60;
             vx = net.minecraft.util.Mth.lerp(accel, vx, wishX);
             vz = net.minecraft.util.Mth.lerp(accel, vz, wishZ);
         } else if (!operational) {
             vx = 0; vz = 0;
         } else {
-            double damp = onGround() ? 0.30 : isInWater() ? 0.60 : 0.85;
+            double damp = onGround() ? 0.17 : 0.34;
             vx *= damp; vz *= damp;
             if (vx * vx + vz * vz < 0.0025) { vx = 0; vz = 0; }
         }
 
-        if (!isNoGravity()) {
+        if (!flight && !isNoGravity()) {
             double gravity = isInWater() ? 0.025 : 0.08;
             vy = Math.max(-1.2, (vy - gravity) * (isInWater() ? 0.88 : 0.98));
         }
@@ -732,7 +776,8 @@ public final class BestMechEntity extends PathfinderMob {
         move(MoverType.SELF, getDeltaMovement());
         calculateEntityAnimation(false);
 
-        if (commanded && Math.abs(getX() - beforeX) + Math.abs(getZ() - beforeZ) > 1.0E-5) {
+        if (flight && descending && onGround()) entityData.set(FLYING, false);
+        if (!flight && commanded && Math.abs(getX() - beforeX) + Math.abs(getZ() - beforeZ) > 1.0E-5) {
             int stepCost = sprint ? movementCost() * 3 / 2 : movementCost();
             int stepHeat = movementHeat() + (sprint ? 4 : 0);
             if (!creative) {

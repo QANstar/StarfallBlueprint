@@ -24,7 +24,7 @@ public final class BestMechVisualCheck {
     private static final boolean UI_CHECK=Boolean.getBoolean("starfall.bestMechUiCheck");
     private static final String[] FILES=UI_CHECK
             ?new String[]{"workbench-mech-ready.png","workbench-mech-missing.png","workbench-mech-locked.png","workbench-base.png","mech-hud-alerts.png","mech-hud-stops.png"}
-            :new String[]{"best-mechs-standard.png","best-mechs-equipped.png","best-mechs-items.png"};
+            :new String[]{"best-mechs-standard.png","best-mechs-equipped.png","best-mechs-items.png","best-mechs-stride.png","best-mechs-flight.png"};
     private BestMechVisualCheck() {}
 
     public static void tick(ClientTickEvent.Post event) {
@@ -41,6 +41,8 @@ public final class BestMechVisualCheck {
             phase++;ticks=0;
             mc.setScreen(UI_CHECK ? uiScreen(phase) : switch (phase) {
                 case 2 -> new ModelPreview(true);
+                case 4 -> new ModelPreview(true, 1);
+                case 5 -> new ModelPreview(true, 2);
                 default -> new ItemPreview();
             });
         }
@@ -72,11 +74,17 @@ public final class BestMechVisualCheck {
         private static final String[] TYPES = {BestMechProgression.ENGINEERING, BestMechProgression.COMBAT, BestMechProgression.UNIVERSAL};
         private static final int[] ACCENTS = {0xff81d4cb, 0xffffb76c, 0xffcef4dc};
         private final boolean equipped;
+        private final int motionView;
         private BestMechModel model;
 
         ModelPreview(boolean equipped) {
+            this(equipped, 0);
+        }
+
+        ModelPreview(boolean equipped, int motionView) {
             super(Component.literal(equipped ? "BEST INDUSTRIES / FULL LOADOUT" : "BEST INDUSTRIES / WATER GOD PROGRAM"));
             this.equipped = equipped;
+            this.motionView = motionView;
         }
 
         @Override protected void init() { model = new BestMechModel(minecraft.getEntityModels().bakeLayer(BestMechModel.LAYER)); }
@@ -85,10 +93,16 @@ public final class BestMechVisualCheck {
         @Override public void render(GuiGraphics g, int mx, int my, float delta) {
             g.fill(0, 0, width, height, 0xff101a24);
             g.drawString(font, title, 18, 19, 0xffecf2f4, false);
-            g.drawString(font, equipped ? "INSTALLED HARDWARE / REAR THREE-QUARTER" : "CHASSIS LINEUP / FRONT THREE-QUARTER", 18, 35, 0xffa0b6c4, false);
+            String view = switch (motionView) {
+                case 1 -> "ARTICULATED WALK / SIDE THREE-QUARTER";
+                case 2 -> "POWERED FLIGHT / FIXED CAMERA · NOSE FOLLOWS TRAVEL";
+                default -> equipped ? "INSTALLED HARDWARE / REAR THREE-QUARTER" : "CHASSIS LINEUP / FRONT THREE-QUARTER";
+            };
+            g.drawString(font, view, 18, 35, 0xffa0b6c4, false);
             int cell = (width - 22) / 3;
             int floor = height - 67;
             float scale = Math.min(cell / 3.8f, (floor - 92) / 5.35f);
+            if (motionView == 2) scale = Math.min(scale, cell / 5.55f);
             var platforms = BestMechModel.Platform.values();
             for (int i = 0; i < platforms.length; i++) {
                 int x = 11 + i * cell;
@@ -103,10 +117,10 @@ public final class BestMechVisualCheck {
                 RenderSystem.enableDepthTest();
                 Lighting.setupFor3DItems();
                 g.pose().pushPose();
-                g.pose().translate(center, floor, 170);
+                g.pose().translate(center, floor - (motionView == 2 ? 20 : 0), 170);
                 g.pose().scale(scale, scale, scale);
                 g.pose().mulPose(Axis.XP.rotationDegrees(-9));
-                g.pose().mulPose(Axis.YP.rotationDegrees(equipped ? -35 : 145));
+                g.pose().mulPose(Axis.YP.rotationDegrees(motionView == 1 ? 108 : equipped ? -40 : 145));
                 g.pose().translate(0, -1.5, 0);
                 var item = equipped ? BestMechItem.creativeStack(TYPES[i]) : CatalogueContent.stack(BestMechProgression.itemKey(TYPES[i]), 1);
                 if (equipped) {
@@ -119,13 +133,26 @@ public final class BestMechVisualCheck {
                 } else {
                     model.posePreview(platforms[i], 0);
                 }
+                if (motionView == 1) model.poseWalkPreview(.055f + i * .022f);
+                if (motionView == 2) {
+                    switch (i) {
+                        case 0 -> model.poseFlightPreview(0, .20, .72, 6);
+                        case 1 -> model.poseFlightPreview(.82, 0, 0, 6);
+                        default -> model.poseFlightPreview(0, -.24, -.75, 6);
+                    }
+                }
                 model.render(g.pose(), g.bufferSource(), 15728880, OverlayTexture.NO_OVERLAY);
                 g.flush();
                 g.pose().popPose();
                 Lighting.setupForFlatItems();
                 RenderSystem.disableDepthTest();
                 g.renderItem(item, x + 12, height - 43);
-                g.drawString(font, equipped ? "DEPLOYMENT PRESET" : "PACKED CHASSIS", x + 35, height - 40, 0xffafc4cf, false);
+                String caption = motionView == 2 ? switch (i) {
+                    case 0 -> "FORWARD / CLIMB";
+                    case 1 -> "SIDE TRAVEL / LEVEL";
+                    default -> "REVERSE / DESCENT";
+                } : equipped ? "DEPLOYMENT PRESET" : "PACKED CHASSIS";
+                g.drawString(font, caption, x + 35, height - 40, 0xffafc4cf, false);
             }
         }
     }

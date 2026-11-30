@@ -15,10 +15,12 @@ import cn.starfall.blueprint.client.BestMechGeometry.Material;
 import cn.starfall.blueprint.client.BestMechGeometry.Shape;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.WeakHashMap;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -60,8 +62,11 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private final EnumMap<Platform, BakedShape> chassis = new EnumMap<>(Platform.class);
     private final EnumSet<Feature> active = EnumSet.noneOf(Feature.class);
     private Platform platform;
-    private float stride;
-    private float wheelRotation;
+    private final WeakHashMap<BestMechEntity, MotionState> motion = new WeakHashMap<>();
+    private LegPose left = LegPose.NEUTRAL, right = LegPose.NEUTRAL;
+    private static final float STANCE_FRACTION = .62f;
+    private float bodyDrop, lean, bank, flight, forward, side, toolStroke, recoil, exhaust, vents;
+    private float flightYaw, flightPitch;
     private boolean powered;
 
     public BestMechModel(ModelPart root) {
@@ -80,8 +85,56 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         Platform type = Platform.fromKey(entity.platformType());
         configure(type, entity.upgradeMask(), entity.workArmKey(), entity.legsKey(), entity.bodyKey(), entity.coreKey(),
                 entity.moduleKey(), entity.visualWeaponKey(), entity.visualDroneKey(), entity.visualWirelessInstalled());
-        stride = Mth.cos(limbSwing * .6662f) * Mth.clamp(limbSwingAmount, 0f, .58f);
-        wheelRotation = limbSwing * .62f;
+        MotionState state = motion.computeIfAbsent(entity, unused -> new MotionState(entity, age));
+        float delta = Mth.clamp(age - state.age, 0, 3);
+        float smoothing = 1 - (float) Math.pow(.52, delta);
+        state.age = age;
+        if (state.grounded != entity.onGround() && entity.onGround()) state.landed = age;
+        state.grounded = entity.onGround();
+        int drill = entity.drillCooldown(), weapon = entity.weaponCooldownSynced();
+        if (drill > state.drill) state.worked = age;
+        if (weapon > state.weapon) state.fired = age;
+        state.drill = drill;
+        state.weapon = weapon;
+        float angle = entity.getYRot() * Mth.DEG_TO_RAD;
+        double dx = entity.getX() - entity.xo, dz = entity.getZ() - entity.zo;
+        state.forward = Mth.lerp(smoothing, state.forward, Mth.clamp((float) (dz * Mth.cos(angle) - dx * Mth.sin(angle)) * 2.5f, -1, 1));
+        state.side = Mth.lerp(smoothing, state.side, Mth.clamp((float) (dx * Mth.cos(angle) + dz * Mth.sin(angle)) * 2.5f, -1, 1));
+        boolean flying = entity.flying();
+        float partialTick = Mth.clamp(age - entity.tickCount, 0, 1);
+        float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        double horizontalSpeed = Math.hypot(dx, dz);
+        if (!flying) {
+            state.travelYaw = state.flight < .01f ? bodyYaw : Mth.rotLerp(smoothing, state.travelYaw, bodyYaw);
+        } else if (horizontalSpeed > .035 && horizontalSpeed < 2.5) {
+            state.travelYaw = Mth.rotLerp(smoothing, state.travelYaw, heading(dx, dz));
+        }
+        float targetPitch = flying && horizontalSpeed < 2.5
+                ? leanFromVelocity(horizontalSpeed, entity.getY() - entity.yo) : 0;
+        state.flightPitch = Mth.lerp(smoothing, state.flightPitch, targetPitch);
+        state.flight = Mth.lerp(smoothing, state.flight, flying ? 1 : 0);
+        state.air = Mth.lerp(smoothing, state.air, entity.onGround() || entity.isInWater() ? 0 : 1);
+        state.vents = Mth.lerp(smoothing, state.vents, entity.thermalLocked() ? 1 : state.flight * .72f);
+        float landing = Math.max(0, 1 - (age - state.landed) / 5f) * 2.35f;
+        float pace = Mth.clamp(limbSwingAmount, 0, 1) * (entity.boosting() ? 1 : .82f);
+        var position = entity.getPosition(partialTick);
+        if (state.position != null && entity.onGround()) {
+            double distance = position.subtract(state.position).horizontalDistance();
+            if (distance < 1.8 && pace > .06f) {
+                // The contact phase sweeps through two stride radii per step cycle.
+                float advance = 16 * (float) distance * STANCE_FRACTION / (2 * legRig(type).stride * Math.max(.52f, pace));
+                state.phase = (state.phase + Math.min(advance, .39f)) % 1;
+            }
+        }
+        state.position = position;
+        float speedAlongHeading = (float) Math.min(1, horizontalSpeed / .72);
+        applyMotion(state.phase, pace, state.flight, state.air,
+                Mth.lerp(state.flight, state.forward, speedAlongHeading), state.side * (1 - state.flight), landing,
+                Math.max(0, 1 - (age - state.worked) / 8), Math.max(0, 1 - (age - state.fired) / 5),
+                state.vents, age);
+        flightYaw = Mth.wrapDegrees(state.travelYaw - bodyYaw);
+        flightPitch = state.flightPitch * Mth.DEG_TO_RAD;
+        if (flying || state.flight > .22f) active.add(Feature.FLIGHT);
         powered = !entity.isolated() && entity.energy() > 0;
     }
 
@@ -101,9 +154,102 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         int mask = BestMechProgression.sanitize(type.key, upgrades);
         String effectiveArm = arm.isEmpty() ? defaultArm(type, mask) : arm;
         configure(type, mask, effectiveArm, legs, body, core, utility, weapon, drone, wireless);
-        stride = 0;
-        wheelRotation = 0;
+        applyMotion(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        flightYaw = flightPitch = 0;
         powered = true;
+    }
+
+    /** Uses the live posture solver for reproducible walk and flight views. */
+    void poseWalkPreview(float phase) {
+        applyMotion(phase, .95f, 0, 0, .85f, .06f, 0, 0, 0, 0, phase * 12);
+    }
+
+    void poseFlightPreview(double x, double y, double z, float age) {
+        double horizontal = Math.hypot(x, z);
+        flightYaw = horizontal > .035 ? heading(x, z) : 0;
+        flightPitch = leanFromVelocity(horizontal, y) * Mth.DEG_TO_RAD;
+        applyMotion(0, 0, 1, 1, (float) Math.min(1, horizontal / .72), 0, 0, 0, 0, .72f, age);
+        active.add(Feature.FLIGHT);
+    }
+
+    static float heading(double x, double z) {
+        return (float) Math.toDegrees(Math.atan2(-x, z));
+    }
+
+    static float leanFromVelocity(double horizontal, double vertical) {
+        float speed = Mth.clamp((float) (horizontal - .035) / .685f, 0, 1);
+        float blend = speed * speed * (3 - 2 * speed);
+        // A stationary or vertically lifting mech stays upright. At cruise, align with the flight path.
+        return blend * (float) Math.min(105, Math.toDegrees(Math.atan2(horizontal, vertical)));
+    }
+
+    private static BestMechLegRig legRig(Platform type) {
+        return switch (type) {
+            case ENGINEERING -> BestMechLegRig.ENGINEERING;
+            case COMBAT -> BestMechLegRig.COMBAT;
+            case UNIVERSAL -> BestMechLegRig.UNIVERSAL;
+        };
+    }
+
+    private void applyMotion(float phase, float pace, float flightBlend, float air, float direction, float lateral,
+                             float landing, float work, float shot, float ventBlend, float age) {
+        BestMechLegRig rig = legRig(platform);
+        flight = flightBlend;
+        forward = direction;
+        side = lateral;
+        vents = ventBlend;
+        recoil = shot;
+        toolStroke = work;
+        float groundPace = pace * (1 - air);
+        float weight = Mth.cos(phase * Mth.TWO_PI * 2);
+        bodyDrop = groundPace * (.92f - .78f * weight) + landing * (1 - air);
+        lean = direction * .085f * (1 - flight) + landing * .031f - shot * .033f;
+        bank = groundPace * Mth.sin(phase * Mth.TWO_PI) * .043f - lateral * (.06f + .16f * flight);
+        exhaust = .65f + flight * .4f + .40f * Math.abs(direction) + .13f * Mth.sin(age * 1.7f);
+        left = step(rig, phase, groundPace, air, 1);
+        right = step(rig, phase + .5f, groundPace, air, -1);
+    }
+
+    private LegPose step(BestMechLegRig rig, float phase, float pace, float air, int sideSign) {
+        float cycle = phase - Mth.floor(phase);
+        float travel = Math.abs(forward) < .18f && Math.abs(side) > .15f ? .5f : forward < -.18f ? -1 : 1;
+        float contact = STANCE_FRACTION;
+        float swing = Mth.clamp((cycle - contact) / (1 - contact), 0, 1);
+        float longitudinal = cycle < contact ? Mth.lerp(cycle / contact, -1, 1) : Mth.lerp(swing * swing * (3 - 2 * swing), 1, -1);
+        float lift = Mth.sin(swing * Mth.PI) * rig.lift * pace;
+        float z = longitudinal * rig.stride * pace * travel;
+        float height = rig.reach() - bodyDrop - lift;
+        float airTuck = 1.25f + flight * (2.8f + sideSign * .65f);
+        height = Mth.lerp(air, height, rig.reach() - airTuck);
+        z = Mth.lerp(air, z, flight * (3.6f + forward * 4f + sideSign * 1.45f));
+        float reachSq = z * z + height * height;
+        float bend = (float) Math.acos(Mth.clamp((reachSq - rig.upper * rig.upper - rig.lower * rig.lower)
+                / (2 * rig.upper * rig.lower), -1, 1));
+        float hip = (float) (Math.atan2(z, height) - Math.atan2(rig.lower * Mth.sin(bend), rig.upper + rig.lower * Mth.cos(bend)));
+        float footPitch = .29f * Mth.sin(swing * Mth.TWO_PI) * pace + air * (.14f + flight * .12f);
+        return new LegPose(hip, bend, footPitch - hip - bend);
+    }
+
+    private record LegPose(float hip, float knee, float ankle) {
+        static final LegPose NEUTRAL = new LegPose(0, 0, 0);
+    }
+
+    private static final class MotionState {
+        float age, phase, forward, side, flight, air, vents, travelYaw, flightPitch;
+        net.minecraft.world.phys.Vec3 position;
+        float landed = -1000, worked = -1000, fired = -1000;
+        int drill, weapon;
+        boolean grounded;
+
+        MotionState(BestMechEntity entity, float age) {
+            this.age = age;
+            travelYaw = entity.yBodyRot;
+            grounded = entity.onGround();
+            flight = entity.flying() ? 1 : 0;
+            air = grounded || entity.isInWater() ? 0 : 1;
+            drill = entity.drillCooldown();
+            weapon = entity.weaponCooldownSynced();
+        }
     }
 
     private static String defaultArm(Platform platform, int mask) {
@@ -128,7 +274,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         addUpgrade(mask, BestMechProgression.ZHENYUAN, Feature.ZHENYUAN);
         addUpgrade(mask, BestMechProgression.TIANPU, Feature.TIANPU);
         addUpgrade(mask, BestMechProgression.CHANGCHUAN, Feature.CHANGCHUAN);
-        active.add(BestMechLegs.CRUISE.equals(legs) ? Feature.CRUISE : Feature.WALK);
+        if (BestMechLegs.CRUISE.equals(legs)) active.add(Feature.SERVO);
         if (BestMechBodies.REINFORCED.equals(body)) active.add(Feature.REINFORCED);
         if (BestMechCores.GENERATOR.equals(core)) active.add(Feature.GENERATOR);
         if (BestMechCores.FUSION.equals(core)) active.add(Feature.FUSION);
@@ -187,17 +333,46 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private void draw(BakedShape baked, PoseStack pose, VertexConsumer vertices, int light, int overlay, int color) {
         Shape shape = baked.shape;
         if (shape.feature != null && !active.contains(shape.feature)) return;
-        float walking = active.contains(Feature.WALK) ? stride : 0;
-        baked.transform.xRot = shape.restPitch + switch (shape.motion) {
-            case STATIC -> 0;
-            case LEFT_LEG -> walking;
-            case RIGHT_LEG -> -walking;
-            case LEFT_ARM -> -.31f * walking;
-            case RIGHT_ARM -> .22f * walking;
-            case ROLLER -> wheelRotation;
+        ModelPart pivot = baked.transform;
+        pivot.y = shape.pose.y + (shape.motion == BestMechGeometry.Motion.FRAME ? bodyDrop : 0);
+        pivot.z = shape.pose.z + switch (shape.motion) {
+            case WEAPON -> recoil * 2.1f;
+            case TOOL -> -toolStroke * 2.2f;
+            default -> 0;
         };
+        pivot.yRot = shape.pose.yRot + (shape.motion == BestMechGeometry.Motion.FRAME ? flightYaw * Mth.DEG_TO_RAD : 0);
+        pivot.xRot = shape.restPitch + switch (shape.motion) {
+            case HULL -> lean;
+            case LEFT_HIP -> left.hip;
+            case RIGHT_HIP -> right.hip;
+            case LEFT_KNEE -> left.knee;
+            case RIGHT_KNEE -> right.knee;
+            case LEFT_ANKLE -> left.ankle;
+            case RIGHT_ANKLE -> right.ankle;
+            case LEFT_ARM -> -.22f * (left.hip - right.hip) + flight * .18f + recoil * .055f;
+            case RIGHT_ARM -> .18f * (left.hip - right.hip) + flight * .16f - toolStroke * .12f;
+            case NOZZLE -> .34f * flight * forward;
+            case TOOL -> -.15f * toolStroke;
+            case LEFT_VANE, RIGHT_VANE -> -.29f * vents;
+            default -> 0;
+        };
+        pivot.zRot = shape.pose.zRot + switch (shape.motion) {
+            case HULL -> bank;
+            case LEFT_VANE -> .22f * vents;
+            case RIGHT_VANE -> -.22f * vents;
+            case NOZZLE -> .22f * flight * side;
+            default -> 0;
+        };
+        pivot.yScale = shape.motion == BestMechGeometry.Motion.EXHAUST ? exhaust : 1;
         pose.pushPose();
-        baked.transform.translateAndRotate(pose);
+        pivot.translateAndRotate(pose);
+        if (shape.motion == BestMechGeometry.Motion.FRAME && flightPitch != 0) {
+            // Pivot the whole frame at the waist so the legs and torso follow the same flight path.
+            float waist = -10f / 16;
+            pose.translate(0, waist, 0);
+            pose.mulPose(Axis.XP.rotation(flightPitch));
+            pose.translate(0, -waist, 0);
+        }
         for (Surface surface : baked.surfaces) {
             int tint = color == -1 ? surface.material.color : FastColor.ARGB32.multiply(color, surface.material.color);
             int lit = light;

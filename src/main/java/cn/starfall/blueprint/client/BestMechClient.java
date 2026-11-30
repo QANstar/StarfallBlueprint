@@ -58,13 +58,17 @@ public final class BestMechClient {
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_L,"key.categories.starfall_blueprint");
     private static final KeyMapping LINGCHUAN_SUPPORT = new KeyMapping("key.starfall_blueprint.mech_lingchuan_support",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_UNKNOWN,"key.categories.starfall_blueprint");
+    private static final KeyMapping FLIGHT = new KeyMapping("key.starfall_blueprint.mech_flight", MECH_PILOT,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.starfall_blueprint");
+    private static final KeyMapping DESCEND = new KeyMapping("key.starfall_blueprint.mech_descend", MECH_PILOT,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.starfall_blueprint");
     private static BestMechEntity lastVehicle;
     private static boolean leftHeld, rightHeld;
     private static int lastSentBits = -1, inputHeartbeat;
 
     private BestMechClient() {}
     public static void keys(RegisterKeyMappingsEvent event) {
-        event.register(PANEL); event.register(LOADOUT); event.register(DRILL); event.register(FIRE); event.register(LIFT);
+        event.register(FLIGHT); event.register(DESCEND); event.register(PANEL); event.register(LOADOUT); event.register(DRILL); event.register(FIRE); event.register(LIFT);
         event.register(MINING_MODE); event.register(FRIENDLY_FIRE); event.register(TERRAIN_DAMAGE); event.register(LINGCHUAN_SUPPORT);
     }
     public static void layers(RegisterGuiLayersEvent event) {
@@ -117,7 +121,8 @@ public final class BestMechClient {
             // Drain single-press clicks so vanilla/other handlers never leak them; holding drives continuous input.
             while (DRILL.consumeClick()) {}
             while (FIRE.consumeClick()) {}
-            int bits = 0;
+            while (DESCEND.consumeClick()) {}
+            int bits = DESCEND.isDown() ? BestMechEntity.INPUT_DESCEND : 0;
             if (mc.options.keyJump.isDown()) bits |= BestMechEntity.INPUT_JUMP;
             if (mc.options.keySprint.isDown()) bits |= BestMechEntity.INPUT_SPRINT;
             boolean primary = leftHeld || (mech.combatCapable() ? FIRE.isDown() : DRILL.isDown());
@@ -130,6 +135,7 @@ public final class BestMechClient {
                 inputHeartbeat = 0;
             }
         }
+        toggleClicks(FLIGHT, 9, mech, mc);
         toggleClicks(LOADOUT, 8, mech, mc);
         toggleClicks(LIFT, 7, mech, mc);
         toggleClicks(MINING_MODE, 3, mech, mc);
@@ -258,10 +264,10 @@ public final class BestMechClient {
         renderStatusBadges(graphics, mc, mech, center, 27);
 
         String quickHint = mech.combatCapable() && mech.engineeringCapable()
-                ? "左键 开火 · 右键 钻掘 · 空格 跃升 · F5 视角 · " + LOADOUT.getTranslatedKeyMessage().getString() + " 终端 · " + PANEL.getTranslatedKeyMessage().getString() + " 键位"
+                ? "左键 开火 · 右键 钻掘 · " + FLIGHT.getTranslatedKeyMessage().getString() + " 飞行 · F5 视角 · " + LOADOUT.getTranslatedKeyMessage().getString() + " 终端 · " + PANEL.getTranslatedKeyMessage().getString() + " 键位"
                 : mech.combatCapable()
-                ? "左键 开火 · 空格 跃升 · F5 视角 · " + LOADOUT.getTranslatedKeyMessage().getString() + " 终端 · " + PANEL.getTranslatedKeyMessage().getString() + " 键位"
-                : "左键 钻掘 · 空格 跃升 · F5 视角 · " + LOADOUT.getTranslatedKeyMessage().getString() + " 终端 · " + PANEL.getTranslatedKeyMessage().getString() + " 键位";
+                ? "左键 开火 · " + FLIGHT.getTranslatedKeyMessage().getString() + " 飞行 · F5 视角 · " + LOADOUT.getTranslatedKeyMessage().getString() + " 终端 · " + PANEL.getTranslatedKeyMessage().getString() + " 键位"
+                : "左键 钻掘 · " + FLIGHT.getTranslatedKeyMessage().getString() + " 飞行 · F5 视角 · " + LOADOUT.getTranslatedKeyMessage().getString() + " 终端 · " + PANEL.getTranslatedKeyMessage().getString() + " 键位";
         drawFit(graphics, Component.literal(quickHint), 8, 20, Math.min(220, center - 78), MUTED);
     }
 
@@ -307,6 +313,7 @@ public final class BestMechClient {
 
     private static void renderStatusBadges(GuiGraphics graphics, Minecraft mc, BestMechEntity mech, int center, int y) {
         List<Badge> badges = new ArrayList<>();
+        if (mech.flying()) badges.add(new Badge(Component.translatable("ui.starfall_blueprint.mech_flying", mc.options.keyJump.getTranslatedKeyMessage(), DESCEND.getTranslatedKeyMessage()).getString(), NORMAL));
         if (mech.hasUpgrade(BestMechProgression.ZHENYUAN)) {
             badges.add(new Badge(mech.silkCollection() ? "精准采集" : "时运 III", mech.silkCollection() ? 0xff9ec7ff : NORMAL));
         }
@@ -390,11 +397,11 @@ public final class BestMechClient {
         }
 
         @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            int x = Math.max(4, (width - 260) / 2), y = Math.max(4, (height - 165) / 2);
+            int x = Math.max(4, (width - 260) / 2), y = Math.max(4, (height - 195) / 2);
             int panelWidth = Math.min(260, width - 8);
-            BestHangarTerminal.frame(graphics,font,x,y,panelWidth,165,"CTRL");
+            BestHangarTerminal.frame(graphics,font,x,y,panelWidth,195,"CTRL");
             drawFit(graphics, title, x + 8, y + 7, panelWidth - 16, TEXT);
-            KeyMapping[] keys = {LOADOUT, DRILL, FIRE, LIFT, MINING_MODE, FRIENDLY_FIRE, TERRAIN_DAMAGE, LINGCHUAN_SUPPORT};
+            KeyMapping[] keys = {FLIGHT, DESCEND, LOADOUT, DRILL, FIRE, LIFT, MINING_MODE, FRIENDLY_FIRE, TERRAIN_DAMAGE, LINGCHUAN_SUPPORT};
             for (int i = 0; i < keys.length; i++) {
                 KeyMapping key = keys[i];
                 if ((i & 1) == 0) graphics.fill(x+4,y+20+i*15,x+panelWidth-4,y+34+i*15,BestHangarTerminal.PANEL);
@@ -402,8 +409,8 @@ public final class BestMechClient {
                         .append(Component.translatable(key.getName()));
                 drawFit(graphics, line, x + 8, y + 23 + i * 15, panelWidth - 16, TEXT);
             }
-            drawFit(graphics, Component.literal("鼠标左键/右键 作业与开火 · 空格 跳跃/推进 · Ctrl 冲刺 · F5 切换视角"),
-                    x + 8, y + 145, panelWidth - 16, MUTED);
+            drawFit(graphics, Component.literal("鼠标左键/右键 作业与开火 · 空格 跳跃/上升 · Ctrl 冲刺 · F5 切换视角"),
+                    x + 8, y + 175, panelWidth - 16, MUTED);
             super.render(graphics, mouseX, mouseY, partialTick);
         }
     }

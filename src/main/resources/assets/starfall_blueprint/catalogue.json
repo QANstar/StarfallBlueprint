@@ -10115,13 +10115,13 @@
     },
     "best_mech_cruise_wheels": {
       "id": "best_mech_cruise_wheels",
-      "name": "巡航轮组",
+      "name": "伺服腿组",
       "unit": "件",
       "icon": "tool",
       "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "external": false,
       "mass": null,
-      "english": "Cruise Wheels",
+      "english": "Servo Leg Kit",
       "registry_id": "starfall_blueprint:best_mech_cruise_wheels",
       "implementation": "图册资源与装配规格；运行时及验收以程序仓库记录为准",
       "manual_assembly": {
@@ -10180,12 +10180,12 @@
       "primary_recipe": "",
       "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "purpose": {
-        "summary": "提高工程机甲平地巡航与运输效率",
-        "benefit": "独立Legs槽普通实物，stack1无耐久电量；速度×1.25、实际移动能耗×3/4、移动热−1，基础跨步高度1.0降0.6，半格通行整格受阻，无跳跃飞行自动拾取。",
-        "operation": "第七行走页动作25钢12承相6导相4钢固定件8护套4人工产1，沿用本人三级轻载诊断驾驶，无新学习或公共配方。隔离空载存活停稳落地非流体，潜行主手装空槽耗1；诊断主手＋原版矿车副手潜行拆回，矿车保留，36格主背包须空格，失败不切隔离。保留全部资源、货物、名字及Core已付燃料；Legs随NBT收纳部署死亡保存，缺失或未知按原步行不免费给轮组。",
+        "summary": "提高三机步行、越障和飞行续航",
+        "benefit": "独立Legs槽普通实物，stack1无耐久电量；速度×1.25、实际移动能耗×3/4、移动热−1，跨步高度从1.25提高至1.75，飞行耗能随移动车组效率提升而降低。",
+        "operation": "第七行走页动作25钢12承相6导相4钢固定件8护套4人工产1，沿用本人三级轻载诊断驾驶，无新学习或公共配方。隔离空载存活停稳落地非流体，潜行主手装空槽耗1；诊断主手＋原版矿车副手潜行拆回，矿车保留，36格主背包须空格，失败不切隔离。保留全部资源、货物、名字及Core已付燃料；Legs随NBT收纳部署死亡保存，缺失或未知按原步行不自动附加伺服腿组。",
         "targets": []
       },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABkklEQVR4nO2VPUsEMRCGJyF/4ji3Oq20tZUDSzu708IDsTqw284P/Oi2E6xEOAu1s7MUjmtttdKrVvFnrExQWGcns0lc2ELfJpe5zJNJZiYL8K+WpWKcuovLBWd/f34M5hmI1MZd9mN+s55GcTS0LBN6zZIkH1d6jAu00u/b31vDzcr/28MddpPL8UXFdjW+tuMUoOCCMBCpt7P7WFc5gG7p9OUT+Ehai0zuFjS0LC2dvmkhmxaqKU/wevCafIKYTibBAaAPTYGiiwajtODgGBTXEa5acDFuzzPlvIHBKC1eZjPoJEnFGe3fcEkYpMTAPcpBGIjQ3O5aY61pqOEjz2ud6jaSGAu9nhwAfdnoq+dbBxJDDKDzlbvTkwObbwTs7R9bG85pEVFhjiUGleaM6LiUH0G2+mpHnIfKl6F98+dTGzEMDS1LUwPXv5I9ZC1n19xCLJin5BDSh3k7ugpIki/DuPKErUNbiPawSyEMLYGk/vVVHcP8JtcuhTA0tCwV8jmuewVjGMoFoDbfzZtkwJ/QJ4kVz7Mio0paAAAAAElFTkSuQmCC"
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABaElEQVR4nGNgGAUDDBipYYi4iuF/fPIv75xnpLkDAlISsMptmLMAryMYqWE5iFa1scYqr62hCnYELgcwMVAB4PI9sjyuaGKhZrz6TSjCULepoA8cCrgACz5L8MUryIH4EhexgAWf76/euI3TYbDEhe5bXGkAF2CiRrxis2BN4A8UPq7QYsFrCwnxCuIjh1jIeg5CRhPnAFJBQ3YqCn/13gOUOWATCfGKLbXji38QwJkGiI1XWNyC1KPriY7En47wOgCbj4iNV3SAL7uyUCNeQRbgKrgIlRVMhCwnJ16JtRynAyiNV1IAE7kaqVEM43UAPguoZTleB5Bj+dLlC2jvAGwAWw4gNq0wMVDBcgMnZwxLQWKE2hQgQLW6AOaI7tmLMRyIL9qYCBlMTryiOwofYKJFvFKlRWTg5MxwYd9esKWwUACLMTBgBClIHbmAEZ8DsAGYZTQviCiJV7qXAwwUAJzZkJJ4JQUAAChQq+85F8wXAAAAAElFTkSuQmCC"
     },
     "best_mech_generator_core": {
       "id": "best_mech_generator_core",

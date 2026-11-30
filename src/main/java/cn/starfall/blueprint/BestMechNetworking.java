@@ -15,7 +15,7 @@ public final class BestMechNetworking {
                 (buf, value) -> buf.writeVarInt(value.action), buf -> new Action(buf.readVarInt()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
-    /** Continuous piloting input state (jump, sprint, primary/secondary hold). Server validates authority. */
+    /** Continuous piloting input state (jump, sprint, primary/secondary hold, descent). Server validates authority. */
     public record PilotInput(int bits) implements CustomPacketPayload {
         public static final Type<PilotInput> TYPE = new Type<>(StarfallBlueprint.id("best_mech_pilot_input"));
         public static final StreamCodec<RegistryFriendlyByteBuf, PilotInput> CODEC = StreamCodec.of(
@@ -34,6 +34,7 @@ public final class BestMechNetworking {
                 else if (payload.action == 1) mech.toggleSupport(context.player());
                 else if (payload.action == 2) mech.fireWeapon(context.player());
                 else if (payload.action == 7) BestMechLifting.toggle(mech, context.player());
+                else if (payload.action == 9) mech.toggleFlight(context.player());
                 else if (payload.action == 8) BestMechLoadoutMenu.open(context.player(), mech);
                 else if (payload.action == 3 && mech.toggleCollectionMode(context.player()))
                     context.player().displayClientMessage(Component.translatable(mech.silkCollection()

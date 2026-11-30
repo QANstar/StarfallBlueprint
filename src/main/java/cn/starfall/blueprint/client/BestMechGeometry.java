@@ -30,13 +30,16 @@ final class BestMechGeometry {
 
     enum Feature {
         EXTENSION, MOBILITY, ENDURANCE, FIRE_CONTROL, ARMOR, SUSTAINED_FIRE, ZHENYUAN, TIANPU, CHANGCHUAN,
-        WALK, CRUISE, REINFORCED, GENERATOR, FUSION, WIRELESS, RADIATOR, DRIVE, REPAIR, FRIENDLY_REPAIR,
+        SERVO, FLIGHT, REINFORCED, GENERATOR, FUSION, WIRELESS, RADIATOR, DRIVE, REPAIR, FRIENDLY_REPAIR,
         MAINTENANCE_DRONE, HEALING_DRONE, ATTACK_DRONE, DEFENSE_DRONE,
         TOOL_EMPTY, DRILL, EXCAVATOR, HEAVY_DRILL, HEAVY_EXCAVATOR, ARMORED_DRILL,
         LASER, MELEE, MACHINE_GUN, SNIPER, EXPLOSIVE
     }
 
-    enum Motion { STATIC, LEFT_LEG, RIGHT_LEG, LEFT_ARM, RIGHT_ARM, ROLLER }
+    enum Motion {
+        STATIC, FRAME, HULL, LEFT_HIP, RIGHT_HIP, LEFT_KNEE, RIGHT_KNEE, LEFT_ANKLE, RIGHT_ANKLE,
+        LEFT_ARM, RIGHT_ARM, TOOL, WEAPON, NOZZLE, EXHAUST, LEFT_VANE, RIGHT_VANE
+    }
 
     static final class Shape {
         final PartPose pose;
@@ -86,34 +89,17 @@ final class BestMechGeometry {
         return parent.child(feature, motion, x, y, z, pitch, 0);
     }
 
-    static Motion leg(int side) { return side == 1 ? LEFT_LEG : RIGHT_LEG; }
-
-    static void tread(Shape foot, float halfWidth, float y, float front) {
-        for (int i = 0; i < 4; i++) {
-            foot.box(BLACK, -halfWidth - .12f, y, front + i * 3, halfWidth * 2 + .24f, .8f, 1);
-        }
-    }
-
-    static void runningGear(Shape frame, float track, float hip, float offset, Material frameColor, Material cap) {
-        var assembly = frame.child(CRUISE);
-        assembly.box(frameColor, -track - 2.5f, 16, offset - 6, track * 2 + 5, 3, 12);
+    static void flightRig(Shape frame, float spacing, float y, float z, Material shell, Material trim) {
         for (int side : new int[]{-1, 1}) {
-            var strut = joint(assembly, null, STATIC, side * track, hip, offset, 0);
-            strut.box(frameColor, -2.6f, 0, -2.8f, 5.2f, 17.8f - hip, 5.6f)
-                    .box(SILVER, -1, 6, -3.3f, 2, 10 - hip, 1.8f)
-                    .box(cap, -3.25f, 5, -3.7f, 6.5f, 5, 6.8f);
-            var fairing = strut.child(null, STATIC, 0, 5, 0, -.12f, side * .08f);
-            fairing.box(frameColor, -4.2f, -3, -4, 8.4f, 9, 8.5f)
-                    .box(cap, -3.7f, -2.5f, -4.8f, 7.4f, 5.5f, 3.5f);
-            strut.box(frameColor, -3.3f, 15 - hip, -6.2f, 6.6f, 4.4f, 13)
-                    .box(cap, -3.5f, 14.5f - hip, -4.8f, 7, 2, 10.6f);
-            for (int z : new int[]{-5, 5}) {
-                var roll = joint(assembly, null, ROLLER, side * (track + 2.15f), 19.75f, offset + z, 0);
-                roll.box(RUBBER, -2.4f, -4.25f, -3, 4.8f, 8.5f, 6)
-                        .box(RUBBER, -2.45f, -3, -4.25f, 4.9f, 6, 8.5f)
-                        .box(GRAPHITE, -2.57f, -1.9f, -2.75f, 5.14f, 3.8f, 5.5f)
-                        .box(cap, -2.75f, -.95f, -1.7f, 5.5f, 1.9f, 3.4f);
-            }
+            var housing = frame.child(null, STATIC, side * spacing, y, z, -.14f, side * .12f);
+            housing.box(GRAPHITE, -2.65f, -3, -1, 5.3f, 7, 5)
+                    .box(shell, -2.4f, -3.3f, 1, 4.8f, 5.4f, 4.4f)
+                    .box(trim, -2, -2, 5.2f, 4, 1, .6f);
+            var nozzle = housing.child(null, NOZZLE, 0, 3, 2, 0, 0);
+            nozzle.box(STEEL, -2, 0, -2, 4, 1.8f, 4).box(BLACK, -1.5f, 1.7f, -1.5f, 3, .45f, 3);
+            nozzle.child(FLIGHT, EXHAUST, 0, 2.15f, 0, 0, 0).box(CYAN_LAMP, -1.25f, 0, -1.25f, 2.5f, .65f, 2.5f)
+                    .box(CYAN_LAMP, -.57f, .65f, -.57f, 1.14f, 4.4f, 1.14f);
+            housing.child(SERVO).box(trim, -2.9f, -3.5f, 0, 5.8f, 1.2f, 5.6f);
         }
     }
 

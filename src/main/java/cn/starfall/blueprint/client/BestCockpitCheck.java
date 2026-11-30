@@ -18,6 +18,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 @EventBusSubscriber(modid = StarfallBlueprint.ID, value = Dist.CLIENT)
 public final class BestCockpitCheck {
     private static int phase, ticks, elapsed;
+    private static net.minecraft.world.phys.Vec3 launchPosition;
+    private static boolean checkingFlight;
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) throws Exception {
         if (!Boolean.getBoolean("starfall.bestCockpitCheck")) return;
@@ -50,12 +52,30 @@ public final class BestCockpitCheck {
                 p.startRiding(mech, true);
             });
             phase++;
-        } else if (phase == 1 && mc.player.getVehicle() instanceof BestMechEntity mech && ++ticks > 45) {
-            if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) throw new IllegalStateException("Mount did not default to third-person view");
-            Screenshot.grab(mc.gameDirectory,"cockpit-third-person.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
+        } else if (phase == 1 && mc.player.getVehicle() instanceof BestMechEntity mech) {
+            if (++ticks <= (checkingFlight ? 14 : 45)) return;
+            if (!checkingFlight) {
+                if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) throw new IllegalStateException("Mount did not default to third-person view");
+                launchPosition = mech.position();
+                checkingFlight = true;
+                ticks = 0;
+                Screenshot.grab(mc.gameDirectory,"cockpit-third-person.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new BestMechNetworking.Action(9));
+                mc.options.keyJump.setDown(true);
+                mc.options.keyRight.setDown(true);
+                return;
+            }
+            mc.options.keyJump.setDown(false);
+            mc.options.keyRight.setDown(false);
+            var travel = mech.position().subtract(launchPosition);
+            if (!mech.flying() || travel.y < .5 || travel.horizontalDistance() < 1.5) {
+                throw new IllegalStateException("Side flight was not reached: " + travel);
+            }
+            Screenshot.grab(mc.gameDirectory,"cockpit-flight-live.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new BestMechNetworking.Action(9));
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             phase++; ticks=0;
-        } else if (phase == 2 && mc.player.getVehicle() instanceof BestMechEntity mech && ++ticks > 15) {
+        } else if (phase == 2 && mc.player.getVehicle() instanceof BestMechEntity mech && ++ticks > 55) {
             if (!mc.options.getCameraType().isFirstPerson()) throw new IllegalStateException("F5/first-person toggle was overridden");
             double height = mc.gameRenderer.getMainCamera().getPosition().y - mech.getY();
             if (height < 2.5 || height > 4.4) throw new IllegalStateException("Unexpected combat camera height " + height);
@@ -80,7 +100,7 @@ public final class BestCockpitCheck {
             Screenshot.grab(mc.gameDirectory,"workbench-panel.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
             phase++; ticks=0;
         } else if (phase == 6 && ++ticks > 15) {
-            Files.writeString(dir.resolve("cockpit-result.txt"),"PASS: boarded, first-person optic at mech height, dismounted, prior third-person view restored, cargo and workbench screens rendered");
+            Files.writeString(dir.resolve("cockpit-result.txt"),"PASS: boarded, lateral powered flight and third-person pose synchronized, first-person optics at cockpit height, dismounted, prior view restored, loadout and workbench screens rendered");
             phase++; mc.stop();
         }
     }

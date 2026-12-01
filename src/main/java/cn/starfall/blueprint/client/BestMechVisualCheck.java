@@ -112,6 +112,19 @@ public final class BestMechVisualCheck {
                 g.drawString(font, NAMES[i], x + 13, 69, 0xffecf2f4, false);
                 g.drawString(font, ROLES[i], x + 13, 83, ACCENTS[i], false);
                 for (int y = floor; y > 100; y -= 20) g.fill(x + 10, y, x + cell - 10, y + 1, 0xff22394a);
+                if (!equipped) {
+                    // Preview renders in authoring units; the pilot uses the same projected world scale.
+                    float unit = scale / cn.starfall.blueprint.BestMechSize.SCALE;
+                    int px = x + 19, head = floor - Math.round(1.8f * unit);
+                    int shoulder = head + Math.round(.45f * unit);
+                    int hip = floor - Math.round(.85f * unit);
+                    int half = Math.max(1, Math.round(.23f * unit));
+                    int tint = 0xff8aa1b2;
+                    g.fill(px - half, head, px + half, shoulder, tint);
+                    g.fill(px - half - 1, shoulder + 1, px + half + 1, hip, tint);
+                    g.fill(px - half, hip, px - 1, floor, tint);
+                    g.fill(px + 1, hip, px + half, floor, tint);
+                }
                 g.fill(x + 10, floor + 8, x + cell - 10, floor + 9, ACCENTS[i]);
                 g.flush();
                 RenderSystem.enableDepthTest();

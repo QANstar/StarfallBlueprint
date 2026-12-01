@@ -136,7 +136,7 @@ public final class BestMechCombatSystems {
         boolean creative = p.isCreative();
         int cost=creative?0:tianpu?500:laser?12000:MELEE.equals(w)?1500:2000;
         if(cooldown>0 || !active(p,cost)) return false;
-        Vec3 start=p.getEyePosition(); double range=MELEE.equals(w)?(tianpu?5:4):SNIPER.equals(w)?80:mech.hasUpgrade(BestMechProgression.FIRE_CONTROL)||tianpu?64:40;
+        Vec3 start=p.getEyePosition(); double range=MELEE.equals(w)?(tianpu?7:6):SNIPER.equals(w)?80:mech.hasUpgrade(BestMechProgression.FIRE_CONTROL)||tianpu?64:40;
         if(EXPLOSIVE.equals(w)) {
             if(!creative && !tianpu && !hasAmmo(ammunition(w))) { mech.notifyPilot(p, Component.literal("货舱缺少对应弹药")); return false; }
             if(!(p instanceof net.minecraft.server.level.ServerPlayer server)
@@ -160,7 +160,12 @@ public final class BestMechCombatSystems {
         int heat=tianpu?0:MELEE.equals(w)?10:laser&&!sustained?65:35;
         if(!creative) mech.spendSystems(cost,heat,tianpu?0:1);
         cooldown=laser?(tianpu?8:sustained?12:20):MACHINE_GUN.equals(w)?(tianpu?4:5):SNIPER.equals(w)?(tianpu?30:40):EXPLOSIVE.equals(w)?(tianpu?24:30):(tianpu?15:20);
-        if(target!=null && damageAllowed(p,target,tianpu)) target.hurt(mech.damageSources().playerAttack(p),MELEE.equals(w)?(tianpu?16:12):SNIPER.equals(w)?(tianpu?30:24):MACHINE_GUN.equals(w)?(tianpu?7:5):EXPLOSIVE.equals(w)?(tianpu?18:14):tianpu?18:10);
+        if(target!=null && damageAllowed(p,target,tianpu)) target.hurt(mech.damageSources().playerAttack(p),switch (w) {
+            case MELEE -> tianpu ? 22 : 16;
+            case SNIPER -> tianpu ? 40 : 32;
+            case MACHINE_GUN -> tianpu ? 9 : 7;
+            default -> tianpu ? 24 : 14;
+        });
         if(target!=null && permitted(p,target) && (mech.hasUpgrade(BestMechProgression.FIRE_CONTROL)||tianpu)) for(var marked:mech.level().getEntitiesOfClass(LivingEntity.class,target.getBoundingBox().inflate(6),e->permitted(p,e) && visible(mech.getEyePosition(),e.getEyePosition()))) marked.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING,100,0));
         shotEffect(w,start,impact); return true;
     }
@@ -171,7 +176,7 @@ public final class BestMechCombatSystems {
         Vec3 norm = dir.lengthSqr() > 1e-6 ? dir.normalize() : mech.getLookAngle();
         Vec3 right = norm.cross(new Vec3(0, 1, 0));
         if (right.lengthSqr() > 1e-6) right = right.normalize();
-        Vec3 muzzle = from.add(norm.scale(0.8)).add(right.scale(0.35)).add(0, -0.25, 0);
+        Vec3 muzzle = from.add(norm.scale(0.8)).add(right.scale(1.15)).add(0, -1.15, 0);
         if (LASER.equals(weapon)) {
             BlackDogWeapons.beam(level, muzzle, to, 5);
         } else if (SNIPER.equals(weapon)) {
@@ -183,6 +188,8 @@ public final class BestMechCombatSystems {
         }
         level.sendParticles(MELEE.equals(weapon) ? ParticleTypes.SWEEP_ATTACK : ParticleTypes.FLAME,
                 muzzle.x, muzzle.y, muzzle.z, 2, .08, .08, .08, .01);
+        level.sendParticles(LASER.equals(weapon) ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.POOF,
+                muzzle.x, muzzle.y, muzzle.z, 5, .14, .12, .14, .045);
         level.sendParticles(ParticleTypes.CRIT, to.x, to.y, to.z, 6, .14, .14, .14, .06);
     }
     private void beam(Vec3 from,Vec3 to) {

@@ -47,6 +47,7 @@ final class BestMechGeometry {
         final Motion motion;
         final float restPitch;
         final EnumMap<Material, CubeListBuilder> materials = new EnumMap<>(Material.class);
+        final List<Plate> plates = new ArrayList<>();
         final List<Shape> children = new ArrayList<>();
 
         Shape(Feature feature, Motion motion, float x, float y, float z, float pitch, float roll) {
@@ -87,6 +88,60 @@ final class BestMechGeometry {
 
     static Shape joint(Shape parent, Feature feature, Motion motion, float x, float y, float z, float pitch) {
         return parent.child(feature, motion, x, y, z, pitch, 0);
+    }
+
+    /** An eight-sided transverse section. The front is flat in the middle, with swept cheeks. */
+    record Section(float y, float halfWidth, float noseWidth, float front, float back, float bevel) {
+        org.joml.Vector3f point(int i) {
+            // Clockwise when viewed from above in model coordinates.
+            float x = switch (i) {
+                case 0, 5 -> -noseWidth;
+                case 1, 4 -> noseWidth;
+                case 2, 3 -> halfWidth;
+                default -> -halfWidth;
+            };
+            float z = switch (i) {
+                case 0, 1 -> front;
+                case 2, 7 -> front + bevel;
+                case 3, 6 -> back - bevel;
+                default -> back;
+            };
+            return new org.joml.Vector3f(x, y, z).div(16);
+        }
+    }
+
+    record Plate(Material material, org.joml.Vector3f[] corners, org.joml.Vector3f normal) {
+        static Plate between(Material material, Section upper, Section lower, int index) {
+            int next = (index + 1) % 8;
+            var a = upper.point(index);
+            var b = lower.point(index);
+            var c = lower.point(next);
+            var normal = b.sub(a, new org.joml.Vector3f()).cross(c.sub(a, new org.joml.Vector3f())).normalize();
+            return new Plate(material, new org.joml.Vector3f[]{a, b, c, upper.point(next)}, normal);
+        }
+    }
+
+    static void armorBand(Shape hull, Section top, Section bottom, Material face, Material cheek, Material flank) {
+        for (int i = 0; i < 8; i++) {
+            Material finish = i == 0 ? face : i == 1 || i == 7 ? cheek : flank;
+            hull.plates.add(Plate.between(finish, top, bottom, i));
+        }
+    }
+
+    static void closeSection(Shape shell, Section section, Material finish, boolean roof) {
+        // Three coplanar quads cover the octagon without extending past its bevels.
+        for (int i = 0; i < 3; i++) {
+            var a = section.point(i);
+            var b = section.point(i + 1);
+            var c = section.point(6 - i);
+            var d = section.point(7 - i);
+            var corners = roof ? new org.joml.Vector3f[]{a, b, c, d} : new org.joml.Vector3f[]{d, c, b, a};
+            shell.plates.add(new Plate(finish, corners, new org.joml.Vector3f(0, roof ? -1 : 1, 0)));
+        }
+    }
+
+    static Shape torso(Shape hull, cn.starfall.blueprint.BestMechSize size) {
+        return hull.child(null, STATIC, 0, size.cabinRoofY(), -cn.starfall.blueprint.BestMechSize.CABIN_FORWARD, 0, 0);
     }
 
     static void flightRig(Shape frame, float spacing, float y, float z, Material shell, Material trim) {

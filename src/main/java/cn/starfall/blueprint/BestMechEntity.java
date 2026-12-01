@@ -164,7 +164,7 @@ public final class BestMechEntity extends PathfinderMob {
         }
     }
     public double workReach() {
-        return BestMechProgression.UNIVERSAL.equals(platformType()) ? 10.0 : 8.0;
+        return BestMechProgression.UNIVERSAL.equals(platformType()) ? 13.0 : 10.5;
     }
     public int maxWeaponCooldown() {
         String w = visualWeaponKey();
@@ -663,15 +663,14 @@ public final class BestMechEntity extends PathfinderMob {
         super.tick();
     }
     public double cockpitEyeHeight() {
-        return switch (platformType()) {
-            case BestMechProgression.COMBAT -> 3.94;
-            case BestMechProgression.UNIVERSAL -> 4.375;
-            default -> 3.45;
-        };
+        return BestMechSize.of(platformType()).seatHeight() + 1.62;
     }
     @Override protected void positionRider(Entity passenger, Entity.MoveFunction move) {
         if (passenger instanceof Player) {
-            move.accept(passenger, getX(), getY() + cockpitEyeHeight() - passenger.getEyeHeight(), getZ());
+            float yaw = yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD;
+            double offset = BestMechSize.CABIN_FORWARD * BestMechSize.PIXEL;
+            move.accept(passenger, getX() - Math.sin(yaw) * offset,
+                    getY() + cockpitEyeHeight() - passenger.getEyeHeight(), getZ() + Math.cos(yaw) * offset);
         } else {
             super.positionRider(passenger, move);
         }
@@ -957,6 +956,9 @@ public final class BestMechEntity extends PathfinderMob {
         BlockPos center = hit.getBlockPos();
         boolean areaWork = !player.isShiftKeyDown() && (BestMechArms.areaWork(armKey()) || hasUpgrade(BestMechProgression.ENGINEERING_EXTENSION) || hasUpgrade(BestMechProgression.ZHENYUAN));
         if(!breakWorkBlock(server, center, from, reach, areaWork, creative)) return false;
+        Vec3 contact = hit.getLocation();
+        server.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                contact.x, contact.y, contact.z, areaWork ? 16 : 8, .22, .17, .22, .08);
         BestMechSounds.drill(this, areaWork);
         // Cooldown belongs to the action. Candidate breaks deliberately do not re-enter work().
         drillCooldown = workCooldown();

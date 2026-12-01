@@ -130,7 +130,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         float speedAlongHeading = (float) Math.min(1, horizontalSpeed / .72);
         applyMotion(state.phase, pace, state.flight, state.air,
                 Mth.lerp(state.flight, state.forward, speedAlongHeading), state.side * (1 - state.flight), landing,
-                Math.max(0, 1 - (age - state.worked) / 8), Math.max(0, 1 - (age - state.fired) / 5),
+                Math.max(0, 1 - (age - state.worked) / 11), Math.max(0, 1 - (age - state.fired) / 5),
                 state.vents, age);
         flightYaw = Mth.wrapDegrees(state.travelYaw - bodyYaw);
         flightPitch = state.flightPitch * Mth.DEG_TO_RAD;
@@ -198,12 +198,12 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         forward = direction;
         side = lateral;
         vents = ventBlend;
-        recoil = shot;
-        toolStroke = work;
+        recoil = shot * shot;
+        toolStroke = Mth.sin(work * Mth.PI) + .18f * work * Mth.sin(work * 5 * Mth.PI);
         float groundPace = pace * (1 - air);
         float weight = Mth.cos(phase * Mth.TWO_PI * 2);
         bodyDrop = groundPace * (.92f - .78f * weight) + landing * (1 - air);
-        lean = direction * .085f * (1 - flight) + landing * .031f - shot * .033f;
+        lean = direction * .085f * (1 - flight) + landing * .031f - recoil * .105f + toolStroke * .085f;
         bank = groundPace * Mth.sin(phase * Mth.TWO_PI) * .043f - lateral * (.06f + .16f * flight);
         exhaust = .65f + flight * .4f + .40f * Math.abs(direction) + .13f * Mth.sin(age * 1.7f);
         left = step(rig, phase, groundPace, air, 1);
@@ -336,8 +336,8 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         ModelPart pivot = baked.transform;
         pivot.y = shape.pose.y + (shape.motion == BestMechGeometry.Motion.FRAME ? bodyDrop : 0);
         pivot.z = shape.pose.z + switch (shape.motion) {
-            case WEAPON -> recoil * 2.1f;
-            case TOOL -> -toolStroke * 2.2f;
+            case WEAPON -> recoil * 4.4f;
+            case TOOL -> -toolStroke * 4.1f;
             default -> 0;
         };
         pivot.yRot = shape.pose.yRot + (shape.motion == BestMechGeometry.Motion.FRAME ? flightYaw * Mth.DEG_TO_RAD : 0);
@@ -349,15 +349,16 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             case RIGHT_KNEE -> right.knee;
             case LEFT_ANKLE -> left.ankle;
             case RIGHT_ANKLE -> right.ankle;
-            case LEFT_ARM -> -.22f * (left.hip - right.hip) + flight * .18f + recoil * .055f;
-            case RIGHT_ARM -> .18f * (left.hip - right.hip) + flight * .16f - toolStroke * .12f;
+            case LEFT_ARM -> -.22f * (left.hip - right.hip) + flight * .18f + recoil * .30f;
+            case RIGHT_ARM -> .18f * (left.hip - right.hip) + flight * .16f - toolStroke * .34f;
             case NOZZLE -> .34f * flight * forward;
             case TOOL -> -.15f * toolStroke;
             case LEFT_VANE, RIGHT_VANE -> -.29f * vents;
             default -> 0;
         };
         pivot.zRot = shape.pose.zRot + switch (shape.motion) {
-            case HULL -> bank;
+            case HULL -> bank + toolStroke * .055f - recoil * .075f;
+            case LEFT_ARM -> active.contains(Feature.MELEE) ? recoil * .65f : 0;
             case LEFT_VANE -> .22f * vents;
             case RIGHT_VANE -> -.22f * vents;
             case NOZZLE -> .22f * flight * side;
@@ -381,6 +382,15 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
                 else tint = FastColor.ARGB32.multiply(tint, 0xff65747a);
             }
             surface.model.render(pose, vertices, lit, overlay, tint);
+        }
+        for (var plate : shape.plates) {
+            var material = plate.material();
+            int tint = color == -1 ? material.color : FastColor.ARGB32.multiply(color, material.color);
+            var normal = plate.normal();
+            for (var corner : plate.corners()) {
+                vertices.addVertex(pose.last(), corner.x, corner.y, corner.z).setColor(tint).setUv(.5f, .5f)
+                        .setOverlay(overlay).setLight(light).setNormal(pose.last(), normal.x, normal.y, normal.z);
+            }
         }
         for (BakedShape child : baked.children) draw(child, pose, vertices, light, overlay, color);
         pose.popPose();

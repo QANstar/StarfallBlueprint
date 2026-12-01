@@ -13,7 +13,8 @@ public final class BestMechRenderer extends MobRenderer<BestMechEntity, BestMech
 
     @Override
     protected void scale(BestMechEntity entity, PoseStack pose, float partialTick) {
-        // The three rigs are already authored at world scale. Use gameplay dimensions only for the shadow.
+        float scale = cn.starfall.blueprint.BestMechSize.SCALE;
+        pose.scale(scale, scale, scale);
         shadowRadius = entity.getBbWidth() * .47f;
     }
 

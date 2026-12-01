@@ -103,16 +103,17 @@ public final class BestMechMissile extends Entity {
         if (!world.hasChunkAt(impactPos) || !world.getWorldBorder().isWithinBounds(impactPos) || !world.mayInteract(pilot,impactPos)) return;
         LivingEntity direct=hit instanceof LivingEntity living?living:null;
         if (direct!=null && allowed(world,pilot,mech,direct)) {
-            direct.hurt(world.damageSources().playerAttack(pilot),tianpu?18:14);
+            direct.hurt(world.damageSources().playerAttack(pilot),tianpu?24:19);
             if (fireControl) for (LivingEntity marked:world.getEntitiesOfClass(LivingEntity.class,direct.getBoundingBox().inflate(6),e->allowed(world,pilot,mech,e) && mech.combatSystems().hostile(pilot,e)))
                 if (clear(world,mech.getEyePosition(),marked.getEyePosition(),pilot,mech,marked,null)) marked.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING,100,0));
         }
         for (LivingEntity target:world.getEntitiesOfClass(LivingEntity.class,new AABB(origin,origin).inflate(3))) {
             if (target==direct || target.distanceToSqr(origin)>9 || !allowed(world,pilot,mech,target)) continue;
-            if (clear(world,origin,target.getEyePosition(),pilot,mech,target,direct)) target.hurt(world.damageSources().playerAttack(pilot),tianpu?10:8);
+            if (clear(world,origin,target.getEyePosition(),pilot,mech,target,direct)) target.hurt(world.damageSources().playerAttack(pilot),tianpu?14:11);
         }
         if (tianpu && terrainDamage) breakTerrain(world,pilot,origin);
         world.sendParticles(ParticleTypes.EXPLOSION,origin.x,origin.y,origin.z,1,0,0,0,0);
+        world.sendParticles(ParticleTypes.FLASH,origin.x,origin.y,origin.z,1,0,0,0,0);
         world.sendParticles(ParticleTypes.SMOKE,origin.x,origin.y,origin.z,12,.35,.35,.35,.04);
         world.playSound(null,impactPos,SoundEvents.GENERIC_EXPLODE.value(),SoundSource.PLAYERS,1,.9f);
     }

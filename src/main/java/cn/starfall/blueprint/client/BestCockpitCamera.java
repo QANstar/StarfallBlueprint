@@ -48,7 +48,7 @@ public final class BestCockpitCamera {
     }
 
     private static float baseDistance(BestMechEntity mech) {
-        return switch (mech.platformType()) {
+        return cn.starfall.blueprint.BestMechSize.SCALE * switch (mech.platformType()) {
             case BestMechProgression.UNIVERSAL -> 8.5f;
             case BestMechProgression.COMBAT -> 7.2f;
             default -> 6.5f;

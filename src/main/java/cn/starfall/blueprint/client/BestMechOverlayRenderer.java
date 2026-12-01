@@ -97,9 +97,8 @@ public final class BestMechOverlayRenderer {
     private static void renderDeployPreview(PoseStack pose, Minecraft mc, BestMechItem item) {
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
         BlockPos pos = hit.getBlockPos().relative(hit.getDirection());
-        float width = BestMechProgression.UNIVERSAL.equals(item.platformType()) ? 2.6f : 1.8f;
-        float height = BestMechProgression.UNIVERSAL.equals(item.platformType()) ? 4.64f
-                : BestMechProgression.COMBAT.equals(item.platformType()) ? 4.20f : 3.68f;
+        var size = cn.starfall.blueprint.BestMechSize.of(item.platformType());
+        float width = size.width(), height = size.height();
         double cx = pos.getX() + 0.5, cy = pos.getY(), cz = pos.getZ() + 0.5;
         AABB box = new AABB(cx - width / 2.0, cy, cz - width / 2.0, cx + width / 2.0, cy + height, cz + width / 2.0);
         boolean clear = mc.level.noCollision(box);

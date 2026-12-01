@@ -5,52 +5,44 @@ import static cn.starfall.blueprint.client.BestMechGeometry.Feature.*;
 import static cn.starfall.blueprint.client.BestMechGeometry.Material.*;
 import static cn.starfall.blueprint.client.BestMechGeometry.Motion.*;
 
-/** Abyssal salvage titan, built around a sealed helmet and two shoulder air bottles. */
+/** Abyssal salvage titan with a pressure cab and two shoulder air bottles. */
 final class AbyssEngineering {
     static Shape create() {
         var frame = new Shape(null, FRAME, 0, 0, 0, 0, 0);
         var hull = frame.child(null, HULL, 0, 0, 0, 0, 0);
-        hull.box(GLASS, -10, -26, -4, 20, 11, 10)
-                .box(GRAPHITE, -6, -16, -3.5f, 12, 11, 8)
-                .box(TEAL, -8, -7, -4, 16, 6, 9)
-                .box(GOLD, -7, -6, -4.5f, 14, 1.2f, 9.8f)
-                .box(GLASS, -4, -4, -5, 8, 4, 3)
-                .box(GRAPHITE, -5, -24, 5, 10, 19, 4);
-        for (int i = 0; i < 3; i++) {
-            float width = 12 - i;
-            hull.box(i == 0 ? GOLD : GLASS, -width / 2, -16 + i * 3, -4.9f + i * .24f, width, 2.35f, 3);
-        }
-        helmet(hull);
+        hull.box(GRAPHITE, -5.5f, -8, -2, 11, 7, 7)
+                .box(TEAL, -8, -4, -3, 16, 4, 8);
+        pressureCab(hull);
         for (int side : new int[]{-1, 1}) {
-            var chest = hull.child(null, STATIC, side * 6.4f, -22, -4.4f, -.08f, -side * .24f);
-            chest.box(GLASS, -5.8f, -3.6f, -1.6f, 11.6f, 8.2f, 5)
-                    .box(TEAL, -5.6f, -3.9f, -2.3f, 11.2f, 5.8f, 4)
-                    .box(IVORY, -5.1f, -4.2f, -2.6f, 10.2f, 1.9f, 3.5f)
-                    .box(GOLD, -4.8f, 1.5f, -2.55f, 9.6f, .85f, 1.5f);
             tank(hull, side);
             arm(hull, side);
-            BestMechLegRig.ENGINEERING.addLeg(frame, side, 6.15f, 1.15f);
+            BestMechLegRig.ENGINEERING.addLeg(frame, side, 7.65f, 1.15f);
         }
-        hull.box(GOLD, -2.1f, -22.4f, -7.3f, 4.2f, 4.2f, 2)
-                .box(GLASS, -1.5f, -21.8f, -7.55f, 3, 3, .6f)
-                .box(AMBER_LAMP, -.45f, -21.3f, -7.7f, .9f, 1.7f, .4f);
+
         equipment(hull);
         return frame;
     }
 
-    private static void helmet(Shape hull) {
-        hull.box(GRAPHITE, -6.8f, -33.1f, -4.6f, 13.6f, 9.1f, 12.9f)
-                .box(GLASS, -6.7f, -33.45f, -7.1f, 13.4f, 6.6f, 9.7f)
-                .box(IVORY, -5.75f, -35, -6.5f, 11.5f, 1.7f, 10.4f)
-                .box(TEAL, -5.25f, -35.2f, -4.2f, 10.5f, 1.8f, 8.8f)
-                .box(BLACK, -5.8f, -32.7f, -7.42f, 11.6f, 2.85f, .75f)
-                .box(CYAN_LAMP, -4.7f, -31.55f, -7.52f, 9.4f, .72f, .24f)
-                .box(GOLD, -5.55f, -29.5f, -7.2f, 11.1f, 1.2f, 3);
-        for (int side : new int[]{-1, 1}) {
-            Shape guard = hull.child(null, STATIC, side * 6, -30, -3, .10f, side * .12f);
-            guard.box(TEAL, -1.15f, -3.2f, -4.1f, 2.3f, 6.5f, 10)
-                    .box(IVORY, -1.2f, -3.55f, -2.9f, 2.4f, 1.1f, 7.8f)
-                    .box(GOLD, -1.02f, 1.5f, 4.2f, 2.04f, 2, 3);
+    private static void pressureCab(Shape hull) {
+        Shape cab = torso(hull, cn.starfall.blueprint.BestMechSize.ENGINEERING);
+        Section roof = new Section(-1, 9, 6, -7, 8, 2);
+        Section brow = new Section(2, 14, 8, -10, 11, 5);
+        Section sill = new Section(8, 14.5f, 9, -12, 11, 5);
+        Section apron = new Section(14, 13, 7, -10, 10, 4);
+        Section base = new Section(21, 9, 7, -7, 8, 2);
+        closeSection(cab, roof, TEAL, true);
+        closeSection(cab, base, GRAPHITE, false);
+        armorBand(cab, roof, brow, IVORY, TEAL, TEAL);
+        armorBand(cab, brow, sill, GLASS, GLASS, GRAPHITE);
+        armorBand(cab, sill, apron, TEAL, TEAL, STEEL);
+        armorBand(cab, apron, base, GRAPHITE, GOLD, GRAPHITE);
+        cab.box(TEAL, -7, -1.6f, -6, 14, 1, 13)
+                .box(GOLD, -8.4f, 8, -12.2f, 16.8f, .9f, 1)
+                .box(GRAPHITE, -7, 21, -6, 14, 1, 13);
+        for (int s : new int[]{-1, 1}) {
+            var pillar = cab.child(null, STATIC, s * 5.2f, 2, -10.2f, -.32f, s * .10f);
+            pillar.box(STEEL, -.55f, 0, -.3f, 1.1f, 6.6f, .8f);
+            cab.box(CYAN_LAMP, s * 10.4f - 1, 9, -10.8f, 2, 1, 1.4f);
         }
     }
 
@@ -65,7 +57,7 @@ final class AbyssEngineering {
     }
 
     private static void arm(Shape hull, int side) {
-        var arm = joint(hull, null, side < 0 ? RIGHT_ARM : LEFT_ARM, side * 16, -23, 0, side < 0 ? -.10f : -.06f);
+        var arm = joint(hull, null, side < 0 ? RIGHT_ARM : LEFT_ARM, side * 15.9f, -26, 0, side < 0 ? -.10f : -.06f);
         arm.box(GRAPHITE, -3.6f, -2.5f, -3.5f, 7.2f, 8, 7)
                 .box(GLASS, -2.9f, 3, -3.2f, 5.8f, 7.4f, 6.4f)
                 .box(GOLD, side * 2.6f - .8f, 4, -1.7f, 1.6f, 7.3f, 3.4f)

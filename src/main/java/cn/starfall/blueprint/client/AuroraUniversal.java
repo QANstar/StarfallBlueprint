@@ -10,30 +10,23 @@ final class AuroraUniversal {
     static Shape create() {
         Shape frame = new Shape(null, FRAME, 0, 0, 0, 0, 0);
         Shape hull = frame.child(null, HULL, 0, 0, 0, 0, 0);
-        hull.box(GRAPHITE, -9, -38, -4, 18, 13, 13)
-                .box(BLACK, -6, -26, -4, 12, 12, 11)
-                .box(STEEL, -9, -15, -4, 18, 6, 10)
-                .box(RUST, -5, -14, -6, 10, 4, 3);
-        for (int row = 0; row < 3; row++) {
-            float span = 8 - row;
-            hull.box(STEEL, -span, -26 + row * 3, -5, span * 2, 2, 8)
-                    .box(GRAPHITE, -span + 1, -26.3f + row * 3, -6, span * 2 - 2, 1.5f, 2);
-        }
-        hull.box(BLACK, -4, -42, -3, 8, 6, 7)
-                .box(RUST, -4, -48, -4, 8, 7, 8)
-                .box(IVORY, -3.5f, -49, -5, 7, 3, 8)
-                .box(GRAPHITE, -3, -46.3f, -5.8f, 6, 4.8f, 3)
-                .box(RED, -1.7f, -44.1f, -6, 3.4f, 3.1f, 2);
+        hull.box(BLACK, -6, -20, -3, 12, 7, 9)
+                .box(STEEL, -9, -15, -4, 18, 6, 10);
+        Shape hatch = torso(hull, cn.starfall.blueprint.BestMechSize.UNIVERSAL);
+        Section crown = new Section(-1, 9, 6, -7, 9, 3);
+        Section visor = new Section(3, 13, 6, -10, 12, 4);
+        Section collar = new Section(7, 16, 5, -12, 13, 6);
+        Section breast = new Section(12, 14, 4, -13, 12, 5);
+        Section waist = new Section(21, 9, 6, -8, 8, 2);
+        closeSection(hatch, crown, RUST, true);
+        closeSection(hatch, waist, GRAPHITE, false);
+        armorBand(hatch, crown, visor, RUST, RED, GRAPHITE);
+        armorBand(hatch, visor, collar, GLASS, GLASS, RUST);
+        armorBand(hatch, collar, breast, RED, IVORY, IVORY);
+        armorBand(hatch, breast, waist, RUST, RED, GRAPHITE);
+        hatch.box(RED, -7, -1.7f, -6, 14, 1, 13)
+                .box(GRAPHITE, -7, 21, -6, 14, 1, 13);
         for (int s : new int[]{-1, 1}) {
-            Shape cheek = hull.child(null, STATIC, s * 2.2f, -46, -6, 0, -s * .16f);
-            cheek.box(MINT_LAMP, -1.75f, 0, -.4f, 3.5f, .95f, 1);
-            Shape crown = hull.child(null, STATIC, s * 3.7f, -45, 0, -.17f, s * .37f);
-            crown.box(RED, -1, -6.5f, -1, 2, 8, 3).box(SILVER, -.65f, -8, 0, 1.3f, 3, 1.5f);
-            Shape chest = hull.child(null, STATIC, s * 7.3f, -35.5f, -5.4f, -.11f, -s * .37f);
-            chest.box(STEEL, -7.2f, -3.8f, -1.9f, 14.4f, 8.1f, 5)
-                    .box(IVORY, -7, -3.5f, -3, 14, 5.8f, 4)
-                    .box(RED, -5.5f, -2.7f, -3.25f, 11, 1.2f, 1)
-                    .box(MINT_LAMP, -5.3f, 2.35f, -2.5f, 10.6f, .9f, 1);
             Shape intake = hull.child(null, STATIC, s * 8.5f, -28, -4, .06f, -s * .27f);
             for (int j = 0; j < 3; j++) intake.box(j == 0 ? IVORY : STEEL, -3.1f, j * 2, -.7f + j * .3f, 6.2f, 1.25f, 4);
             Shape sideArmor = hull.child(null, STATIC, s * 9.1f, -30, 3.4f, -.17f, s * .21f);
@@ -43,9 +36,9 @@ final class AuroraUniversal {
                     .box(MINT_LAMP, -1.60f, -3.2f, 9.75f, 3.2f, .65f, .3f);
             mantle(hull, s);
             arm(hull, s);
-            BestMechLegRig.UNIVERSAL.addLeg(frame, s, 7.45f, 1.5f);
+            BestMechLegRig.UNIVERSAL.addLeg(frame, s, 8.25f, 1.5f);
         }
-        Shape keel = hull.child(null, STATIC, 0, -30.4f, -7.5f, -.08f, .7854f);
+        Shape keel = hatch.child(null, STATIC, 0, 13.1f, -12.3f, -.08f, .7854f);
         keel.box(BLACK, -3, -3, -1, 6, 6, 3).box(TEAL, -2.6f, -2.6f, -1.4f, 5.2f, 5.2f, 2)
                 .box(MINT_LAMP, -1.65f, -1.65f, -1.7f, 3.3f, 3.3f, 1);
         Shape battery = hull.child(CHANGCHUAN);
@@ -68,7 +61,7 @@ final class AuroraUniversal {
     }
 
     private static void arm(Shape hull, int s) {
-        Shape arm = hull.child(null, s < 0 ? RIGHT_ARM : LEFT_ARM, s * 15, -34, 0, -.10f, -s * .11f);
+        Shape arm = hull.child(null, s < 0 ? RIGHT_ARM : LEFT_ARM, s * 16.8f, -37, 0, -.10f, -s * .11f);
         arm.box(GRAPHITE, -4.2f, -3, -4.5f, 8.4f, 11, 9).box(STEEL, -2.8f, 5, -2.8f, 5.6f, 13, 6)
                 .box(RED, -3.3f, 7, -3.5f, 6.6f, 5.5f, 4).box(BLACK, -3.6f, 14, -4, 7.2f, 5.5f, 8);
         Shape cap = arm.child(null, STATIC, 0, -2, 0, -.13f, s * .29f);

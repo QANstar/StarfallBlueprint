@@ -234,8 +234,8 @@ public final class BestMechGameTests {
             h.assertTrue(m.interact(p, InteractionHand.MAIN_HAND).consumesAction() && p.getVehicle() == m
                     && !m.interact(other, InteractionHand.MAIN_HAND).consumesAction(), "Empty hand mounts exactly one qualified controlling passenger");
             var anchor = m.getType().getDimensions().attachments().get(EntityAttachment.PASSENGER, 0, 0);
-            h.assertTrue(Math.abs(anchor.y - 2.2) < 1E-5 && m.getMaxHealth() == 100
-                    && Math.abs(m.getBbWidth() - 1.8) < 1E-5 && Math.abs(m.getBbHeight() - 3.68) < 1E-5
+            h.assertTrue(Math.abs(anchor.y - 3.38) < 1E-5 && m.getMaxHealth() == 100
+                    && Math.abs(m.getBbWidth() - 4.4) < 1E-5 && Math.abs(m.getBbHeight() - 5.65) < 1E-5
                     && Math.abs(m.getAttributeValue(Attributes.STEP_HEIGHT) - 1.25) < 1E-5, "Industrial size, health, step ceiling and explicit seat anchor match the registered entity");
             m.positionRider(p); double initialSeat = p.getY() - m.getY();
             var start = m.position(); tickRider(m, p, 0, 1);
@@ -276,13 +276,13 @@ public final class BestMechGameTests {
         floor(h); var p = player(h, true); var m = mech(h, 100_000);
         try {
             h.assertTrue(p.startRiding(m), "A real server player mounts before the collision test");
-            for(int x = 3; x <= 7; x++) for(int y = 1; y <= 6; y++) h.setBlock(new BlockPos(x, y, 5), Blocks.STONE);
+            for(int x = 3; x <= 7; x++) for(int y = 1; y <= 6; y++) h.setBlock(new BlockPos(x, y, 7), Blocks.STONE);
             for(int i = 0; i < 20; i++) tickRider(m, p, 0, 1);
-            h.assertTrue(m.energy() < 100_000 && m.getBoundingBox().maxZ <= h.absolutePos(new BlockPos(0, 0, 5)).getZ() + 1E-5, "Real vanilla collision prevents a genuinely driven mech from crossing a tall wall");
+            h.assertTrue(m.energy() < 100_000 && m.getBoundingBox().maxZ <= h.absolutePos(new BlockPos(0, 0, 7)).getZ() + 1E-5, "Real vanilla collision prevents a genuinely driven mech from crossing a tall wall");
             int energy = m.energy(); tickRider(m, p, 0, 1);
             h.assertTrue(m.energy() == energy, "A blocked movement command cannot consume another cruise action");
             setState(m, "Energy", 0); m.setIsolated(true);
-            var pos = h.absolutePos(new BlockPos(8, 6, 8)); m.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5, 0, 0);
+            var pos = h.absolutePos(new BlockPos(4, 4, 3)); m.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5, 0, 0);
             m.setOnGround(false); m.setDeltaMovement(1, 0, 1); double y = m.getY();
             for(int i = 0; i < 3; i++) tickRider(m, p, 1, 1);
             h.assertTrue(m.getY() < y && m.getDeltaMovement().horizontalDistanceSqr() == 0 && m.energy() == 0,
@@ -731,6 +731,9 @@ public final class BestMechGameTests {
     @GameTest(template = "empty")
     public static void poweredFlightClimbsHoversLandsAndFailsClosed(GameTestHelper h) {
         floor(h);
+        // Clear the structure ceiling above the enlarged chassis and its hover/strafe path.
+        for (int x = 0; x < 12; x++) for (int z = 0; z < 7; z++)
+            for (int y = 10; y <= 18; y++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
         var pilot = player(h, true);
         var other = player(h, true);
         var mech = mech(h, 1_000_000);

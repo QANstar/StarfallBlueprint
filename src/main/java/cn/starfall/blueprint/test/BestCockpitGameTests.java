@@ -14,9 +14,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class BestCockpitGameTests {
     @GameTest(template = "empty")
     public static void pilotInsideEachHullAndVulnerableAfterExit(GameTestHelper helper) {
-        checkSeat(helper, BestMechs.TYPE.get(), 3.45);
-        checkSeat(helper, BestMechs.COMBAT_TYPE.get(), 3.94);
-        checkSeat(helper, BestMechs.UNIVERSAL_TYPE.get(), 4.375);
+        checkSeat(helper, BestMechs.TYPE.get(), 5.00);
+        checkSeat(helper, BestMechs.COMBAT_TYPE.get(), 5.60);
+        checkSeat(helper, BestMechs.UNIVERSAL_TYPE.get(), 6.20);
         helper.succeed();
     }
 
@@ -33,6 +33,12 @@ public final class BestCockpitGameTests {
             helper.assertTrue(body.minX > hull.minX && body.maxX < hull.maxX && body.minZ > hull.minZ
                     && body.maxZ < hull.maxZ && body.minY > hull.minY && body.maxY < hull.maxY,
                     "Hull must enclose the entire pilot hitbox");
+            double cabinCenterZ = mech.getZ() + .4; // default yaw faces +Z
+            double cabinFloor = mech.getY() + eyeHeight - 1.62 - .08;
+            helper.assertTrue(body.minX >= mech.getX() - .7 && body.maxX <= mech.getX() + .7
+                    && body.minZ >= cabinCenterZ - .6 && body.maxZ <= cabinCenterZ + .6
+                    && body.minY >= cabinFloor && body.maxY <= cabinFloor + 2.1,
+                    "Pilot must fit between the pressure shell walls, floor and roof");
             float before = pilot.getHealth();
             pilot.stopRiding();
             pilot.hurt(pilot.damageSources().generic(), 3);

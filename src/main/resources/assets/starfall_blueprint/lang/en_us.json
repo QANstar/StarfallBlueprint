@@ -1,4 +1,8 @@
 {
+  "itemGroup.starfall_blueprint.hostiles": "Starfall Blueprint · Hostiles",
+  "entity.starfall_blueprint.furnace_warden": "Best Furnace Warden",
+  "item.starfall_blueprint.furnace_warden_spawn_egg": "Furnace Warden Spawn Egg",
+  "structure.starfall_blueprint.fusion_test_site": "Fusion Test Site",
   "esper.skill.projection": "Spatial Projection",
   "esper.desc.projection": "Leave your vulnerable body still and move a free viewpoint. WASD moves, jump rises, sneak descends. Range: 16/24/32/40/48 blocks by level. Cast spatial skills remotely; portals link your body to the viewpoint, and Blink moves your body there and exits. Taking a hit, recasting or disabling ability mode ends projection. Costs 16 compute to start and 2 per second.",
   "esper.projection.hud": "Spatial Projection · Range %s blocks · Recast to exit",

@@ -1,0 +1,6 @@
+{
+  "type": "starfall_blueprint:fusion_test_site",
+  "biomes": ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:savanna", "minecraft:desert"],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

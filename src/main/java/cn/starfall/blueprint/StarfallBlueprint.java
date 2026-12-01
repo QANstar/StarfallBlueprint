@@ -128,6 +128,7 @@ public final class StarfallBlueprint {
         bus.addListener(BlackDogNetworking::register);
         CatalogueContent.initialize(); CatalogueEquipment.initialize(); RopeSystem.initialize();Blueprints.initialize();AggregateMachines.initialize();BestEngineering.initialize();Lingchuan.initialize();
         MechMaintenancePlatforms.initialize();
+        FurnaceWarden.register(bus);
         BestMechs.initialize(); BestMechs.register(bus); Progression.initialize(); PlayerManual.initialize(); Haijia.register(bus);
         bus.addListener(ProgressionNetworking::register);
         Esper.register(bus);

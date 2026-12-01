@@ -1,4 +1,8 @@
 {
+  "itemGroup.starfall_blueprint.hostiles": "星落蓝图 · 敌对单位",
+  "entity.starfall_blueprint.furnace_warden": "贝斯特·镇炉试验机",
+  "item.starfall_blueprint.furnace_warden_spawn_egg": "镇炉试验机召唤蛋",
+  "structure.starfall_blueprint.fusion_test_site": "核聚变试验场",
   "esper.skill.projection": "游离视界",
   "esper.desc.projection": "身体留在原地，视角可穿行并远程施放空间技能。WASD移动，跳跃上升、潜行下降；范围随等级为16/24/32/40/48格。传送门连接身体附近与视角，瞬间移动将身体送到视角并退出。受击、再按技能键或关闭能力模式退出。开启消耗16算力，维持每秒2算力。",
   "esper.projection.hud": "游离视界 · 范围 %s 格 · 再按技能退出",

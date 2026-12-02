@@ -22,10 +22,10 @@ public final class FusionBattleGameTests {
         var state = new CompoundTag(); boss.addAdditionalSaveData(state);
         var restored = FurnaceWarden.TYPE.get().create(level);
         restored.readAdditionalSaveData(state);
-        h.assertTrue(restored.battle.remaining==63 && center.equals(restored.battle.site),"Reload must preserve drop clock and site");
+        h.assertTrue(restored.battle.remaining==FurnaceBattle.DROP_TICKS-37 && center.equals(restored.battle.site),"Reload must preserve drop clock and site");
         var loaded = FusionEncounter.load(ledger.save(new CompoundTag(),level.registryAccess()),level.registryAccess());
         h.assertTrue(loaded.start(level,center)==null,"Reload must preserve site claim");
-        for(int i=0;i<63;i++) boss.battle.tick(level);
+        for(int i=0;i<FurnaceBattle.DROP_TICKS-37;i++) boss.battle.tick(level);
         h.assertTrue(!boss.isNoAi() && boss.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(center))<.01,"Drop ends at the pad with combat enabled");
         level.setBlockAndUpdate(center,Blocks.AIR.defaultBlockState());
         boss.hurt(level.damageSources().genericKill(),10000);
@@ -39,6 +39,25 @@ public final class FusionBattleGameTests {
         chest.clearContent(); ledger.victory(level,center,boss.getUUID());
         h.assertTrue(chest.isEmpty() && ledger.start(level,center)==null,"Victory cannot refill or retrigger");
         h.assertTrue(FusionEncounter.load(ledger.save(new CompoundTag(),level.registryAccess()),level.registryAccess()).start(level,center)==null,"Victory survives reload");
+        h.succeed();
+    }
+
+    @GameTest(template="combat_arena")
+    public static void meteorFalloff(GameTestHelper h) {
+        var boss = h.spawn(FurnaceWarden.TYPE.get(),4,2,4);
+        var pad = boss.position();
+        boss.battle.origin = pad;
+        for (int radius : new int[]{0, 12, 20, 25}) {
+            var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            player.setPos(pad.add(radius,0,0));
+            boss.battle.applyLanding(player);
+            switch (radius) {
+                case 0 -> h.assertTrue(!player.isAlive(), "Direct meteor hit defeats a full-health player");
+                case 12 -> h.assertTrue(player.getHealth()>0 && player.getHealth()<20, "Midrange hit can be survived");
+                case 20 -> h.assertTrue(player.getHealth()==20 && player.getDeltaMovement().x>0, "Outer shock pushes outward without damage");
+                case 25 -> h.assertTrue(player.getHealth()==20 && player.getDeltaMovement().lengthSqr()==0, "Beyond the shock radius is safe");
+            }
+        }
         h.succeed();
     }
 

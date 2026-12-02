@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "starfall_blueprint:fusion_casing"
+    },
+    {
+      "item": "starfall_blueprint:control_board"
+    },
+    {
+      "item": "starfall_blueprint:control_board"
+    },
+    {
+      "item": "starfall_blueprint:steel_fasteners"
+    },
+    {
+      "item": "starfall_blueprint:steel_fasteners"
+    }
+  ],
+  "result": {
+    "id": "starfall_blueprint:fusion_control",
+    "count": 1
+  }
+}

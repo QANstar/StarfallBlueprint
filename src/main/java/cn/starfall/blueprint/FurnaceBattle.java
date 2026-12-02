@@ -13,8 +13,10 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 
 /** Server-authoritative attack clock. Locked aim and leap origin survive a world save. */
-final class FurnaceBattle {
-    enum Move { READY, DROP, SWEEP, CANNON, REPAIR, LEAP, RING, EXPOSED }
+public final class FurnaceBattle {
+    public enum Move { READY, DROP, SWEEP, CANNON, REPAIR, LEAP, RING, EXPOSED }
+    static final int DROP_TICKS = 46;
+    private static final Vec3 SKY_OFFSET = new Vec3(-26, 112, 18);
     final FurnaceWarden boss;
     final ServerBossEvent bar;
     BlockPos site;
@@ -29,11 +31,12 @@ final class FurnaceBattle {
     }
     void begin(BlockPos center) {
         site = center.immutable(); boss.setPersistenceRequired();
-        origin = Vec3.atBottomCenterOf(site); boss.setPos(origin.add(0, 42, 0));
-        enter(Move.DROP, 100);
+        origin = Vec3.atBottomCenterOf(site); boss.setPos(origin.add(SKY_OFFSET));
+        enter(Move.DROP, DROP_TICKS);
     }
     void enter(Move next, int ticks) {
         move = next; remaining = ticks;
+        boss.syncPose(next, ticks);
         boss.setNoAi(next != Move.READY);
         boss.setNoGravity(next == Move.DROP || next == Move.LEAP);
         boss.getNavigation().stop(); boss.setDeltaMovement(Vec3.ZERO);
@@ -42,7 +45,7 @@ final class FurnaceBattle {
         phase = Math.max(phase, boss.getHealth() <= boss.getMaxHealth()*.30 ? 3 : boss.getHealth() <= boss.getMaxHealth()*.65 ? 2 : 1);
         bar.setProgress(boss.getHealth()/boss.getMaxHealth());
         bar.setColor(phase == 1 ? BossEvent.BossBarColor.BLUE : phase == 2 ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.RED);
-        bar.setName(Component.translatable("battle.starfall_blueprint." + (move == Move.READY ? "phase"+phase : move.name().toLowerCase(Locale.ROOT))));
+        bar.setName(boss.getDisplayName());
         if (site != null && move == Move.READY && boss.distanceToSqr(Vec3.atBottomCenterOf(site)) > 38*38) {
             boss.teleportTo(site.getX()+.5, site.getY(), site.getZ()+.5); boss.setTarget(null);
         }
@@ -53,7 +56,7 @@ final class FurnaceBattle {
             aim = target.position(); origin = boss.position();
             if (phase == 3 && calls++ % 2 == 0) {
                 Vec3 step = aim.subtract(origin); double length = step.horizontalDistance();
-                aim = origin.add(step.x * Math.min(1, 10/Math.max(.1,length)), 0, step.z * Math.min(1,10/Math.max(.1,length)));
+                aim = origin.add(step.x * Math.min(1, 16/Math.max(.1,length)), 0, step.z * Math.min(1,16/Math.max(.1,length)));
                 if (site != null) aim = new Vec3(aim.x, site.getY(), aim.z);
                 enter(Move.LEAP, 36);
             } else if (phase == 2 && calls++ % 2 == 0) {
@@ -67,18 +70,34 @@ final class FurnaceBattle {
         }
         switch (move) {
             case DROP -> {
-                double t = remaining / 100.0;
-                boss.setPos(origin.add(0, 42*t*t, 0)); boss.fallDistance = 0;
-                if (remaining%20 == 0) { sound(level, SoundEvents.BELL_BLOCK, .65f); ring(level, origin, 24*t, ParticleTypes.END_ROD); }
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,boss.getX(),boss.getY()+1,boss.getZ(),8,.9,.2,.9,.06);
-                if (remaining == 1) { boss.setPos(origin); impact(level); }
+                // The first second marks the pad. The last second is an accelerating dive.
+                double progress = Math.clamp((25.0 - remaining) / 24.0, 0, 1);
+                Vec3 previous = boss.position();
+                boss.setPos(origin.add(SKY_OFFSET.scale(1 - progress * progress)));
+                boss.fallDistance = 0;
+                if (remaining % 6 == 4) {
+                    ring(level, origin, 6, ParticleTypes.FLAME);
+                    ring(level, origin, Math.max(1, remaining * .4), ParticleTypes.END_ROD);
+                    level.playSound(null, site, SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 3, 1.6f - remaining * .018f);
+                }
+                if (progress > 0) {
+                    beam(level, previous.add(0,4,0), boss.position().add(0,4,0), ParticleTypes.FLAME);
+                    level.sendParticles(ParticleTypes.LAVA, boss.getX(), boss.getY()+5, boss.getZ(), 10, 1, 1, 1, .1);
+                }
+                if (remaining == 1) {
+                    impact(level);
+                    level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, origin.x, origin.y+1, origin.z, 3, 2, .4, 2, 0);
+                    for (int radius : new int[]{5, 12, 20}) ring(level,origin,radius,ParticleTypes.CLOUD);
+                    for (var player : level.players()) applyLanding(player);
+                }
             }
             case SWEEP -> {
-                if (remaining % 5 == 0) ring(level, origin, 5.5, ParticleTypes.CRIT);
+                if (remaining % 5 == 0) ring(level, origin, 7, ParticleTypes.CRIT);
                 if (remaining == 4) boss.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 if (remaining == 1) {
-                    sound(level, SoundEvents.IRON_GOLEM_ATTACK, .75f);
-                    for (var p : level.players()) if (eligible(p) && p.distanceToSqr(origin) <= 30.25 && boss.hasLineOfSight(p)) p.hurt(boss.damageSources().mobAttack(boss), 11);
+                    sound(level, SoundEvents.IRON_GOLEM_ATTACK, .65f);
+                    ring(level,origin,6,ParticleTypes.SWEEP_ATTACK);
+                    for (var p : level.players()) if (eligible(p) && p.distanceToSqr(origin) <= 49 && boss.hasLineOfSight(p)) p.hurt(boss.damageSources().mobAttack(boss), 16);
                 }
             }
             case CANNON -> {
@@ -86,9 +105,11 @@ final class FurnaceBattle {
                 Vec3 end = level.clip(new ClipContext(muzzle, aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss)).getLocation();
                 if (remaining%4 == 0 || remaining == 1) beam(level,muzzle,end,remaining == 1 ? ParticleTypes.END_ROD : ParticleTypes.ELECTRIC_SPARK);
                 if (remaining == 1) {
-                    sound(level,SoundEvents.IRON_GOLEM_ATTACK,.55f);
+                    sound(level,SoundEvents.GENERIC_EXPLODE.value(),1.25f);
+                    beam(level,muzzle,end,ParticleTypes.FLAME);
+                    level.sendParticles(ParticleTypes.EXPLOSION,end.x,end.y,end.z,3,.5,.5,.5,0);
                     // Intersect the same clipped segment that players saw during the tell.
-                    for (var p : level.players()) if (eligible(p) && p.getBoundingBox().inflate(.45).clip(muzzle,end).isPresent()) p.hurt(boss.damageSources().mobAttack(boss),10);
+                    for (var p : level.players()) if (eligible(p) && p.getBoundingBox().inflate(.45).clip(muzzle,end).isPresent()) p.hurt(boss.damageSources().mobAttack(boss),16);
                 }
             }
             case REPAIR -> {
@@ -101,7 +122,7 @@ final class FurnaceBattle {
                 if (remaining % 4 == 0) ring(level, aim, 2.8, ParticleTypes.FLAME);
                 if (remaining <= 20) {
                     double t = (21-remaining)/20.0;
-                    boss.setPos(origin.lerp(aim,t).add(0,5*Math.sin(Math.PI*t),0)); boss.fallDistance = 0;
+                    boss.setPos(origin.lerp(aim,t).add(0,8*Math.sin(Math.PI*t),0)); boss.fallDistance = 0;
                 }
                 if (remaining == 1) { impact(level); struck.clear(); enter(Move.RING, 24); return; }
             }
@@ -110,7 +131,7 @@ final class FurnaceBattle {
                 if (remaining % 2 == 0 || remaining == 1) ring(level,aim,radius,ParticleTypes.ELECTRIC_SPARK);
                 for (var p : level.players()) {
                     double distance = Math.hypot(p.getX()-aim.x,p.getZ()-aim.z);
-                    if (eligible(p) && Math.abs(distance-radius)<.85 && p.getY()>=aim.y-1 && p.getY()<aim.y+.9 && struck.add(p.getUUID())) p.hurt(boss.damageSources().mobAttack(boss),9);
+                    if (eligible(p) && Math.abs(distance-radius)<.85 && p.getY()>=aim.y-1 && p.getY()<aim.y+.9 && struck.add(p.getUUID())) p.hurt(boss.damageSources().mobAttack(boss),14);
                 }
                 if (remaining == 1) { enter(Move.EXPOSED,60); return; }
             }
@@ -118,9 +139,23 @@ final class FurnaceBattle {
                 if (remaining%5 == 0) level.sendParticles(ParticleTypes.ELECTRIC_SPARK,boss.getX(),boss.getY()+5,boss.getZ(),12,1,.65,1,.1);
             }
         }
-        if (--remaining == 0) { enter(Move.READY,0); cooldown = phase == 3 ? 40 : 65; }
+        if (--remaining == 0) { enter(Move.READY,0); cooldown = phase == 3 ? 20 : 32; }
     }
-    static boolean eligible(ServerPlayer player) { return player.isAlive() && !player.isSpectator() && !player.isCreative(); }
+    void applyLanding(net.minecraft.world.entity.player.Player player) {
+        if (!eligible(player)) return;
+        Vec3 offset = player.position().subtract(origin);
+        double distance = offset.length();
+        if (distance >= 24) return;
+        if (distance < 16) {
+            double falloff = 1 - distance / 16;
+            player.hurt(boss.damageSources().mobAttack(boss), (float)(90 * falloff * falloff));
+        }
+        double impulse = .95 * (1 - distance / 24);
+        Vec3 outward = new Vec3(offset.x, 0, offset.z).normalize();
+        player.push(outward.x * impulse, .14 + .25 * impulse, outward.z * impulse);
+        player.hurtMarked = true;
+    }
+    static boolean eligible(net.minecraft.world.entity.player.Player player) { return player.isAlive() && !player.isSpectator() && !player.isCreative(); }
     private void impact(ServerLevel level) {
         sound(level, SoundEvents.GENERIC_EXPLODE.value(), .75f);
         level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,boss.getX(),boss.getY()+.3,boss.getZ(),50,2,.4,2,.09);

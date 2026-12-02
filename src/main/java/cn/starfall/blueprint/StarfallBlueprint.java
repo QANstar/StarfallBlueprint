@@ -107,6 +107,7 @@ public final class StarfallBlueprint {
         .title(net.minecraft.network.chat.Component.translatable("itemGroup.starfall_blueprint.best"))
         .icon(()->new ItemStack(CatalogueContent.item("best_frame"))).displayItems((p,o)->{
             o.accept(BestEngineering.WORKBENCH_ITEM.get());
+            FusionPlant.items.values().forEach(i->o.accept(i.get()));
             o.accept(MechMaintenancePlatforms.ITEM.get());
             // Keep the three complete mechs together before their optional equipment.
             var mechs=java.util.List.of("best_mech","best_combat_mech","best_universal_mech");
@@ -129,6 +130,8 @@ public final class StarfallBlueprint {
         CatalogueContent.initialize(); CatalogueEquipment.initialize(); RopeSystem.initialize();Blueprints.initialize();AggregateMachines.initialize();BestEngineering.initialize();Lingchuan.initialize();
         MechMaintenancePlatforms.initialize();
         FurnaceWarden.register(bus);
+        bus.addListener(FusionController::register);
+        NeoForge.EVENT_BUS.addListener(FusionController::changed);
         BestMechs.initialize(); BestMechs.register(bus); Progression.initialize(); PlayerManual.initialize(); Haijia.register(bus);
         bus.addListener(ProgressionNetworking::register);
         Esper.register(bus);

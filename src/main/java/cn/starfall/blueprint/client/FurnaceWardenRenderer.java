@@ -72,10 +72,10 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
                 float t = entity.deathTime + Mth.clamp(age - entity.tickCount, 0, 1);
                 float fold = (float)Mth.smoothstep(Mth.clamp((t-8)/20f, 0, 1));
                 float slump = (float)Mth.smoothstep(Mth.clamp((t-24)/24f, 0, 1));
-                body.y += 7 * fold;
+                body.y += 10 * fold;
                 leftLeg.kneel(fold); rightLeg.kneel(fold * .85f);
-                hull.xRot += .52f * slump;
-                hull.zRot += .14f * slump + .06f * Mth.sin(t*1.6f) * (1-fold);
+                hull.xRot += .92f * slump;
+                hull.zRot += .42f * slump + .06f * Mth.sin(t*1.6f) * (1-fold);
                 bridge.xRot += .35f * slump;
                 leftArm.xRot -= .65f * fold; rightArm.zRot += .25f * slump;
                 mount.xRot += .62f * slump;
@@ -83,14 +83,14 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
                 reactor.zRot += 1.6f * fold;
                 return;
             }
-            float load = Math.min(1, speed), phase = stride * 0.55f;
+            float load = entity.action() == cn.starfall.blueprint.FurnaceBattle.Move.READY ? Math.min(1, speed) : 0, phase = stride * 0.55f;
             float gait = Mth.sin(phase) * load;
             float breathe = Mth.sin(age * 0.095f);
             float heat = 1 - entity.getHealth() / entity.getMaxHealth();
             float swing = Mth.sin(Mth.sqrt(attackTime) * Mth.PI);
             body.y += 1.6f + Math.abs(gait) * 0.8f;
             body.zRot += gait * 0.05f;
-            hull.yRot += gait * 0.12f - swing * 0.58f;
+            hull.yRot += gait * 0.018f - swing * 0.58f;
             hull.xRot += breathe * 0.018f - swing * 0.16f;
             bridge.yRot += Mth.clamp(yaw, -55, 55) * Mth.DEG_TO_RAD;
             bridge.xRot += Mth.clamp(pitch, -25, 25) * Mth.DEG_TO_RAD;
@@ -103,6 +103,29 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
             leftArm.zRot += swing * 0.4f;
             ram.xRot -= Mth.sin(attackTime * Mth.PI) * 0.65f;
             rightArm.xRot -= gait * 0.27f - swing * 0.4f;
+            float remaining = entity.actionRemaining(Mth.clamp(age-entity.tickCount,0,1));
+            switch (entity.action()) {
+                case DROP -> {
+                    hull.xRot += .45f; leftLeg.kneel(.72f); rightLeg.kneel(.5f);
+                    leftArm.zRot -= .55f; rightArm.zRot += .55f;
+                }
+                case SWEEP -> {
+                    float wind = Mth.clamp((26-remaining)/12,0,1);
+                    float cut = (float)Mth.smoothstep(Mth.clamp((7-remaining)/6,0,1));
+                    hull.yRot += wind*(.7f-1.65f*cut);
+                    leftArm.xRot -= wind*(1.2f+.6f*cut); leftArm.zRot += wind*(.6f-1.1f*cut);
+                    ram.z -= 4*cut;
+                }
+                case CANNON -> {
+                    float brace = Mth.clamp((32-remaining)/10,0,1);
+                    leftLeg.kneel(.4f*brace); rightLeg.kneel(.4f*brace);
+                    leftVent.xRot -= brace*.8f; rightVent.xRot -= brace*.8f;
+                    mount.z -= brace*2; mount.xRot -= .22f*brace;
+                }
+                case LEAP, RING -> { leftLeg.kneel(.7f); rightLeg.kneel(.7f); hull.xRot += .32f; }
+                case EXPOSED, REPAIR -> { leftVent.xRot -= .8f; rightVent.xRot -= .8f; reactor.zRot += age*.13f; }
+                default -> { }
+            }
             hull.zRot += Mth.sin(entity.hurtTime * 1.9f) * entity.hurtTime * 0.009f;
         }
         private record Leg(ModelPart thigh, ModelPart shin, ModelPart foot) {

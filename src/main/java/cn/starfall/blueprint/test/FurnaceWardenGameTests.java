@@ -26,7 +26,7 @@ public final class FurnaceWardenGameTests {
         var type = FurnaceWarden.EGG.get().getType(egg);
         helper.assertTrue(type == FurnaceWarden.TYPE.get(), "Spawn egg must resolve the hostile warden");
         var entity = type.spawn(level, helper.absolutePos(new BlockPos(2, 2, 2)), MobSpawnType.SPAWN_EGG);
-        helper.assertTrue(entity instanceof FurnaceWarden warden && warden.getBbHeight() == 9 && warden.getMaxHealth() == 240,
+        helper.assertTrue(entity instanceof FurnaceWarden warden && warden.getBbHeight() == 9 && warden.getMaxHealth() == 320,
                 "Warden must spawn with its configured body and attributes");
         entity.discard();
         helper.succeed();

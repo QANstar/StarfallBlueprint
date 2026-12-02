@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "minecraft:glass"
+    },
+    {
+      "item": "minecraft:glass"
+    },
+    {
+      "item": "minecraft:glass"
+    },
+    {
+      "item": "minecraft:glass"
+    },
+    {
+      "item": "starfall_blueprint:steel_fasteners"
+    }
+  ],
+  "result": {
+    "id": "starfall_blueprint:fusion_window",
+    "count": 4
+  }
+}

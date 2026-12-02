@@ -1247,5 +1247,17 @@
   "manual.starfall_blueprint.best.title.1": "工程钻切",
   "manual.starfall_blueprint.best.description.8": "在轻型装配台制造跨步组件；主手持骨架，在工位安装、切换跨步档或拆回组件。跨步档默认关闭，开启后地面站立也持续耗能；脱下骨架停止助力。",
   "manual.starfall_blueprint.best.description.0": "使用轻型装配台制造助力骨架和工程钻切器。装备需要补充电量；工作时注意温度与工务耐久。",
-  "manual.starfall_blueprint.best.description.5": "主手持便携整备包，副手持受损骨架或钻切器，右键维修。每次消耗1普通钢与1次整备包耐久，恢复200工务耐久。也可在装配台维修，或用水桶冷却并取回空桶。"
+  "manual.starfall_blueprint.best.description.5": "主手持便携整备包，副手持受损骨架或钻切器，右键维修。每次消耗1普通钢与1次整备包耐久，恢复200工务耐久。也可在装配台维修，或用水桶冷却并取回空桶。",
+  "block.starfall_blueprint.fusion_casing": "承压机壳",
+  "block.starfall_blueprint.fusion_coil": "约束线圈",
+  "block.starfall_blueprint.fusion_window": "炉心观察窗",
+  "block.starfall_blueprint.fusion_core": "核聚变核心",
+  "block.starfall_blueprint.fusion_port": "能源输出口",
+  "block.starfall_blueprint.fusion_control": "重核聚变堆控制台",
+  "fusion.starfall_blueprint.off": "反应堆已停机",
+  "fusion.starfall_blueprint.start": "结构完整，开始点火",
+  "fusion.starfall_blueprint.paused": "等待所有反应堆区块加载",
+  "fusion.starfall_blueprint.missing": "第 %s 层，中心偏移 X %s / Z %s，需要%s",
+  "fusion.starfall_blueprint.overlap": "部件已被另一座堆占用",
+  "fusion.starfall_blueprint.status": "产能 %s FE/t · 缓冲 %s FE · 本刻输出 %s FE"
 }

@@ -58,7 +58,7 @@ public final class FusionEncounter extends SavedData {
         var start = level.structureManager().getStructureWithPieceAt(p.blockPosition(), holder -> holder.is(SITE));
         if (!start.isValid()) return;
         var bounds = start.getBoundingBox();
-        var center = new BlockPos(bounds.getCenter().getX(), bounds.minY() + 7, bounds.getCenter().getZ());
+        var center = new BlockPos(bounds.minX()+40, bounds.minY() + 7, bounds.getCenter().getZ());
         double dx = p.getX() - center.getX() - .5, dz = p.getZ() - center.getZ() - .5;
         if (dx*dx + dz*dz <= 24*24 && Math.abs(p.getY()-center.getY()) <= 6) get(level).start(level, center);
     }

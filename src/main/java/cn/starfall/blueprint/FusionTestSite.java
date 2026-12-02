@@ -38,6 +38,10 @@ public final class FusionTestSite extends Structure {
                 if (ground < context.chunkGenerator().getSeaLevel() || Math.abs(ground - surface) > FOUNDATION - 1) return Optional.empty();
             }
         }
+        for (int dx : new int[]{42,54,66}) for(int dz : new int[]{-12,0,12}) {
+            int ground=height(context,x+dx,z+dz);
+            if(ground<context.chunkGenerator().getSeaLevel() || Math.abs(ground-surface)>=FOUNDATION)return Optional.empty();
+        }
         return Optional.of(new GenerationStub(new BlockPos(x, surface, z), builder -> builder.addPiece(new Yard(x, surface, z))));
     }
     private static int height(GenerationContext context, int x, int z) {
@@ -46,7 +50,7 @@ public final class FusionTestSite extends Structure {
 
     private static final class Yard extends StructurePiece {
         Yard(int x, int floor, int z) {
-            super(PIECE.get(), 0, new BoundingBox(x-RADIUS, floor-FOUNDATION, z-RADIUS, x+RADIUS, floor+CLEARANCE, z+RADIUS));
+            super(PIECE.get(), 0, new BoundingBox(x-RADIUS, floor-FOUNDATION, z-RADIUS, x+66, floor+CLEARANCE, z+RADIUS));
         }
         Yard(StructurePieceSerializationContext context, CompoundTag tag) { super(PIECE.get(), tag); }
         @Override protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {}
@@ -57,9 +61,10 @@ public final class FusionTestSite extends Structure {
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             for (int x = Math.max(clip.minX(), boundingBox.minX()); x <= Math.min(clip.maxX(), boundingBox.maxX()); x++) {
                 for (int z = Math.max(clip.minZ(), boundingBox.minZ()); z <= Math.min(clip.maxZ(), boundingBox.maxZ()); z++) {
-                    int dx = x-center.getX(), dz = z-center.getZ();
+                    int dx = x-(boundingBox.minX()+RADIUS), dz = z-center.getZ();
+                    if(dx>RADIUS && (Math.abs(dz)>12 || (dx==41 && Math.abs(dz)>3)))continue;
                     for (int y = Math.max(clip.minY(), boundingBox.minY()); y <= Math.min(clip.maxY(), boundingBox.maxY()); y++) {
-                        Block block = y < floor ? Blocks.TUFF : y == floor ? paving(dx, dz) : installation(dx, y-floor, dz);
+                        Block block = dx>RADIUS ? FusionRuin.block(dx-54,y-floor,dz) : y < floor ? Blocks.TUFF : y == floor ? paving(dx, dz) : installation(dx, y-floor, dz);
                         pos.set(x, y, z);
                         if (!level.getBlockState(pos).is(block)) level.setBlock(pos, block.defaultBlockState(), 2);
                     }

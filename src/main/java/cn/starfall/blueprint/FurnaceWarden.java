@@ -2,6 +2,8 @@ package cn.starfall.blueprint;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.*;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
@@ -20,11 +22,11 @@ import net.neoforged.neoforge.registries.*;
 public final class FurnaceWarden extends Monster {
     public static final DeferredHolder<EntityType<?>, EntityType<FurnaceWarden>> TYPE = BestMechs.TYPES.register("furnace_warden",
             () -> EntityType.Builder.of(FurnaceWarden::new, MobCategory.MONSTER).sized(4.5f, 9f)
-                    .clientTrackingRange(12).fireImmune().build(StarfallBlueprint.id("furnace_warden").toString()));
+                    .updateInterval(1).clientTrackingRange(12).fireImmune().build(StarfallBlueprint.id("furnace_warden").toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<FurnaceRepairDrone>> DRONE = BestMechs.TYPES.register("furnace_repair_drone",
             () -> EntityType.Builder.of(FurnaceRepairDrone::new, MobCategory.MISC).sized(1.1f, .85f)
                     .clientTrackingRange(8).build(StarfallBlueprint.id("furnace_repair_drone").toString()));
-    public static final DeferredItem<net.minecraft.world.item.Item> CORE = StarfallBlueprint.ITEMS.registerSimpleItem("fusion_core");
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> CORE = FusionPlant.items.get(FusionPlant.Part.CORE);
     final FurnaceBattle battle = new FurnaceBattle(this);
     public static final DeferredItem<DeferredSpawnEggItem> EGG = StarfallBlueprint.ITEMS.registerItem("furnace_warden_spawn_egg",
             properties -> new DeferredSpawnEggItem(TYPE, 0x36434a, 0xff9d38, properties));
@@ -36,6 +38,19 @@ public final class FurnaceWarden extends Monster {
         super(type, level);
     }
 
+    private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(FurnaceWarden.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> ACTION_END = SynchedEntityData.defineId(FurnaceWarden.class, EntityDataSerializers.LONG);
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ACTION, FurnaceBattle.Move.READY.ordinal());
+        builder.define(ACTION_END, 0L);
+    }
+    void syncPose(FurnaceBattle.Move move, int ticks) {
+        entityData.set(ACTION, move.ordinal());
+        entityData.set(ACTION_END, level().getGameTime() + ticks);
+    }
+    public FurnaceBattle.Move action() { return FurnaceBattle.Move.values()[entityData.get(ACTION)]; }
+    public float actionRemaining(float partial) { return Math.max(0, entityData.get(ACTION_END) - level().getGameTime() - partial); }
     private int lastFootfall;
 
     @Override public void tick() {
@@ -44,7 +59,22 @@ public final class FurnaceWarden extends Monster {
             withdraw(server);
             return;
         }
+        float previousHull = yBodyRot;
         super.tick();
+        if (isAlive()) {
+            float desired = getYRot();
+            if (!level().isClientSide) {
+                desired = previousHull;
+                var focus = battle.move == FurnaceBattle.Move.READY && getTarget() != null ? getTarget().position() :
+                    switch (battle.move) { case SWEEP, CANNON, LEAP -> battle.aim; default -> null; };
+                if (focus != null && Math.hypot(focus.x-getX(), focus.z-getZ()) > .8)
+                    desired = (float)Math.toDegrees(Math.atan2(focus.z-getZ(), focus.x-getX())) - 90;
+                setYRot(Mth.approachDegrees(previousHull, desired, 8));
+            }
+            yBodyRotO = previousHull;
+            yBodyRot = Mth.approachDegrees(previousHull, getYRot(), 8);
+            setYHeadRot(yBodyRot);
+        }
         if (level() instanceof net.minecraft.server.level.ServerLevel server && isAlive() && !isRemoved()) battle.tick(server);
         if (!level().isClientSide || !isAlive() || level().getNearestPlayer(this, 48) == null) return;
         double yaw = Math.toRadians(yBodyRot);
@@ -74,8 +104,6 @@ public final class FurnaceWarden extends Monster {
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0, true));
-        goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 32f));
-        goalSelector.addGoal(3, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
@@ -100,12 +128,23 @@ public final class FurnaceWarden extends Monster {
         if (deathTime <= 20 && deathTime % 4 == 0) {
             server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, getX(), getY()+5, getZ(), 10, 1, .6, 1, .16);
         }
+        if (deathTime == 14 || deathTime == 24 || deathTime == 44) {
+            double side = deathTime == 24 ? -1.6 : 1.6;
+            double yaw = Math.toRadians(yBodyRot);
+            double x = getX()+side*Math.cos(yaw), z = getZ()+side*Math.sin(yaw);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, x,getY()+4,z,3,.3,.4,.3,0);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, x,getY()+4,z,32,.4,.7,.4,.18);
+            playSound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), 2, 1.3f-deathTime*.012f);
+        }
         if (deathTime == 28) {
             playSound(net.minecraft.sounds.SoundEvents.IRON_GOLEM_DEATH, 2, .7f);
             server.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY()+.2, getZ(), 35, 1.6, .15, 1.6, .08);
         }
         if (deathTime >= 36 && deathTime % 6 == 0) server.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, getX(), getY()+3, getZ(), 8, .8, .4, .8, .06);
         if (deathTime >= SHUTDOWN_TICKS) {
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER, getX(),getY()+2,getZ(),1,0,0,0,0);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(),getY()+1,getZ(),55,2,.4,2,.14);
+            playSound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), 3, .55f);
             server.broadcastEntityEvent(this, (byte)60);
             remove(RemovalReason.KILLED);
         }
@@ -129,8 +168,8 @@ public final class FurnaceWarden extends Monster {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FusionEncounter::levelTick);
         FusionTestSite.register(bus);
         bus.addListener((EntityAttributeCreationEvent event) -> event.put(TYPE.get(), Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 240).add(Attributes.MOVEMENT_SPEED, 0.23)
-                .add(Attributes.ATTACK_DAMAGE, 9).add(Attributes.FOLLOW_RANGE, 48)
+                .add(Attributes.MAX_HEALTH, 320).add(Attributes.MOVEMENT_SPEED, 0.27)
+                .add(Attributes.ATTACK_DAMAGE, 13).add(Attributes.FOLLOW_RANGE, 48)
                 .add(Attributes.STEP_HEIGHT, 2).add(Attributes.KNOCKBACK_RESISTANCE, 1).build()));
     }
 }

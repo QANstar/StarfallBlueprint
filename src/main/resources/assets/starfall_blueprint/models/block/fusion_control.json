@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "starfall_blueprint:block/fusion_control",
+    "top": "starfall_blueprint:block/fusion_casing",
+    "side": "starfall_blueprint:block/fusion_casing"
+  }
+}

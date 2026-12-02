@@ -1248,5 +1248,17 @@
   "manual.starfall_blueprint.best.title.1": "Engineering cutter",
   "manual.starfall_blueprint.best.description.8": "Craft a stride module at the workbench. Hold the frame to install, toggle or remove the module. Stride mode starts disabled and consumes power even while standing on the ground. Removing the frame stops assistance.",
   "manual.starfall_blueprint.best.description.0": "Use the light workbench to assemble an assist frame and cutter. Charge equipment and monitor temperature and wear during use.",
-  "manual.starfall_blueprint.best.description.5": "Hold a service kit in the main hand and damaged equipment in the offhand, then right-click. Each repair consumes one steel and one kit durability to restore 200 wear. The workbench also repairs equipment and uses water buckets for cooling."
+  "manual.starfall_blueprint.best.description.5": "Hold a service kit in the main hand and damaged equipment in the offhand, then right-click. Each repair consumes one steel and one kit durability to restore 200 wear. The workbench also repairs equipment and uses water buckets for cooling.",
+  "block.starfall_blueprint.fusion_casing": "Pressure Casing",
+  "block.starfall_blueprint.fusion_coil": "Confinement Coil",
+  "block.starfall_blueprint.fusion_window": "Reactor Sight Glass",
+  "block.starfall_blueprint.fusion_core": "Fusion Core",
+  "block.starfall_blueprint.fusion_port": "Fusion Energy Port",
+  "block.starfall_blueprint.fusion_control": "Heavy Fusion Console",
+  "fusion.starfall_blueprint.off": "Reactor offline",
+  "fusion.starfall_blueprint.start": "Structure complete. Igniting.",
+  "fusion.starfall_blueprint.paused": "Waiting for reactor chunks",
+  "fusion.starfall_blueprint.missing": "Layer %s, centre offset X %s / Z %s, expected %s",
+  "fusion.starfall_blueprint.overlap": "Part belongs to another reactor",
+  "fusion.starfall_blueprint.status": "Generation %s FE/t | Buffer %s FE | Export %s FE"
 }

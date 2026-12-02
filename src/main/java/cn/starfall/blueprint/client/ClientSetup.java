@@ -14,6 +14,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 @EventBusSubscriber(modid = StarfallBlueprint.ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
     @SubscribeEvent public static void furnaceRenderer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(cn.starfall.blueprint.FurnaceWarden.DRONE.get(), context -> new BlackDogHardwareRenderer<>(context, false));
         event.registerEntityRenderer(cn.starfall.blueprint.FurnaceWarden.TYPE.get(), FurnaceWardenRenderer::new);
     }
     @SubscribeEvent public static void furnaceLayer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event) {

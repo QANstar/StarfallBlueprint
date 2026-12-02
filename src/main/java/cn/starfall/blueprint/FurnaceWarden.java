@@ -21,11 +21,16 @@ public final class FurnaceWarden extends Monster {
     public static final DeferredHolder<EntityType<?>, EntityType<FurnaceWarden>> TYPE = BestMechs.TYPES.register("furnace_warden",
             () -> EntityType.Builder.of(FurnaceWarden::new, MobCategory.MONSTER).sized(4.5f, 9f)
                     .clientTrackingRange(12).fireImmune().build(StarfallBlueprint.id("furnace_warden").toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<FurnaceRepairDrone>> DRONE = BestMechs.TYPES.register("furnace_repair_drone",
+            () -> EntityType.Builder.of(FurnaceRepairDrone::new, MobCategory.MISC).sized(1.1f, .85f)
+                    .clientTrackingRange(8).build(StarfallBlueprint.id("furnace_repair_drone").toString()));
+    public static final DeferredItem<net.minecraft.world.item.Item> CORE = StarfallBlueprint.ITEMS.registerSimpleItem("fusion_core");
+    final FurnaceBattle battle = new FurnaceBattle(this);
     public static final DeferredItem<DeferredSpawnEggItem> EGG = StarfallBlueprint.ITEMS.registerItem("furnace_warden_spawn_egg",
             properties -> new DeferredSpawnEggItem(TYPE, 0x36434a, 0xff9d38, properties));
     static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = StarfallBlueprint.TABS.register("hostiles",
             () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.starfall_blueprint.hostiles"))
-                    .icon(EGG::toStack).displayItems((parameters, output) -> output.accept(EGG.get())).build());
+                    .icon(EGG::toStack).displayItems((parameters, output) -> { output.accept(EGG.get()); output.accept(CORE.get()); }).build());
 
     public FurnaceWarden(EntityType<? extends FurnaceWarden> type, Level level) {
         super(type, level);
@@ -34,7 +39,13 @@ public final class FurnaceWarden extends Monster {
     private int lastFootfall;
 
     @Override public void tick() {
+        if (isAlive() && battle.site != null && level() instanceof net.minecraft.server.level.ServerLevel server
+                && !FusionEncounter.get(server).owns(battle.site, getUUID())) {
+            withdraw(server);
+            return;
+        }
         super.tick();
+        if (level() instanceof net.minecraft.server.level.ServerLevel server && isAlive() && !isRemoved()) battle.tick(server);
         if (!level().isClientSide || !isAlive() || level().getNearestPlayer(this, 48) == null) return;
         double yaw = Math.toRadians(yBodyRot);
         double rightX = Math.cos(yaw), rightZ = Math.sin(yaw);
@@ -68,7 +79,54 @@ public final class FurnaceWarden extends Monster {
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
+    @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (battle.move == FurnaceBattle.Move.DROP && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        return super.hurt(source, battle.move == FurnaceBattle.Move.EXPOSED ? amount * 1.75f : amount);
+    }
+    @Override public void startSeenByPlayer(net.minecraft.server.level.ServerPlayer player) { super.startSeenByPlayer(player); battle.bar.addPlayer(player); }
+    @Override public void stopSeenByPlayer(net.minecraft.server.level.ServerPlayer player) { super.stopSeenByPlayer(player); battle.bar.removePlayer(player); }
+    void withdraw(net.minecraft.server.level.ServerLevel level) {
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, getX(), getY()+2, getZ(), 32, 1.5, 1, 1.5, .12);
+        playSound(net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE, 2, .75f);
+        for (var drone : level.getEntitiesOfClass(FurnaceRepairDrone.class, getBoundingBox().inflate(16), d -> getUUID().equals(d.owner))) drone.discard();
+        battle.bar.removeAllPlayers();
+        discard();
+    }
+
+    public static final int SHUTDOWN_TICKS = 60;
+    @Override protected void tickDeath() {
+        deathTime++;
+        if (!(level() instanceof net.minecraft.server.level.ServerLevel server)) return;
+        if (deathTime <= 20 && deathTime % 4 == 0) {
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, getX(), getY()+5, getZ(), 10, 1, .6, 1, .16);
+        }
+        if (deathTime == 28) {
+            playSound(net.minecraft.sounds.SoundEvents.IRON_GOLEM_DEATH, 2, .7f);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY()+.2, getZ(), 35, 1.6, .15, 1.6, .08);
+        }
+        if (deathTime >= 36 && deathTime % 6 == 0) server.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, getX(), getY()+3, getZ(), 8, .8, .4, .8, .06);
+        if (deathTime >= SHUTDOWN_TICKS) {
+            server.broadcastEntityEvent(this, (byte)60);
+            remove(RemovalReason.KILLED);
+        }
+    }
+    @Override public void die(net.minecraft.world.damagesource.DamageSource source) {
+        super.die(source);
+        if (isDeadOrDying()) { battle.bar.setVisible(false); setNoGravity(false); }
+        if (isDeadOrDying() && battle.site != null && level() instanceof net.minecraft.server.level.ServerLevel server) FusionEncounter.get(server).victory(server,battle.site,getUUID());
+    }
+    @Override public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && battle.site != null && level() instanceof net.minecraft.server.level.ServerLevel server) FusionEncounter.get(server).abandon(battle.site,getUUID());
+        super.remove(reason);
+    }
+    @Override public boolean canChangeDimensions(Level from, Level to) { return battle.site == null && super.canChangeDimensions(from,to); }
+    @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) { super.addAdditionalSaveData(tag); battle.save(tag); }
+    @Override public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) { super.readAdditionalSaveData(tag); battle.load(tag); }
+
     public static void register(IEventBus bus) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FusionEncounter::playerTick);
+        bus.addListener((EntityAttributeCreationEvent event) -> event.put(DRONE.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 10).build()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FusionEncounter::levelTick);
         FusionTestSite.register(bus);
         bus.addListener((EntityAttributeCreationEvent event) -> event.put(TYPE.get(), Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 240).add(Attributes.MOVEMENT_SPEED, 0.23)

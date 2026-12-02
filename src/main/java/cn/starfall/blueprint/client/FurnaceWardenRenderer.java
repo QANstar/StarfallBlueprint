@@ -29,6 +29,7 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
         });
     }
     @Override public ResourceLocation getTextureLocation(FurnaceWarden entity) { return TEXTURE; }
+    @Override protected float getFlipDegrees(FurnaceWarden entity) { return 0; }
     @Override protected void scale(FurnaceWarden entity, PoseStack pose, float partialTick) { pose.scale(2.5f, 2.5f, 2.5f); }
 
     // Boxes use [material stripe, x, y, z, width, height, depth]. Pivots and neutral rotations are parent-relative.
@@ -67,6 +68,21 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
         @Override public ModelPart root() { return root; }
         @Override public void setupAnim(FurnaceWarden entity, float stride, float speed, float age, float yaw, float pitch) {
             root.getAllParts().forEach(ModelPart::resetPose);
+            if (entity.deathTime > 0) {
+                float t = entity.deathTime + Mth.clamp(age - entity.tickCount, 0, 1);
+                float fold = (float)Mth.smoothstep(Mth.clamp((t-8)/20f, 0, 1));
+                float slump = (float)Mth.smoothstep(Mth.clamp((t-24)/24f, 0, 1));
+                body.y += 7 * fold;
+                leftLeg.kneel(fold); rightLeg.kneel(fold * .85f);
+                hull.xRot += .52f * slump;
+                hull.zRot += .14f * slump + .06f * Mth.sin(t*1.6f) * (1-fold);
+                bridge.xRot += .35f * slump;
+                leftArm.xRot -= .65f * fold; rightArm.zRot += .25f * slump;
+                mount.xRot += .62f * slump;
+                leftVent.xRot = rightVent.xRot = -.85f * (1-slump);
+                reactor.zRot += 1.6f * fold;
+                return;
+            }
             float load = Math.min(1, speed), phase = stride * 0.55f;
             float gait = Mth.sin(phase) * load;
             float breathe = Mth.sin(age * 0.095f);
@@ -91,6 +107,7 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
         }
         private record Leg(ModelPart thigh, ModelPart shin, ModelPart foot) {
             Leg(ModelPart body, String side) { this(body.getChild(side+"_thigh"), body.getChild(side+"_thigh").getChild(side+"_shin"), body.getChild(side+"_thigh").getChild(side+"_shin").getChild(side+"_foot")); }
+            void kneel(float depth) { thigh.xRot -= .85f * depth; shin.xRot += 1.55f * depth; foot.xRot -= .7f * depth; }
             void step(float gait, float load) {
                 float fold = Math.max(0, gait) * 0.55f;
                 thigh.xRot += gait * 0.48f;

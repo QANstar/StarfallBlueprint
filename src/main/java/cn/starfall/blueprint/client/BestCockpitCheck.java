@@ -58,7 +58,14 @@ public final class BestCockpitCheck {
             });
             phase++;
         } else if (phase == 1 && mc.player.getVehicle() instanceof BestMechEntity mech) {
-            if (++ticks <= (checkingFlight ? 14 : 45)) return;
+            ++ticks;
+            if (!checkingFlight && (ticks == 10 || ticks == 28)) {
+                boolean expected = ticks == 28;
+                if (mech.handToolsOut() != expected) throw new IllegalStateException("Wrong hand tool state before toggle: " + ticks);
+                net.minecraft.client.KeyMapping.click(BestMechClient.HAND_TOOLS.getKey());
+            }
+            if (!checkingFlight && ticks == 44 && mech.handToolsOut()) throw new IllegalStateException("Tools did not retract");
+            if (ticks <= (checkingFlight ? 14 : 45)) return;
             if (!checkingFlight) {
                 if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) throw new IllegalStateException("Mount did not default to third-person view");
                 launchPosition = mech.position();
@@ -115,7 +122,7 @@ public final class BestCockpitCheck {
             Screenshot.grab(mc.gameDirectory,"workbench-panel.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
             phase++; ticks=0;
         } else if (phase == 6 && ++ticks > 15) {
-            Files.writeString(dir.resolve("cockpit-result.txt"),"PASS: engineering, combat and universal each boarded, lateral powered flight and third-person pose synchronized, first-person optics at cockpit height, dismounted, prior view restored, loadout and workbench screens rendered");
+            Files.writeString(dir.resolve("cockpit-result.txt"),"PASS: engineering, combat and universal each boarded, hand tools toggled out and in via bound key, lateral powered flight and third-person pose synchronized, first-person optics at cockpit height, dismounted, prior view restored, loadout and workbench screens rendered");
             phase++; mc.stop();
         }
     }

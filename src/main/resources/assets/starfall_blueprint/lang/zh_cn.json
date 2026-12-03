@@ -1,4 +1,7 @@
 {
+  "key.starfall_blueprint.mech_hand_tools": "机甲：伸出／收回手部工具",
+  "message.starfall_blueprint.tools_out": "手部工具已伸出",
+  "message.starfall_blueprint.tools_in": "手部工具已收回",
   "entity.starfall_blueprint.furnace_repair_drone": "镇炉维修无人机",
   "item.starfall_blueprint.fusion_core": "核聚变核心",
   "battle.starfall_blueprint.phase1": "镇炉 · 警戒",

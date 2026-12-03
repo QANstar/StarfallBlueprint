@@ -66,8 +66,15 @@ final class FoundryChassis {
             Shape foot=nodes.get(side<0?"port_foot":"star_foot");
             foot.child(SERVO,WHEEL,side*3.7f*v.width,3.8f*v.height,0,0,0).box(RUBBER,-1,-2,-2,2,4,4);
         }
-        if (v!=Variant.COMBAT) toolHeads(nodes.get("ram").child(null,STATIC,0,0,-3*v.width,0,0));
-        if (v!=Variant.ENGINEERING) weapons(nodes.get("claw").child(null,STATIC,0,-3*v.height,-3*v.width,0,0),v.armor,v.lamp);
+        if (v != Variant.COMBAT) {
+            Shape slide = nodes.get("ram").child(null,HAND_SLIDE,.5f*v.width,12*v.height,-5*v.width,0,0);
+            toolHeads(slide.child(null,STATIC,0,-13.6f,-1,0,0));
+            if (v == Variant.UNIVERSAL) FinalMechModules.press(slide.child(null,STATIC,0,-8,-1,0,0));
+        }
+        if (v != Variant.ENGINEERING) {
+            Shape slide = nodes.get("claw").child(null,HAND_SLIDE,0,10*v.height,-3*v.width,0,0);
+            weapons(slide.child(null,STATIC,0,-13.6f,-1,0,0),v.armor,v.lamp);
+        }
         if(v==Variant.ENGINEERING) {
             var hoist=hull.child(null,STATIC,-10,-15,2,-.13f,0);
             hoist.box(GRAPHITE,-3,-3,-4,6,5,10).box(YELLOW,-3.4f,-4,-5,6.8f,2,12);
@@ -84,7 +91,6 @@ final class FoundryChassis {
             }
         }
         if (v == Variant.UNIVERSAL) {
-            FinalMechModules.press(nodes.get("ram"));
             FinalMechModules.capacitor(nodes.get("star_arm"));
             FinalMechModules.relay(hull);
         }

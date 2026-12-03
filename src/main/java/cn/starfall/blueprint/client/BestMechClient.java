@@ -56,6 +56,8 @@ public final class BestMechClient {
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_U,"key.categories.starfall_blueprint");
     private static final KeyMapping TERRAIN_DAMAGE = new KeyMapping("key.starfall_blueprint.mech_terrain_damage",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_L,"key.categories.starfall_blueprint");
+    static final KeyMapping HAND_TOOLS = new KeyMapping("key.starfall_blueprint.mech_hand_tools", MECH_PILOT,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.starfall_blueprint");
     private static final KeyMapping LINGCHUAN_SUPPORT = new KeyMapping("key.starfall_blueprint.mech_lingchuan_support",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_UNKNOWN,"key.categories.starfall_blueprint");
     private static final KeyMapping FLIGHT = new KeyMapping("key.starfall_blueprint.mech_flight", MECH_PILOT,
@@ -69,7 +71,7 @@ public final class BestMechClient {
     private BestMechClient() {}
     public static void keys(RegisterKeyMappingsEvent event) {
         event.register(FLIGHT); event.register(DESCEND); event.register(PANEL); event.register(LOADOUT); event.register(DRILL); event.register(FIRE); event.register(LIFT);
-        event.register(MINING_MODE); event.register(FRIENDLY_FIRE); event.register(TERRAIN_DAMAGE); event.register(LINGCHUAN_SUPPORT);
+        event.register(HAND_TOOLS); event.register(MINING_MODE); event.register(FRIENDLY_FIRE); event.register(TERRAIN_DAMAGE); event.register(LINGCHUAN_SUPPORT);
     }
     public static void layers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(StarfallBlueprint.ID,"mech_status"),(graphics,delta)->render(graphics));
@@ -135,6 +137,7 @@ public final class BestMechClient {
                 inputHeartbeat = 0;
             }
         }
+        toggleClicks(HAND_TOOLS, BestMechNetworking.TOGGLE_HAND_TOOLS, mech, mc);
         toggleClicks(FLIGHT, 9, mech, mc);
         toggleClicks(LOADOUT, 8, mech, mc);
         toggleClicks(LIFT, 7, mech, mc);
@@ -401,13 +404,13 @@ public final class BestMechClient {
             int panelWidth = Math.min(260, width - 8);
             BestHangarTerminal.frame(graphics,font,x,y,panelWidth,195,"CTRL");
             drawFit(graphics, title, x + 8, y + 7, panelWidth - 16, TEXT);
-            KeyMapping[] keys = {FLIGHT, DESCEND, LOADOUT, DRILL, FIRE, LIFT, MINING_MODE, FRIENDLY_FIRE, TERRAIN_DAMAGE, LINGCHUAN_SUPPORT};
+            KeyMapping[] keys = {HAND_TOOLS, FLIGHT, DESCEND, LOADOUT, DRILL, FIRE, LIFT, MINING_MODE, FRIENDLY_FIRE, TERRAIN_DAMAGE, LINGCHUAN_SUPPORT};
             for (int i = 0; i < keys.length; i++) {
                 KeyMapping key = keys[i];
-                if ((i & 1) == 0) graphics.fill(x+4,y+20+i*15,x+panelWidth-4,y+34+i*15,BestHangarTerminal.PANEL);
+                if ((i & 1) == 0) graphics.fill(x+4,y+20+i*13,x+panelWidth-4,y+32+i*13,BestHangarTerminal.PANEL);
                 Component line = Component.empty().append(key.getTranslatedKeyMessage()).append("  ·  ")
                         .append(Component.translatable(key.getName()));
-                drawFit(graphics, line, x + 8, y + 23 + i * 15, panelWidth - 16, TEXT);
+                drawFit(graphics, line, x + 8, y + 23 + i * 13, panelWidth - 16, TEXT);
             }
             drawFit(graphics, Component.literal("鼠标左键/右键 作业与开火 · 空格 跳跃/上升 · Ctrl 冲刺 · F5 切换视角"),
                     x + 8, y + 175, panelWidth - 16, MUTED);

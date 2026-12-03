@@ -44,6 +44,7 @@ public final class BestMechEntity extends PathfinderMob {
     // Presentation snapshot of the actual operator; player persistent knowledge is not synced to clients.
     private static final EntityDataAccessor<Boolean> OPERATOR_QUALIFIED = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> UTILITY_MODULE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Boolean> HAND_TOOLS_OUT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> ENGINEERING_ARM = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> BODY = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> CORE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.STRING);
@@ -93,6 +94,7 @@ public final class BestMechEntity extends PathfinderMob {
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder); builder.define(UPGRADES,0); builder.define(ENERGY, 0); builder.define(HEAT, 0); builder.define(WEAR, 0);
         builder.define(ISOLATED, false); builder.define(LOCKED, false); builder.define(SUPPORT_DEPLOYED, false); builder.define(SILK_COLLECTION, false); builder.define(OPERATOR_QUALIFIED, false);
+        builder.define(HAND_TOOLS_OUT, false);
         builder.define(UTILITY_MODULE, ""); builder.define(ENGINEERING_ARM, BestMechArms.DRILL); builder.define(BODY, "");
         builder.define(CORE, ""); builder.define(CORE_FUEL_TICKS, 0); builder.define(LEGS, "");
         builder.define(VISUAL_WEAPON, "");
@@ -133,6 +135,7 @@ public final class BestMechEntity extends PathfinderMob {
 
     @Override protected void removePassenger(Entity passenger) {
         boolean airborne = flying() && !onGround();
+        if (!level().isClientSide && passenger == getControllingPassenger()) entityData.set(HAND_TOOLS_OUT, false);
         super.removePassenger(passenger);
         entityData.set(FLYING, false);
         pilotInput = 0;
@@ -215,6 +218,12 @@ public final class BestMechEntity extends PathfinderMob {
         entityData.set(WEAR, Math.max(0, wear()-200)); setHealth(Math.min(getMaxHealth(),getHealth()+5)); return true;
     }
     public String moduleKey() { return entityData.get(UTILITY_MODULE); }
+    public boolean handToolsOut() { return entityData.get(HAND_TOOLS_OUT); }
+    public void toggleHandTools(Player pilot) {
+        if (level().isClientSide || !isAlive() || getControllingPassenger() != pilot || !qualifiedFor(pilot)) return;
+        entityData.set(HAND_TOOLS_OUT, !handToolsOut());
+        pilot.displayClientMessage(Component.translatable(handToolsOut() ? "message.starfall_blueprint.tools_out" : "message.starfall_blueprint.tools_in"), true);
+    }
     public String armKey() { return entityData.get(ENGINEERING_ARM); }
     public String bodyKey() { return entityData.get(BODY); }
     public String coreKey() { return entityData.get(CORE); }
@@ -949,6 +958,7 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public boolean drill(Player player) { return work(player); }
     public boolean work(Player player) {
+        if (!handToolsOut()) return false;
         if(combatCapable() && !engineeringCapable()) return fireWeapon(player);
         if(!engineeringCapable()) return false;
         boolean creative = player.isCreative();
@@ -998,7 +1008,7 @@ public final class BestMechEntity extends PathfinderMob {
     }
     /** Server-authoritative direct fire: nearest intersected living target, never through blocks. */
     public boolean fireWeapon(Player player) {
-        return combatSystems.fire(player);
+        return handToolsOut() && combatSystems.fire(player);
     }
     // Area effects may enumerate both occupants of the same space in either order.
     // Pair only opposite routes in the same tick. Repeated hits on one route remain independent.

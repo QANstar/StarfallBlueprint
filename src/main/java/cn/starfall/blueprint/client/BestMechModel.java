@@ -68,7 +68,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private float bodyDrop, lean, bank, flight, forward, side, toolStroke, recoil, exhaust, vents;
     private float flightYaw, flightPitch, cutterAngle, wheelAngle, flash, aimPitch;
     private boolean powered;
-    private float relayDeployment, relayAngle;
+    private float relayDeployment, relayAngle, handExtension;
 
     public BestMechModel(ModelPart root) {
         PLANS.forEach((platform, shape) -> chassis.put(platform, new BakedShape(shape, root.getChild(platform.key))));
@@ -141,6 +141,8 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         state.aim = Mth.lerp(smoothing, state.aim, Mth.clamp(viewPitch, -38, 48) * Mth.DEG_TO_RAD);
         aimPitch = state.aim;
         state.relay = Mth.lerp(smoothing * .45f, state.relay, entity.changchuanSynced() && !entity.isolated() && entity.energy() > 0 ? 1 : 0);
+        state.extension = Mth.approach(state.extension, entity.handToolsOut() ? 1 : 0, delta / 6f);
+        handExtension = state.extension * state.extension * (3 - 2 * state.extension);
         state.relayPhase += delta * state.relay * .11f;
         relayDeployment = state.relay;
         relayAngle = state.relayPhase;
@@ -164,7 +166,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         String effectiveArm = arm.isEmpty() ? defaultArm(type, mask) : arm;
         configure(type, mask, effectiveArm, legs, body, core, utility, weapon, drone, wireless);
         applyMotion(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-        flightYaw = flightPitch = aimPitch = relayDeployment = relayAngle = 0;
+        flightYaw = flightPitch = aimPitch = relayDeployment = relayAngle = handExtension = 0;
         powered = true;
     }
 
@@ -176,11 +178,13 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
 
     /** Uses the live posture solver for reproducible walk and flight views. */
     void poseActionPreview(float elapsed) {
+        handExtension = 1;
         applyMotion(0,0,0,0,0,0,platform == Platform.UNIVERSAL ? pulse(elapsed,1.6f,8)*2.35f : 0,
                 platform == Platform.ENGINEERING ? Math.max(0,1-elapsed/11) : 0, platform == Platform.COMBAT ? pulse(elapsed,.85f,6) : 0,.85f,7);
     }
 
     void poseFinalPreview(int slot, float time) {
+        handExtension = slot == 0 || slot == 1 ? 1 : 0;
         float cycle = time % 18;
         applyMotion(0,0,0,0,0,0,0, slot == 0 ? Math.max(0,1-cycle/11) : 0,
                 slot == 1 ? pulse(cycle,.85f,6) : 0,0,time);
@@ -266,7 +270,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     }
 
     private static final class MotionState {
-        float age, phase, forward, side, flight, air, vents, travelYaw, flightPitch, aim, relay, relayPhase;
+        float age, phase, forward, side, flight, air, vents, travelYaw, flightPitch, aim, relay, relayPhase, extension;
         net.minecraft.world.phys.Vec3 position;
         float landed = -1000, worked = -1000, fired = -1000;
         int drill, weapon;
@@ -364,6 +368,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private void draw(BakedShape baked, PoseStack pose, VertexConsumer vertices, int light, int overlay, int color) {
         Shape shape = baked.shape;
         if (shape.motion == BestMechGeometry.Motion.FLASH && flash <= 0) return;
+        if (shape.motion == BestMechGeometry.Motion.HAND_SLIDE && handExtension <= 0) return;
         if (shape.feature != null && !active.contains(shape.feature)) return;
         ModelPart pivot = baked.transform;
         pivot.y = shape.pose.y + (shape.motion == BestMechGeometry.Motion.FRAME ? bodyDrop : 0);
@@ -405,6 +410,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         };
         pivot.yScale = shape.motion == BestMechGeometry.Motion.EXHAUST ? exhaust : 1;
         pivot.xScale = pivot.zScale = shape.motion == BestMechGeometry.Motion.FLASH ? flash : 1;
+        if (shape.motion == BestMechGeometry.Motion.HAND_SLIDE) pivot.zScale = handExtension;
         pose.pushPose();
         pivot.translateAndRotate(pose);
         if (shape.motion == BestMechGeometry.Motion.FRAME && flightPitch != 0) {

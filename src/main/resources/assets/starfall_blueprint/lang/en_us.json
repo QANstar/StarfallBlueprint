@@ -1,4 +1,7 @@
 {
+  "key.starfall_blueprint.mech_hand_tools": "Mech: deploy / retract hand tools",
+  "message.starfall_blueprint.tools_out": "Hand tools deployed",
+  "message.starfall_blueprint.tools_in": "Hand tools retracted",
   "entity.starfall_blueprint.furnace_repair_drone": "Warden Repair Drone",
   "item.starfall_blueprint.fusion_core": "Fusion Core",
   "battle.starfall_blueprint.phase1": "Furnace Warden · Sentinel",

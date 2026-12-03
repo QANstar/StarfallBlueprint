@@ -26,6 +26,18 @@ foreach ($required in @($vmArgs, $programArgs, $legacyClasspath, $gameJar)) {
 }
 New-Item -ItemType Directory -Path $GameDirectory -Force | Out-Null
 $gameDirectoryPath = (Resolve-Path -LiteralPath $GameDirectory).Path
+# Minecraft stores the first-run accessibility prompt per game directory.
+$automatedRun = $QuickPlayWorld -or ($PSBoundParameters.Keys -match '(Check|Playtest)$')
+if ($automatedRun) {
+    $optionsFile = Join-Path $gameDirectoryPath 'options.txt'
+    $options = if ([IO.File]::Exists($optionsFile)) { [IO.File]::ReadAllText($optionsFile) } else { '' }
+    if ($options -match '(?m)^onboardAccessibility:') {
+        $updated = [regex]::Replace($options, '(?m)^onboardAccessibility:[^\r\n]*', 'onboardAccessibility:false')
+    } else {
+        $updated = $options + $(if ($options -and !$options.EndsWith("`n")) { "`n" }) + "onboardAccessibility:false`n"
+    }
+    if ($updated -cne $options) { [IO.File]::WriteAllText($optionsFile, $updated) }
+}
 $modClasses = Join-Path $projectRoot 'build/classes/java/main'
 $modResources = Join-Path $projectRoot 'build/resources/main'
 $clientClasspath = (@($gameJar, $modClasses, $modResources) + (Get-Content -LiteralPath $legacyClasspath)) -join [IO.Path]::PathSeparator

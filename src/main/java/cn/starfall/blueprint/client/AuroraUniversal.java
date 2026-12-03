@@ -34,6 +34,13 @@ final class AuroraUniversal {
                     .box(IVORY, -2.9f, -5.1f, -.9f, 5.8f, 4.7f, 10.6f)
                     .box(STEEL, -2.05f, 2.2f, 6.8f, 4.1f, 2.2f, 3.8f)
                     .box(MINT_LAMP, -1.60f, -3.2f, 9.75f, 3.2f, .65f, .3f);
+            Shape tower = hull.child(null, STATIC, s*10,-38,9,-.16f,s*.12f);
+            tower.box(GRAPHITE,-3,-6,-2,6,22,8).box(RUST,-3.6f,-6.5f,-2.4f,7.2f,7,9)
+                    .box(IVORY,-4,-7,-3,8,3,10).box(STEEL,-2.5f,-2,5,5,15,2);
+            for (int j=0;j<4;j++) tower.box(MINT_LAMP,-1.8f,j*3,6.8f,3.6f,.8f,.5f);
+            Shape skirt=hull.child(null,s<0?RIGHT_VANE:LEFT_VANE,s*9,-22,-4,.04f,-s*.24f);
+            skirt.box(RUST,-4,-1,-4,8,13,7).box(IVORY,-4.5f,-1.8f,-5,9,7,7)
+                    .box(RED,-3.5f,4.8f,-4.7f,7,4,5).box(SILVER,-2.8f,9,-4.3f,5.6f,2,3);
             mantle(hull, s);
             arm(hull, s);
             BestMechLegRig.UNIVERSAL.addLeg(frame, s, 8.25f, 1.5f);

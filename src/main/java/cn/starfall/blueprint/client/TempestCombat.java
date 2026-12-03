@@ -36,6 +36,13 @@ final class TempestCombat {
         }
         engine.box(BLACK,-2.45f,-2.45f,-1.5f,4.9f,4.9f,2).box(AMBER_LAMP,-1.35f,-1.35f,-1.9f,2.7f,2.7f,1);
         for(int s:new int[]{-1,1}){
+            Shape cheek = cab.child(null, STATIC, s*9, 10, -11, -.22f, s*.49f);
+            cheek.box(GRAPHITE,-3,-1,-2,6,12,5).box(NAVY,-3.5f,-2,-3,7,7,5)
+                    .box(BLUE,-3.6f,-2.6f,-3.3f,7.2f,3,6).box(SILVER,-2.6f,1,-3.2f,5.2f,1,2)
+                    .box(AMBER_LAMP,-2.1f,3,-2.5f,4.2f,.8f,1);
+            Shape rail = cab.child(null, STATIC, s*9.6f, 1, 1, -.18f, s*.23f);
+            rail.box(NAVY,-2,-3,-8,4,5,18).box(BLUE,-1.6f,-4,-7,3.2f,3,16)
+                    .box(AMBER_LAMP,-1,-2.7f,-8.4f,2,.9f,.7f);
             Shape collar=hull.child(null,STATIC,s*11,-33,-2,0,-s*.42f);
             collar.box(NAVY,-4.7f,-4,-3.3f,9.4f,8,5).box(BLUE,-4.6f,-4.5f,-3.6f,9.2f,3,5)
                     .box(SILVER,-3.8f,-4.6f,-3.75f,7.6f,.9f,2);

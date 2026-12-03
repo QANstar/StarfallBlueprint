@@ -13,6 +13,16 @@ final class AbyssEngineering {
         hull.box(GRAPHITE, -5.5f, -8, -2, 11, 7, 7)
                 .box(TEAL, -8, -4, -3, 16, 4, 8);
         pressureCab(hull);
+        hull.box(GRAPHITE, -12,-33,-9,24,3,5).box(TEAL,-11,-33.8f,-8.8f,22,1.2f,4);
+        for (int x : new int[]{-9,-6,5,8}) hull.box(CYAN_LAMP,x,-32.4f,-9.3f,2,1.5f,.6f);
+        for (int s : new int[]{-1,1}) {
+            Shape strut = hull.child(null, STATIC, s*10.3f,-31,-6,-.25f,s*.09f);
+            strut.box(GRAPHITE,-1.5f,-2,-2,3,19,4).box(YELLOW,-1.7f,-2.2f,-2.4f,3.4f,7,4.8f)
+                    .box(SILVER,-.7f,5,-2.5f,1.4f,9,2).box(TEAL,-2,14,-3,4,4,5);
+            Shape sill = hull.child(null,STATIC,s*8,-18,-8,.12f,-s*.21f);
+            sill.box(GRAPHITE,-4,-1,-4,8,5,7).box(TEAL,-4.2f,-1.5f,-4.4f,8.4f,2,8);
+            for (int i=0;i<3;i++) sill.box(YELLOW,-3+i*2.4f,1,-4.2f,1,2,.7f);
+        }
         for (int side : new int[]{-1, 1}) {
             tank(hull, side);
             arm(hull, side);

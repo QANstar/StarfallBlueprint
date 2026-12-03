@@ -36,7 +36,7 @@ import net.minecraft.util.Mth;
 public final class BestMechModel extends EntityModel<BestMechEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(StarfallBlueprint.ID, "best_engineering_mech"), "main");
-    static final ResourceLocation PALETTE_TEXTURE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+    static final ResourceLocation PALETTE_TEXTURE = StarfallBlueprint.id("textures/entity/best_mech_surface.png");
 
     public enum Platform {
         ENGINEERING(BestMechProgression.ENGINEERING), COMBAT(BestMechProgression.COMBAT), UNIVERSAL(BestMechProgression.UNIVERSAL);
@@ -66,8 +66,9 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private LegPose left = LegPose.NEUTRAL, right = LegPose.NEUTRAL;
     private static final float STANCE_FRACTION = .62f;
     private float bodyDrop, lean, bank, flight, forward, side, toolStroke, recoil, exhaust, vents;
-    private float flightYaw, flightPitch;
+    private float flightYaw, flightPitch, cutterAngle, wheelAngle, flash, aimPitch;
     private boolean powered;
+    private float relayDeployment, relayAngle;
 
     public BestMechModel(ModelPart root) {
         PLANS.forEach((platform, shape) -> chassis.put(platform, new BakedShape(shape, root.getChild(platform.key))));
@@ -115,7 +116,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         state.flight = Mth.lerp(smoothing, state.flight, flying ? 1 : 0);
         state.air = Mth.lerp(smoothing, state.air, entity.onGround() || entity.isInWater() ? 0 : 1);
         state.vents = Mth.lerp(smoothing, state.vents, entity.thermalLocked() ? 1 : state.flight * .72f);
-        float landing = Math.max(0, 1 - (age - state.landed) / 5f) * 2.35f;
+        float landing = pulse(age - state.landed, 1.6f, 8) * 2.35f;
         float pace = Mth.clamp(limbSwingAmount, 0, 1) * (entity.boosting() ? 1 : .82f);
         var position = entity.getPosition(partialTick);
         if (state.position != null && entity.onGround()) {
@@ -130,11 +131,19 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         float speedAlongHeading = (float) Math.min(1, horizontalSpeed / .72);
         applyMotion(state.phase, pace, state.flight, state.air,
                 Mth.lerp(state.flight, state.forward, speedAlongHeading), state.side * (1 - state.flight), landing,
-                Math.max(0, 1 - (age - state.worked) / 11), Math.max(0, 1 - (age - state.fired) / 5),
+                Math.max(0, 1 - (age - state.worked) / 11), pulse(age - state.fired, .85f, active.contains(Feature.MACHINE_GUN) ? 3.8f : 6),
                 state.vents, age);
         flightYaw = Mth.wrapDegrees(state.travelYaw - bodyYaw);
         flightPitch = state.flightPitch * Mth.DEG_TO_RAD;
         if (flying || state.flight > .22f) active.add(Feature.FLIGHT);
+        float viewPitch = entity.getControllingPassenger() instanceof net.minecraft.world.entity.LivingEntity pilot
+                ? pilot.getViewXRot(partialTick) : pitch;
+        state.aim = Mth.lerp(smoothing, state.aim, Mth.clamp(viewPitch, -38, 48) * Mth.DEG_TO_RAD);
+        aimPitch = state.aim;
+        state.relay = Mth.lerp(smoothing * .45f, state.relay, entity.changchuanSynced() && !entity.isolated() && entity.energy() > 0 ? 1 : 0);
+        state.relayPhase += delta * state.relay * .11f;
+        relayDeployment = state.relay;
+        relayAngle = state.relayPhase;
         powered = !entity.isolated() && entity.energy() > 0;
     }
 
@@ -155,11 +164,30 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         String effectiveArm = arm.isEmpty() ? defaultArm(type, mask) : arm;
         configure(type, mask, effectiveArm, legs, body, core, utility, weapon, drone, wireless);
         applyMotion(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-        flightYaw = flightPitch = 0;
+        flightYaw = flightPitch = aimPitch = relayDeployment = relayAngle = 0;
         powered = true;
     }
 
+    // Cubic attack and release keep displacement and velocity continuous at each boundary.
+    static float pulse(float elapsed, float peak, float duration) {
+        float t = Mth.clamp(elapsed < peak ? elapsed / peak : (duration - elapsed) / (duration - peak), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
     /** Uses the live posture solver for reproducible walk and flight views. */
+    void poseActionPreview(float elapsed) {
+        applyMotion(0,0,0,0,0,0,platform == Platform.UNIVERSAL ? pulse(elapsed,1.6f,8)*2.35f : 0,
+                platform == Platform.ENGINEERING ? Math.max(0,1-elapsed/11) : 0, platform == Platform.COMBAT ? pulse(elapsed,.85f,6) : 0,.85f,7);
+    }
+
+    void poseFinalPreview(int slot, float time) {
+        float cycle = time % 18;
+        applyMotion(0,0,0,0,0,0,0, slot == 0 ? Math.max(0,1-cycle/11) : 0,
+                slot == 1 ? pulse(cycle,.85f,6) : 0,0,time);
+        relayDeployment = slot == 2 ? pulse(cycle,8,18) : 0;
+        relayAngle = time * .11f;
+    }
+
     void poseWalkPreview(float phase) {
         applyMotion(phase, .95f, 0, 0, .85f, .06f, 0, 0, 0, 0, phase * 12);
     }
@@ -198,11 +226,14 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         forward = direction;
         side = lateral;
         vents = ventBlend;
-        recoil = shot * shot;
+        recoil = shot * shot * (active.contains(Feature.MACHINE_GUN) ? .55f : active.contains(Feature.LASER) ? .28f : 1);
+        flash = Mth.clamp((shot-.48f)*2,0,1);
+        cutterAngle = (1-work)*Mth.TWO_PI*3;
+        wheelAngle = phase*Mth.TWO_PI*2*(direction<0?-1:1);
         toolStroke = Mth.sin(work * Mth.PI) + .18f * work * Mth.sin(work * 5 * Mth.PI);
         float groundPace = pace * (1 - air);
         float weight = Mth.cos(phase * Mth.TWO_PI * 2);
-        bodyDrop = groundPace * (.92f - .78f * weight) + landing * (1 - air);
+        bodyDrop = groundPace * (.92f - .78f * weight) + landing * (1 - air) + recoil * 1.25f + toolStroke * .8f;
         lean = direction * .085f * (1 - flight) + landing * .031f - recoil * .105f + toolStroke * .085f;
         bank = groundPace * Mth.sin(phase * Mth.TWO_PI) * .043f - lateral * (.06f + .16f * flight);
         exhaust = .65f + flight * .4f + .40f * Math.abs(direction) + .13f * Mth.sin(age * 1.7f);
@@ -235,7 +266,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     }
 
     private static final class MotionState {
-        float age, phase, forward, side, flight, air, vents, travelYaw, flightPitch;
+        float age, phase, forward, side, flight, air, vents, travelYaw, flightPitch, aim, relay, relayPhase;
         net.minecraft.world.phys.Vec3 position;
         float landed = -1000, worked = -1000, fired = -1000;
         int drill, weapon;
@@ -332,31 +363,39 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
 
     private void draw(BakedShape baked, PoseStack pose, VertexConsumer vertices, int light, int overlay, int color) {
         Shape shape = baked.shape;
+        if (shape.motion == BestMechGeometry.Motion.FLASH && flash <= 0) return;
         if (shape.feature != null && !active.contains(shape.feature)) return;
         ModelPart pivot = baked.transform;
         pivot.y = shape.pose.y + (shape.motion == BestMechGeometry.Motion.FRAME ? bodyDrop : 0);
         pivot.z = shape.pose.z + switch (shape.motion) {
+            case PRESS_RAM -> -4.3f * toolStroke;
+            case CHARGE_RAIL -> 3.5f * recoil;
             case WEAPON -> recoil * 4.4f;
             case TOOL -> -toolStroke * 4.1f;
             default -> 0;
         };
         pivot.yRot = shape.pose.yRot + (shape.motion == BestMechGeometry.Motion.FRAME ? flightYaw * Mth.DEG_TO_RAD : 0);
         pivot.xRot = shape.restPitch + switch (shape.motion) {
-            case HULL -> lean;
+            case HULL -> lean - recoil*.09f;
+            case WHEEL -> wheelAngle;
             case LEFT_HIP -> left.hip;
             case RIGHT_HIP -> right.hip;
             case LEFT_KNEE -> left.knee;
             case RIGHT_KNEE -> right.knee;
             case LEFT_ANKLE -> left.ankle;
             case RIGHT_ANKLE -> right.ankle;
-            case LEFT_ARM -> -.22f * (left.hip - right.hip) + flight * .18f + recoil * .30f;
-            case RIGHT_ARM -> .18f * (left.hip - right.hip) + flight * .16f - toolStroke * .34f;
+            case LEFT_ARM -> -.22f * (left.hip - right.hip) + flight * .18f + aimPitch - recoil * (active.contains(Feature.MELEE) ? .98f : .31f);
+            case RIGHT_ARM -> .18f * (left.hip - right.hip) + flight * .16f - toolStroke * .81f;
             case NOZZLE -> .34f * flight * forward;
-            case TOOL -> -.15f * toolStroke;
+            case TOOL -> (active.contains(Feature.EXCAVATOR) || active.contains(Feature.HEAVY_EXCAVATOR) ? .65f : .28f) * toolStroke;
             case LEFT_VANE, RIGHT_VANE -> -.29f * vents;
             default -> 0;
         };
         pivot.zRot = shape.pose.zRot + switch (shape.motion) {
+            case RELAY_CORE -> relayAngle;
+            case RELAY_PORT -> -.94f * relayDeployment;
+            case RELAY_STAR -> .94f * relayDeployment;
+            case CUTTER -> cutterAngle;
             case HULL -> bank + toolStroke * .055f - recoil * .075f;
             case LEFT_ARM -> active.contains(Feature.MELEE) ? recoil * .65f : 0;
             case LEFT_VANE -> .22f * vents;
@@ -365,6 +404,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             default -> 0;
         };
         pivot.yScale = shape.motion == BestMechGeometry.Motion.EXHAUST ? exhaust : 1;
+        pivot.xScale = pivot.zScale = shape.motion == BestMechGeometry.Motion.FLASH ? flash : 1;
         pose.pushPose();
         pivot.translateAndRotate(pose);
         if (shape.motion == BestMechGeometry.Motion.FRAME && flightPitch != 0) {
@@ -388,7 +428,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             int tint = color == -1 ? material.color : FastColor.ARGB32.multiply(color, material.color);
             var normal = plate.normal();
             for (var corner : plate.corners()) {
-                vertices.addVertex(pose.last(), corner.x, corner.y, corner.z).setColor(tint).setUv(.5f, .5f)
+                vertices.addVertex(pose.last(), corner.x, corner.y, corner.z).setColor(tint).setUv(.35f + (corner.x + corner.z)*.16f, .13f + corner.y*.17f)
                         .setOverlay(overlay).setLight(light).setNormal(pose.last(), normal.x, normal.y, normal.z);
             }
         }

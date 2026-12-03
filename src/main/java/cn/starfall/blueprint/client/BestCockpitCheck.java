@@ -17,7 +17,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 /** Exercises a real server mount, local camera transition and normal dismount in a copied world. */
 @EventBusSubscriber(modid = StarfallBlueprint.ID, value = Dist.CLIENT)
 public final class BestCockpitCheck {
-    private static int phase, ticks, elapsed;
+    private static int phase, ticks, elapsed, index;
+    private static final String[] PLATFORMS={BestMechProgression.ENGINEERING, BestMechProgression.COMBAT, BestMechProgression.UNIVERSAL};
     private static net.minecraft.world.phys.Vec3 launchPosition;
     private static boolean checkingFlight;
     @SubscribeEvent
@@ -27,7 +28,7 @@ public final class BestCockpitCheck {
         if (mc.level == null || mc.player == null || mc.getOverlay() != null) return;
         var dir = mc.gameDirectory.toPath().toAbsolutePath().normalize();
         if (!dir.endsWith("best-cockpit-review")) throw new IllegalStateException("Use an isolated review save");
-        if (++elapsed > 700) throw new IllegalStateException("Cockpit check timed out at phase " + phase);
+        if (++elapsed > 1500) throw new IllegalStateException("Cockpit check timed out at phase " + phase);
         var server = mc.getSingleplayerServer();
         var id = mc.player.getUUID();
         if (phase == 0) {
@@ -45,8 +46,12 @@ public final class BestCockpitCheck {
                 var pos = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition());
                 level.setBlockAndUpdate(pos, Blocks.SMOOTH_STONE.defaultBlockState());
                 p.teleportTo(pos.getX()+.5, pos.getY()+1, pos.getZ()+.5);
-                var mech = BestMechs.COMBAT_TYPE.get().create(level);
-                mech.loadState(BestMechItem.state(BestMechItem.creativeStack(BestMechProgression.COMBAT)));
+                var mech = switch(index) {
+                    case 0 -> BestMechs.TYPE.get().create(level);
+                    case 1 -> BestMechs.COMBAT_TYPE.get().create(level);
+                    default -> BestMechs.UNIVERSAL_TYPE.get().create(level);
+                };
+                mech.loadState(BestMechItem.state(BestMechItem.creativeStack(PLATFORMS[index])));
                 mech.moveTo(p.getX(),p.getY(),p.getZ(),p.getYRot(),0);
                 level.addFreshEntity(mech);
                 p.startRiding(mech, true);
@@ -59,7 +64,7 @@ public final class BestCockpitCheck {
                 launchPosition = mech.position();
                 checkingFlight = true;
                 ticks = 0;
-                Screenshot.grab(mc.gameDirectory,"cockpit-third-person.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
+                Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-third-person.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new BestMechNetworking.Action(9));
                 mc.options.keyJump.setDown(true);
                 mc.options.keyRight.setDown(true);
@@ -71,19 +76,29 @@ public final class BestCockpitCheck {
             if (!mech.flying() || travel.y < .5 || travel.horizontalDistance() < 1.5) {
                 throw new IllegalStateException("Side flight was not reached: " + travel);
             }
-            Screenshot.grab(mc.gameDirectory,"cockpit-flight-live.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
+            Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-flight.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new BestMechNetworking.Action(9));
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             phase++; ticks=0;
         } else if (phase == 2 && mc.player.getVehicle() instanceof BestMechEntity mech && ++ticks > 55) {
             if (!mc.options.getCameraType().isFirstPerson()) throw new IllegalStateException("F5/first-person toggle was overridden");
             double height = mc.gameRenderer.getMainCamera().getPosition().y - mech.getY();
-            if (height < 2.5 || height > 4.4) throw new IllegalStateException("Unexpected combat camera height " + height);
-            Screenshot.grab(mc.gameDirectory,"cockpit-live.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
-            server.execute(() -> server.getPlayerList().getPlayer(id).stopRiding());
+            if (Math.abs(height - BestMechSize.of(mech.platformType()).seatHeight() - mc.player.getEyeHeight()) > .18) throw new IllegalStateException("Unexpected mounted camera height " + height);
+            Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-optics.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
+            server.execute(() -> {
+                var pilot=server.getPlayerList().getPlayer(id);
+                var vehicle=pilot.getVehicle();
+                if (vehicle == null) throw new IllegalStateException("Vehicle disappeared before dismount");
+                pilot.stopRiding();
+                pilot.setGameMode(GameType.SPECTATOR);
+                pilot.teleportTo(vehicle.getX()+8,vehicle.getY()+3,vehicle.getZ()+12);
+                pilot.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,vehicle.position().add(0,vehicle.getBbHeight()*.54,0));
+            });
             phase++; ticks=0;
-        } else if (phase == 3 && mc.player.getVehicle()==null && ++ticks > 10) {
+        } else if (phase == 3 && mc.player.getVehicle()==null && ++ticks > 24) {
             if (mc.options.getCameraType()!=CameraType.FIRST_PERSON) throw new IllegalStateException("Prior view not restored");
+            Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-observer.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
+            if (++index < PLATFORMS.length) { phase=0; ticks=0; checkingFlight=false; return; }
             var previewMech = BestMechs.COMBAT_TYPE.get().create(mc.level);
             previewMech.loadState(BestMechItem.state(BestMechItem.creativeStack(BestMechProgression.COMBAT)));
             var inventory = mc.player.getInventory();
@@ -100,7 +115,7 @@ public final class BestCockpitCheck {
             Screenshot.grab(mc.gameDirectory,"workbench-panel.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
             phase++; ticks=0;
         } else if (phase == 6 && ++ticks > 15) {
-            Files.writeString(dir.resolve("cockpit-result.txt"),"PASS: boarded, lateral powered flight and third-person pose synchronized, first-person optics at cockpit height, dismounted, prior view restored, loadout and workbench screens rendered");
+            Files.writeString(dir.resolve("cockpit-result.txt"),"PASS: engineering, combat and universal each boarded, lateral powered flight and third-person pose synchronized, first-person optics at cockpit height, dismounted, prior view restored, loadout and workbench screens rendered");
             phase++; mc.stop();
         }
     }

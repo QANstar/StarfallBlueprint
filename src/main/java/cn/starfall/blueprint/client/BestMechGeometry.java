@@ -38,7 +38,7 @@ final class BestMechGeometry {
 
     enum Motion {
         STATIC, FRAME, HULL, LEFT_HIP, RIGHT_HIP, LEFT_KNEE, RIGHT_KNEE, LEFT_ANKLE, RIGHT_ANKLE,
-        LEFT_ARM, RIGHT_ARM, TOOL, WEAPON, NOZZLE, EXHAUST, LEFT_VANE, RIGHT_VANE
+        LEFT_ARM, RIGHT_ARM, TOOL, WEAPON, CUTTER, FLASH, WHEEL, NOZZLE, EXHAUST, LEFT_VANE, RIGHT_VANE, PRESS_RAM, CHARGE_RAIL, RELAY_PORT, RELAY_STAR, RELAY_CORE
     }
 
     static final class Shape {
@@ -66,7 +66,7 @@ final class BestMechGeometry {
         Shape child(Feature feature) { return child(feature, STATIC, 0, 0, 0, 0, 0); }
 
         Shape box(Material material, float x, float y, float z, float width, float height, float depth) {
-            materials.computeIfAbsent(material, ignored -> CubeListBuilder.create()).texOffs(0, 0)
+            materials.computeIfAbsent(material, ignored -> CubeListBuilder.create()).texOffs(material.lamp ? 102 : 2, material == Material.STEEL || material == Material.SILVER ? 72 : 2)
                     .addBox(x, y, z, width, height, depth);
             return this;
         }
@@ -80,9 +80,9 @@ final class BestMechGeometry {
 
     static Shape create(BestMechModel.Platform platform) {
         return switch (platform) {
-            case ENGINEERING -> AbyssEngineering.create();
-            case COMBAT -> TempestCombat.create();
-            case UNIVERSAL -> AuroraUniversal.create();
+            case ENGINEERING -> FoundryChassis.engineering();
+            case COMBAT -> FoundryChassis.combat();
+            case UNIVERSAL -> FoundryChassis.universal();
         };
     }
 
@@ -190,6 +190,8 @@ final class BestMechGeometry {
     }
 
     static void drillBit(Shape shape, float x, float y, float z, float size) {
+        shape = shape.child(null, CUTTER, x, y, z, 0, 0);
+        x = y = z = 0;
         for (int step = 0; step < 4; step++) {
             float width = (4.2f - step * .91f) * size;
             float length = (step == 0 ? 2.8f : 2.4f) * size;
@@ -218,6 +220,10 @@ final class BestMechGeometry {
                 .box(panel, -2.95f, 10.4f, -9.2f, 5.9f, 2.25f, 8.7f)
                 .box(GRAPHITE, -2.35f, 11.4f, -12.15f, 4.7f, 4.75f, 2)
                 .box(light, -1.15f, 12.7f, -12.4f, 2.3f, 2.25f, .6f);
+        muzzle(arm.child(LASER), 13.8f, -12.5f, CYAN_LAMP, 1);
+        muzzle(arm.child(MACHINE_GUN), 14, -15, AMBER_LAMP, .8f);
+        muzzle(arm.child(SNIPER), 13.5f, -21.5f, AMBER_LAMP, 1.25f);
+        muzzle(arm.child(EXPLOSIVE), 14, -11.5f, RED_LAMP, 1.5f);
         var melee = arm.child(MELEE);
         melee.box(GRAPHITE, -2.7f, 11.35f, -7.5f, 5.4f, 5.4f, 6)
                 .box(panel, -3.7f, 11.7f, -8.2f, 7.4f, 4, 1.8f)
@@ -239,6 +245,12 @@ final class BestMechGeometry {
                 .box(panel, -3.9f, 8.35f, -10.45f, 7.8f, 2.25f, 10)
                 .box(STEEL, -3.6f, 10.7f, -11, 7.2f, 6.6f, 1.8f);
         for (int x : new int[]{-2, 1}) for (int y : new int[]{11, 14}) pod.box(BLACK, x, y, -11.35f, 2, 2.1f, .62f);
+    }
+
+    private static void muzzle(Shape host, float y, float z, Material light, float radius) {
+        Shape flare = host.child(null, FLASH, 0, y, z, 0, 0);
+        flare.box(light,-radius,-radius,-5*radius,2*radius,2*radius,5*radius)
+                .box(IVORY,-radius*.4f,-radius*.4f,-8*radius,.8f*radius,.8f*radius,4*radius);
     }
 
     static void wirelessReceiver(Shape frame, float x, float y, float z, Material shell) {

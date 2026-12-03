@@ -75,6 +75,14 @@ enum BestMechLegRig {
                 .box(plate, -sole + .4f, -1.4f, -toe + .75f, sole * 2 - .8f, 2.2f, toe * .65f)
                 .box(STEEL, -sole + .6f, -1.1f, heel - 3.5f, sole * 2 - 1.2f, 1.9f, 3.1f)
                 .box(accent, -sole + .9f, -.45f, -toe + .2f, sole * 2 - 1.8f, .75f, 1.1f);
+        for (int axle : new int[]{-4, 3}) {
+            Shape wheel = foot.child(SERVO, WHEEL, side*(sole+.15f), .5f, axle, 0, 0);
+            for (int i=0;i<4;i++) {
+                Shape tread = wheel.child(null, STATIC, 0, 0, 0, i*.7854f, 0);
+                tread.box(RUBBER,-1,-2.5f,-1,2,5,2);
+            }
+            wheel.box(accent,side*1.05f-.2f,-1.9f,-.45f,.4f,3.8f,.9f);
+        }
         foot.box(GRAPHITE, -.42f, -1.47f, -toe + .60f, .84f, 1.1f, toe * .62f);
     }
 }

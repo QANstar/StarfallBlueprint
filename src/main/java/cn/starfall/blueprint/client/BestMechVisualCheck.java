@@ -24,7 +24,7 @@ public final class BestMechVisualCheck {
     private static final boolean UI_CHECK=Boolean.getBoolean("starfall.bestMechUiCheck");
     private static final String[] FILES=UI_CHECK
             ?new String[]{"workbench-mech-ready.png","workbench-mech-missing.png","workbench-mech-locked.png","workbench-base.png","mech-hud-alerts.png","mech-hud-stops.png"}
-            :new String[]{"best-mechs-standard.png","best-mechs-equipped.png","best-mechs-items.png","best-mechs-stride.png","best-mechs-flight.png"};
+            :new String[]{"best-mechs-standard.png","best-mechs-equipped.png","best-mechs-items.png","best-mechs-stride.png","best-mechs-flight.png","best-mechs-actions.png","ultimate-modules.png","ultimate-combined.png"};
     private BestMechVisualCheck() {}
 
     public static void tick(ClientTickEvent.Post event) {
@@ -33,7 +33,10 @@ public final class BestMechVisualCheck {
         if(phase==0){
             if(!(mc.screen instanceof TitleScreen))return;
             mc.setScreen(UI_CHECK?uiScreen(1):new ModelPreview(false));phase=1;ticks=0;
-        }else if(++ticks==30){
+        }else if(++ticks<=48 && !UI_CHECK && (phase==6 || phase==7)){
+            Screenshot.grab(mc.gameDirectory,String.format(java.util.Locale.ROOT,phase==7 ? "ultimate-%02d.png" : "motion-%02d.png",ticks),mc.getMainRenderTarget(),message -> {});
+            if(ticks==(phase==7 ? 18 : 8)) Screenshot.grab(mc.gameDirectory,FILES[phase-1],mc.getMainRenderTarget(),message -> {});
+        }else if(ticks==30){
             Screenshot.grab(mc.gameDirectory,FILES[phase-1],mc.getMainRenderTarget(),message->
                     org.slf4j.LoggerFactory.getLogger(BestMechVisualCheck.class).info("Best visual screenshot: {}",message.getString()));
         }else if(ticks==50){
@@ -43,6 +46,9 @@ public final class BestMechVisualCheck {
                 case 2 -> new ModelPreview(true);
                 case 4 -> new ModelPreview(true, 1);
                 case 5 -> new ModelPreview(true, 2);
+                case 6 -> new ModelPreview(true, 3);
+                case 7 -> new ModelPreview(true, 4);
+                case 8 -> new ModelPreview(true, 5);
                 default -> new ItemPreview();
             });
         }
@@ -94,6 +100,9 @@ public final class BestMechVisualCheck {
             g.fill(0, 0, width, height, 0xff101a24);
             g.drawString(font, title, 18, 19, 0xffecf2f4, false);
             String view = switch (motionView) {
+                case 4 -> "SG-X / FINAL MODULES IN ACTION";
+                case 5 -> "SG-X / ALL THREE MODULES INSTALLED";
+                case 3 -> "TOOL STROKE / RECOIL / LANDING";
                 case 1 -> "ARTICULATED WALK / SIDE THREE-QUARTER";
                 case 2 -> "POWERED FLIGHT / FIXED CAMERA · NOSE FOLLOWS TRAVEL";
                 default -> equipped ? "INSTALLED HARDWARE / REAR THREE-QUARTER" : "CHASSIS LINEUP / FRONT THREE-QUARTER";
@@ -109,8 +118,8 @@ public final class BestMechVisualCheck {
                 int center = x + cell / 2;
                 g.fill(x + 3, 56, x + cell - 3, height - 15, 0xff162634);
                 g.fill(x + 3, 56, x + cell - 3, 58, ACCENTS[i]);
-                g.drawString(font, NAMES[i], x + 13, 69, 0xffecf2f4, false);
-                g.drawString(font, ROLES[i], x + 13, 83, ACCENTS[i], false);
+                g.drawString(font, motionView >= 4 ? (motionView == 5 ? new String[]{"FRONT", "SIDE", "REAR"}[i] : new String[]{"ZHENYUAN", "TIANPU", "CHANGCHUAN"}[i]) : NAMES[i], x + 13, 69, 0xffecf2f4, false);
+                g.drawString(font, motionView >= 4 ? "SG-X / GUIHAI" : ROLES[i], x + 13, 83, ACCENTS[i], false);
                 for (int y = floor; y > 100; y -= 20) g.fill(x + 10, y, x + cell - 10, y + 1, 0xff22394a);
                 if (!equipped) {
                     // Preview renders in authoring units; the pilot uses the same projected world scale.
@@ -133,9 +142,9 @@ public final class BestMechVisualCheck {
                 g.pose().translate(center, floor - (motionView == 2 ? 20 : 0), 170);
                 g.pose().scale(scale, scale, scale);
                 g.pose().mulPose(Axis.XP.rotationDegrees(-9));
-                g.pose().mulPose(Axis.YP.rotationDegrees(motionView == 1 ? 108 : equipped ? -40 : 145));
+                g.pose().mulPose(Axis.YP.rotationDegrees(motionView == 5 ? new int[]{149,90,-26}[i] : motionView == 4 ? new int[]{145,210,-25}[i] : motionView == 1 ? 108 : motionView == 3 ? 142 : equipped ? -40 : 145));
                 g.pose().translate(0, -1.5, 0);
-                var item = equipped ? BestMechItem.creativeStack(TYPES[i]) : CatalogueContent.stack(BestMechProgression.itemKey(TYPES[i]), 1);
+                var item = equipped ? BestMechItem.creativeStack(TYPES[motionView >= 4 ? 2 : i]) : CatalogueContent.stack(BestMechProgression.itemKey(TYPES[i]), 1);
                 if (equipped) {
                     var state = BestMechItem.state(item);
                     var combat = state.getCompound(cn.starfall.blueprint.BestMechCombatSystems.STATE);
@@ -154,13 +163,19 @@ public final class BestMechVisualCheck {
                         default -> model.poseFlightPreview(0, -.24, -.75, 6);
                     }
                 }
+                if (motionView >= 4) {
+                    int mask = motionView == 5 ? 448 : new int[]{BestMechProgression.ZHENYUAN,BestMechProgression.TIANPU,BestMechProgression.CHANGCHUAN}[i];
+                    model.posePreview(BestMechModel.Platform.UNIVERSAL,mask);
+                    model.poseFinalPreview(motionView == 5 ? 2 : i,motionView == 5 ? 8 : ticks*.375f);
+                }
+                if (motionView == 3) model.poseActionPreview(Math.max(0, ticks - 1) * .25f);
                 model.render(g.pose(), g.bufferSource(), 15728880, OverlayTexture.NO_OVERLAY);
                 g.flush();
                 g.pose().popPose();
                 Lighting.setupForFlatItems();
                 RenderSystem.disableDepthTest();
                 g.renderItem(item, x + 12, height - 43);
-                String caption = motionView == 2 ? switch (i) {
+                String caption = motionView >= 4 ? (motionView == 5 ? "FULL LOADOUT" : new String[]{"IMPACT RAM","CHARGE RAIL","RELAY ARRAY"}[i]) : motionView == 3 ? new String[]{"TOOL CONTACT", "WEAPON RECOIL", "LANDING COMPRESSION"}[i] : motionView == 2 ? switch (i) {
                     case 0 -> "FORWARD / CLIMB";
                     case 1 -> "SIDE TRAVEL / LEVEL";
                     default -> "REVERSE / DESCENT";

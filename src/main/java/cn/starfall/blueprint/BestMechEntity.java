@@ -795,6 +795,17 @@ public final class BestMechEntity extends PathfinderMob {
     }
     @Override public boolean isPushedByFluid(net.neoforged.neoforge.fluids.FluidType type) { return false; }
     @Override public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
+        if (fallDistance > 1.8f && level() instanceof net.minecraft.server.level.ServerLevel server) {
+            var floor = getBlockStateOn();
+            if (!floor.isAir()) {
+                var debris = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, floor);
+                for (int i=0; i<12; i++) {
+                    double angle = i*Math.PI/6, radius = getBbWidth()*.42;
+                    server.sendParticles(debris,getX()+Math.cos(angle)*radius,getY()+.09,getZ()+Math.sin(angle)*radius,3,.2,.08,.2,.11);
+                }
+                BestMechSounds.footstep(this);
+            }
+        }
         return super.causeFallDamage(Math.max(0f, fallDistance - 6f), multiplier * 0.5f, source);
     }
     @Override public boolean removeWhenFarAway(double distance) { return false; }
@@ -955,10 +966,17 @@ public final class BestMechEntity extends PathfinderMob {
         if(hit.getType() != HitResult.Type.BLOCK) return false;
         BlockPos center = hit.getBlockPos();
         boolean areaWork = !player.isShiftKeyDown() && (BestMechArms.areaWork(armKey()) || hasUpgrade(BestMechProgression.ENGINEERING_EXTENSION) || hasUpgrade(BestMechProgression.ZHENYUAN));
+        var cutMaterial = level().getBlockState(center);
         if(!breakWorkBlock(server, center, from, reach, areaWork, creative)) return false;
         Vec3 contact = hit.getLocation();
         server.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
                 contact.x, contact.y, contact.z, areaWork ? 16 : 8, .22, .17, .22, .08);
+        server.serverLevel().sendParticles(new net.minecraft.core.particles.BlockParticleOption(
+                net.minecraft.core.particles.ParticleTypes.BLOCK, cutMaterial), contact.x, contact.y, contact.z,
+                areaWork ? 24 : 12, .24, .16, .24, .11);
+        int effectTier = hasUpgrade(BestMechProgression.ZHENYUAN) ? 2 :
+                BestMechArms.areaWork(effectiveArm()) || hasUpgrade(BestMechProgression.ENGINEERING_EXTENSION) ? 1 : 0;
+        BestMechFlare.rings(server.serverLevel(), contact, Vec3.atLowerCornerOf(hit.getDirection().getNormal()), effectTier);
         BestMechSounds.drill(this, areaWork);
         // Cooldown belongs to the action. Candidate breaks deliberately do not re-enter work().
         drillCooldown = workCooldown();

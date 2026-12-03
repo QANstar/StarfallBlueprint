@@ -177,6 +177,9 @@ public final class BestMechCombatSystems {
         Vec3 right = norm.cross(new Vec3(0, 1, 0));
         if (right.lengthSqr() > 1e-6) right = right.normalize();
         Vec3 muzzle = from.add(norm.scale(0.8)).add(right.scale(1.15)).add(0, -1.15, 0);
+        int tier = mech.hasUpgrade(BestMechProgression.TIANPU) ? 2 :
+                mech.hasUpgrade(BestMechProgression.FIRE_CONTROL) || mech.hasUpgrade(BestMechProgression.SUSTAINED_FIRE) ? 1 : 0;
+        BestMechFlare.rings(level, to, norm.scale(-1), tier);
         if (LASER.equals(weapon)) {
             BlackDogWeapons.beam(level, muzzle, to, 5);
         } else if (SNIPER.equals(weapon)) {

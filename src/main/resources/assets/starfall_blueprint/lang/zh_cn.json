@@ -12,6 +12,7 @@
   "battle.starfall_blueprint.exposed": "炉芯暴露 · 集中攻击",
   "battle.starfall_blueprint.sweep": "冲击臂横扫 · 撤出内圈",
   "itemGroup.starfall_blueprint.hostiles": "星落蓝图 · 敌对单位",
+  "entity.starfall_blueprint.furnace_turret": "镇炉警戒炮塔",
   "entity.starfall_blueprint.furnace_warden": "贝斯特·镇炉试验机",
   "item.starfall_blueprint.furnace_warden_spawn_egg": "镇炉试验机召唤蛋",
   "structure.starfall_blueprint.fusion_test_site": "核聚变试验场",

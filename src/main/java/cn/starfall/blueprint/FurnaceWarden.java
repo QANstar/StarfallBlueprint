@@ -27,6 +27,9 @@ public final class FurnaceWarden extends Monster {
             () -> EntityType.Builder.of(FurnaceRepairDrone::new, MobCategory.MISC).sized(1.1f, .85f)
                     .clientTrackingRange(8).build(StarfallBlueprint.id("furnace_repair_drone").toString()));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> CORE = FusionPlant.items.get(FusionPlant.Part.CORE);
+    public static final DeferredHolder<EntityType<?>, EntityType<FurnaceTurret>> TURRET = BestMechs.TYPES.register("furnace_turret",
+            () -> EntityType.Builder.of(FurnaceTurret::new, MobCategory.MISC).sized(1.6f, 1.45f)
+                    .clientTrackingRange(8).fireImmune().build(StarfallBlueprint.id("furnace_turret").toString()));
     final FurnaceBattle battle = new FurnaceBattle(this);
     public static final DeferredItem<DeferredSpawnEggItem> EGG = StarfallBlueprint.ITEMS.registerItem("furnace_warden_spawn_egg",
             properties -> new DeferredSpawnEggItem(TYPE, 0x36434a, 0xff9d38, properties));
@@ -141,7 +144,10 @@ public final class FurnaceWarden extends Monster {
             server.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, getX(), getY()+.2, getZ(), 35, 1.6, .15, 1.6, .08);
         }
         if (deathTime >= 36 && deathTime % 6 == 0) server.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, getX(), getY()+3, getZ(), 8, .8, .4, .8, .06);
+        if (deathTime >= 32 && deathTime < SHUTDOWN_TICKS && deathTime % 5 == 0)
+            FurnaceBattle.ring(server,position().add(0,3,0),(SHUTDOWN_TICKS-deathTime)*.25,net.minecraft.core.particles.ParticleTypes.END_ROD);
         if (deathTime >= SHUTDOWN_TICKS) {
+            FurnaceBattle.eruption(server,position(),9);
             server.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER, getX(),getY()+2,getZ(),1,0,0,0,0);
             server.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(),getY()+1,getZ(),55,2,.4,2,.14);
             playSound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), 3, .55f);
@@ -152,7 +158,7 @@ public final class FurnaceWarden extends Monster {
     @Override public void die(net.minecraft.world.damagesource.DamageSource source) {
         super.die(source);
         if (isDeadOrDying()) { battle.bar.setVisible(false); setNoGravity(false); }
-        if (isDeadOrDying() && battle.site != null && level() instanceof net.minecraft.server.level.ServerLevel server) FusionEncounter.get(server).victory(server,battle.site,getUUID());
+        if (isDeadOrDying() && battle.site != null && level() instanceof net.minecraft.server.level.ServerLevel server) FusionEncounter.get(server).victory(server,battle.site,getUUID(),position());
     }
     @Override public void remove(RemovalReason reason) {
         if (reason.shouldDestroy() && battle.site != null && level() instanceof net.minecraft.server.level.ServerLevel server) FusionEncounter.get(server).abandon(battle.site,getUUID());
@@ -166,6 +172,8 @@ public final class FurnaceWarden extends Monster {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FusionEncounter::playerTick);
         bus.addListener((EntityAttributeCreationEvent event) -> event.put(DRONE.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 10).build()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FusionEncounter::levelTick);
+        bus.addListener((EntityAttributeCreationEvent event) -> event.put(TURRET.get(), Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 24).add(Attributes.KNOCKBACK_RESISTANCE, 1).build()));
         FusionTestSite.register(bus);
         bus.addListener((EntityAttributeCreationEvent event) -> event.put(TYPE.get(), Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 320).add(Attributes.MOVEMENT_SPEED, 0.27)

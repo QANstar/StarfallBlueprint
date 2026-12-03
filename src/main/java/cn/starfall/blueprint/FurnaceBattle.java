@@ -22,6 +22,7 @@ public final class FurnaceBattle {
     BlockPos site;
     Move move = Move.READY;
     int remaining, cooldown = 45, phase = 1, calls;
+    boolean turretsDeployed;
     Vec3 aim = Vec3.ZERO, origin = Vec3.ZERO;
     final Set<UUID> struck = new HashSet<>();
 
@@ -54,7 +55,7 @@ public final class FurnaceBattle {
             LivingEntity target = boss.getTarget();
             if (target == null || !target.isAlive() || boss.distanceToSqr(target)>48*48) return;
             aim = target.position(); origin = boss.position();
-            if (phase == 3 && calls++ % 2 == 0) {
+            if (phase == 3 && !turretsDeployed) { enter(Move.REPAIR,30); } else if (phase == 3 && calls++ % 2 == 0) {
                 Vec3 step = aim.subtract(origin); double length = step.horizontalDistance();
                 aim = origin.add(step.x * Math.min(1, 16/Math.max(.1,length)), 0, step.z * Math.min(1,16/Math.max(.1,length)));
                 if (site != null) aim = new Vec3(aim.x, site.getY(), aim.z);
@@ -86,6 +87,7 @@ public final class FurnaceBattle {
                 }
                 if (remaining == 1) {
                     impact(level);
+                    eruption(level,origin,12);
                     level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, origin.x, origin.y+1, origin.z, 3, 2, .4, 2, 0);
                     for (int radius : new int[]{5, 12, 20}) ring(level,origin,radius,ParticleTypes.CLOUD);
                     for (var player : level.players()) applyLanding(player);
@@ -96,7 +98,10 @@ public final class FurnaceBattle {
                 if (remaining == 4) boss.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 if (remaining == 1) {
                     sound(level, SoundEvents.IRON_GOLEM_ATTACK, .65f);
-                    ring(level,origin,6,ParticleTypes.SWEEP_ATTACK);
+                    for (int i=0; i<22; i++) {
+                        double angle=i*Math.PI/11;
+                        level.sendParticles(ParticleTypes.SWEEP_ATTACK,origin.x+6*Math.cos(angle),origin.y+2+Math.sin(angle),origin.z+6*Math.sin(angle),1,0,0,0,0);
+                    }
                     for (var p : level.players()) if (eligible(p) && p.distanceToSqr(origin) <= 49 && boss.hasLineOfSight(p)) p.hurt(boss.damageSources().mobAttack(boss), 16);
                 }
             }
@@ -107,12 +112,25 @@ public final class FurnaceBattle {
                 if (remaining == 1) {
                     sound(level,SoundEvents.GENERIC_EXPLODE.value(),1.25f);
                     beam(level,muzzle,end,ParticleTypes.FLAME);
+                    level.sendParticles(ParticleTypes.FLASH,muzzle.x,muzzle.y,muzzle.z,1,0,0,0,0);
+                    level.sendParticles(ParticleTypes.FIREWORK,end.x,end.y,end.z,48,.7,.7,.7,.25);
                     level.sendParticles(ParticleTypes.EXPLOSION,end.x,end.y,end.z,3,.5,.5,.5,0);
                     // Intersect the same clipped segment that players saw during the tell.
                     for (var p : level.players()) if (eligible(p) && p.getBoundingBox().inflate(.45).clip(muzzle,end).isPresent()) p.hurt(boss.damageSources().mobAttack(boss),16);
                 }
             }
             case REPAIR -> {
+                if (!turretsDeployed) {
+                    for (int i = 0; i < 4; i++) {
+                        Vec3 anchor = FurnaceTurret.anchor(this, i);
+                        if (remaining % 8 == 0) {
+                            ring(level,anchor,1.2 + remaining*.04,ParticleTypes.ELECTRIC_SPARK);
+                            beam(level,boss.position().add(0,5,0),anchor.add(0,1,0),ParticleTypes.ENCHANT);
+                        }
+                        if (remaining == 1) FurnaceTurret.deploy(level,this,i);
+                    }
+                    if (remaining == 1) turretsDeployed = true;
+                }
                 if (remaining == 1 && phase == 2) {
                     var existing = level.getEntitiesOfClass(FurnaceRepairDrone.class,boss.getBoundingBox().inflate(14),d -> boss.getUUID().equals(d.owner));
                     for (int i = existing.size(); i < 2; i++) FurnaceRepairDrone.deploy(level,boss,i);
@@ -156,6 +174,16 @@ public final class FurnaceBattle {
         player.hurtMarked = true;
     }
     static boolean eligible(net.minecraft.world.entity.player.Player player) { return player.isAlive() && !player.isSpectator() && !player.isCreative(); }
+    static void eruption(ServerLevel level, Vec3 base, double radius) {
+        level.sendParticles(ParticleTypes.FLASH,base.x,base.y+2,base.z,1,0,0,0,0);
+        for (int i=0; i<10; i++) {
+            double angle = i*Math.PI/5;
+            Vec3 tip = base.add(Math.cos(angle)*radius, 3+(i%3)*2, Math.sin(angle)*radius);
+            beam(level,base.add(0,1,0),tip,ParticleTypes.FLAME);
+            level.sendParticles(ParticleTypes.FIREWORK,tip.x,tip.y,tip.z,12,.6,.5,.6,.22);
+        }
+        ring(level,base,radius,ParticleTypes.LARGE_SMOKE);
+    }
     private void impact(ServerLevel level) {
         sound(level, SoundEvents.GENERIC_EXPLODE.value(), .75f);
         level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,boss.getX(),boss.getY()+.3,boss.getZ(),50,2,.4,2,.09);
@@ -167,11 +195,12 @@ public final class FurnaceBattle {
         int count = Math.max(1,(int)Math.ceil(from.distanceTo(to)/1.3));
         for (int i=0;i<=count;i++) { Vec3 p=from.lerp(to,(double)i/count); level.sendParticles(particle,p.x,p.y,p.z,1,0,0,0,0); }
     }
-    private static void ring(ServerLevel level, Vec3 center, double radius, SimpleParticleType particle) {
+    static void ring(ServerLevel level, Vec3 center, double radius, SimpleParticleType particle) {
         for (int i=0;i<32;i++) { double a=i*Math.PI/16; level.sendParticles(particle,center.x+radius*Math.cos(a),center.y+.2,center.z+radius*Math.sin(a),1,0,0,0,0); }
     }
     void save(CompoundTag tag) {
         if (site != null) tag.putLong("Site",site.asLong());
+        tag.putBoolean("TurretsDeployed", turretsDeployed);
         tag.putString("Move",move.name()); tag.putInt("Ticks",remaining); tag.putInt("Cooldown",cooldown); tag.putInt("Phase",phase); tag.putInt("Calls",calls);
         putPosition(tag,"Aim",aim); putPosition(tag,"Origin",origin);
         for (UUID id : struck) tag.putBoolean("Hit_"+id,true);
@@ -179,6 +208,7 @@ public final class FurnaceBattle {
     void load(CompoundTag tag) {
         if (!tag.contains("Move")) return;
         if (tag.contains("Site")) site=BlockPos.of(tag.getLong("Site"));
+        turretsDeployed = tag.getBoolean("TurretsDeployed");
         enter(Move.valueOf(tag.getString("Move")),tag.getInt("Ticks"));
         cooldown=tag.getInt("Cooldown"); phase=tag.getInt("Phase"); calls=tag.getInt("Calls");
         aim=position(tag,"Aim"); origin=position(tag,"Origin");

@@ -44,8 +44,8 @@ public final class FusionPlantGameTests {
         h.assertTrue(needed.equals(Map.of(CASING,126,COIL,48,WINDOW,24,PORT,2,CONTROL,1,CORE,1)),"Assembly bill");
         var level=h.getLevel();var pad=h.absolutePos(new BlockPos(4,2,4));var boss=FusionEncounter.get(level).start(level,pad);
         boss.hurt(level.damageSources().genericKill(),10000);
-        var chest=(net.minecraft.world.level.block.entity.ChestBlockEntity)level.getBlockEntity(pad);
-        var reward=chest.getItem(13);h.assertTrue(reward.getCount()==1 && reward.getItem() instanceof net.minecraft.world.item.BlockItem item && item.getBlock()==FusionPlant.block(CORE),"Boss awards placeable core");
+        var reward=level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,boss.getBoundingBox().inflate(1),d->d.getItem().is(FurnaceWarden.CORE.get())).getFirst().getItem();
+        h.assertTrue(reward.getCount()==1 && reward.getItem() instanceof net.minecraft.world.item.BlockItem item && item.getBlock()==FusionPlant.block(CORE),"Boss awards placeable core");
         var pos=pad.above();var core=FusionPlant.block(CORE).defaultBlockState();level.setBlockAndUpdate(pos,core);
         var drops=Block.getDrops(core,level,pos,null,null,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE));
         h.assertTrue(drops.size()==1 && drops.getFirst().is(reward.getItem()) && drops.getFirst().getCount()==1,"One core recovered");h.succeed();

@@ -12,6 +12,7 @@
   "battle.starfall_blueprint.exposed": "Core exposed · Attack now",
   "battle.starfall_blueprint.sweep": "Ram sweep · Leave the inner ring",
   "itemGroup.starfall_blueprint.hostiles": "Starfall Blueprint · Hostiles",
+  "entity.starfall_blueprint.furnace_turret": "Furnace Sentry Turret",
   "entity.starfall_blueprint.furnace_warden": "Best Furnace Warden",
   "item.starfall_blueprint.furnace_warden_spawn_egg": "Furnace Warden Spawn Egg",
   "structure.starfall_blueprint.fusion_test_site": "Fusion Test Site",

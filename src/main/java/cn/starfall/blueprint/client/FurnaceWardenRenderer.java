@@ -112,17 +112,22 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
                 case SWEEP -> {
                     float wind = Mth.clamp((26-remaining)/12,0,1);
                     float cut = (float)Mth.smoothstep(Mth.clamp((7-remaining)/6,0,1));
-                    hull.yRot += wind*(.7f-1.65f*cut);
+                    hull.yRot += wind*(1.15f-2.6f*cut);
                     leftArm.xRot -= wind*(1.2f+.6f*cut); leftArm.zRot += wind*(.6f-1.1f*cut);
-                    ram.z -= 4*cut;
+                    ram.z -= 9*cut;
                 }
                 case CANNON -> {
                     float brace = Mth.clamp((32-remaining)/10,0,1);
                     leftLeg.kneel(.4f*brace); rightLeg.kneel(.4f*brace);
                     leftVent.xRot -= brace*.8f; rightVent.xRot -= brace*.8f;
-                    mount.z -= brace*2; mount.xRot -= .22f*brace;
+                    float kick = Mth.clamp((5-remaining)/4,0,1);
+                    hull.xRot += brace*(.15f-.6f*kick);
+                    mount.z += brace*(-5+10*kick); mount.xRot -= (.3f+.25f*kick)*brace;
                 }
-                case LEAP, RING -> { leftLeg.kneel(.7f); rightLeg.kneel(.7f); hull.xRot += .32f; }
+                case LEAP, RING -> {
+                    leftLeg.kneel(.95f); rightLeg.kneel(.88f); hull.xRot += .56f;
+                    leftArm.zRot -= .8f; rightArm.zRot += .8f;
+                }
                 case EXPOSED, REPAIR -> { leftVent.xRot -= .8f; rightVent.xRot -= .8f; reactor.zRot += age*.13f; }
                 default -> { }
             }

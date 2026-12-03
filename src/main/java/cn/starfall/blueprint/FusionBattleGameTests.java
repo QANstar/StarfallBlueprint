@@ -29,15 +29,16 @@ public final class FusionBattleGameTests {
         h.assertTrue(!boss.isNoAi() && boss.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(center))<.01,"Drop ends at the pad with combat enabled");
         level.setBlockAndUpdate(center,Blocks.AIR.defaultBlockState());
         boss.hurt(level.damageSources().genericKill(),10000);
-        h.assertTrue(level.getBlockEntity(center) instanceof ChestBlockEntity,"Victory must place the chest at the landing pad");
-        var chest=(ChestBlockEntity)level.getBlockEntity(center);
-        h.assertTrue(chest.getItem(13).is(FurnaceWarden.CORE.get()) && !chest.getItem(11).isEmpty() && !chest.getItem(15).isEmpty(),"Core and both material pools required");
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,boss.getBoundingBox().inflate(1));
+        h.assertTrue(level.getBlockState(center).isAir() && drops.size()==6,"Victory scatters six stacks and leaves the pad intact");
+        h.assertTrue(drops.stream().filter(d -> d.getItem().is(FurnaceWarden.CORE.get()) && d.isCurrentlyGlowing()).count()==1,"One glowing core");
+        h.assertTrue(drops.stream().mapToInt(d -> d.getItem().getCount()).sum()==31,"Core plus thirty mech materials and parts");
         for (int tick=1; tick<60; tick++) boss.tickDeath();
         h.assertTrue(!boss.isRemoved() && boss.deathTime == 59, "Shutdown pose lasts until final beat");
         boss.tickDeath();
         h.assertTrue(boss.isRemoved(), "Shutdown clears the wreck at three seconds");
-        chest.clearContent(); ledger.victory(level,center,boss.getUUID());
-        h.assertTrue(chest.isEmpty() && ledger.start(level,center)==null,"Victory cannot refill or retrigger");
+        ledger.victory(level,center,boss.getUUID(),boss.position());
+        h.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,boss.getBoundingBox().inflate(1)).size()==6 && ledger.start(level,center)==null,"Victory cannot refill or retrigger");
         h.assertTrue(FusionEncounter.load(ledger.save(new CompoundTag(),level.registryAccess()),level.registryAccess()).start(level,center)==null,"Victory survives reload");
         h.succeed();
     }
@@ -105,6 +106,11 @@ public final class FusionBattleGameTests {
         for(int i=0;i<30;i++) battle.tick(level);
         var drones=level.getEntitiesOfClass(FurnaceRepairDrone.class,boss.getBoundingBox().inflate(10),d->boss.getUUID().equals(d.owner));
         h.assertTrue(drones.size()==2,"Repair deploys two destructible drones");
+        var turrets=level.getEntitiesOfClass(FurnaceTurret.class,boss.getBoundingBox().inflate(24),t->boss.getUUID().equals(t.owner));
+        h.assertTrue(turrets.size()==4 && turrets.stream().map(t->t.blockPosition()).distinct().count()==4,"Four distinct firing positions");
+        turrets.getFirst().hurt(level.damageSources().genericKill(),1000);
+        battle.enter(FurnaceBattle.Move.REPAIR,1); battle.tick(level);
+        h.assertTrue(level.getEntitiesOfClass(FurnaceTurret.class,boss.getBoundingBox().inflate(24),t->boss.getUUID().equals(t.owner)&&t.isAlive()).size()==3,"Destroyed turret stays down on repeat summon");
         for(int i=0;i<20;i++) drones.getFirst().tick();
         h.assertTrue(boss.getHealth()>150,"Surviving drone heals its owner");
         drones.getFirst().hurt(level.damageSources().genericKill(),100); h.assertTrue(!drones.getFirst().isAlive(),"Repair drone can be intercepted");

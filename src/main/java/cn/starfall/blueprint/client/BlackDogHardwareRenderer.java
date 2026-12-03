@@ -45,6 +45,11 @@ public final class BlackDogHardwareRenderer<T extends Entity> extends EntityRend
             float heading=drone.aimYaw(partial),pitch=drone.aimPitch(partial);
             pose.mulPose(Axis.YP.rotationDegrees(180-heading));model.getChild("gimbal").xRot=(float)Math.toRadians(-pitch);
             pose.scale(.95f,.95f,.95f);
+        }else if(entity instanceof FurnaceTurret){
+            pose.translate(0,.74,0);
+            pose.mulPose(Axis.YP.rotationDegrees(180-yaw));
+            pose.scale(2.4f,2.6f,2.4f);
+            model.getChild("gimbal").xRot=(float)Math.toRadians(-entity.getXRot());
         }else {pose.mulPose(Axis.YP.rotationDegrees(180-entity.getYRot()));pose.mulPose(Axis.XP.rotationDegrees(-entity.getXRot()));}
         model.render(pose,source.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY);pose.popPose();
         super.render(entity,yaw,partial,pose,source,light);

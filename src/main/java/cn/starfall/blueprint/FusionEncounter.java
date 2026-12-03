@@ -75,22 +75,22 @@ public final class FusionEncounter extends SavedData {
     void abandon(BlockPos center, UUID owner) {
         if (active.remove(center.asLong(), owner)) { emptySince.remove(center.asLong()); setDirty(); }
     }
-    void victory(ServerLevel level, BlockPos center, UUID owner) {
+    void victory(ServerLevel level, BlockPos center, UUID owner, net.minecraft.world.phys.Vec3 wreck) {
         long key = center.asLong();
         if (!active.remove(key, owner) || !won.add(key)) return;
         emptySince.remove(key); setDirty();
-        BlockPos pos = center;
-        // Leave player storage intact when the landing pad has been built over.
-        while (!level.getBlockState(pos).canBeReplaced() && pos.getY() < level.getMaxBuildHeight()-1) pos = pos.above();
-        level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
-        if (level.getBlockEntity(pos) instanceof ChestBlockEntity chest) {
-            chest.setItem(13, FurnaceWarden.CORE.toStack());
-            Item[] common = {Items.IRON_INGOT, Items.COPPER_INGOT, Items.REDSTONE};
-            String[] best = {"load", "conductor", "steel_fix"};
-            chest.setItem(11, new ItemStack(common[level.random.nextInt(common.length)], 3+level.random.nextInt(6)));
-            chest.setItem(15, new ItemStack(CatalogueContent.item(best[level.random.nextInt(best.length)]), 1+level.random.nextInt(3)));
-            chest.setChanged();
-        }
+        drop(level, wreck, FurnaceWarden.CORE.toStack(), true);
+        drop(level, wreck, CatalogueContent.stack("load", 12), false);
+        drop(level, wreck, CatalogueContent.stack("conductor", 8), false);
+        drop(level, wreck, CatalogueContent.stack("steel_fix", 8), false);
+        drop(level, wreck, CatalogueContent.stack("best_mech_radiator", 1), false);
+        drop(level, wreck, CatalogueContent.stack("best_mech_drive", 1), false);
+    }
+    private static void drop(ServerLevel level, net.minecraft.world.phys.Vec3 position, ItemStack stack, boolean glow) {
+        var item = new net.minecraft.world.entity.item.ItemEntity(level, position.x, position.y + .6, position.z, stack);
+        item.setGlowingTag(glow);
+        item.setDefaultPickUpDelay();
+        level.addFreshEntity(item);
     }
     public static FusionEncounter load(CompoundTag tag, HolderLookup.Provider lookup) {
         FusionEncounter out = new FusionEncounter();

@@ -120,7 +120,7 @@ public final class BestMechBodyGameTests {
             p.getPersistentData().putBoolean("BestMechOperation", false); rejectRemoval(h, p, m, "Unqualified downgrade refuses without changes"); p.getPersistentData().putBoolean("BestMechOperation", true);
             set(m, "Energy", 20_000_001); rejectRemoval(h, p, m, "Energy overflow refuses downgrade without clamp or toggle"); set(m, "Energy", 100_000);
             m.setHealth(100.25f); rejectRemoval(h, p, m, "Health overflow refuses downgrade without healing or clamp"); m.setHealth(42.25f);
-            for(int i = 9; i < 18; i++) { m.cargo().setItem(i, new ItemStack(Items.IRON_INGOT)); rejectRemoval(h, p, m, "Every upper cargo slot blocks downgrade: " + i); m.cargo().setItem(i, ItemStack.EMPTY); }
+            for(int i = 27; i < 36; i++) { m.cargo().setItem(i, new ItemStack(Items.IRON_INGOT)); rejectRemoval(h, p, m, "Every upper cargo slot blocks downgrade: " + i); m.cargo().setItem(i, ItemStack.EMPTY); }
             for(int i = 1; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.COBBLESTONE, 64)); rejectRemoval(h, p, m, "Full inventory refuses explicit removal without isolation toggle");
             p.getInventory().setItem(35, ItemStack.EMPTY); operational = withoutBody(m);
             h.assertTrue(m.interact(p, InteractionHand.MAIN_HAND).consumesAction() && m.bodyKey().isEmpty() && m.getMaxHealth() == 100
@@ -137,32 +137,32 @@ public final class BestMechBodyGameTests {
         boolean drops = h.getLevel().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS);
         h.getLevel().getGameRules().getRule(GameRules.RULE_DOENTITYDROPS).set(true, h.getLevel().getServer());
         try {
-            h.assertTrue(m.bodyKey().isEmpty() && m.capacity() == 20_000_000 && m.cargoSlots() == 9 && m.cargo().getContainerSize() == 27, "Missing legacy body is standard with nine active cells in the shared storage container");
+            h.assertTrue(m.bodyKey().isEmpty() && m.capacity() == 20_000_000 && m.cargoSlots() == 27 && m.cargo().getContainerSize() == 45, "Missing legacy body is standard with 27 active cells in the shared storage container");
             var t = m.stateTag(); t.putString(BestMechBodies.STATE, "unknown_body"); m.loadState(t);
             h.assertTrue(m.bodyKey().isEmpty() && BestMechBodies.read(new CompoundTag()).isEmpty(), "Unknown and absent body keys are standard empty");
             service(p, m); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHEST)); var chest = p.getMainHandItem().copy();
             h.assertTrue(m.interact(p, InteractionHand.MAIN_HAND).consumesAction() && p.containerMenu instanceof BestMechCargoMenu
                     && ItemStack.matches(chest, p.getMainHandItem()), "Actual chest gesture opens cargo without consuming chest");
-            var menu = p.containerMenu; h.assertTrue(menu.slots.size() == 45 && menu.stillValid(p), "Standard menu exposes nine cargo and thirty-six player slots");
-            p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 7)); menu.quickMoveStack(p, 9);
+            var menu = p.containerMenu; h.assertTrue(menu.slots.size() == 63 && menu.stillValid(p), "Standard menu exposes 27 cargo and thirty-six player slots");
+            p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 7)); menu.quickMoveStack(p, 27);
             h.assertTrue(m.cargo().getItem(0).is(Items.DIAMOND) && m.cargo().getItem(0).getCount() == 7 && p.getInventory().getItem(9).isEmpty(), "Real shift transfer moves player material into active cargo");
-            p.getInventory().setItem(9, CatalogueContent.stack("best_mech", 1)); var inv = inventory(p); menu.quickMoveStack(p, 9);
+            p.getInventory().setItem(9, CatalogueContent.stack("best_mech", 1)); var inv = inventory(p); menu.quickMoveStack(p, 27);
             h.assertTrue(unchanged(p, inv) && !m.cargo().canPlaceItem(0, p.getInventory().getItem(9)), "Packed mechs cannot nest through shift transfer or container predicate");
             menu.quickMoveStack(p, 0); h.assertTrue(m.cargo().isEmpty() && p.getInventory().items.stream().filter(s -> s.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum() == 7, "Cargo shift transfer returns each item once");
             p.setItemInHand(InteractionHand.MAIN_HAND, CatalogueContent.stack(BestMechBodies.REINFORCED, 1)); h.assertTrue(m.installBody(p, InteractionHand.MAIN_HAND), "Upgrade while old menu exists");
             h.assertTrue(!menu.stillValid(p), "Body slot-count change invalidates existing menu"); var before = m.stateTag();
             menu.clicked(0, 0, ClickType.PICKUP, p); h.assertTrue(before.equals(m.stateTag()), "Stale menu click cannot mutate cargo");
             p.closeContainer(); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHEST)); m.interact(p, InteractionHand.MAIN_HAND);
-            menu = p.containerMenu; h.assertTrue(menu.slots.size() == 54 && menu.stillValid(p), "Reinforced menu exposes eighteen cargo slots");
-            for(int i = 0; i < 18; i++) m.cargo().setItem(i, new ItemStack(Items.COBBLESTONE, 64));
-            p.getInventory().setItem(9, new ItemStack(Items.DIAMOND)); inv = inventory(p); menu.quickMoveStack(p, 18);
+            menu = p.containerMenu; h.assertTrue(menu.slots.size() == 72 && menu.stillValid(p), "Reinforced menu exposes 36 cargo slots");
+            for(int i = 0; i < 36; i++) m.cargo().setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+            p.getInventory().setItem(9, new ItemStack(Items.DIAMOND)); inv = inventory(p); menu.quickMoveStack(p, 36);
             h.assertTrue(unchanged(p, inv), "Shift transfer refuses full cargo without item loss");
-            m.cargo().setItem(17, ItemStack.EMPTY); menu.quickMoveStack(p, 18);
-            h.assertTrue(m.cargo().getItem(17).is(Items.DIAMOND) && p.getInventory().getItem(9).isEmpty(), "Real shift transfer reaches reinforced slot eighteen");
-            m.cargo().clearContent(); m.cargo().setItem(0, new ItemStack(Items.DIAMOND, 7)); m.cargo().setItem(17, new ItemStack(Items.GOLD_INGOT, 11));
+            m.cargo().setItem(35, ItemStack.EMPTY); menu.quickMoveStack(p, 36);
+            h.assertTrue(m.cargo().getItem(35).is(Items.DIAMOND) && p.getInventory().getItem(9).isEmpty(), "Real shift transfer reaches reinforced slot 36");
+            m.cargo().clearContent(); m.cargo().setItem(0, new ItemStack(Items.DIAMOND, 7)); m.cargo().setItem(35, new ItemStack(Items.GOLD_INGOT, 11));
             p.moveTo(m.getX() + 8.01, m.getY(), m.getZ(), 0, 0); h.assertTrue(!menu.stillValid(p) && !m.canAccessCargo(p), "Cargo access stops beyond eight blocks"); service(p, m);
             before = m.stateTag(); var saved = new CompoundTag(); m.saveWithoutId(saved); var loaded = BestMechs.TYPE.get().create(h.getLevel()); loaded.load(saved);
-            h.assertTrue(loaded.stateTag().equals(before) && loaded.cargo().getItem(17).getCount() == 11, "Registry-aware entity NBT retains exact body and cargo"); loaded.discard();
+            h.assertTrue(loaded.stateTag().equals(before) && loaded.cargo().getItem(35).getCount() == 11, "Registry-aware entity NBT retains exact body and cargo"); loaded.discard();
             p.getInventory().clearContent(); var oldContainer = m.cargo(); h.assertTrue(m.pack(p) && oldContainer.isEmpty() && !menu.stillValid(p), "Packing clears stale container after making the packed item");
             h.assertTrue(BestMechItem.state(p.getMainHandItem()).equals(before), "Packed item contains one exact cargo snapshot");
             p.setShiftKeyDown(false); var pos = h.absolutePos(new BlockPos(6, 0, 6));
@@ -190,11 +190,11 @@ public final class BestMechBodyGameTests {
         var expanded=heavy.stateTag();expanded.putInt("UpgradeMask",BestMechProgression.ENGINEERING_EXTENSION);heavy.loadState(expanded);
         heavy.moveTo(light.getX(), light.getY(), light.getZ(), 0, 0); h.getLevel().addFreshEntity(heavy);
         try {
-            for(int size : new int[]{9, 18, 27}) {
-                var m = size == 27 ? heavy : light;
+            for(int size : new int[]{27, 36, 45}) {
+                var m = size == 45 ? heavy : light;
                 p.closeContainer(); p.getInventory().clearContent(); m.cargo().clearContent();
-                if(size != 27) {
-                    var state = m.stateTag(); state.putString(BestMechBodies.STATE, size == 18 ? BestMechBodies.REINFORCED : ""); m.loadState(state);
+                if(size != 45) {
+                    var state = m.stateTag(); state.putString(BestMechBodies.STATE, size == 36 ? BestMechBodies.REINFORCED : ""); m.loadState(state);
                 }
                 service(p, m); BestMechCargoMenu.open(p, m);
                 h.assertTrue(p.containerMenu instanceof BestMechCargoMenu, "Actual cargo menu opens");
@@ -206,7 +206,7 @@ public final class BestMechBodyGameTests {
                 for(int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.COBBLESTONE, 64));
                 p.getInventory().setItem(0, destination);
                 m.cargo().setItem(0, named.copy()); m.cargo().setItem(size - 1, new ItemStack(Items.GOLD_INGOT, 11));
-                if(size < 27) m.cargo().setItem(26, new ItemStack(Items.EMERALD, 3));
+                if(size < 45) m.cargo().setItem(44, new ItemStack(Items.EMERALD, 3));
                 h.assertTrue(menu.clickMenuButton(p, BestMechCargoMenu.TRANSFER_TO_INVENTORY), "Valid bulk action accepted");
                 var expected = named.copy(); expected.setCount(4); var full = named.copy(); full.setCount(64);
                 h.assertTrue(ItemStack.matches(m.cargo().getItem(0), expected) && ItemStack.matches(p.getInventory().getItem(0), full)
@@ -218,7 +218,7 @@ public final class BestMechBodyGameTests {
                         && p.getInventory().items.stream().anyMatch(s -> ItemStack.matches(s, expected))
                         && p.getInventory().items.stream().filter(s -> s.is(Items.GOLD_INGOT)).mapToInt(ItemStack::getCount).sum() == 11,
                         "All active items transfer once, including last active cell and named stack");
-                if(size < 27) h.assertTrue(m.cargo().getItem(26).is(Items.EMERALD) && m.cargo().getItem(26).getCount() == 3,
+                if(size < 45) h.assertTrue(m.cargo().getItem(44).is(Items.EMERALD) && m.cargo().getItem(44).getCount() == 3,
                         "Inactive storage is never accessed");
             }
         } finally { clear(p); light.discard(); heavy.discard(); }

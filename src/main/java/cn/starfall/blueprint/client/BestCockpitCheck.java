@@ -52,6 +52,12 @@ public final class BestCockpitCheck {
                     default -> BestMechs.UNIVERSAL_TYPE.get().create(level);
                 };
                 mech.loadState(BestMechItem.state(BestMechItem.creativeStack(PLATFORMS[index])));
+                int last = mech.cargoSlots() - 1;
+                if (last < 26 || !mech.cargo().canPlaceItem(last, new net.minecraft.world.item.ItemStack(Blocks.STONE)))
+                    throw new IllegalStateException("Last cargo cell inaccessible: " + last);
+                mech.cargo().setItem(last, new net.minecraft.world.item.ItemStack(Blocks.STONE, 7));
+                mech.loadState(mech.stateTag());
+                if (mech.cargo().getItem(last).getCount() != 7) throw new IllegalStateException("Last cargo cell lost on reload");
                 mech.moveTo(p.getX(),p.getY(),p.getZ(),p.getYRot(),0);
                 level.addFreshEntity(mech);
                 p.startRiding(mech, true);
@@ -86,9 +92,11 @@ public final class BestCockpitCheck {
             Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-flight.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new BestMechNetworking.Action(9));
             mc.options.setCameraType(CameraType.FIRST_PERSON);
+            net.minecraft.client.KeyMapping.click(BestMechClient.HAND_TOOLS.getKey());
             phase++; ticks=0;
         } else if (phase == 2 && mc.player.getVehicle() instanceof BestMechEntity mech && ++ticks > 55) {
             if (!mc.options.getCameraType().isFirstPerson()) throw new IllegalStateException("F5/first-person toggle was overridden");
+            if (!mech.handToolsOut()) throw new IllegalStateException("Sight needs deployed tool");
             double height = mc.gameRenderer.getMainCamera().getPosition().y - mech.getY();
             if (Math.abs(height - BestMechSize.of(mech.platformType()).seatHeight() - mc.player.getEyeHeight()) > .18) throw new IllegalStateException("Unexpected mounted camera height " + height);
             Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-optics.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));

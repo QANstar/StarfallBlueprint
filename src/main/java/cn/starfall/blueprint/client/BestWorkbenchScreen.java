@@ -22,17 +22,19 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
     public BestWorkbenchScreen(BestWorkbenchMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 300;
-        imageHeight = 272;
+        imageHeight = 248;
         titleLabelX = 10;
         titleLabelY = 7;
         inventoryLabelX = 70;
-        inventoryLabelY = 176;
+        inventoryLabelY = 155;
     }
 
     /** Fixture/accessibility entry point: 0..2 light engineering, 3 chassis & fusion, 4..6 parts, 7..9 upgrades. */
     public void selectPage(int page) {
         if (page < 0 || page > 9) throw new IllegalArgumentException("page must be 0..9");
         this.page = page;
+        if (page >= 7) selectedMechAction = page == 7 ? 40 : page == 8 ? 100 : 120;
+        else if (page == 3) selectedMechAction = 18;
         if (minecraft != null) rebuildWidgets();
     }
     public int page() { return page; }
@@ -65,24 +67,25 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
         String[] groupLabels = {"轻型工务", "机体与融合", "配装部件", "成长组件"};
         int[] groupDefaults = {0, 3, 4, 7};
         int activeGroup = page <= 2 ? 0 : page == 3 ? 1 : page <= 6 ? 2 : 3;
-        for (int g = 0; g < 4; g++) {
-            final int target = groupDefaults[g];
-            Button tab = addRenderableWidget(Button.builder(Component.literal(groupLabels[g]), button -> selectPage(target))
-                    .bounds(leftPos + 8 + g * 72, topPos + 43, 69, 15).build());
-            tab.active = activeGroup != g;
+        String[] groupItems = {"best_frame", "best_mech", "best_mech_drill_arm", "best_zhenyuan_module"};
+        for (int g = 0; g < groupLabels.length; g++) {
+            int target = groupDefaults[g];
+            var tab = addRenderableWidget(new HangarIcon(leftPos + 8 + 26 * g, topPos + 22,
+                    groupItems[g], Component.literal(groupLabels[g]), b -> selectPage(target), true));
+            tab.active = g != activeGroup;
         }
-        addRenderableWidget(Button.builder(ProgressionInventoryTab.text("open"), button -> ProgressionInventoryTab.open())
-                .bounds(leftPos + 8, topPos + 22, 284, 17).build());
-        int gridTop = topPos + 61;
+        addRenderableWidget(new HangarIcon(leftPos + 268, topPos + 22, "best_diagnostic_tool",
+                ProgressionInventoryTab.text("open"), b -> ProgressionInventoryTab.open(), true));
+        int gridTop = topPos + 52;
         if (activeGroup == 3) {
-            String[] subLabels = {"制造组件", "主手安装", "主手拆卸"};
-            for (int s = 0; s < 3; s++) {
-                final int subPage = 7 + s;
-                Button sub = addRenderableWidget(Button.builder(Component.literal(subLabels[s]), button -> selectPage(subPage))
-                        .bounds(leftPos + 8 + s * 96, topPos + 60, 92, 12).build());
-                sub.active = page != subPage;
+            String[] modes = {"制造组件", "主手安装", "主手拆卸"};
+            String[] icons = {"best_cutter", "best_service_kit", "best_diagnostic_tool"};
+            for (int i = 0; i < modes.length; i++) {
+                int target = i + 7;
+                var mode = addRenderableWidget(new HangarIcon(leftPos + 148 + i * 26, topPos + 22,
+                        icons[i], Component.literal(modes[i]), b -> selectPage(target), true));
+                mode.active = page != target;
             }
-            gridTop = topPos + 74;
         }
         int[] actions = switch (activeGroup) {
             case 0 -> new int[]{2, 3, 6, 4, 7, 9, 10, 11, 12, 14, 15, 16};
@@ -94,21 +97,45 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
                 default -> new int[]{40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51};
             };
         };
-        int cols = activeGroup == 2 ? 2 : 3;
-        int colStep = cols == 3 ? 96 : 146;
-        int btnWidth = cols == 3 ? 92 : 138;
-        int rowStep = activeGroup == 3 && actions.length > 9 ? 10 : 13;
-        int btnHeight = activeGroup == 3 && actions.length > 9 ? 9 : 12;
+        int columns = (actions.length + 1) / 2;
         for (int i = 0; i < actions.length; i++) {
             int action = actions[i];
-            Button button = addRenderableWidget(Button.builder(BestMechAssembly.handles(action) ? BestMechAssembly.label(action) : text("action_" + action), clicked -> {
+            Button button = addRenderableWidget(new HangarIcon(leftPos + 100 + i % columns * 31, gridTop + i / columns * 23, iconFor(action), BestMechAssembly.handles(action) ? BestMechAssembly.label(action) : text("action_" + action), clicked -> {
                 if (action >= 17 && action != 29) selectMaterialAction(action);
                 if (minecraft != null && minecraft.gameMode != null && (action == 29 || menu.preview(action).executable()))
                     minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
-            }).bounds(leftPos + 8 + (i % cols) * colStep, gridTop + (i / cols) * rowStep, btnWidth, btnHeight).build());
+            }, false));
             actionButtons.add(new ActionButton(action, button));
         }
         updateActions();
+    }
+
+    private static String iconFor(int action) {
+        if (BestMechAssembly.handles(action)) {
+            int index = action >= 120 ? action - 120 : action >= 100 ? action - 100 : action - 40;
+            return BestMechAssembly.RECIPES.get(index).output();
+        }
+        return switch (action) {
+            case 2 -> "best_frame";
+            case 3 -> "best_cutter";
+            case 4, 6, 29 -> "best_service_kit";
+            case 7, 19 -> "best_mech_radiator";
+            case 9 -> "best_stride_module";
+            case 10 -> "steel_fix";
+            case 11, 25 -> "best_mech_cruise_wheels";
+            case 12, 14 -> "best_diagnostic_tool";
+            case 15 -> "sheath";
+            case 16 -> "conductor";
+            case 18 -> "best_mech";
+            case 20 -> "best_mech_drive";
+            case 21 -> "best_mech_drill_arm";
+            case 22 -> "best_mech_excavator_arm";
+            case 23 -> "best_mech_reinforced_body";
+            case 24 -> "best_mech_generator_core";
+            case 27 -> "best_mech_heavy_drill_arm";
+            case 28 -> "best_mech_heavy_excavator_arm";
+            default -> throw new IllegalArgumentException("Unknown terminal action " + action);
+        };
     }
 
     private void updateActions() {
@@ -130,8 +157,8 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
     @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
         int activeGroup = page <= 2 ? 1 : page == 3 ? 2 : page <= 6 ? 3 : 4;
-        BestHangarTerminal.frame(graphics, font, x, y, imageWidth, imageHeight, "FAB / " + activeGroup);
-        graphics.fill(x + 5, y + 114, x + imageWidth - 5, y + 173, BestHangarTerminal.PANEL);
+        BestHangarTerminal.frame(graphics, font, x, y, imageWidth, imageHeight, "装配台");
+        graphics.fill(x + 5, y + 100, x + imageWidth - 5, y + 153, BestHangarTerminal.PANEL);
         for (var slot : menu.slots) {
             int sx = x + slot.x, sy = y + slot.y;
             BestHangarTerminal.well(graphics, sx, sy);
@@ -140,20 +167,23 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
 
     @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         fitted(graphics, title, titleLabelX, titleLabelY, 280, 0xffedf4eb);
+        String section = page < 3 ? "轻型工务" : page == 3 ? "机体与融合" : page < 7 ? "配装部件" : page == 7 ? "成长组件 / 制造" : page == 8 ? "成长组件 / 安装" : "成长组件 / 拆卸";
+        graphics.drawString(font, section, 10, 57, BestHangarTerminal.CYAN, false);
+        graphics.drawString(font, "悬停查看配方", 10, 76, 0xffa7bdc5, false);
+        graphics.fill(89, 52, 90, 95, BestHangarTerminal.EDGE);
         if (page >= 3) {
             BestEngineering.Preview preview = menu.preview(materialAction());
-            fitted(graphics, text("materials_for", BestMechAssembly.handles(materialAction()) ? BestMechAssembly.label(materialAction()) : text("material_action_" + materialAction()), preview.reason()), 10, 117, 280, preview.executable() ? 0xffadf2c5 : 0xffffb377);
+            fitted(graphics, text("materials_for", BestMechAssembly.handles(materialAction()) ? BestMechAssembly.label(materialAction()) : text("material_action_" + materialAction()), preview.reason()), 10, 103, 280, preview.executable() ? 0xffadf2c5 : 0xffffb377);
             List<BestEngineering.MaterialRequirement> materials = preview.materials();
             for (int i = 0; i < materials.size(); i++) {
                 var material = materials.get(i);
-                int x = 10 + i % 4 * 71, y = 126 + i / 4 * 14;
+                int x = 10 + i % 6 * 47, y = 116 + i / 6 * 18;
                 graphics.renderItem(material.item(), x, y);
-                fitted(graphics, text("material_count", material.available(), material.required()), x + 18, y + 4, 51,
+                fitted(graphics, text("material_count", material.available(), material.required()), x + 17, y + 4, 29,
                         material.available() >= material.required() ? 0xffadf2c5 : 0xffff998b);
             }
         }
-        if (page < 3 || menu.preview(materialAction()).materials().size() <= 8)
-            fitted(graphics, page >= 3 ? Component.literal("也可潜行空手右键机甲，或驾驶时按 I 打开机甲终端换装与存取货舱") : text("hint_" + page), 10, 164, 280, 0xffbed4d9);
+        if (page < 3) fitted(graphics, text("hint_" + page), 10, 106, 280, 0xffbed4d9);
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xff85e0d1, false);
     }
 
@@ -186,7 +216,7 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
         if (page >= 3) {
             List<BestEngineering.MaterialRequirement> materials = menu.preview(materialAction()).materials();
             for (int i = 0; i < materials.size(); i++) {
-                int x = leftPos + 10 + i % 4 * 71, y = topPos + 126 + i / 4 * 14;
+                int x = leftPos + 10 + i % 6 * 47, y = topPos + 116 + i / 6 * 18;
                 if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) {
                     graphics.renderTooltip(font, materials.get(i).item(), mouseX, mouseY);
                     return;

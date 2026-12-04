@@ -15,7 +15,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Unified live mech terminal: 8 hardware slots, upgrade chips, 9-27 cargo slots and quick service actions. */
+/** Unified live mech terminal: 8 hardware slots, upgrade chips, 27-45 cargo slots and quick service actions. */
 public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public static final int HARDWARE_SLOTS = 8;
     public static final int SLOT_UTILITY = 0, SLOT_ARM = 1, SLOT_BODY = 2, SLOT_CORE = 3,
@@ -50,7 +50,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         this.mech = mech;
         this.owner = inventory.player;
         this.mechEntityId = mech == null ? -1 : mech.getId();
-        this.cargoSlots = (cargoSize == 9 || cargoSize == 18 || cargoSize == 27) ? cargoSize : 9;
+        this.cargoSlots = BestMechCargoMenu.checkedSize(cargoSize);
 
         Container hardware = new HardwareContainer();
         // 8 hardware slots arranged in two 4-row vertical columns flanking the 3D preview on the left.
@@ -139,7 +139,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         if (slot == SLOT_CORE && (mech.coreFuelTicks() > 0 || !mech.powerSystems().fusionCanRemove())) return false;
         if (slot == SLOT_BODY) {
             if (mech.energy() > BestMechEntity.CAPACITY || mech.getHealth() > 100) return false;
-            for (int i = 9; i < 18; i++) if (!mech.cargo().getItem(i).isEmpty()) return false;
+            for (int i = mech.hasExpandedCargo() ? mech.cargoSlots() : BestMechBodies.BASE_CARGO; i < mech.cargoSlots(); i++) if (!mech.cargo().getItem(i).isEmpty()) return false;
         }
         return true;
     }

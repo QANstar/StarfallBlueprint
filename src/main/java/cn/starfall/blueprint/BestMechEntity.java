@@ -75,7 +75,7 @@ public final class BestMechEntity extends PathfinderMob {
     private CompoundTag capabilityState() { CompoundTag tag=new CompoundTag(); tag.putInt(BestMechProgression.STATE,upgradeMask()); tag.putString(BestMechBodies.STATE,bodyKey()); return tag; }
     private int coreWorkTicks;
     // Keep one container for the entity's entire lifetime so open menus never retain a replaced inventory.
-    private final SimpleContainer cargo = new SimpleContainer(27) {
+    private final SimpleContainer cargo = new SimpleContainer(BestMechBodies.EXPANDED_CARGO) {
         @Override public boolean canPlaceItem(int slot, ItemStack stack) {
             return slot >= 0 && slot < cargoSlots() && !(stack.getItem() instanceof BestMechItem);
         }
@@ -288,7 +288,7 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean hasExpandedCargo() { return supportsAreaTools(); }
     public int coreOutput() { return supportsAreaTools() ? 2000 : 1000; }
     public int capacity() { return BestMechProgression.capacity(platformType(),capabilityState()); }
-    public int cargoSlots() { return hasExpandedCargo() ? 27 : BestMechBodies.cargoSlots(bodyKey()); }
+    public int cargoSlots() { return hasExpandedCargo() ? BestMechBodies.EXPANDED_CARGO : BestMechBodies.cargoSlots(bodyKey()); }
     public SimpleContainer cargo() { return cargo; }
     public boolean canAccessCargo(Player player) { return canServiceModule(player) && distanceToSqr(player) <= 64; }
     public boolean canAccessLoadout(Player player) {
@@ -406,8 +406,8 @@ public final class BestMechEntity extends PathfinderMob {
                 return false;
             }
             int nextCargo = (BestMechProgression.UNIVERSAL.equals(platformType()) || (newMask & BestMechProgression.ENGINEERING_EXTENSION) != 0)
-                    ? 27 : BestMechBodies.cargoSlots(bodyKey());
-            for (int i = nextCargo; i < 27; i++) {
+                    ? BestMechBodies.EXPANDED_CARGO : BestMechBodies.cargoSlots(bodyKey());
+            for (int i = nextCargo; i < cargo.getContainerSize(); i++) {
                 if (!cargo.getItem(i).isEmpty()) {
                     player.displayClientMessage(Component.literal("请先清空超出货舱容量的物品（槽位 " + (i + 1) + "）"), true);
                     return false;
@@ -461,7 +461,7 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean removeBody(Player player) {
         if(!supportsBody()) return false;
         if(!canServiceModule(player) || bodyKey().isEmpty() || energy() > CAPACITY || getHealth() > 100) return false;
-        for(int i = 9; i < 18; i++) if(!cargo.getItem(i).isEmpty()) return false;
+        for(int i = hasExpandedCargo() ? cargoSlots() : BestMechBodies.BASE_CARGO; i < cargoSlots(); i++) if(!cargo.getItem(i).isEmpty()) return false;
         int slot = player.getInventory().getFreeSlot(); if(slot < 0) return false;
         float health = getHealth(); syncBody(""); setHealth(health);
         player.getInventory().setItem(slot, CatalogueContent.stack(BestMechBodies.REINFORCED, 1));

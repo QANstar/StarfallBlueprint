@@ -1,0 +1,49 @@
+{
+  "textures": {
+    "particle": "minecraft:block/quartz_block_top",
+    "ivory": "minecraft:block/quartz_block_top",
+    "silver": "minecraft:block/iron_block",
+    "shade": "minecraft:block/light_gray_concrete",
+    "grip": "minecraft:block/gray_concrete",
+    "frost": "minecraft:block/calcite",
+    "string": "minecraft:block/white_concrete",
+    "snow": "minecraft:block/snow"
+  },
+  "display": {
+    "gui": {
+      "rotation": [0, -20, -32],
+      "translation": [0, 0, 0],
+      "scale": [0.77, 0.77, 0.77]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.45, 0.45, 0.45]
+    },
+    "fixed": {
+      "rotation": [0, 0, -33],
+      "translation": [0, 0, 0],
+      "scale": [0.72, 0.72, 0.72]
+    },
+    "thirdperson_righthand": {
+      "rotation": [-80, 0, 6],
+      "translation": [0, 2, 1],
+      "scale": [0.8, 0.8, 0.8]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [-80, 0, 6],
+      "translation": [0, 2, 1],
+      "scale": [0.8, 0.8, 0.8]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.86, 0.86, 0.86]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.86, 0.86, 0.86]
+    }
+  }
+}

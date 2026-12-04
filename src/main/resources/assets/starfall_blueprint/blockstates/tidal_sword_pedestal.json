@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "occupied=true": {
+      "model": "starfall_blueprint:block/tidal_sword_pedestal_occupied"
+    },
+    "occupied=false": {
+      "model": "starfall_blueprint:block/tidal_sword_pedestal"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {"rolls":1,"conditions":[{"condition":"minecraft:killed_by_player"}],"entries":[{"type":"minecraft:item","name":"starfall_blueprint:froststring_bow"},{"type":"minecraft:item","name":"starfall_blueprint:flashfang_dagger"}]}
+  ]
+}

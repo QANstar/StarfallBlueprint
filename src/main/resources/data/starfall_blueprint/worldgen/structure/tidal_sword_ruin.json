@@ -1,0 +1,6 @@
+{
+  "type": "starfall_blueprint:tidal_sword_ruin",
+  "biomes": "#minecraft:is_deep_ocean",
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

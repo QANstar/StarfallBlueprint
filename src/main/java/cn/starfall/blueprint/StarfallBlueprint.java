@@ -124,6 +124,7 @@ public final class StarfallBlueprint {
         }).build());
 
     public StarfallBlueprint(IEventBus bus) {
+        WandererWeapons.register(bus);
         BlackDogArmor.initialize();
         BlackDogWeapons.register(bus);
         bus.addListener(BlackDogNetworking::register);

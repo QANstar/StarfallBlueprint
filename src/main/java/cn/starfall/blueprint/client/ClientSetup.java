@@ -3,6 +3,8 @@ package cn.starfall.blueprint.client;
 import cn.starfall.blueprint.BestMechProgression;
 import cn.starfall.blueprint.CatalogueContent;
 import cn.starfall.blueprint.StarfallBlueprint;
+import cn.starfall.blueprint.FroststringBow;
+import cn.starfall.blueprint.WandererWeapons;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -13,6 +15,21 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 @EventBusSubscriber(modid = StarfallBlueprint.ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
+    @SubscribeEvent
+    public static void wandererRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(WandererWeapons.ARROW.get(), WandererEffects.ShotRenderer::new);
+        event.registerEntityRenderer(WandererWeapons.BURST.get(), WandererEffects.BurstRenderer::new);
+        event.registerEntityRenderer(WandererWeapons.WHITE_DEVIL.get(), WhiteDevilRenderer::new);
+    }
+    @SubscribeEvent
+    public static void wandererLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(WhiteDevilRenderer.LAYER, WhiteDevilModel::layer);
+    }
+    @SubscribeEvent
+    public static void wandererHands(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        event.registerItem(new WandererHands(), WandererWeapons.BOW.get());
+        event.registerItem(ExcaliburHands.INSTANCE, WandererWeapons.SWORD.get());
+    }
     @SubscribeEvent public static void furnaceRenderer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(cn.starfall.blueprint.FurnaceWarden.TURRET.get(), context -> new BlackDogHardwareRenderer<>(context, false));
         event.registerEntityRenderer(cn.starfall.blueprint.FurnaceWarden.DRONE.get(), context -> new BlackDogHardwareRenderer<>(context, false));
@@ -79,6 +96,11 @@ public final class ClientSetup {
     }
     @SubscribeEvent public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event){event.enqueueWork(()->{
         registerMechItemModels();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(WandererHands::chargeEffect);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ExcaliburHands.INSTANCE::tick);
+        ItemProperties.register(WandererWeapons.BOW.get(), StarfallBlueprint.id("draw"),
+                (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack
+                        ? FroststringBow.charge(entity.getTicksUsingItem()) : 0);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(BlackDogClient::render);
         if(Boolean.getBoolean("starfall.lingchuanVisualCheck"))net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(LingchuanVisualCheck::tick);
         BlueprintScreen.installExamples();

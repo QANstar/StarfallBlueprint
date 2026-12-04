@@ -1,0 +1,19 @@
+{
+  "textures": {
+    "particle": "minecraft:block/dark_prismarine",
+    "base": "minecraft:block/dark_prismarine",
+    "edge": "minecraft:block/prismarine_bricks",
+    "light": "minecraft:block/sea_lantern",
+    "steel": "minecraft:block/iron_block",
+    "blue": "minecraft:block/blue_ice",
+    "gold": "minecraft:block/gold_block",
+    "grip": "minecraft:block/black_concrete"
+  },
+  "elements": [
+    {"from":[1,0,1],"to":[15,2,15],"faces":{"north":{"texture":"#base"},"south":{"texture":"#base"},"east":{"texture":"#base"},"west":{"texture":"#base"},"up":{"texture":"#base"},"down":{"texture":"#base"}}},
+    {"from":[2,2,2],"to":[14,4,14],"faces":{"north":{"texture":"#edge"},"south":{"texture":"#edge"},"east":{"texture":"#edge"},"west":{"texture":"#edge"},"up":{"texture":"#edge"},"down":{"texture":"#edge"}}},
+    {"from":[4,4,4],"to":[12,7,12],"faces":{"north":{"texture":"#base"},"south":{"texture":"#base"},"east":{"texture":"#base"},"west":{"texture":"#base"},"up":{"texture":"#base"},"down":{"texture":"#base"}}},
+    {"from":[3,7,3],"to":[13,8,13],"faces":{"north":{"texture":"#edge"},"south":{"texture":"#edge"},"east":{"texture":"#edge"},"west":{"texture":"#edge"},"up":{"texture":"#edge"},"down":{"texture":"#edge"}}},
+    {"from":[5,8,5],"to":[11,9,11],"faces":{"north":{"texture":"#light"},"south":{"texture":"#light"},"east":{"texture":"#light"},"west":{"texture":"#light"},"up":{"texture":"#light"},"down":{"texture":"#light"}}}
+  ]
+}

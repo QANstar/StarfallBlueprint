@@ -60,7 +60,7 @@ public final class BestMechAssembly {
             if(remove?(mask&bit)==0:(mask&bit)!=0)return reject(remove?"尚未安装":"已经安装",materials);
             if(!state.contains("Health"))state.putFloat("Health",BestMechProgression.maxHealth(type,state));
             if(remove){float oldMax=BestMechProgression.maxHealth(type,state);state.putInt("UpgradeMask",mask&~bit);float newMax=BestMechProgression.maxHealth(type,state);if(newMax<oldMax)state.putFloat("Health",state.getFloat("Health")*newMax/oldMax);
-                int cargoSlots=(type.equals("universal")||(state.getInt("UpgradeMask")&1)!=0)?27:BestMechBodies.cargoSlots(BestMechBodies.read(state));
+                int cargoSlots=(type.equals("universal")||(state.getInt("UpgradeMask")&1)!=0)?BestMechBodies.EXPANDED_CARGO:BestMechBodies.cargoSlots(BestMechBodies.read(state));
                 var cargo=state.getList("Cargo",10);for(int i=0;i<cargo.size();i++){var entry=cargo.getCompound(i);if(entry.getInt("Slot")>=cargoSlots&&!entry.getCompound("Item").isEmpty())return reject("请先清空拆卸后超出货舱容量的物品（槽位 "+(entry.getInt("Slot")+1)+"）",materials);}
                 if(state.getInt("Energy")>BestMechProgression.capacity(type,state))return reject("先降低储能后再拆卸扩容组件",materials);if(!insert(inv,CatalogueContent.stack(MODULES.get(index),1)))return reject("背包没有返还空间",materials);}
             else {boolean found=false;for(ItemStack s:inv)if(CatalogueContent.matches(MODULES.get(index),s)&&pristine(s)){s.shrink(1);found=true;break;}if(!found)return reject("缺少未充能、完好的实物组件",materials);state.putInt("UpgradeMask",mask|bit);}

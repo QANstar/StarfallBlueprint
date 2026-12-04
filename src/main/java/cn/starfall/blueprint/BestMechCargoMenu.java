@@ -25,8 +25,8 @@ public final class BestMechCargoMenu extends AbstractContainerMenu {
     public BestMechCargoMenu(int id, Inventory inventory, BestMechEntity mech) {
         this(id, inventory, mech, mech.cargoSlots());
     }
-    private static int checkedSize(int size) {
-        if(size != 9 && size != 18 && size != 27) throw new IllegalArgumentException("Invalid mech cargo size: " + size);
+    static int checkedSize(int size) {
+        if(size != BestMechBodies.BASE_CARGO && size != BestMechBodies.REINFORCED_CARGO && size != BestMechBodies.EXPANDED_CARGO) throw new IllegalArgumentException("Invalid mech cargo size: " + size);
         return size;
     }
     private BestMechCargoMenu(int id, Inventory inventory, BestMechEntity mech, int size) {

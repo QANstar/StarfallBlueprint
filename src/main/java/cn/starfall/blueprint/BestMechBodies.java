@@ -13,7 +13,8 @@ public final class BestMechBodies {
     public static String read(CompoundTag tag) { return sanitize(tag.getString(STATE)); }
     public static int capacity(String key) { return REINFORCED.equals(key) ? 30_000_000 : 20_000_000; }
     public static float maxHealth(String key) { return REINFORCED.equals(key) ? 160 : 100; }
-    public static int cargoSlots(String key) { return REINFORCED.equals(key) ? 18 : 9; }
+    public static final int BASE_CARGO = 27, REINFORCED_CARGO = 36, EXPANDED_CARGO = 45;
+    public static int cargoSlots(String key) { return REINFORCED.equals(key) ? REINFORCED_CARGO : BASE_CARGO; }
     public static String key(ItemStack stack) { return !stack.isEmpty() && stack.is(CatalogueContent.item(REINFORCED)) ? REINFORCED : ""; }
     public static Component name(String key) {
         return Component.translatable(sanitize(key).isEmpty() ? "mech.starfall_blueprint.body.none" : "item.starfall_blueprint." + REINFORCED);

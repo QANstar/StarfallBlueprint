@@ -16,6 +16,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
+if ($BestCockpitCheck) {
+    if (!$GameDirectory) { $GameDirectory = Join-Path $projectRoot 'run/best-cockpit-review' }
+    if (!$QuickPlayWorld) { $QuickPlayWorld = 'Cockpit' }
+}
 if (!$GameDirectory) { $GameDirectory = Join-Path $projectRoot 'run' }
 $vmArgs = Join-Path $projectRoot 'build/moddev/clientRunVmArgs.txt'
 $programArgs = Join-Path $projectRoot 'build/moddev/clientRunProgramArgs.txt'

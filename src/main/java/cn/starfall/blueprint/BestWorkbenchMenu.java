@@ -29,10 +29,10 @@ public final class BestWorkbenchMenu extends AbstractContainerMenu {
         addDataSlot(new DataSlot(){public int get(){return inventory.player.level().isClientSide?assemblyKnowledge:BestMechAssembly.knowledgeMask(inventory.player);}public void set(int value){assemblyKnowledge=value;}});
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, 9 + row * 9 + col, 70 + col * 18, 188 + row * 18));
+                addSlot(new Slot(inventory, 9 + row * 9 + col, 70 + col * 18, 166 + row * 18));
             }
         }
-        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 70 + col * 18, 246));
+        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 70 + col * 18, 224));
         addDataSlot(new DataSlot() {
             @Override public int get() {
                 return inventory.player.level().isClientSide

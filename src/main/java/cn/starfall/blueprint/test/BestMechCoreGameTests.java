@@ -128,19 +128,19 @@ public final class BestMechCoreGameTests {
         var m = mech(h);
         try {
             running(m); m.cargo().setItem(0, new ItemStack(Items.LAVA_BUCKET)); m.cargo().setItem(1, new ItemStack(Items.STONE));
-            m.cargo().setItem(9, new ItemStack(Items.COAL, 2)); m.tick();
-            h.assertTrue(m.energy() == 0 && m.coreFuelTicks() == 0 && m.cargo().getItem(0).is(Items.LAVA_BUCKET) && m.cargo().getItem(9).getCount() == 2, "Reject remainder and nonfuel; inactive standard cargo never burns");
+            m.cargo().setItem(27, new ItemStack(Items.COAL, 2)); m.tick();
+            h.assertTrue(m.energy() == 0 && m.coreFuelTicks() == 0 && m.cargo().getItem(0).is(Items.LAVA_BUCKET) && m.cargo().getItem(27).getCount() == 2, "Reject remainder and nonfuel; inactive standard cargo never burns");
             var t = m.stateTag(); t.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED); m.loadState(t);
             // Inactive cargo is intentionally excluded from stateTag; insert fuel after expanding the cargo.
-            m.cargo().setItem(9, new ItemStack(Items.COAL, 2)); m.tick();
+            m.cargo().setItem(27, new ItemStack(Items.COAL, 2)); m.tick();
             int coalTicks = new ItemStack(Items.COAL).getBurnTime(RecipeType.SMELTING);
-            h.assertTrue(m.energy() == 1000 && m.heat() == 2 && m.coreFuelTicks() == coalTicks - 1 && m.cargo().getItem(9).getCount() == 1
+            h.assertTrue(m.energy() == 1000 && m.heat() == 2 && m.coreFuelTicks() == coalTicks - 1 && m.cargo().getItem(27).getCount() == 1
                     && m.stateTag().getInt("CoreWorkTicks") == 1 && m.getPassengers().isEmpty(), "Driverless first tick consumes exactly one active coal and generates 1000/2");
-            m.tick(); h.assertTrue(m.energy() == 2000 && m.heat() == 2 && m.coreFuelTicks() == coalTicks - 2 && m.cargo().getItem(9).getCount() == 1, "Paid fuel decrements one tick after cooling, no second fuel consumed");
+            m.tick(); h.assertTrue(m.energy() == 2000 && m.heat() == 2 && m.coreFuelTicks() == coalTicks - 2 && m.cargo().getItem(27).getCount() == 1, "Paid fuel decrements one tick after cooling, no second fuel consumed");
             set(m, "Energy", m.capacity() - 999); int fuel = m.coreFuelTicks(), work = m.stateTag().getInt("CoreWorkTicks"); m.tick();
             h.assertTrue(m.energy() == m.capacity() - 999 && m.coreFuelTicks() == fuel && m.stateTag().getInt("CoreWorkTicks") == work, "Partial capacity pauses paid fuel without waste");
-            set(m, "CoreFuelTicks", 0); m.tick(); h.assertTrue(m.cargo().getItem(9).getCount() == 1 && m.coreFuelTicks() == 0, "Partial capacity cannot buy new fuel");
-            set(m, "Energy", m.capacity() - 1000); m.tick(); h.assertTrue(m.energy() == m.capacity() && m.coreFuelTicks() == coalTicks - 1 && m.cargo().getItem(9).isEmpty(), "Exactly 1000 free accepts one complete operating tick");
+            set(m, "CoreFuelTicks", 0); m.tick(); h.assertTrue(m.cargo().getItem(27).getCount() == 1 && m.coreFuelTicks() == 0, "Partial capacity cannot buy new fuel");
+            set(m, "Energy", m.capacity() - 1000); m.tick(); h.assertTrue(m.energy() == m.capacity() && m.coreFuelTicks() == coalTicks - 1 && m.cargo().getItem(27).isEmpty(), "Exactly 1000 free accepts one complete operating tick");
             set(m, "Energy", 0); set(m, "ChargeUsed", 0); var port = m.energyPort();
             h.assertTrue(port.receiveEnergy(512, false) == 512, "External budget starts at 512"); fuel = m.coreFuelTicks(); m.tick();
             h.assertTrue(m.energy() == 1512 && m.coreFuelTicks() == fuel - 1 && port.receiveEnergy(512, false) == 0, "Internal generation neither uses nor resets same-tick external budget");

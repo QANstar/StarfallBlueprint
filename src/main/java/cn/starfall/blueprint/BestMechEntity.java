@@ -220,6 +220,13 @@ public final class BestMechEntity extends PathfinderMob {
         if(level().isClientSide || !isAlive() || wear() == 0 && getHealth() >= getMaxHealth()) return false;
         entityData.set(WEAR, Math.max(0, wear()-200)); setHealth(Math.min(getMaxHealth(),getHealth()+5)); return true;
     }
+    private int utilityCount;
+    int utilityCount() { return utilityCount; }
+    private void setUtility(String key, int count) {
+        String module = BestMechModules.sanitize(key);
+        entityData.set(UTILITY_MODULE, module);
+        utilityCount = module.isEmpty() ? 0 : BestMechDrones.supportDrone(module) ? Math.clamp(count, 1, BestMechDrones.LIMIT) : 1;
+    }
     public String moduleKey() { return entityData.get(UTILITY_MODULE); }
     public boolean handToolsOut() { return entityData.get(HAND_TOOLS_OUT); }
     public void toggleHandTools(Player pilot) {
@@ -301,14 +308,14 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean canEditHardware(Player player) {
         return canAccessLoadout(player) && !workbenchServiceCommit && level().mayInteract(player, blockPosition());
     }
-    void guiSetHardwareSlot(int slot, String key, Player player) {
+    void guiSetHardwareSlot(int slot, String key, int count, Player player) {
         if (!canEditHardware(player)) return;
         if (slot >= BestMechLoadoutMenu.SLOT_FIRST_UPGRADE && slot < BestMechLoadoutMenu.HARDWARE_SLOTS) {
             changeUpgrade(upgradeIndex(slot), !key.isEmpty());
             return;
         }
         switch (slot) {
-            case BestMechLoadoutMenu.SLOT_UTILITY -> entityData.set(UTILITY_MODULE, BestMechModules.sanitize(key));
+            case BestMechLoadoutMenu.SLOT_UTILITY -> setUtility(key, count);
             case BestMechLoadoutMenu.SLOT_ARM -> {
                 if (key.isEmpty() || (engineeringCapable() && (supportsAreaTools() || !BestMechArms.areaWork(key)))) {
                     entityData.set(ENGINEERING_ARM, BestMechArms.sanitize(key));
@@ -332,7 +339,7 @@ public final class BestMechEntity extends PathfinderMob {
                 if (combatCapable()) combatSystems.setWeaponDirect(key);
             }
             case BestMechLoadoutMenu.SLOT_DRONE -> {
-                if (combatCapable()) combatSystems.setDroneDirect(key);
+                if (combatCapable()) combatSystems.setDroneDirect(key, count);
             }
             case BestMechLoadoutMenu.SLOT_WIRELESS -> {
                 if (key.isEmpty()) {
@@ -496,15 +503,16 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public boolean installModule(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand); String key = BestMechModules.key(held);
-        if(!canServiceModule(player) || !moduleKey().isEmpty() || key.isEmpty()
+        boolean appendDrone = BestMechDrones.supportDrone(key) && moduleKey().equals(key) && utilityCount < BestMechDrones.LIMIT;
+        if(!canServiceModule(player) || (!moduleKey().isEmpty() && !appendDrone) || key.isEmpty()
                 || BestMechSupport.isModule(key) && !engineeringCapable()) return false;
-        entityData.set(UTILITY_MODULE, key); held.shrink(1); player.getInventory().setChanged(); return true;
+        setUtility(key, utilityCount + 1); held.shrink(1); player.getInventory().setChanged(); return true;
     }
     public boolean removeModule(Player player) {
         if(!canServiceModule(player) || moduleKey().isEmpty()) return false;
         int slot = player.getInventory().getFreeSlot(); if(slot < 0) return false;
-        ItemStack module = CatalogueContent.stack(moduleKey(), 1);
-        player.getInventory().setItem(slot, module); entityData.set(UTILITY_MODULE, "");
+        ItemStack module = CatalogueContent.stack(moduleKey(), utilityCount);
+        player.getInventory().setItem(slot, module); setUtility("", 0);
         player.getInventory().setChanged(); return true;
     }
     /** Manually service one unambiguous nearby mech from the workbench menu. */
@@ -848,7 +856,7 @@ public final class BestMechEntity extends PathfinderMob {
         BestMechSupport.writeChangchuanState(this, tag);
         tag.putInt("WorkTicks", workTicks); tag.putInt("DrillCooldown", drillCooldown); tag.putFloat("Health", getHealth());
         tag.putLong("ChargeTick", chargeTick); tag.putInt("ChargeUsed", chargeUsed);
-        tag.putString(BestMechModules.STATE, moduleKey()); tag.putString(BestMechArms.STATE, armKey()); tag.putString(BestMechBodies.STATE, bodyKey());
+        tag.putInt("UtilityCount", utilityCount); tag.putString(BestMechModules.STATE, moduleKey()); tag.putString(BestMechArms.STATE, armKey()); tag.putString(BestMechBodies.STATE, bodyKey());
         tag.putString(BestMechCores.STATE, coreKey()); tag.putInt("CoreFuelTicks", coreFuelTicks()); tag.putInt("CoreWorkTicks", coreWorkTicks);
         tag.putString(BestMechLegs.STATE, legsKey());
         ListTag items = new ListTag();
@@ -874,7 +882,7 @@ public final class BestMechEntity extends PathfinderMob {
         combatSource=tag.hasUUID("CombatSource")?tag.getUUID("CombatSource"):null;
         entityData.set(UPGRADES,BestMechProgression.sanitize(platformType(),BestMechProgression.mask(tag)));
         weaponCooldown=Math.clamp(tag.getInt("WeaponCooldown"),0,100);
-        entityData.set(UTILITY_MODULE, BestMechModules.sanitize(tag.getString(BestMechModules.STATE)));
+        setUtility(tag.getString(BestMechModules.STATE), tag.getInt("UtilityCount"));
         entityData.set(ENGINEERING_ARM, BestMechArms.read(tag));
         syncBody(BestMechBodies.read(tag));
         syncLegs(BestMechLegs.read(tag));

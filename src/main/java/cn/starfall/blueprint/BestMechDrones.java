@@ -16,6 +16,17 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 /** Server-side visual attachments. The mech component state remains authoritative. */
 @EventBusSubscriber(modid = StarfallBlueprint.ID)
 public final class BestMechDrones {
+    public static final int LIMIT = 8;
+    static boolean supportDrone(String key) {
+        return BestMechSupport.MAINTENANCE_DRONE.equals(key) || BestMechSupport.HEALING_DRONE.equals(key);
+    }
+    static int count(BestMechEntity mech, Kind kind) {
+        if (!installed(mech, kind)) return 0;
+        if (kind == Kind.MAINTENANCE || kind == Kind.HEALING) return mech.utilityCount();
+        String module = kind == Kind.ATTACK ? BestMechCombatSystems.ATTACK_DRONE : BestMechCombatSystems.DEFENSE_DRONE;
+        int extra = module.equals(mech.combatSystems().drone()) ? mech.combatSystems().droneCount() : 0;
+        return extra + (BestMechProgression.UNIVERSAL.equals(mech.platformType()) ? 1 : 0);
+    }
     public enum Kind { ATTACK, DEFENSE, MAINTENANCE, HEALING }
 
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, StarfallBlueprint.ID);
@@ -47,21 +58,24 @@ public final class BestMechDrones {
     public static void reconcile(BestMechEntity mech) {
         if (mech.level().isClientSide) return;
         if (mech.isRemoved() || !mech.isAlive()) { clear(mech); return; }
-        BestMechDrone[] drones = DRONES.computeIfAbsent(mech, ignored -> new BestMechDrone[Kind.values().length]);
+        BestMechDrone[] drones = DRONES.computeIfAbsent(mech, ignored -> new BestMechDrone[Kind.values().length * (LIMIT + 1)]);
         for (Kind kind : Kind.values()) {
-            int index = kind.ordinal();
-            BestMechDrone drone = drones[index];
-            if (!installed(mech, kind)) {
-                if (drone != null) drone.discard();
-                drones[index] = null;
-                continue;
+            int count = count(mech, kind);
+            for (int i = 0; i <= LIMIT; i++) {
+                int index = kind.ordinal() * (LIMIT + 1) + i;
+                BestMechDrone drone = drones[index];
+                if (i >= count) {
+                    if (drone != null) drone.discard();
+                    drones[index] = null;
+                    continue;
+                }
+                if (drone != null && !drone.isRemoved() && drone.level() == mech.level()) continue;
+                drone = TYPE.get().create(mech.level());
+                if (drone == null) { drones[index] = null; continue; }
+                drone.configure(mech, kind, i);
+                drone.setPos(drone.anchor(mech));
+                drones[index] = mech.level().addFreshEntity(drone) ? drone : null;
             }
-            if (drone != null && !drone.isRemoved() && drone.level() == mech.level()) continue;
-            drone = TYPE.get().create(mech.level());
-            if (drone == null) { drones[index] = null; continue; }
-            drone.configure(mech, kind);
-            drone.setPos(drone.anchor(mech));
-            drones[index] = mech.level().addFreshEntity(drone) ? drone : null;
         }
     }
 

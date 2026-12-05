@@ -52,14 +52,20 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         this.mechEntityId = mech == null ? -1 : mech.getId();
         this.cargoSlots = BestMechCargoMenu.checkedSize(cargoSize);
 
-        Container hardware = new HardwareContainer();
+        Container hardware = owner.level().isClientSide ? new SimpleContainer(HARDWARE_SLOTS) : new HardwareContainer();
         // 8 hardware slots arranged in two 4-row vertical columns flanking the 3D preview on the left.
         int[] hx = {8, 8, 8, 8, 108, 108, 108, 108, 38, 63, 88};
         int[] hy = {32, 54, 76, 98, 32, 54, 76, 98, 126, 126, 126};
         for (int i = 0; i < HARDWARE_SLOTS; i++) {
             final int slotIdx = i;
             addSlot(new Slot(hardware, i, hx[i], hy[i]) {
-                @Override public int getMaxStackSize() { return 1; }
+                @Override public int getMaxStackSize() {
+                    return slotIdx == SLOT_DRONE || slotIdx == SLOT_UTILITY ? BestMechDrones.LIMIT : 1;
+                }
+                @Override public int getMaxStackSize(ItemStack stack) {
+                    if (slotIdx == SLOT_UTILITY && !BestMechDrones.supportDrone(BestMechModules.key(stack))) return 1;
+                    return Math.min(getMaxStackSize(), stack.getMaxStackSize());
+                }
                 @Override public boolean mayPlace(ItemStack stack) { return canInsertHardware(slotIdx, stack); }
                 @Override public boolean mayPickup(Player player) { return canRemoveHardware(slotIdx, player); }
             });
@@ -214,8 +220,10 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             boolean moved = false;
             if (hardwareEditable()) {
                 for (int i = 0; i < HARDWARE_SLOTS; i++) {
-                    if (slots.get(i).getItem().isEmpty() && canInsertHardware(i, stack)) {
-                        if (moveItemStackTo(stack, i, i + 1, false)) { moved = true; break; }
+                    if (canInsertHardware(i, stack)) {
+                        int before = stack.getCount();
+                        slots.get(i).safeInsert(stack);
+                        if (stack.getCount() != before) { moved = true; break; }
                     }
                 }
             }
@@ -223,7 +231,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
         }
-        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
+        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else if (index < HARDWARE_SLOTS) slot.setByPlayer(stack); else slot.setChanged();
         slot.onTake(player, stack);
         return original;
     }
@@ -247,17 +255,21 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                 case SLOT_WIRELESS -> mech.visualWirelessInstalled() ? BestMechPowerSystems.WIRELESS : "";
                 default -> mech.hasUpgrade(1 << mech.upgradeIndex(slot)) ? BestMechAssembly.MODULES.get(mech.upgradeIndex(slot)) : "";
             };
-            return key.isEmpty() ? ItemStack.EMPTY : CatalogueContent.stack(key, 1);
+            int count = slot == SLOT_DRONE ? mech.combatSystems().droneCount() : slot == SLOT_UTILITY ? mech.utilityCount() : 1;
+            return key.isEmpty() ? ItemStack.EMPTY : CatalogueContent.stack(key, count);
         }
         @Override public ItemStack removeItem(int slot, int amount) {
             if (amount <= 0) return ItemStack.EMPTY;
-            return removeItemNoUpdate(slot);
+            ItemStack remaining = getItem(slot);
+            ItemStack removed = remaining.split(amount);
+            setItem(slot, remaining);
+            return removed;
         }
         @Override public ItemStack removeItemNoUpdate(int slot) {
             ItemStack current = getItem(slot);
             if (current.isEmpty() || mech == null) return ItemStack.EMPTY;
             if (!owner.level().isClientSide) {
-                mech.guiSetHardwareSlot(slot, "", owner);
+                mech.guiSetHardwareSlot(slot, "", 0, owner);
 
             }
             return current;
@@ -275,7 +287,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                 case SLOT_WIRELESS -> stack.is(CatalogueContent.item(BestMechPowerSystems.WIRELESS)) ? BestMechPowerSystems.WIRELESS : "";
                 default -> BestMechAssembly.MODULES.get(mech.upgradeIndex(slot));
             };
-            mech.guiSetHardwareSlot(slot, stack.isEmpty() ? "" : key, owner);
+            mech.guiSetHardwareSlot(slot, stack.isEmpty() ? "" : key, stack.getCount(), owner);
 
         }
         @Override public int getMaxStackSize() { return 1; }

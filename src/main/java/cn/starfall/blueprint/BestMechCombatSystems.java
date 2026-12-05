@@ -26,7 +26,8 @@ public final class BestMechCombatSystems {
     private static final List<String> WEAPONS=List.of(MELEE,MACHINE_GUN,SNIPER,LASER,EXPLOSIVE);
     private final BestMechEntity mech;
     private String weapon="", drone="";
-    private int cooldown, droneCooldown;
+    private int cooldown, droneCooldown, droneCount;
+    public int droneCount() { return droneCount; }
     private boolean friendlyFire, terrainDamage;
     public boolean friendlyFire() { return friendlyFire; }
     public boolean terrainDamage() { return terrainDamage; }
@@ -52,36 +53,37 @@ public final class BestMechCombatSystems {
         weapon = WEAPONS.contains(key) ? key : "";
         mech.syncCombatAppearance(weapon, drone);
     }
-    void setDroneDirect(String key) {
+    void setDroneDirect(String key, int count) {
         drone = ATTACK_DRONE.equals(key) || DEFENSE_DRONE.equals(key) ? key : "";
+        droneCount = drone.isEmpty() ? 0 : Math.clamp(count, 1, BestMechDrones.LIMIT);
         mech.syncCombatAppearance(weapon, drone);
     }
     public int cooldown() { return cooldown; }
     private boolean universal() { return BestMechProgression.UNIVERSAL.equals(mech.platformType()); }
-    public void save(CompoundTag root) { var t=new CompoundTag(); t.putString("Weapon",weapon); t.putString("Drone",drone); t.putInt("Cooldown",cooldown); t.putInt("DroneCooldown",droneCooldown); if(friendlyFire)t.putBoolean("FriendlyFire",true); if(terrainDamage)t.putBoolean("TerrainDamage",true); root.put(STATE,t); }
+    public void save(CompoundTag root) { var t=new CompoundTag(); t.putString("Weapon",weapon); t.putString("Drone",drone); t.putInt("DroneCount",droneCount); t.putInt("Cooldown",cooldown); t.putInt("DroneCooldown",droneCooldown); if(friendlyFire)t.putBoolean("FriendlyFire",true); if(terrainDamage)t.putBoolean("TerrainDamage",true); root.put(STATE,t); }
     public void load(CompoundTag root) {
         var state = root.getCompound(STATE);
         String savedWeapon = state.getString("Weapon");
         String savedDrone = state.getString("Drone");
         weapon = WEAPONS.contains(savedWeapon) ? savedWeapon : "";
-        drone = ATTACK_DRONE.equals(savedDrone) || DEFENSE_DRONE.equals(savedDrone) ? savedDrone : "";
+        setDroneDirect(savedDrone, state.getInt("DroneCount"));
         cooldown = Math.clamp(root.contains("WeaponCooldown") ? root.getInt("WeaponCooldown") : state.getInt("Cooldown"), 0, 100);
         droneCooldown = Math.clamp(state.getInt("DroneCooldown"), 0, 100);
         friendlyFire = state.getBoolean("FriendlyFire");
         terrainDamage = state.getBoolean("TerrainDamage");
         mech.syncCombatAppearance(weapon, drone);
     }
-    private boolean service(Player p) { return !mech.level().isClientSide && mech.combatCapable() && mech.isolated() && mech.isAlive() && mech.qualifiedFor(p) && p.level()==mech.level() && mech.distanceToSqr(p)<=64 && mech.getPassengers().isEmpty() && mech.onGround() && mech.getDeltaMovement().lengthSqr()<.01 && !mech.isInWater() && !mech.isInLava() && mech.level().mayInteract(p,mech.blockPosition()); }
+    private boolean service(Player p) { return mech.combatCapable() && mech.canEditHardware(p); }
     public boolean install(Player p, InteractionHand hand) {
         ItemStack held=p.getItemInHand(hand);
         // Sneak with a wrench (shears): main hand removes weapon, off hand removes drone.
         if(p.isShiftKeyDown() && held.is(Items.SHEARS)) return remove(p,hand==InteractionHand.OFF_HAND);
         for(String key:List.of(MELEE,MACHINE_GUN,SNIPER,LASER,EXPLOSIVE,ATTACK_DRONE,DEFENSE_DRONE)) {
             if(!held.is(CatalogueContent.item(key))) continue;
-            if(!service(p)) { p.displayClientMessage(Component.literal("需要有权限的驾驶员，在近处隔离并停稳空载战斗机甲后安装"),true); return true; }
+            if(!service(p)) { p.displayClientMessage(Component.literal("需要有权限的驾驶员，在机甲附近安装"),true); return true; }
             boolean isDrone=key.equals(ATTACK_DRONE)||key.equals(DEFENSE_DRONE);
-            if(!(isDrone?drone:weapon).isEmpty()) { p.displayClientMessage(Component.literal("对应战斗槽已占用"),true); return true; }
-            if(isDrone) drone=key; else weapon=key;
+            if(isDrone ? !drone.isEmpty() && (!drone.equals(key) || droneCount >= BestMechDrones.LIMIT) : !weapon.isEmpty()) { p.displayClientMessage(Component.literal("对应战斗槽已占用"),true); return true; }
+            if(isDrone) setDroneDirect(key,droneCount + 1); else weapon=key;
             mech.syncCombatAppearance(weapon, drone);
             held.shrink(1); p.getInventory().setChanged(); p.displayClientMessage(Component.literal("战斗组件已安装"),true); return true;
         }
@@ -91,8 +93,8 @@ public final class BestMechCombatSystems {
         if(!service(p)) return false; String key=removeDrone?drone:weapon;
         if(key.isEmpty()) return false;
         int slot=p.getInventory().getFreeSlot(); if(slot<0) { p.displayClientMessage(Component.literal("背包需要一个空位"),true); return true; }
-        p.getInventory().setItem(slot,CatalogueContent.stack(key,1)); p.getInventory().setChanged();
-        if(removeDrone) drone=""; else weapon="";
+        p.getInventory().setItem(slot,CatalogueContent.stack(key,removeDrone ? droneCount : 1)); p.getInventory().setChanged();
+        if(removeDrone) setDroneDirect("",0); else weapon="";
         mech.syncCombatAppearance(weapon, drone);
         p.displayClientMessage(Component.literal("战斗组件已卸载"),true); return true;
     }
@@ -210,14 +212,20 @@ public final class BestMechCombatSystems {
         if(!attack || droneCooldown>0 || !mech.ready(3000) || !visible(mech.getEyePosition(),orbit)) return;
         var targets=mech.level().getEntitiesOfClass(LivingEntity.class,mech.getBoundingBox().inflate(12),e->permitted(p,e) && clearShot(orbit,e,p,null));
         targets.sort(java.util.Comparator.comparingDouble(mech::distanceToSqr));
-        if(!targets.isEmpty()) { var target=targets.getFirst(); mech.spendSystems(3000,8,0); droneCooldown=30; target.hurt(mech.damageSources().playerAttack(p),4); beam(orbit,target.getEyePosition()); }
+        if(!targets.isEmpty()) { var target=targets.getFirst(); mech.spendSystems(3000,8,0); droneCooldown=Math.ceilDiv(30, BestMechDrones.count(mech, BestMechDrones.Kind.ATTACK)); target.hurt(mech.damageSources().playerAttack(p),4); beam(orbit,target.getEyePosition()); }
     }
     public float reduceDamage(DamageSource source,float amount) {
         if(amount<=0 || mech.level().isClientSide || !(source.getEntity() instanceof LivingEntity enemy)) return amount;
         for(var provider:mech.level().getEntitiesOfClass(BestMechEntity.class,mech.getBoundingBox().inflate(8))) {
             var system=provider.combatSystems();
             if(!(provider.getControllingPassenger() instanceof Player p) || !(system.universal() || DEFENSE_DRONE.equals(system.drone)) || !system.active(p,2500) || !BestMechSupport.isFriendly(provider,mech) || !system.hostile(p,enemy) || !system.visible(provider.getEyePosition(),mech.getEyePosition())) continue;
-            provider.spendSystems(2500,5,0); system.beam(provider.getEyePosition(),mech.getEyePosition()); return amount*.75f;
+            int layers = BestMechDrones.count(provider, BestMechDrones.Kind.DEFENSE);
+            for (int i = 0; i < layers && provider.ready(2500); i++) {
+                provider.spendSystems(2500,5,0);
+                amount *= .75f;
+            }
+            system.beam(provider.getEyePosition(),mech.getEyePosition());
+            return amount;
         }
         return amount;
     }

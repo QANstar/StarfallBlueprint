@@ -89,7 +89,8 @@ public final class BestMechSupport {
             level.sendParticles(ParticleTypes.END_ROD, mech.getX() + Math.cos(phase) * 1.8,
                     mech.getY() + 2.4, mech.getZ() + Math.sin(phase) * 1.8, 1, 0, 0, 0, 0);
         }
-        if (mech.tickCount % 40 != 0) return;
+        int interval = drone ? Math.ceilDiv(40, mech.utilityCount()) : 40;
+        if (mech.tickCount % interval != 0) return;
         if (!builtin && !isModule(module)) return;
         boolean basic = !isModule(module);
         double radius = drone ? 10 : builtin ? 5 : 4;

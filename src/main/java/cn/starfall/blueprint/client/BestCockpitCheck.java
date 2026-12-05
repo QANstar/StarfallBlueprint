@@ -187,6 +187,15 @@ public final class BestCockpitCheck {
             server.submit(() -> {
                 var pilot=server.getPlayerList().getPlayer(id); var menu=(BestMechLoadoutMenu)pilot.containerMenu;
                 var click=net.minecraft.world.inventory.ClickType.PICKUP;
+                var vehicle = menu.mech();
+                if (vehicle.engineeringCapable()) {
+                    checkDroneStack(menu,pilot,BestMechLoadoutMenu.SLOT_UTILITY,BestMechSupport.MAINTENANCE_DRONE,BestMechDrones.Kind.MAINTENANCE);
+                    checkDroneStack(menu,pilot,BestMechLoadoutMenu.SLOT_UTILITY,BestMechSupport.HEALING_DRONE,BestMechDrones.Kind.HEALING);
+                }
+                if (vehicle.combatCapable()) {
+                    checkDroneStack(menu,pilot,BestMechLoadoutMenu.SLOT_DRONE,BestMechCombatSystems.ATTACK_DRONE,BestMechDrones.Kind.ATTACK);
+                    checkDroneStack(menu,pilot,BestMechLoadoutMenu.SLOT_DRONE,BestMechCombatSystems.DEFENSE_DRONE,BestMechDrones.Kind.DEFENSE);
+                }
                 int slot=BestMechLoadoutMenu.SLOT_FIRST_UPGRADE;
                 while (slot < BestMechLoadoutMenu.HARDWARE_SLOTS && !menu.getSlot(slot).mayPickup(pilot)) slot++;
                 if (slot == BestMechLoadoutMenu.HARDWARE_SLOTS) throw new IllegalStateException("No removable module");
@@ -237,6 +246,27 @@ public final class BestCockpitCheck {
             Files.writeString(dir.resolve("cockpit-result.txt"),"PASS: engineering, combat and universal each boarded, hand tools toggled out and in via bound key, lateral powered flight and third-person pose synchronized, first-person optics at cockpit height, dismounted, prior view restored, loadout and workbench screens rendered");
             phase++; mc.stop();
         }
+    }
+    private static void checkDroneStack(BestMechLoadoutMenu menu, net.minecraft.server.level.ServerPlayer pilot, int slot, String key, BestMechDrones.Kind kind) {
+        var mech = menu.mech();
+        var original = menu.getSlot(slot).getItem().copy();
+        var pickup = net.minecraft.world.inventory.ClickType.PICKUP;
+        menu.getSlot(slot).set(net.minecraft.world.item.ItemStack.EMPTY);
+        menu.setCarried(CatalogueContent.stack(key, 10));
+        menu.clicked(slot, 0, pickup, pilot);
+        if (menu.getCarried().getCount() != 2 || menu.getSlot(slot).getItem().getCount() != 8) throw new IllegalStateException("Drone slot limit: " + key);
+        mech.loadState(mech.stateTag());
+        BestMechDrones.reconcile(mech);
+        int builtin = index == 2 && slot == BestMechLoadoutMenu.SLOT_DRONE ? 1 : 0;
+        var formation = mech.level().getEntitiesOfClass(BestMechDrone.class, mech.getBoundingBox().inflate(10), d -> d.ownerId() == mech.getId() && d.kind() == kind);
+        if (formation.stream().map(d -> d.position()).distinct().count() != 8 + builtin) throw new IllegalStateException("Drone formation: " + key);
+        menu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+        menu.clicked(slot, 1, pickup, pilot);
+        if (menu.getCarried().getCount() != 4 || menu.getSlot(slot).getItem().getCount() != 4) throw new IllegalStateException("Drone split: " + key);
+        menu.clicked(slot, 0, pickup, pilot);
+        if (!menu.getCarried().isEmpty() || menu.getSlot(slot).getItem().getCount() != 8) throw new IllegalStateException("Drone merge: " + key);
+        menu.getSlot(slot).set(original);
+        BestMechDrones.reconcile(mech);
     }
     private static void verifySprint(Minecraft mc, double cruise, String control) {
         var server = mc.getSingleplayerServer();

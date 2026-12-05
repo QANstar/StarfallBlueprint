@@ -17,6 +17,7 @@ public final class BestMechDrone extends Entity {
     private static final EntityDataAccessor<Integer> OWNER = SynchedEntityData.defineId(BestMechDrone.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(BestMechDrone.class, EntityDataSerializers.INT);
     private UUID ownerUuid;
+    private int formationIndex;
 
     public BestMechDrone(EntityType<? extends BestMechDrone> type, Level level) {
         super(type, level);
@@ -29,7 +30,8 @@ public final class BestMechDrone extends Entity {
         builder.define(KIND, 0);
     }
 
-    void configure(BestMechEntity owner, BestMechDrones.Kind kind) {
+    void configure(BestMechEntity owner, BestMechDrones.Kind kind, int index) {
+        formationIndex = index;
         ownerUuid = owner.getUUID();
         entityData.set(OWNER, owner.getId());
         entityData.set(KIND, kind.ordinal());
@@ -44,9 +46,11 @@ public final class BestMechDrone extends Entity {
 
     public Vec3 anchor(BestMechEntity owner) {
         // Attack follows the existing combat orbit; the other roles occupy distinct phases.
-        double phase = owner.tickCount * .12 + kind().ordinal() * Math.PI / 2;
+        double phase = owner.tickCount * .12 + kind().ordinal() * Math.PI / 2 + formationIndex * 2.399963;
         double radius = kind().ordinal() < 2 ? 1.7 : 1.8;
         double height = kind().ordinal() < 2 ? 2.7 : 2.4;
+        radius += formationIndex * .34;
+        height += formationIndex * .15;
         return owner.position().add(Math.cos(phase) * radius, height, Math.sin(phase) * radius);
     }
 
@@ -55,7 +59,7 @@ public final class BestMechDrone extends Entity {
         if (!(level() instanceof ServerLevel level)) return;
         Entity candidate = ownerUuid == null ? null : level.getEntity(ownerUuid);
         if (!(candidate instanceof BestMechEntity owner) || owner.isRemoved() || !owner.isAlive()
-                || !BestMechDrones.installed(owner, kind())) {
+                || formationIndex >= BestMechDrones.count(owner, kind())) {
             discard();
             return;
         }

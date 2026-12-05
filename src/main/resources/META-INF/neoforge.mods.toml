@@ -1,6 +1,8 @@
 modLoader="javafml"
 loaderVersion="[4,)"
 license="All Rights Reserved"
+[[mixins]]
+config="starfall_blueprint.mixins.json"
 [[mods]]
 modId="starfall_blueprint"
 version="0.1.0"

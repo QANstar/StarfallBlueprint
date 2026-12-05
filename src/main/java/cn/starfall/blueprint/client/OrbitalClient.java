@@ -50,7 +50,7 @@ public final class OrbitalClient {
         int bits=0;if(m.screen==null){if(m.options.keyUp.isDown())bits|=1;if(m.options.keyDown.isDown())bits|=2;if(m.options.keyJump.isDown())bits|=4;if(physical(m.options.keyShift))bits|=8;if(physical(LEFT))bits|=16;if(physical(RIGHT))bits|=32;if(m.options.keyLeft.isDown())bits|=64;if(m.options.keyRight.isDown())bits|=128;if(fireHeld)bits|=PeregrineEntity.FIRE;if(BOOST.isDown())bits|=PeregrineEntity.BOOST;}
         m.options.keyShift.setDown(false);m.options.keySprint.setDown(false);PacketDistributor.sendToServer(new OrbitalNetworking.Flight(bits));
     }
-    @SubscribeEvent public static void hidePilot(RenderPlayerEvent.Pre e){if(e.getEntity().getVehicle() instanceof PeregrineEntity){e.setCanceled(true);if(Boolean.getBoolean("starfall.haijiaFlightCheck"))hiddenPilotFrames++;}}
+    @SubscribeEvent public static void hidePilot(RenderPlayerEvent.Pre e){if(e.getEntity().getVehicle() instanceof PeregrineEntity)e.setCanceled(true);}
     @SubscribeEvent public static void hideHands(RenderHandEvent e){var p=Minecraft.getInstance().player;if(p!=null&&p.getVehicle() instanceof PeregrineEntity)e.setCanceled(true);}
     public static void hud(RegisterGuiLayersEvent e){e.registerAboveAll(StarfallBlueprint.id("hj_hud"),(g,d)->{
         var m=Minecraft.getInstance();if(m.player==null||m.options.hideGui||!(m.player.getVehicle() instanceof PeregrineEntity f))return;

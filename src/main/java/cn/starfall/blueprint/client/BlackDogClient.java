@@ -161,8 +161,7 @@ public final class BlackDogClient {
         if(selected)g.fill(x+7,y-2,x+13,y,0xfff2ccd5);
     }
     public static void render(RenderPlayerEvent.Pre event){
-        var player=event.getEntity();var watch=BlackDogArmor.active(player);
-        if(player.isInvisible()&&BlackDogArmor.deployed(watch)&&BlackDogArmor.has(watch,"cloak"))event.setCanceled(true);
+        if(PlayerRenderVisibility.cloaked(event.getEntity()))event.setCanceled(true);
     }
     private BlackDogClient(){}
 }

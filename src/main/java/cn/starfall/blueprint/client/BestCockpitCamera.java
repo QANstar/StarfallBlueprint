@@ -24,7 +24,7 @@ public final class BestCockpitCamera {
     private static BestMechEntity activeVehicle;
     private static float detachedDistance = 7.0f;
 
-    private static BestMechEntity cockpit(Player player) {
+    static BestMechEntity cockpit(Player player) {
         return player != null && player.isAlive() && player.getVehicle() instanceof BestMechEntity mech
                 && mech.isAlive() && mech.getControllingPassenger() == player ? mech : null;
     }

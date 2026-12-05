@@ -26,6 +26,8 @@ public final class EsperProjectionClient {
     private static int age;
     private static float range;
 
+    static boolean active() { return camera != null; }
+
     public static void receive(EsperNetworking.ViewState state) {
         Minecraft mc = Minecraft.getInstance();
         if (!state.enabled() || mc.level == null || mc.player == null || !mc.player.isAlive()) { stop(); return; }

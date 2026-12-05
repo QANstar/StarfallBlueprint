@@ -54,10 +54,9 @@ public final class BestMechClient {
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_UNKNOWN,"key.categories.starfall_blueprint");
     private static final KeyMapping FLIGHT = new KeyMapping("key.starfall_blueprint.mech_flight", MECH_PILOT,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, "key.categories.starfall_blueprint");
-    private static final KeyMapping DESCEND = new KeyMapping("key.starfall_blueprint.mech_descend", MECH_PILOT,
+    static final KeyMapping DESCEND = new KeyMapping("key.starfall_blueprint.mech_descend", MECH_PILOT,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.starfall_blueprint");
     private static BestMechEntity lastVehicle;
-    private static boolean leftHeld, rightHeld;
     private static int lastSentBits = -1, inputHeartbeat;
 
     private BestMechClient() {}
@@ -72,24 +71,32 @@ public final class BestMechClient {
         Minecraft mc = Minecraft.getInstance();
         return mc.player != null && mc.screen == null && !mc.isPaused() && mc.player.getVehicle() instanceof BestMechEntity;
     }
-    @SubscribeEvent public static void mouse(InputEvent.MouseButton.Pre event) {
-        if (!piloting()) {
-            if (event.getAction() == GLFW.GLFW_RELEASE) {
-                if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) leftHeld = false;
-                else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) rightHeld = false;
-            }
-            return;
+    private static boolean jumpDown, suppressUse;
+    private static int jumpWindow, forwardWindow;
+    private static boolean forwardDown, forwardSprint;
+
+    private static boolean sprintRequested(Minecraft mc) {
+        boolean forward = mc.options.keyUp.isDown();
+        if (forward && !forwardDown) {
+            forwardSprint = forwardWindow > 0;
+            forwardWindow = forwardSprint ? 0 : 8;
         }
-        if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            leftHeld = event.getAction() != GLFW.GLFW_RELEASE;
+        if (forwardWindow > 0) forwardWindow--;
+        forwardDown = forward;
+        boolean sprintKey = mc.options.keySprint.isDown();
+        forwardSprint = forward && (forwardSprint || sprintKey);
+        return forwardSprint || sprintKey;
+    }
+
+    @SubscribeEvent public static void inventory(net.neoforged.neoforge.client.event.ScreenEvent.Opening event) {
+        if (piloting() && (event.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
+                || event.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen)) {
             event.setCanceled(true);
-        } else if (event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-            rightHeld = event.getAction() != GLFW.GLFW_RELEASE;
-            event.setCanceled(true);
+            PacketDistributor.sendToServer(new BestMechNetworking.Action(8));
         }
     }
     @SubscribeEvent public static void interaction(InputEvent.InteractionKeyMappingTriggered event) {
-        if (piloting()) {
+        if ((piloting() && (event.isAttack() || event.isUseItem())) || (suppressUse && event.isUseItem())) {
             event.setCanceled(true);
             event.setSwingHand(false);
         }
@@ -97,11 +104,16 @@ public final class BestMechClient {
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         BestMechEntity mech = mc.player != null && mc.player.getVehicle() instanceof BestMechEntity vehicle ? vehicle : null;
+        if (!mc.options.keyUse.isDown()) suppressUse = false;
         if (mech != lastVehicle) {
-            lastVehicle = mech; leftHeld = false; rightHeld = false; lastSentBits = -1; inputHeartbeat = 0;
+            suppressUse = mc.options.keyUse.isDown();
+            jumpWindow = 0; jumpDown = mc.options.keyJump.isDown();
+            forwardWindow = 0; forwardSprint = false; forwardDown = mc.options.keyUp.isDown();
+            lastVehicle = mech; lastSentBits = -1; inputHeartbeat = 0;
         }
         if (mech == null || mc.screen != null || mc.isPaused()) {
-            leftHeld = false; rightHeld = false;
+            jumpWindow = 0; jumpDown = mc.options.keyJump.isDown();
+            forwardWindow = 0; forwardSprint = false; forwardDown = mc.options.keyUp.isDown();
             if (mech != null && lastSentBits > 0) {
                 PacketDistributor.sendToServer(new BestMechNetworking.PilotInput(0));
                 lastSentBits = 0;
@@ -117,10 +129,17 @@ public final class BestMechClient {
             while (FIRE.consumeClick()) {}
             while (DESCEND.consumeClick()) {}
             int bits = DESCEND.isDown() ? BestMechEntity.INPUT_DESCEND : 0;
-            if (mc.options.keyJump.isDown()) bits |= BestMechEntity.INPUT_JUMP;
-            if (mc.options.keySprint.isDown()) bits |= BestMechEntity.INPUT_SPRINT;
-            boolean primary = leftHeld || (mech.combatCapable() ? FIRE.isDown() : DRILL.isDown());
-            boolean secondary = rightHeld || (mech.combatCapable() && mech.engineeringCapable() && DRILL.isDown());
+            boolean jump = mc.options.keyJump.isDown();
+            if (jump && !jumpDown) {
+                if (jumpWindow > 0) { PacketDistributor.sendToServer(new BestMechNetworking.Action(9)); jumpWindow = 0; }
+                else jumpWindow = 8;
+            }
+            if (jumpWindow > 0) jumpWindow--;
+            jumpDown = jump;
+            if (jump) bits |= BestMechEntity.INPUT_JUMP;
+            if (sprintRequested(mc)) bits |= BestMechEntity.INPUT_SPRINT;
+            boolean primary = mc.options.keyAttack.isDown() || DRILL.isDown();
+            boolean secondary = !suppressUse && (mc.options.keyUse.isDown() || FIRE.isDown());
             if (primary) bits |= BestMechEntity.INPUT_PRIMARY;
             if (secondary) bits |= BestMechEntity.INPUT_SECONDARY;
             if (bits != lastSentBits || (bits != 0 && ++inputHeartbeat >= 4)) {
@@ -284,7 +303,7 @@ public final class BestMechClient {
                         .append(Component.translatable(key.getName()));
                 drawFit(graphics, line, x + 8, y + 23 + i * 13, panelWidth - 16, TEXT);
             }
-            drawFit(graphics, Component.literal("鼠标左键/右键 作业与开火 · 空格 跳跃/上升 · Ctrl 冲刺 · F5 切换视角"),
+            drawFit(graphics, Component.literal("攻击键 近战/采掘 · 使用键 开火 · 双击跳跃 切换飞行 · 背包键 机甲终端"),
                     x + 8, y + 175, panelWidth - 16, MUTED);
             super.render(graphics, mouseX, mouseY, partialTick);
         }

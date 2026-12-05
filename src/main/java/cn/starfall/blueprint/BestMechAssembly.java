@@ -48,7 +48,7 @@ public final class BestMechAssembly {
         for(ItemStack s:inventory)if(ItemStack.isSameItemSameComponents(s,out)){int n=Math.min(out.getCount(),s.getMaxStackSize()-s.getCount());if(n>0){s.grow(n);out.shrink(n);}if(out.isEmpty())return true;}
         for(int i=0;i<36;i++)if(inventory.get(i).isEmpty()){inventory.set(i,out.copy());return true;}return false;
     }
-    private static boolean ready(ItemStack s){if(!(s.getItem() instanceof BestMechItem)||s.getCount()!=1)return false;var t=BestMechItem.state(s);return t.getBoolean("Isolated")&&(!t.contains("Health")||(Float.isFinite(t.getFloat("Health"))&&t.getFloat("Health")>0));}
+    private static boolean ready(ItemStack s){if(!(s.getItem() instanceof BestMechItem)||s.getCount()!=1)return false;var t=BestMechItem.state(s);return (!t.contains("Health")||(Float.isFinite(t.getFloat("Health"))&&t.getFloat("Health")>0));}
     private static Plan plan(Player p,int action,int knowledge){
         List<ItemStack> inv=new ArrayList<>();for(int i=0;i<36;i++)inv.add(p.getInventory().getItem(i).copy());
         List<BestEngineering.MaterialRequirement> materials=new ArrayList<>();
@@ -93,7 +93,7 @@ public final class BestMechAssembly {
         float am=BestMechProgression.maxHealth("engineering",a),bm=BestMechProgression.maxHealth("combat",b);
         float ah=a.contains("Health")?a.getFloat("Health"):am,bh=b.contains("Health")?b.getFloat("Health"):bm;
         if(!Float.isFinite(ah+bh)||ah>am||bh>bm)return "机体生命数据无效";
-        result.putInt("Energy",(int)energy);result.putFloat("Health",BestMechProgression.maxHealth("universal",result)*(ah+bh)/(am+bm));result.putBoolean("Isolated",true);
+        result.putInt("Energy",(int)energy);result.putFloat("Health",BestMechProgression.maxHealth("universal",result)*(ah+bh)/(am+bm));
         for(String key:List.of("Wear","Heat","DrillCooldown","WeaponCooldown","ChargeUsed"))result.putInt(key,Math.max(a.getInt(key),b.getInt(key)));
         for(String key:List.of("WorkTicks","CoreFuelTicks","CoreWorkTicks")){long n=(long)a.getInt(key)+b.getInt(key);if(n<0||n>Integer.MAX_VALUE)return "机体计数超出范围";result.putInt(key,(int)n);}
         if(result.getInt("CoreFuelTicks")>BestMechCores.MAX_FUEL_TICKS)return "请先消耗部分核心燃料后融合";

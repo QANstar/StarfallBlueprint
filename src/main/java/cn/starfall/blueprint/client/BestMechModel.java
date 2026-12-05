@@ -64,7 +64,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private Platform platform;
     private final WeakHashMap<BestMechEntity, MotionState> motion = new WeakHashMap<>();
     private LegPose left = LegPose.NEUTRAL, right = LegPose.NEUTRAL;
-    private static final float STANCE_FRACTION = .62f;
+    private static final float STANCE_FRACTION = .67f;
     private float bodyDrop, lean, bank, flight, forward, side, toolStroke, recoil, exhaust, vents;
     private float flightYaw, flightPitch, cutterAngle, wheelAngle, flash, aimPitch;
     private boolean powered;
@@ -117,19 +117,18 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         state.air = Mth.lerp(smoothing, state.air, entity.onGround() || entity.isInWater() ? 0 : 1);
         state.vents = Mth.lerp(smoothing, state.vents, entity.thermalLocked() ? 1 : state.flight * .72f);
         float landing = pulse(age - state.landed, 1.6f, 8) * 2.35f;
-        float pace = Mth.clamp(limbSwingAmount, 0, 1) * (entity.boosting() ? 1 : .82f);
-        var position = entity.getPosition(partialTick);
-        if (state.position != null && entity.onGround()) {
-            double distance = position.subtract(state.position).horizontalDistance();
-            if (distance < 1.8 && pace > .06f) {
-                // The contact phase sweeps through two stride radii per step cycle.
-                float advance = 16 * (float) distance * STANCE_FRACTION / (2 * legRig(type).stride * Math.max(.52f, pace));
-                state.phase = (state.phase + Math.min(advance, .39f)) % 1;
-            }
+        if (state.walkTick != entity.tickCount) {
+            state.walkTick = entity.tickCount;
+            state.previousPhase = state.phase;
+            state.previousPace = state.walkPace;
+            float speed = entity.onGround() && horizontalSpeed < 1.8 ? (float)horizontalSpeed : 0;
+            state.walkPace = Mth.lerp(.32f, state.walkPace, Mth.clamp(speed * 3, 0, 1));
+            state.phase += Math.min(.055f, speed * 8 * STANCE_FRACTION / (2 * legRig(type).stride));
+            if (state.previousPhase >= 1) { state.previousPhase--; state.phase--; }
         }
-        state.position = position;
+        float pace = Mth.lerp(partialTick, state.previousPace, state.walkPace);
         float speedAlongHeading = (float) Math.min(1, horizontalSpeed / .72);
-        applyMotion(state.phase, pace, state.flight, state.air,
+        applyMotion(Mth.lerp(partialTick, state.previousPhase, state.phase) % 1, pace, state.flight, state.air,
                 Mth.lerp(state.flight, state.forward, speedAlongHeading), state.side * (1 - state.flight), landing,
                 Math.max(0, 1 - (age - state.worked) / 11), pulse(age - state.fired, .85f, active.contains(Feature.MACHINE_GUN) ? 3.8f : 6),
                 state.vents, age);
@@ -251,7 +250,8 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         float contact = STANCE_FRACTION;
         float swing = Mth.clamp((cycle - contact) / (1 - contact), 0, 1);
         float longitudinal = cycle < contact ? Mth.lerp(cycle / contact, -1, 1) : Mth.lerp(swing * swing * (3 - 2 * swing), 1, -1);
-        float lift = Mth.sin(swing * Mth.PI) * rig.lift * pace;
+        float arc = Mth.sin(swing * Mth.PI);
+        float lift = arc * arc * rig.lift * pace;
         float z = longitudinal * rig.stride * pace * travel;
         float height = rig.reach() - bodyDrop - lift;
         float airTuck = 1.25f + flight * (2.8f + sideSign * .65f);
@@ -271,7 +271,8 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
 
     private static final class MotionState {
         float age, phase, forward, side, flight, air, vents, travelYaw, flightPitch, aim, relay, relayPhase, extension;
-        net.minecraft.world.phys.Vec3 position;
+        int walkTick = -1;
+        float previousPhase, previousPace, walkPace;
         float landed = -1000, worked = -1000, fired = -1000;
         int drill, weapon;
         boolean grounded;

@@ -20,10 +20,6 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     private static final String[] SLOT_LABELS = {"通用", "工臂", "机身", "核心", "行走", "武器", "僚机", "无线"};
     private float previewYaw = 32f;
     private boolean draggingPreview;
-    private Button isolateButton;
-    private final List<UpgradeButton> upgradeButtons = new ArrayList<>();
-    private record UpgradeButton(int index, Button button) {}
-
     public BestMechLoadoutScreen(BestMechLoadoutMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 304;
@@ -37,27 +33,11 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     @Override
     protected void init() {
         super.init();
-        upgradeButtons.clear();
-        isolateButton = control(170, "conductor", "隔离或接通机甲电源", BestMechLoadoutMenu.ACTION_TOGGLE_ISOLATION);
         control(195, "best_service_kit", "维修机体并降温", BestMechLoadoutMenu.ACTION_QUICK_SERVICE);
         control(220, "best_mech", "将机甲收纳为物品", BestMechLoadoutMenu.ACTION_PACK_MECH);
-        control(274, "load", "将货舱物资转入背包", BestMechLoadoutMenu.ACTION_TRANSFER_CARGO);
+        control(274, "transfer_to_pack", "将货舱物资转入背包", BestMechLoadoutMenu.ACTION_TRANSFER_CARGO);
 
-        BestMechEntity mech = menu.mech();
-        if (mech != null) {
-            int[] indices = switch (mech.platformType()) {
-                case BestMechProgression.COMBAT -> new int[]{3, 4, 5};
-                case BestMechProgression.UNIVERSAL -> new int[]{6, 7, 8};
-                default -> new int[]{0, 1, 2};
-            };
-            for (int i = 0; i < indices.length; i++) {
-                int idx = indices[i];
-                var recipe = BestMechAssembly.RECIPES.get(idx);
-                Button btn = control(35 + i * 25, recipe.output(), "安装 " + recipe.title(), BestMechLoadoutMenu.ACTION_UPGRADE_BASE + idx);
-                upgradeButtons.add(new UpgradeButton(idx, btn));
-            }
-        }
-        refreshButtons();
+
     }
 
     private HangarIcon control(int x, String icon, String description, int action) {
@@ -68,26 +48,6 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     private void send(int action) {
         if (minecraft != null && minecraft.gameMode != null) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
-        }
-    }
-
-    private void refreshButtons() {
-        BestMechEntity mech = menu.mech();
-        if (isolateButton != null && mech != null) {
-            Component name = Component.literal(mech.isolated() ? "接通电源，恢复机甲运行" : "隔离电源，以便安全换装");
-            if (!name.equals(isolateButton.getMessage())) {
-                isolateButton.setMessage(name);
-                isolateButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(name));
-            }
-        }
-        for (UpgradeButton entry : upgradeButtons) {
-            boolean installed = mech != null && mech.hasUpgrade(1 << entry.index());
-            String title = BestMechAssembly.RECIPES.get(entry.index()).title();
-            Component name = Component.literal((installed ? "拆卸并返还 " : "消耗对应组件，安装 ") + title);
-            if (!name.equals(entry.button().getMessage())) {
-                entry.button().setMessage(name);
-                entry.button().setTooltip(net.minecraft.client.gui.components.Tooltip.create(name));
-            }
         }
     }
 
@@ -148,7 +108,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         BestMechEntity mech = menu.mech();
         graphics.drawString(font, mech != null ? mech.getName() : title, titleLabelX, titleLabelY, 0xffedf4eb, false);
         boolean editable = menu.hardwareEditable();
-        Component lockHint = Component.literal(editable ? "已隔离 · 拖放换装 / 点击强化" : "需下车停稳并「隔离」后换装");
+        Component lockHint = Component.literal("拖放物品以换装");
         drawFit(graphics, lockHint, 8, 22, 118, editable ? 0xff75d9c0 : 0xffefb45f);
         graphics.drawString(font, "组件", 8, 130, BestHangarTerminal.CYAN, false);
         graphics.drawString(font, "整备", 137, 130, BestHangarTerminal.CYAN, false);
@@ -164,7 +124,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         // Tiny label next to each hardware slot when empty
         int[] lx = {8, 8, 8, 8, 108, 108, 108, 108};
         int[] ly = {32, 54, 76, 98, 32, 54, 76, 98};
-        for (int i = 0; i < BestMechLoadoutMenu.HARDWARE_SLOTS; i++) {
+        for (int i = 0; i < SLOT_LABELS.length; i++) {
             if (menu.slots.get(i).getItem().isEmpty()) {
                 drawFit(graphics, Component.literal(SLOT_LABELS[i]), lx[i] + 1, ly[i] + 5, 14, 0xff6b848e);
             }
@@ -183,10 +143,9 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        refreshButtons();
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
-        if (hoveredSlot != null && hoveredSlot.index < BestMechLoadoutMenu.HARDWARE_SLOTS && !hoveredSlot.hasItem()) {
+        if (hoveredSlot != null && hoveredSlot.index < SLOT_LABELS.length && !hoveredSlot.hasItem()) {
             graphics.renderTooltip(font, Component.literal("配装槽位：" + SLOT_LABELS[hoveredSlot.index]), mouseX, mouseY);
         }
     }

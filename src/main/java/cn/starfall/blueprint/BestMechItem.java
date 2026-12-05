@@ -63,7 +63,7 @@ public final class BestMechItem extends Item {
         private long tick() { var server = ServerLifecycleHooks.getCurrentServer(); return server == null ? 0 : server.overworld().getGameTime(); }
         public int receiveEnergy(int max, boolean simulate) {
             CompoundTag tag = state(stack);
-            if(tag.getBoolean("Isolated") || (tag.contains("Health") && !(tag.getFloat("Health") > 0))) return 0;
+            if((tag.contains("Health") && !(tag.getFloat("Health") > 0))) return 0;
             long now = tick(); int used = tag.getLong("ChargeTick") == now ? Math.clamp(tag.getInt("ChargeUsed"), 0, 50_000) : 0;
             int stored = getEnergyStored(), n = Math.max(0, Math.min(Math.min(max, 50_000 - used), getMaxEnergyStored() - stored));
             if(!simulate && n > 0) { tag.putInt("Energy", stored + n); tag.putLong("ChargeTick", now); tag.putInt("ChargeUsed", used + n); setState(stack, tag); }
@@ -72,7 +72,7 @@ public final class BestMechItem extends Item {
         public int extractEnergy(int max, boolean simulate) { return 0; }
         public int getEnergyStored() { return Math.clamp(state(stack).getInt("Energy"), 0, getMaxEnergyStored()); }
         public int getMaxEnergyStored() { return BestMechProgression.capacity(BestMechProgression.type(stack),state(stack)); }
-        public boolean canReceive() { var tag = state(stack); return !tag.getBoolean("Isolated") && (!tag.contains("Health") || tag.getFloat("Health") > 0); }
+        public boolean canReceive() { var tag = state(stack); return (!tag.contains("Health") || tag.getFloat("Health") > 0); }
         public boolean canExtract() { return false; }
     }; }
     private static InteractionResult rejectDeploy(Player player, String reason) {
@@ -84,7 +84,7 @@ public final class BestMechItem extends Item {
         if(!BestMechEntity.qualifiedFor(player,platformType)) return rejectDeploy(player, "尚未掌握该机型驾驶知识");
         Level level = context.getLevel(); ItemStack stack = context.getItemInHand();
         if(player.isShiftKeyDown()) {
-            if(!energy(stack).canReceive()) return rejectDeploy(player, "机体已隔离或损毁，无法充能");
+            if(!energy(stack).canReceive()) return rejectDeploy(player, "机体已损毁，无法充能");
             if(level.getCapability(Capabilities.EnergyStorage.BLOCK, context.getClickedPos(), context.getClickedFace()) == null) return InteractionResult.FAIL;
             player.startUsingItem(context.getHand()); return InteractionResult.CONSUME;
         }
@@ -126,18 +126,8 @@ public final class BestMechItem extends Item {
     }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if(toggleIsolation(player, hand, stack)) return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         if(!player.isShiftKeyDown() || !BestMechEntity.qualifiedFor(player,platformType) || !energy(stack).canReceive()) return InteractionResultHolder.fail(stack);
         player.startUsingItem(hand); return InteractionResultHolder.consume(stack);
-    }
-    private boolean toggleIsolation(Player player, InteractionHand hand, ItemStack stack) {
-        if(player.isShiftKeyDown() || hand != InteractionHand.MAIN_HAND || !BestMechEntity.qualifiedFor(player,platformType)
-                || !player.getOffhandItem().is(CatalogueContent.item("best_diagnostic_tool"))) return false;
-        if(!player.level().isClientSide) {
-            CompoundTag tag = state(stack); tag.putBoolean("Isolated", !tag.getBoolean("Isolated")); setState(stack, tag);
-            player.displayClientMessage(Component.literal("机甲电源：" + (tag.getBoolean("Isolated") ? "已隔离" : "已接通") + " · " + energy(stack).getEnergyStored() + " XH"), true);
-        }
-        return true;
     }
     @Override public int getUseDuration(ItemStack stack, LivingEntity user) { return 72000; }
     @Override public UseAnim getUseAnimation(ItemStack stack) { return UseAnim.NONE; }
@@ -169,7 +159,7 @@ public final class BestMechItem extends Item {
         lines.add(Component.literal(energy(stack).getEnergyStored() + " / " + energy(stack).getMaxEnergyStored() + " XH · 热 " + tag.getInt("Heat") + " · 磨损 " + tag.getInt("Wear")));
         float maxHealth = BestMechProgression.maxHealth(platformType,tag);
         lines.add(Component.literal("平台 " + platformType + " · 强化 " + BestMechProgression.mask(tag) + " · 鼠标左键主动作；归海右键工程作业；空格跃升；F5切视角"));
-        lines.add(Component.literal("结构 " + (tag.contains("Health") ? tag.getFloat("Health") : maxHealth) + "/" + maxHealth + " · " + (tag.getBoolean("Isolated") ? "已隔离" : "已接通")));
+        lines.add(Component.literal("结构 " + (tag.contains("Health") ? tag.getFloat("Health") : maxHealth) + "/" + maxHealth));
         lines.add(Component.literal("潜行按住右键对准基地储能方块：蓄能 ≤50,000 XH/t；普通右键地面部署"));
         lines.add(Component.literal("部署后潜行空手右键机甲，或驾驶中按 I 打开机甲终端（配装/货舱/维修/收纳）"));
         lines.add(BestMechModules.installed(tag.getString(BestMechModules.STATE)));

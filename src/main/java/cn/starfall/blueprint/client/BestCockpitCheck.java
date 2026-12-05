@@ -21,6 +21,10 @@ public final class BestCockpitCheck {
     private static final String[] PLATFORMS={BestMechProgression.ENGINEERING, BestMechProgression.COMBAT, BestMechProgression.UNIVERSAL};
     private static net.minecraft.world.phys.Vec3 launchPosition;
     private static boolean checkingFlight;
+    private static double cruiseSpeed;
+    private static BlockPos targetBlock;
+    private static int diamondsBefore;
+    private static net.minecraft.world.entity.animal.Cow targetCow;
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) throws Exception {
         if (!Boolean.getBoolean("starfall.bestCockpitCheck")) return;
@@ -43,8 +47,9 @@ public final class BestCockpitCheck {
                 for (var previous : level.getEntitiesOfClass(BestMechEntity.class, p.getBoundingBox().inflate(64))) previous.discard();
                 p.setGameMode(GameType.CREATIVE);
                 level.setDayTime(1000);
-                var pos = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition());
-                level.setBlockAndUpdate(pos, Blocks.SMOOTH_STONE.defaultBlockState());
+                var pos = new BlockPos(0, level.getMaxBuildHeight() - 90, 0);
+                for (int x=-48;x<=48;x++) for (int z=-48;z<=48;z++)
+                    level.setBlockAndUpdate(pos.offset(x,0,z), Blocks.SMOOTH_STONE.defaultBlockState());
                 p.teleportTo(pos.getX()+.5, pos.getY()+1, pos.getZ()+.5);
                 var mech = switch(index) {
                     case 0 -> BestMechs.TYPE.get().create(level);
@@ -64,6 +69,7 @@ public final class BestCockpitCheck {
             });
             phase++;
         } else if (phase == 1 && mc.player.getVehicle() instanceof BestMechEntity mech) {
+            if (!checkingFlight && ticks == 0 && (!mech.onGround() || mech.tickCount < 20)) return;
             ++ticks;
             if (!checkingFlight && (ticks == 10 || ticks == 28)) {
                 boolean expected = ticks == 28;
@@ -71,14 +77,42 @@ public final class BestCockpitCheck {
                 net.minecraft.client.KeyMapping.click(BestMechClient.HAND_TOOLS.getKey());
             }
             if (!checkingFlight && ticks == 44 && mech.handToolsOut()) throw new IllegalStateException("Tools did not retract");
-            if (ticks <= (checkingFlight ? 14 : 45)) return;
+            if (!checkingFlight) {
+                if (ticks == 6) mc.options.keyUp.setDown(true);
+                if (ticks == 10 || ticks == 14 || ticks == 18)
+                    Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-stride-"+ticks+".png",mc.getMainRenderTarget(),msg -> {});
+                if (ticks == 14) {
+                    cruiseSpeed = server.submit(() -> server.getPlayerList().getPlayer(id).getVehicle().getDeltaMovement().horizontalDistance()).join();
+                    mc.options.keyUp.setDown(false);
+                }
+                if (ticks == 17 || ticks == 20) mc.options.keyUp.setDown(true);
+                if (ticks == 18) mc.options.keyUp.setDown(false);
+                if (ticks == 28) {
+                    verifySprint(mc, cruiseSpeed, "双击前进");
+                    mc.options.keyUp.setDown(false);
+                }
+                if (ticks == 32) { mc.options.keyUp.setDown(true); mc.options.keySprint.setDown(true); }
+                if (ticks == 40) {
+                    verifySprint(mc, cruiseSpeed, "地面疾跑键");
+                    mc.options.keyUp.setDown(false); mc.options.keySprint.setDown(false);
+                }
+            } else {
+                if (ticks == 2) mc.options.keyJump.setDown(false);
+                if (ticks < 12) LogUtils.getLogger().info("flight test tick={} jump={} flight={} ground={} y={}", ticks,mc.options.keyJump.isDown(),mech.flying(),mech.onGround(),mech.getY());
+                if (ticks == 4) mc.options.keyJump.setDown(true);
+                if (ticks == 12) {
+                    cruiseSpeed = server.submit(() -> server.getPlayerList().getPlayer(id).getVehicle().getDeltaMovement().horizontalDistance()).join();
+                    mc.options.keySprint.setDown(true);
+                }
+                if (ticks == 27) { verifySprint(mc, cruiseSpeed, "飞行疾跑键"); mc.options.keySprint.setDown(false); }
+            }
+            if (ticks <= (checkingFlight ? 26 : 45)) return;
             if (!checkingFlight) {
                 if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) throw new IllegalStateException("Mount did not default to third-person view");
                 launchPosition = mech.position();
                 checkingFlight = true;
                 ticks = 0;
                 Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-third-person.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
-                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new BestMechNetworking.Action(9));
                 mc.options.keyJump.setDown(true);
                 mc.options.keyRight.setDown(true);
                 return;
@@ -90,26 +124,96 @@ public final class BestCockpitCheck {
                 throw new IllegalStateException("Side flight was not reached: " + travel);
             }
             Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-flight.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new BestMechNetworking.Action(9));
+            if (index == 1) BestMechClient.DESCEND.setDown(true);
+            else mc.options.keyJump.setDown(false);
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             net.minecraft.client.KeyMapping.click(BestMechClient.HAND_TOOLS.getKey());
-            phase++; ticks=0;
-        } else if (phase == 2 && mc.player.getVehicle() instanceof BestMechEntity mech && ++ticks > 55) {
+            phase=21; ticks=0;
+        } else if (phase == 21 && mc.player.getVehicle() instanceof BestMechEntity mech) {
+            ++ticks;
+            if (index != 1) {
+                if (ticks == 2 || ticks == 6) mc.options.keyJump.setDown(true);
+                if (ticks == 4 || ticks == 8) mc.options.keyJump.setDown(false);
+            }
+            if (ticks > 14 && !mech.flying()) {
+                BestMechClient.DESCEND.setDown(false); phase=2; ticks=0;
+            }
+        } else if (phase == 2 && mc.player.getVehicle() instanceof BestMechEntity mech && ++ticks > 55 && mech.onGround() && Math.abs(mech.getY()-mech.yo)<.01) {
             if (!mc.options.getCameraType().isFirstPerson()) throw new IllegalStateException("F5/first-person toggle was overridden");
             if (!mech.handToolsOut()) throw new IllegalStateException("Sight needs deployed tool");
             double height = mc.gameRenderer.getMainCamera().getPosition().y - mech.getY();
             if (Math.abs(height - BestMechSize.of(mech.platformType()).seatHeight() - mc.player.getEyeHeight()) > .18) throw new IllegalStateException("Unexpected mounted camera height " + height);
             Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-optics.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
-            server.execute(() -> {
+            if (index == 1) {
+                server.submit(() -> {
+                    var pilot = server.getPlayerList().getPlayer(id);
+                    var knowledge = pilot.getPersistentData().getCompound("BestModuleKnowledge");
+                    knowledge.putBoolean("combat_operation", true);
+                    for (var key : BestMechAssembly.KNOWLEDGE) knowledge.putBoolean(key,true);
+                    pilot.getPersistentData().put("BestModuleKnowledge",knowledge);
+                    pilot.setGameMode(GameType.SURVIVAL);
+                    diamondsBefore = pilot.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND);
+                    targetBlock = BlockPos.containing(pilot.getEyePosition().add(pilot.getLookAngle().scale(3)));
+                    if (!((BestMechEntity)pilot.getVehicle()).qualifiedFor(pilot)) throw new IllegalStateException("Missing survival qualification");
+                    for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
+                        pilot.serverLevel().setBlockAndUpdate(targetBlock.offset(x,-1,z),Blocks.SMOOTH_STONE.defaultBlockState());
+                    pilot.serverLevel().setBlockAndUpdate(targetBlock,Blocks.DIAMOND_ORE.defaultBlockState());
+                }).join();
+                mc.options.keyAttack.setDown(true); phase=22; ticks=0; return;
+            }
+            net.minecraft.client.KeyMapping.click(mc.options.keyInventory.getKey());
+            phase = 19; ticks=0;
+        } else if (phase == 22 && ++ticks > 20) {
+            mc.options.keyAttack.setDown(false);
+            server.submit(() -> {
                 var pilot=server.getPlayerList().getPlayer(id);
-                var vehicle=pilot.getVehicle();
-                if (vehicle == null) throw new IllegalStateException("Vehicle disappeared before dismount");
-                pilot.stopRiding();
-                pilot.setGameMode(GameType.SPECTATOR);
-                pilot.teleportTo(vehicle.getX()+8,vehicle.getY()+3,vehicle.getZ()+12);
-                pilot.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,vehicle.position().add(0,vehicle.getBbHeight()*.54,0));
-            });
-            phase++; ticks=0;
+                var level=pilot.serverLevel();
+                if (!level.getBlockState(targetBlock).isAir() || pilot.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) <= diamondsBefore && level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        new net.minecraft.world.phys.AABB(targetBlock).inflate(6), e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND)).isEmpty())
+                    throw new IllegalStateException("Survival ore harvest failed, remaining="+level.getBlockState(targetBlock)+" look="+pilot.getLookAngle()+" eye="+pilot.getEyePosition()+" block="+targetBlock);
+                targetCow=net.minecraft.world.entity.EntityType.COW.create(level);
+                var target=pilot.getEyePosition().add(pilot.getLookAngle().scale(3));
+                targetCow.setNoAi(true); targetCow.setNoGravity(true); targetCow.moveTo(target.x,target.y-.5,target.z);
+                level.addFreshEntity(targetCow);
+            }).join();
+            mc.options.keyAttack.setDown(true); phase=23; ticks=0;
+        } else if (phase == 23 && ++ticks > 5) {
+            mc.options.keyAttack.setDown(false);
+            server.submit(() -> { if (targetCow.getHealth()!=2) throw new IllegalStateException("Unexpected post-hit health " +targetCow.getHealth()); targetCow.discard(); }).join();
+            net.minecraft.client.KeyMapping.click(mc.options.keyInventory.getKey()); phase=19; ticks=0;
+        } else if (phase == 19 && ++ticks > 12) {
+            if (!(mc.screen instanceof BestMechLoadoutScreen)) throw new IllegalStateException("Inventory key did not open mech terminal: " + mc.screen);
+            Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-terminal.png",mc.getMainRenderTarget(),msg -> {});
+            server.submit(() -> {
+                var pilot=server.getPlayerList().getPlayer(id); var menu=(BestMechLoadoutMenu)pilot.containerMenu;
+                var click=net.minecraft.world.inventory.ClickType.PICKUP;
+                int slot=BestMechLoadoutMenu.SLOT_FIRST_UPGRADE;
+                while (slot < BestMechLoadoutMenu.HARDWARE_SLOTS && !menu.getSlot(slot).mayPickup(pilot)) slot++;
+                if (slot == BestMechLoadoutMenu.HARDWARE_SLOTS) throw new IllegalStateException("No removable module");
+                var installed=menu.getSlot(slot).getItem().copy();
+                if (installed.isEmpty()) throw new IllegalStateException("Missing installed module");
+                menu.clicked(slot,0,click,pilot);
+                if (!menu.getSlot(slot).getItem().isEmpty() || !net.minecraft.world.item.ItemStack.matches(installed,menu.getCarried())) throw new IllegalStateException("Module removal failed");
+                menu.clicked(slot,0,click,pilot);
+                if (!menu.getCarried().isEmpty() || !net.minecraft.world.item.ItemStack.matches(installed,menu.getSlot(slot).getItem())) throw new IllegalStateException("Module insertion failed");
+                int before=pilot.getInventory().countItem(Blocks.STONE.asItem());
+                menu.clickMenuButton(pilot,BestMechLoadoutMenu.ACTION_TRANSFER_CARGO);
+                if (pilot.getInventory().countItem(Blocks.STONE.asItem())!=before+7) throw new IllegalStateException("Cargo transfer count mismatch");
+            }).join();
+            mc.player.closeContainer();
+            if (index == 2) mc.options.keyUse.setDown(true);
+            mc.options.keyShift.setDown(true);
+            phase = 20; ticks = 0;
+        } else if (phase == 20) {
+            ++ticks;
+            if (ticks == (index == 1 ? 14 : 2)) mc.options.keyShift.setDown(false);
+            if (ticks < 48) return;
+            mc.options.keyUse.setDown(false);
+            boolean clientMounted = mc.player.isPassenger();
+            boolean serverMounted = server.submit(() -> server.getPlayerList().getPlayer(id).isPassenger()).join();
+            LogUtils.getLogger().info("Shift check {} clientMounted={} serverMounted={}", PLATFORMS[index], clientMounted, serverMounted);
+            if (clientMounted || serverMounted) throw new IllegalStateException("Shift dismount failed on " + PLATFORMS[index]);
+            phase = 3; ticks=0;
         } else if (phase == 3 && mc.player.getVehicle()==null && ++ticks > 24) {
             if (mc.options.getCameraType()!=CameraType.FIRST_PERSON) throw new IllegalStateException("Prior view not restored");
             Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-observer.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
@@ -133,5 +237,12 @@ public final class BestCockpitCheck {
             Files.writeString(dir.resolve("cockpit-result.txt"),"PASS: engineering, combat and universal each boarded, hand tools toggled out and in via bound key, lateral powered flight and third-person pose synchronized, first-person optics at cockpit height, dismounted, prior view restored, loadout and workbench screens rendered");
             phase++; mc.stop();
         }
+    }
+    private static void verifySprint(Minecraft mc, double cruise, String control) {
+        var server = mc.getSingleplayerServer();
+        var id = mc.player.getUUID();
+        double boosted = server.submit(() -> server.getPlayerList().getPlayer(id).getVehicle().getDeltaMovement().horizontalDistance()).join();
+        LogUtils.getLogger().info("{} {} cruise={} boosted={}", PLATFORMS[index], control, cruise, boosted);
+        if (cruise <= 0 || boosted < cruise * 1.35 || boosted > cruise * 1.65) throw new IllegalStateException(control + " speed mismatch");
     }
 }

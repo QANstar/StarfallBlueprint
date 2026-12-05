@@ -17,7 +17,7 @@ import net.minecraft.world.item.Items;
 
 /** Unified live mech terminal: 8 hardware slots, upgrade chips, 27-45 cargo slots and quick service actions. */
 public final class BestMechLoadoutMenu extends AbstractContainerMenu {
-    public static final int HARDWARE_SLOTS = 8;
+    public static final int SLOT_FIRST_UPGRADE = 8, HARDWARE_SLOTS = 11;
     public static final int SLOT_UTILITY = 0, SLOT_ARM = 1, SLOT_BODY = 2, SLOT_CORE = 3,
             SLOT_LEGS = 4, SLOT_WEAPON = 5, SLOT_DRONE = 6, SLOT_WIRELESS = 7;
 
@@ -54,8 +54,8 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
 
         Container hardware = new HardwareContainer();
         // 8 hardware slots arranged in two 4-row vertical columns flanking the 3D preview on the left.
-        int[] hx = {8, 8, 8, 8, 108, 108, 108, 108};
-        int[] hy = {32, 54, 76, 98, 32, 54, 76, 98};
+        int[] hx = {8, 8, 8, 8, 108, 108, 108, 108, 38, 63, 88};
+        int[] hy = {32, 54, 76, 98, 32, 54, 76, 98, 126, 126, 126};
         for (int i = 0; i < HARDWARE_SLOTS; i++) {
             final int slotIdx = i;
             addSlot(new Slot(hardware, i, hx[i], hy[i]) {
@@ -101,15 +101,18 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public int cargoSlots() { return cargoSlots; }
 
     public boolean hardwareEditable() {
-        return mech != null && mech.isAlive() && mech.isolated() && mech.getPassengers().isEmpty()
-                && mech.onGround() && mech.getDeltaMovement().horizontalDistanceSqr() <= 0.001
-                && Math.abs(mech.getDeltaMovement().y) <= 0.1 && !mech.isInWater() && !mech.isInLava();
+        return mech != null && mech.isAlive();
     }
 
     private boolean canInsertHardware(int slot, ItemStack stack) {
         if (mech == null || stack.isEmpty() || !stillValid(owner)) return false;
         if (!owner.level().isClientSide && !mech.canEditHardware(owner)) return false;
         if (owner.level().isClientSide && !hardwareEditable()) return false;
+        if (slot >= SLOT_FIRST_UPGRADE) {
+            int index = mech.upgradeIndex(slot);
+            return stack.is(CatalogueContent.item(BestMechAssembly.MODULES.get(index)))
+                    && (owner.level().isClientSide || owner.isCreative() || BestMechAssembly.knows(owner, BestMechAssembly.KNOWLEDGE.get(index)));
+        }
         return switch (slot) {
             case SLOT_UTILITY -> {
                 String key = BestMechModules.key(stack);
@@ -136,6 +139,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         if (mech == null || !stillValid(player)) return false;
         if (!player.level().isClientSide && !mech.canEditHardware(player)) return false;
         if (player.level().isClientSide && !hardwareEditable()) return false;
+        if (slot >= SLOT_FIRST_UPGRADE) return mech.canRemoveUpgrade(mech.upgradeIndex(slot), player);
         if (slot == SLOT_CORE && (mech.coreFuelTicks() > 0 || !mech.powerSystems().fusionCanRemove())) return false;
         if (slot == SLOT_BODY) {
             if (mech.energy() > BestMechEntity.CAPACITY || mech.getHealth() > 100) return false;
@@ -152,7 +156,12 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int index, int button, ClickType type, Player player) {
-        if (stillValid(player)) super.clicked(index, button, type, player);
+        if (!stillValid(player)) return;
+        super.clicked(index, button, type, player);
+        if (player instanceof ServerPlayer server && player.containerMenu == this && mech.cargoSlots() != cargoSlots) {
+            // Finish the vanilla cursor/shift transaction before rebuilding the slot layout.
+            BestMechLoadoutMenu.open(server, mech);
+        }
     }
 
     @Override
@@ -160,16 +169,6 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         if (!(player instanceof ServerPlayer server) || player instanceof net.neoforged.neoforge.common.util.FakePlayer
                 || player.level().isClientSide || player != owner || player.containerMenu != this || !stillValid(player)) {
             return false;
-        }
-        if (action == ACTION_TOGGLE_ISOLATION) {
-            if (!mech.getPassengers().isEmpty()) {
-                server.displayClientMessage(Component.literal("请先下车再切换隔离状态"), true);
-                return false;
-            }
-            mech.setIsolated(!mech.isolated());
-            server.displayClientMessage(Component.literal(mech.isolated() ? "机甲已隔离，可换装硬件与整备" : "机甲已接通电源"), true);
-            broadcastChanges();
-            return true;
         }
         if (action == ACTION_QUICK_SERVICE) {
             boolean ok = mech.quickServiceFromPlayer(server);
@@ -186,30 +185,15 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                 server.displayClientMessage(Component.literal("请先下车再收纳机甲"), true);
                 return false;
             }
-            boolean wasIsolated = mech.isolated();
-            mech.setIsolated(true);
             if (mech.pack(server)) {
                 server.closeContainer();
                 server.displayClientMessage(Component.literal("机甲已收纳至背包"), true);
                 return true;
             }
-            mech.setIsolated(wasIsolated);
             server.displayClientMessage(Component.literal("无法收纳：请确认停稳在地面、不在水中且背包有空位"), true);
             return false;
         }
-        if (action >= ACTION_UPGRADE_BASE && action < ACTION_UPGRADE_BASE + 9) {
-            int idx = action - ACTION_UPGRADE_BASE;
-            boolean ok = mech.toggleUpgradeFromGui(server, idx);
-            if (ok) {
-                if (mech.cargoSlots() != cargoSlots) {
-                    // Reopen terminal cleanly if cargo size changed (e.g. Canglan Engineering Extension).
-                    BestMechLoadoutMenu.open(server, mech);
-                } else {
-                    broadcastChanges();
-                }
-            }
-            return ok;
-        }
+
         return false;
     }
 
@@ -261,7 +245,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                 case SLOT_WEAPON -> mech.combatSystems().installedWeaponRaw();
                 case SLOT_DRONE -> mech.combatSystems().installedDroneRaw();
                 case SLOT_WIRELESS -> mech.visualWirelessInstalled() ? BestMechPowerSystems.WIRELESS : "";
-                default -> "";
+                default -> mech.hasUpgrade(1 << mech.upgradeIndex(slot)) ? BestMechAssembly.MODULES.get(mech.upgradeIndex(slot)) : "";
             };
             return key.isEmpty() ? ItemStack.EMPTY : CatalogueContent.stack(key, 1);
         }
@@ -274,9 +258,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             if (current.isEmpty() || mech == null) return ItemStack.EMPTY;
             if (!owner.level().isClientSide) {
                 mech.guiSetHardwareSlot(slot, "", owner);
-                if (slot == SLOT_BODY && mech.cargoSlots() != cargoSlots && owner instanceof ServerPlayer server) {
-                    BestMechLoadoutMenu.open(server, mech);
-                }
+
             }
             return current;
         }
@@ -291,12 +273,10 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                 case SLOT_WEAPON -> BestMechCombatSystems.weaponKey(stack);
                 case SLOT_DRONE -> BestMechCombatSystems.droneKey(stack);
                 case SLOT_WIRELESS -> stack.is(CatalogueContent.item(BestMechPowerSystems.WIRELESS)) ? BestMechPowerSystems.WIRELESS : "";
-                default -> "";
+                default -> BestMechAssembly.MODULES.get(mech.upgradeIndex(slot));
             };
             mech.guiSetHardwareSlot(slot, stack.isEmpty() ? "" : key, owner);
-            if (slot == SLOT_BODY && mech.cargoSlots() != cargoSlots && owner instanceof ServerPlayer server) {
-                BestMechLoadoutMenu.open(server, mech);
-            }
+
         }
         @Override public int getMaxStackSize() { return 1; }
         @Override public void setChanged() {}

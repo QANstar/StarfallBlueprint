@@ -12,7 +12,8 @@ param(
     [switch]$BestMechVisualCheck,
     [switch]$ShowWindow,
     [switch]$EsperVisualCheck,
-    [switch]$HaijiaFlightCheck
+    [switch]$HaijiaFlightCheck,
+    [switch]$AircraftMenuCheck
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -78,6 +79,9 @@ try {
     }
     if ($HaijiaFlightCheck) {
         $arguments = @('-Dstarfall.haijiaFlightCheck=true') + $arguments + @('--width', '1440', '--height', '1000')
+    }
+    if ($AircraftMenuCheck) {
+        $arguments = @('-Dstarfall.aircraftMenuCheck=true') + $arguments + @('--width', '1280', '--height', '900')
     }
     if ($EsperVisualCheck) {
         $arguments = @('-Dstarfall.esperVisualCheck=true') + $arguments + @('--width', '1440', '--height', '1000')

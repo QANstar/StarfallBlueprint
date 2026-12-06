@@ -173,7 +173,10 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
         if(Lingchuan.isStation(kind()))return Lingchuan.accepts(kind(),i,s);
         if(MachineUpgrades.isSlot(kind(),i))return MachineUpgrades.accepts(this,s);
         if(SpecialProcessing.supports(kind()))return i==18?s.is(CatalogueContent.item("s01")):kind().equals("auto_stonecutter")&&i==CRAFTING_SAMPLE||SpecialProcessing.accepts(this,i,s);
-        if(kind().equals("press"))return i>=0&&i<9&&(s.is(Items.IRON_INGOT)||s.is(Items.COPPER_INGOT));
+        if(kind().equals("press"))return i>=0&&i<9&&(template.startsWith("AP-")
+                ?IndustryProcessing.available(this).stream().filter(r->r.get("id").getAsString().equals(template))
+                    .flatMap(r->java.util.stream.StreamSupport.stream(r.getAsJsonArray("inputs").spliterator(),false)).anyMatch(in->CatalogueContent.matches(CatalogueContent.key(in),s))
+                :s.is(Items.IRON_INGOT)||s.is(Items.COPPER_INGOT));
         if(kind().equals("quarry"))return i==18&&idle()&&s.is(CatalogueContent.item("resonance_upgrade"));
         if(kind().equals("phase_extractor"))return false;
         if(AggregateMachines.large(kind()))return kind().equals("crusher")&&i>=0&&i<9&&IndustryProcessing.available(this).stream().flatMap(r->java.util.stream.StreamSupport.stream(r.getAsJsonArray("inputs").spliterator(),false)).anyMatch(in->CatalogueContent.matches(CatalogueContent.key(in),s));

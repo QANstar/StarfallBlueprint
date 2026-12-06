@@ -11,11 +11,11 @@ public final class OrbitalStrikeRenderer extends EntityRenderer<OrbitalStrike> {
     public ResourceLocation getTextureLocation(OrbitalStrike s){return StarfallBlueprint.id("textures/entity/hj_peregrine.png");}
     @Override public void render(OrbitalStrike s,float yaw,float partial,PoseStack p,MultiBufferSource buffers,int light){
         var b=buffers.getBuffer(RenderType.lightning());float age=s.age()+partial;int color=s.style()==1?0xffb156:0x80dbff;
-        if(s.style()==4){BlackDogBeamRenderer.tube(b,p,new Vec3(0,-.4,0),new Vec3(0,.5,0),.19,0x8eabbf,1,8);BlackDogBeamRenderer.ring(b,p,new Vec3(0,.25,0),new Vec3(1,0,0),new Vec3(0,0,1),.27,.035,0xffb156,1);return;}
-        if(s.style()==2){
+        if(s.style()==4||s.style()==6){BlackDogBeamRenderer.tube(b,p,new Vec3(0,-.4,0),new Vec3(0,.5,0),.19,0x8eabbf,1,8);BlackDogBeamRenderer.ring(b,p,new Vec3(0,.25,0),new Vec3(1,0,0),new Vec3(0,0,1),.27,.035,0xffb156,1);return;}
+        if(s.style()==2||s.style()==5){
             Vec3 motion=s.getDeltaMovement();if(motion.lengthSqr()<.01)motion=new Vec3(s.getX()-s.xo,s.getY()-s.yo,s.getZ()-s.zo);if(motion.lengthSqr()<.01)motion=new Vec3(0,0,1);
             Vec3 axis=motion.normalize(),tail=axis.scale(-3.8);
-            BlackDogBeamRenderer.tube(b,p,axis.scale(.55),axis.scale(-.65),.17,0xe3f3ff,1,8);
+            BlackDogBeamRenderer.tube(b,p,axis.scale(.55),axis.scale(-.65),.17,s.style()==5?0xffb156:0xe3f3ff,1,8);
             BlackDogBeamRenderer.tube(b,p,Vec3.ZERO,tail,.3,0xff9b39,.32f,8);
             BlackDogBeamRenderer.tube(b,p,Vec3.ZERO,tail.scale(.8),.12,0xffd47c,1,8);
             BlackDogBeamRenderer.tube(b,p,Vec3.ZERO,tail.scale(.45),.055,0xffffff,1,6);return;

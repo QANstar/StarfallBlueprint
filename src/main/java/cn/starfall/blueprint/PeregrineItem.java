@@ -12,7 +12,11 @@ public final class PeregrineItem extends Item {
     private final boolean creativeOnly;
     public PeregrineItem(Properties p){this(p,false);}
     public PeregrineItem(Properties p,boolean creativeOnly){super(p.stacksTo(1));this.creativeOnly=creativeOnly;}
-    public static void prepareCreative(ItemStack s){var t=CatalogueEquipment.getData(s);t.putBoolean("CreativeAircraft",true);t.putInt("FlightEnergy",2000000);t.putInt("Missiles",16);t.putInt("Bombs",8);t.putFloat("Hull",160);CatalogueEquipment.setData(s,t);}
+    @Override public void appendHoverText(ItemStack s,TooltipContext context,java.util.List<net.minecraft.network.chat.Component> lines,TooltipFlag flag){
+        super.appendHoverText(s,context,lines,flag);
+        lines.add(Haijia.text("ammo.controls"));lines.add(Haijia.text("ammo.pack"));
+    }
+    public static void prepareCreative(ItemStack s){var t=CatalogueEquipment.getData(s);t.putBoolean("CreativeAircraft",true);t.putInt("FlightEnergy",2000000);t.putInt("Missiles",64);t.putInt("Bombs",64);t.putFloat("Hull",160);CatalogueEquipment.setData(s,t);}
     @Override public void inventoryTick(ItemStack s,net.minecraft.world.level.Level l,net.minecraft.world.entity.Entity e,int slot,boolean selected){if(!l.isClientSide&&creativeOnly&&e instanceof Player p&&p.isCreative()&&(energy(s).getEnergyStored()!=2000000||!CatalogueEquipment.getData(s).getBoolean("CreativeAircraft")))prepareCreative(s);}
 
     public static IEnergyStorage energy(ItemStack s){return new IEnergyStorage(){

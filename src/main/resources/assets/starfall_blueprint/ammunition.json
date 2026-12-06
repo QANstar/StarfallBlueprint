@@ -1,0 +1,289 @@
+{
+  "items": {
+    "gunpowder": {
+      "id": "gunpowder",
+      "name": "火药",
+      "unit": "件",
+      "icon": "raw",
+      "note": "自动化军需产线",
+      "external": true,
+      "mass": null,
+      "vanilla": true,
+      "catalogue": false,
+      "category": "材料",
+      "subcategory": "航空军需",
+      "recipes": [
+        "AP-R01"
+      ],
+      "uses": [
+        "AP-R02",
+        "AP-R03",
+        "AP-R04"
+      ],
+      "primary_recipe": "AP-R01",
+      "acquisition": "整备台或压制机自动生产"
+    },
+    "charcoal": {
+      "id": "charcoal",
+      "name": "木炭",
+      "unit": "件",
+      "icon": "raw",
+      "note": "自动化军需产线",
+      "external": true,
+      "mass": null,
+      "vanilla": true,
+      "catalogue": false,
+      "category": "材料",
+      "subcategory": "航空军需",
+      "recipes": [],
+      "uses": [
+        "AP-R01"
+      ],
+      "primary_recipe": "",
+      "acquisition": "整备台或压制机自动生产"
+    },
+    "bone_meal": {
+      "id": "bone_meal",
+      "name": "骨粉",
+      "unit": "件",
+      "icon": "raw",
+      "note": "自动化军需产线",
+      "external": true,
+      "mass": null,
+      "vanilla": true,
+      "catalogue": false,
+      "category": "材料",
+      "subcategory": "航空军需",
+      "recipes": [],
+      "uses": [
+        "AP-R01"
+      ],
+      "primary_recipe": "",
+      "acquisition": "整备台或压制机自动生产"
+    },
+    "redstone": {
+      "id": "redstone",
+      "name": "红石粉",
+      "unit": "件",
+      "icon": "raw",
+      "note": "自动化军需产线",
+      "external": true,
+      "mass": null,
+      "vanilla": true,
+      "catalogue": false,
+      "category": "材料",
+      "subcategory": "航空军需",
+      "recipes": [],
+      "uses": [
+        "AP-R01"
+      ],
+      "primary_recipe": "",
+      "acquisition": "整备台或压制机自动生产"
+    },
+    "hj_missile": {
+      "id": "hj_missile",
+      "name": "航空导弹",
+      "unit": "件",
+      "icon": "raw",
+      "note": "自动化军需产线",
+      "external": true,
+      "mass": null,
+      "vanilla": true,
+      "catalogue": false,
+      "category": "材料",
+      "subcategory": "航空军需",
+      "recipes": [
+        "AP-R02"
+      ],
+      "uses": [
+        "AP-R04"
+      ],
+      "primary_recipe": "AP-R02",
+      "acquisition": "整备台或压制机自动生产"
+    },
+    "hj_bomb": {
+      "id": "hj_bomb",
+      "name": "航空炸弹",
+      "unit": "件",
+      "icon": "raw",
+      "note": "自动化军需产线",
+      "external": true,
+      "mass": null,
+      "vanilla": true,
+      "catalogue": false,
+      "category": "材料",
+      "subcategory": "航空军需",
+      "recipes": [
+        "AP-R03"
+      ],
+      "uses": [],
+      "primary_recipe": "AP-R03",
+      "acquisition": "整备台或压制机自动生产"
+    },
+    "hj_cluster_missile": {
+      "id": "hj_cluster_missile",
+      "name": "集束导弹",
+      "unit": "件",
+      "icon": "raw",
+      "note": "自动化军需产线",
+      "external": true,
+      "mass": null,
+      "vanilla": true,
+      "catalogue": false,
+      "category": "材料",
+      "subcategory": "航空军需",
+      "recipes": [
+        "AP-R04"
+      ],
+      "uses": [],
+      "primary_recipe": "AP-R04",
+      "acquisition": "整备台或压制机自动生产"
+    }
+  },
+  "recipes": [
+    {
+      "id": "AP-R01",
+      "name": "火药湿法制备",
+      "station": "prep",
+      "unlock": "公共工业；自动按来料加工",
+      "inputs": [
+        {
+          "item": "charcoal",
+          "qty": 2
+        },
+        {
+          "item": "bone_meal",
+          "qty": 2
+        },
+        {
+          "item": "redstone",
+          "qty": 1
+        },
+        {
+          "item": "water",
+          "qty": 250
+        }
+      ],
+      "outputs": [
+        {
+          "item": "gunpowder",
+          "qty": 8
+        }
+      ],
+      "kind": "加工",
+      "seconds": 4,
+      "energy": 8000,
+      "tools": [],
+      "note": "持续供料、供电；缺料/缺水/堵塞暂停，NBT保存续作。",
+      "quality": "",
+      "inherited": false,
+      "balance": false,
+      "automatic": true
+    },
+    {
+      "id": "AP-R02",
+      "name": "航空导弹装配",
+      "station": "press",
+      "unlock": "公共工业；自动按来料加工",
+      "inputs": [
+        {
+          "item": "iron",
+          "qty": 2
+        },
+        {
+          "item": "copper",
+          "qty": 1
+        },
+        {
+          "item": "gunpowder",
+          "qty": 4
+        },
+        {
+          "item": "board",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "hj_missile",
+          "qty": 4
+        }
+      ],
+      "kind": "加工",
+      "seconds": 4,
+      "energy": 16000,
+      "tools": [],
+      "note": "持续供料、供电；缺料/缺水/堵塞暂停，NBT保存续作。",
+      "quality": "",
+      "inherited": false,
+      "balance": false,
+      "automatic": true
+    },
+    {
+      "id": "AP-R03",
+      "name": "航空炸弹装配",
+      "station": "press",
+      "unlock": "公共工业；自动按来料加工",
+      "inputs": [
+        {
+          "item": "iron",
+          "qty": 2
+        },
+        {
+          "item": "gunpowder",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "hj_bomb",
+          "qty": 4
+        }
+      ],
+      "kind": "加工",
+      "seconds": 3,
+      "energy": 12000,
+      "tools": [],
+      "note": "持续供料、供电；缺料/缺水/堵塞暂停，NBT保存续作。",
+      "quality": "",
+      "inherited": false,
+      "balance": false,
+      "automatic": true
+    },
+    {
+      "id": "AP-R04",
+      "name": "集束导弹装配",
+      "station": "press",
+      "unlock": "公共工业；自动按来料加工",
+      "inputs": [
+        {
+          "item": "hj_missile",
+          "qty": 2
+        },
+        {
+          "item": "iron",
+          "qty": 2
+        },
+        {
+          "item": "gunpowder",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "hj_cluster_missile",
+          "qty": 2
+        }
+      ],
+      "kind": "加工",
+      "seconds": 5,
+      "energy": 20000,
+      "tools": [],
+      "note": "持续供料、供电；缺料/缺水/堵塞暂停，NBT保存续作。",
+      "quality": "",
+      "inherited": false,
+      "balance": false,
+      "automatic": true
+    }
+  ]
+}

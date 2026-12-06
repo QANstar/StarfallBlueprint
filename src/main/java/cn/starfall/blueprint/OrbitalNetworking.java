@@ -22,7 +22,7 @@ public final class OrbitalNetworking {
             if(p.getVehicle() instanceof PeregrineEntity f){f.toggleSeat(p);return;}
             var candidates=p.level().getEntitiesOfClass(PeregrineEntity.class,p.getBoundingBox().inflate(5));candidates.sort(java.util.Comparator.comparingDouble(p::distanceToSqr));
             for(var f:candidates)if(Haijia.knows(p,"flight")&&p.hasLineOfSight(f)){f.toggleSeat(p);break;}
-        }else if(p.getVehicle() instanceof PeregrineEntity f)f.controls(p,v.bits());
+        }else if(v.bits()==4096&&p.getVehicle() instanceof PeregrineEntity f)f.ammoInteraction(p,net.minecraft.world.InteractionHand.MAIN_HAND);else if(p.getVehicle() instanceof PeregrineEntity f)f.controls(p,v.bits());
     }));
         e.registrar("1").playToServer(Weapon.TYPE,Weapon.CODEC,(v,c)->c.enqueueWork(()->{if(c.player().getVehicle() instanceof PeregrineEntity f)f.selectWeapon(c.player(),v.selection());}));
     }

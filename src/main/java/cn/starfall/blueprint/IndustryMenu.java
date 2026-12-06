@@ -105,7 +105,7 @@ public final class IndustryMenu extends AbstractContainerMenu {
     }
     public boolean hasItemFilter(){return Set.of("item_extractor","item_router","supply_crate").contains(kind());}
     public boolean hasCraftingSample(){return kind().equals("autocrafter")||kind().equals("auto_stonecutter");}
-    public boolean canSelectRecipe(){return Set.of("autocrafter","auto_stonecutter","refiner","recycler","bio_processor").contains(kind());}
+    public boolean canSelectRecipe(){return Set.of("autocrafter","auto_stonecutter","refiner","recycler","bio_processor","press").contains(kind());}
     public boolean isUpgradeMenuSlot(int index){return index>=UPGRADE_MENU_START&&index<UPGRADE_MENU_START+UPGRADE_PAGE_SIZE&&MachineUpgrades.supports(kind());}
     private boolean upgradesIdle(){return server==null?data.get(2)==0:MachineUpgrades.idle(server);}
     private boolean canUpgrade(ItemStack stack){return upgradesIdle()&&(server!=null?MachineUpgrades.accepts(server,stack):true);}

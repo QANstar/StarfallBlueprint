@@ -76,6 +76,10 @@ public final class IndustryProcessing {
     private static boolean startProcess(IndustryBlockEntity be){
         be.status=2;
         for(JsonObject r:available(be)) {
+            // Ammunition shares metal inputs with rolling. Lock a dedicated line before
+            // accepting asynchronous hopper arrivals, so its first ingot is never rolled.
+            if(be.kind().equals("press")&&(be.template.startsWith("AP-")||r.get("id").getAsString().startsWith("AP-"))
+                    &&!r.get("id").getAsString().equals(be.template))continue;
             if(!be.kind().equals("prep")&&!be.kind().equals("press")&&!AggregateMachines.large(be.kind())&&!be.template.isEmpty()&&!r.get("id").getAsString().equals(be.template))continue;
             int[]used=new int[9];boolean match=true;ItemStack qualitySource=ItemStack.EMPTY;int fluidNeed=0,reuse=0;
             for(var in:r.getAsJsonArray("inputs")) {

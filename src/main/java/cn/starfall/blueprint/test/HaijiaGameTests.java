@@ -206,9 +206,9 @@ public final class HaijiaGameTests {
     public static void creative_aircraft_keeps_resources_and_requires_creative_pilot(GameTestHelper h){
         var p=player(h);p.setGameMode(GameType.CREATIVE);var packed=Haijia.stack("hj_creative_fighter",1);PeregrineItem.prepareCreative(packed);
         var f=Haijia.FIGHTER.get().create(h.getLevel());f.unpack(CatalogueEquipment.getData(packed));f.setPos(h.absoluteVec(new net.minecraft.world.phys.Vec3(2,8,2)));h.getLevel().addFreshEntity(f);
-        h.assertTrue(f.energy()==2000000&&f.ammo()==16&&f.pack().getBoolean("CreativeAircraft"),"Creative aircraft deploys full with persistent identity");
+        h.assertTrue(f.energy()==2000000&&f.ammo()==64&&f.pack().getBoolean("CreativeAircraft"),"Creative aircraft deploys full with persistent identity");
         h.assertTrue(p.startRiding(f),"Creative pilot can board");f.controls(p,1|256|512);f.tick();
-        h.assertTrue(f.energy()==2000000&&f.ammo()==16&&f.throttle()>0,"Flight, laser and missile do not consume creative resources");
+        h.assertTrue(f.energy()==2000000&&f.ammo()==64&&f.throttle()>0,"Flight, laser and missile do not consume creative resources");
         p.stopRiding();p.setGameMode(GameType.SURVIVAL);h.assertTrue(!p.startRiding(f),"Survival pilot cannot board creative aircraft");h.succeed();
     }
 

@@ -153,7 +153,7 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu>{
         else if(kind.equals("quarry")){text(g,"四块同种基底 · 前方留空",8,24,0xff304b43);text(g,"基础：石头 / 铜 / 铁",8,45,0xff546961);}
         else if(kind.equals("phase_extractor")){text(g,"四块同种凝矿基座 · 持续再生",8,24,0xff304b43);text(g,"20秒 / 500mB / 80000XH",8,45,0xff546961);}
         else if(kind.equals("crusher"))text(g,"按来料破碎 · 2秒 / 2000XH",8,24,0xff304b43);
-        else if(kind.equals("press"))text(g,"自动辊压板材 · 2秒 / 1000XH",8,24,0xff304b43);
+        else if(kind.equals("press"))text(g,font.plainSubstrByWidth(menu.templateLabel(minecraft.level).startsWith("AP-")?menu.templateLabel(minecraft.level)+" 军需装配":"自动辊压板材",116),30,24,0xff304b43);
         else if(menu.canSelectRecipe())text(g,font.plainSubstrByWidth(menu.templateLabel(minecraft.level),116),30,24,0xff304b43);
         else text(g,"顶部进料 · 底部出料 · 红石停机",8,22,0xff546961);
         if(kind.equals("auto_brewer")){String[] roles={"瓶1","瓶2","瓶3","材料","燃粉"};for(int i=0;i<roles.length;i++)text(g,roles[i],8+i*18,35,0xff43554d);}

@@ -23,12 +23,12 @@ public final class OrbitalClient {
     private static boolean physical(KeyMapping k){return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(),k.getKey().getValue());}
     private static boolean piloting(){var m=Minecraft.getInstance();return m.player!=null&&m.screen==null&&m.player.getVehicle() instanceof PeregrineEntity;}
     @SubscribeEvent public static void mouse(InputEvent.MouseButton.Pre e){
-        if(!piloting())return;if(e.getButton()==GLFW.GLFW_MOUSE_BUTTON_LEFT){fireHeld=e.getAction()!=GLFW.GLFW_RELEASE;e.setCanceled(true);}else if(e.getButton()==GLFW.GLFW_MOUSE_BUTTON_RIGHT){lockHeld=false;e.setCanceled(true);}
+        if(!piloting())return;if(e.getButton()==GLFW.GLFW_MOUSE_BUTTON_LEFT){fireHeld=e.getAction()!=GLFW.GLFW_RELEASE;e.setCanceled(true);}else if(e.getButton()==GLFW.GLFW_MOUSE_BUTTON_RIGHT){lockHeld=false;if(e.getAction()==GLFW.GLFW_PRESS&&physical(Minecraft.getInstance().options.keyShift))PacketDistributor.sendToServer(new OrbitalNetworking.Flight(4096));e.setCanceled(true);}
     }
     @SubscribeEvent public static void interaction(InputEvent.InteractionKeyMappingTriggered e){if(piloting()){e.setCanceled(true);e.setSwingHand(false);}}
     @SubscribeEvent public static void scroll(InputEvent.MouseScrollingEvent e){
         if(!piloting()||e.getScrollDeltaY()==0)return;var m=Minecraft.getInstance();var f=(PeregrineEntity)m.player.getVehicle();if(lastVehicle!=f){lastVehicle=f;selectedWeapon=f.weapon();}
-        selectedWeapon=Math.floorMod(selectedWeapon+(e.getScrollDeltaY()>0?-1:1),3);PacketDistributor.sendToServer(new OrbitalNetworking.Weapon(selectedWeapon));e.setCanceled(true);m.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(HaijiaSounds.SELECT.get(),1.2f,.25f));
+        selectedWeapon=Math.floorMod(f.weapon()+(e.getScrollDeltaY()>0?-1:1),3);PacketDistributor.sendToServer(new OrbitalNetworking.Weapon(selectedWeapon));e.setCanceled(true);m.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(HaijiaSounds.SELECT.get(),1.2f,.25f));
     }
     @SubscribeEvent public static void camera(CalculateDetachedCameraDistanceEvent e){if(Minecraft.getInstance().player!=null&&Minecraft.getInstance().player.getVehicle() instanceof PeregrineEntity f){if(cameraVehicle!=f){cameraVehicle=f;cameraDistance=11;}cameraDistance=net.minecraft.util.Mth.lerp(.12f,cameraDistance,f.boosting()?14:11);e.setDistance(cameraDistance);if(Boolean.getBoolean("starfall.haijiaFlightCheck"))maxCheckedCameraDistance=Math.max(maxCheckedCameraDistance,e.getDistance());}else cameraVehicle=null;}
     @SubscribeEvent public static void keyEvent(InputEvent.Key e){var m=Minecraft.getInstance();if(m.player==null||m.screen!=null)return;if(m.player.getVehicle() instanceof PeregrineEntity){while(m.options.keyDrop.consumeClick()){}while(m.options.keySwapOffhand.consumeClick()){}if(e.getKey()==RIGHT.getKey().getValue()||e.getKey()==LEFT.getKey().getValue())while(m.options.keyInventory.consumeClick()){} }else if(e.getKey()==ENTER.getKey().getValue()&&!m.level.getEntitiesOfClass(PeregrineEntity.class,m.player.getBoundingBox().inflate(5)).isEmpty()){while(m.options.keySwapOffhand.consumeClick()){} }}
@@ -61,7 +61,7 @@ public final class OrbitalClient {
         for(int i=0;i<3;i++){
             int sx=panelX+4+i*39;boolean selected=f.weapon()==i;
             if(selected){g.fill(sx,panelY+3,sx+37,panelY+25,0x803a6071);g.fill(sx,panelY+24,sx+37,panelY+26,accent);}
-            BlackDogHudIcons.draw(g,icons[i],sx+2,panelY+6,selected?accent:0xff708797);
+            if(i==0)BlackDogHudIcons.draw(g,icons[i],sx+2,panelY+6,selected?accent:0xff708797);else g.renderItem(Haijia.stack(PeregrineEntity.ammoKey(f.ammoType(i)),1),sx+1,panelY+5);
             g.drawString(m.font,i==0?"∞":Integer.toString(i==1?f.ammo():f.bombs()),sx+21,panelY+10,selected?0xffeffaff:0xff93a5b1,false);
         }
         BlackDogHudIcons.draw(g,"armor",panelX+5,panelY+30,0xff86dbb0);

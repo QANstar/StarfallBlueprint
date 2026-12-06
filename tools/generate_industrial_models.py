@@ -1,6 +1,6 @@
 """Purpose-built, original industrial models. No external artwork or copied mod assets.
 
-Run alone, or after the catalogue generator. Models stay within their block space.
+Run alone, or after the catalogue generator. The wind tower reaches two blocks high.
 """
 from pathlib import Path
 import json
@@ -63,7 +63,11 @@ def texture(name, colors):
     return im
 
 def element(a,b,material,faces=None):
-    return {'from':list(a),'to':list(b),'faces':{face:{'texture':'#'+material}for face in (faces or ['down','up','north','south','west','east'])}}
+    part={'from':list(a),'to':list(b),'faces':{face:{'texture':'#'+material}for face in (faces or ['down','up','north','south','west','east'])}}
+    # Vanilla's inferred UVs run outside the sprite for geometry above one block.
+    if any(v<0 or v>16 for v in (*a,*b)):
+        for face in part['faces'].values():face['uv']=[0,0,16,16]
+    return part
 
 FACE_AXES = {'down':(1,0,0,2),'up':(1,1,0,2),'north':(2,0,0,1),
              'south':(2,1,0,1),'west':(0,0,2,1),'east':(0,1,2,1)}
@@ -107,13 +111,16 @@ def exposed_faces(elements):
                 result.append({**part,'from':start,'to':end,'faces':{face:dict(attributes)}})
     return result
 
-def build_machine(key,active=False):
+def build_machine(key,active=False,inventory=False):
     pieces=[]
     def box(a,b,m):pieces.append(element(a,b,m))
     def base(m='steel'):
         box((1,1,1),(15,3,15),m)
         for x in (2,12):
-            for z in (2,12):box((x,0,z),(x+2,2,z+2),'dark')
+            for z in (2,12):
+                box((x,0,z),(x+2,2,z+2),'dark')
+                box((x+.5,3,z+.5),(x+1.5,3.35,z+1.5),'brass')
+        box((3,1,.8),(11,1.7,1.05),'dark')
     def lamp(x=12,y=5,z=0.9):box((x,y,z),(x+1,y+1,z+.5),'lamp_on'if active else'lamp')
     def frame():
         for x in (1,14):
@@ -164,14 +171,39 @@ def build_machine(key,active=False):
             box((x,5,1.7),(x+width,10,2.2),'dark');box((x+.5,6,1.5),(x+width-.5,9,1.8),'fire_on'if active else'fire')
             box((x+.5,10,1.4),(x+width-.5,10.6,2),'steel')
         box((10,13,10),(13,16,13),'dark');box((2,12,2),(14,14,5),'dark');lamp(12,4,1.5)
-    elif key in {'g02','g03','g06'}:
-        base();box((6,3,6),(10,10,10),'steel');box((4,5,5),(12,9,11),'copper')
-        if key=='g02':
-            box((7,8,7),(9,16,9),'steel')
-            rotor=element((2.5,5,4.6),(13.5,16,4.6),'rotor',faces=['north','south'])
+    elif key=='g02':
+        base('dark')
+        # Stepped tower, bolted flanges, maintenance hatch and rear cable run.
+        box((4,3,4),(12,4,12),'steel')
+        box((5.5,4,5.5),(10.5,9,10.5),'ivory')
+        box((6,9,6),(10,17,10),'ivory')
+        box((6.5,17,6.5),(9.5,22,9.5),'ivory')
+        for y,r in ((4,2.9),(9,2.5),(17,2.1),(20,2)):
+            box((8-r,y,8-r),(8+r,y+.55,8+r),'steel')
+        box((6.4,4.8,5.25),(9.6,8,5.6),'dark')
+        box((6.8,5.2,5.1),(9.2,7.7,5.3),'steel')
+        box((8.6,6,4.95),(9,6.8,5.15),'brass')
+        box((7.6,3,10.6),(8.4,20,11.1),'rubber')
+        for y in (6,12,18):box((7.2,y,10.5),(8.8,y+.5,11.3),'steel')
+        # Long generator nacelle with shoulder caps, vents and yaw bearing.
+        box((5.5,20.2,5),(10.5,23.8,12.5),'ivory')
+        box((6,20.7,12.5),(10,23.3,13.3),'steel')
+        box((6,23.8,6),(10,24.3,11.8),'steel')
+        for z in (8,9.2,10.4,11.6):
+            box((5.35,21,z),(5.55,23,z+.45),'dark')
+            box((10.45,21,z),(10.65,23,z+.45),'dark')
+        box((6.6,20.6,4.2),(9.4,23.4,5.2),'dark')
+        box((7,21,3.2),(9,23,4.7),'brass')
+        box((7.35,21.35,2.7),(8.65,22.65,3.3),'ivory')
+        lamp(10.8,3.5,3.8)
+        # The placed rotor is a real rotating 3D mesh; items use an atlas silhouette.
+        if inventory:
+            rotor=element((-2,12,3.65),(18,32,3.65),'rotor',faces=['north','south'])
             for face in rotor['faces'].values():face['uv']=[0,0,16,16]
-            pieces.append(rotor);box((6.5,9,4.2),(9.5,12,5.2),'brass')
-        else:
+            pieces.append(rotor)
+    elif key in {'g03','g06'}:
+        base();box((6,3,6),(10,10,10),'steel');box((4,5,5),(12,9,11),'copper')
+        if key in {'g03','g06'}:
             box((1,5,7),(15,7,9),'steel')
             box((3,4,3),(5,13,13),'dark');box((11,4,3),(13,13,13),'dark')
             for y,z in ((3,5),(5,2),(10,2),(13,5),(13,10),(10,13),(5,13)):
@@ -242,7 +274,54 @@ def build_machine(key,active=False):
         for roller in ('roller_left','roller_right'):textures[roller]=f'{MOD}:block/motion/{roller}_'+('on'if active else'idle')
     return {'parent':'minecraft:block/block','render_type':'minecraft:cutout','textures':textures,'elements':pieces}
 
+def power_conduit_models(key):
+    """Slim insulated cable with recessed ferrules and an actual terminal enclosure."""
+    textures={name:f'{MOD}:block/industrial/{name}' for name in ('rubber','steel','brass','dark','ivory','lamp','copper')}
+    textures['jacket']=f'{MOD}:block/industrial/cable_jacket'
+    textures['particle']=textures['rubber']
+    def model(parts):return {'parent':'minecraft:block/block','textures':textures,'elements':parts}
+    def box(a,b,m):return element(a,b,m)
+    if key=='cable':
+        core=[box((6,6,6),(10,10,10),'jacket')]
+    else:
+        core=[box((4.5,4.5,4.5),(11.5,11.5,11.5),'dark'),
+              box((4.25,10.75,4.25),(11.75,11.75,11.75),'steel'),
+              box((5,11.75,5),(11,12.1,11),'ivory')]
+        for x in (5,10):
+            for z in (5,10):core.append(box((x,12.1,z),(x+.65,12.35,z+.65),'brass'))
+        core.extend([box((6,12.1,7.5),(10,12.25,8.5),'brass'),
+                     box((7.5,12.1,6),(8.5,12.25,10),'brass')])
+        if key=='energy_junction':
+            core.extend([box((5.5,6,4.3),(10.5,9.8,4.55),'steel'),
+                         box((6.2,6.7,4.15),(9.8,9.1,4.35),'dark'),
+                         box((7.4,7.3,4),(8.6,8.5,4.2),'lamp')])
+    end=6 if key=='cable' else 4.5
+    arm=[box((6,6,0),(10,10,end),'jacket'),
+         box((5.65,5.65,.7),(10.35,10.35,2.2),'dark'),
+         box((5.85,5.85,1),(10.15,10.15,1.55),'steel'),
+         box((6.15,6.15,2.2),(9.85,9.85,2.8),'brass')]
+    # A tiny exposed conductor at the mating face, surrounded by insulation.
+    arm.append(box((7,7,0),(9,9,.2),'copper'))
+    write(f'models/block/{key}.json',model(core))
+    write(f'models/block/{key}_arm.json',model(arm))
+    south=[]
+    for part in arm:
+        south.append({**part,'from':[part['from'][0],part['from'][1],16-part['to'][2]],
+                      'to':[part['to'][0],part['to'][1],16-part['from'][2]]})
+    write(f'models/block/{key}_inventory.json',model([*core,*arm,*south]))
+    multipart=[{'apply':{'model':f'{MOD}:block/{key}'}}]
+    if key=='energy_junction':
+        multipart=[{'when':{'facing':face},'apply':{'model':f'{MOD}:block/{key}','y':y}}
+                   for face,y in [('north',0),('east',90),('south',180),('west',270)]]
+    for face,rotation in {'north':{},'east':{'y':90},'south':{'y':180},'west':{'y':270},'up':{'x':270},'down':{'x':90}}.items():
+        multipart.append({'when':{face:'true'},'apply':{'model':f'{MOD}:block/{key}_arm',**rotation}})
+    write(f'blockstates/{key}.json',{'multipart':multipart})
+    write(f'models/item/{key}.json',{'parent':f'{MOD}:block/{key}_inventory'})
+
 def conduit_models(key,family):
+    if family=='power':
+        power_conduit_models(key)
+        return
     material='copper' if key=='item_extractor' else {'power':'rubber','fluid':'copper','item':'steel'}[family]
     accent={'power':'brass','fluid':'water','item':'plank'}[family]
     low,high=(6,10)if key=='cable'else(5,11)
@@ -280,6 +359,11 @@ def main():
     from generate_machine_motion import main as generate_machine_motion
     generate_machine_motion()
     for name,colors in PALETTE.items():texture(name,colors)
+    # Dedicated cable jacket avoids the giant corner rivets of machine panels.
+    jacket=Image.new('RGBA',(32,32),'#303d43');d=ImageDraw.Draw(jacket)
+    for y in range(0,32,4):
+        d.line((0,y,31,y),fill='#263238');d.line((0,y+1,31,y+1),fill='#45545a')
+    jacket.save(ART/'textures/block/industrial/cable_jacket.png')
     glass=Image.new('RGBA',(32,32));d=ImageDraw.Draw(glass)
     d.rectangle((0,0,31,31),outline='#8ebbb5',width=2)
     d.line((4,16,16,4),fill='#d9efda',width=2);d.line((5,24,24,5),fill='#adcfc7')
@@ -299,7 +383,16 @@ def main():
                 for face,y in [('north',0),('east',90),('south',180),('west',270)]for active in (False,True)}})
         elif key=='blueprint_builder':write(f'blockstates/{key}.json',{'variants':{f'facing={face}':{'model':f'{MOD}:block/{key}','y':y}for face,y in [('north',0),('east',90),('south',180),('west',270)]}})
         else:write(f'blockstates/{key}.json',{'variants':{'':{'model':f'{MOD}:block/{key}'}}})
-        write(f'models/item/{key}.json',{'parent':f'{MOD}:block/{key}'})
+        if key=='g02':
+            inventory=build_machine(key,inventory=True)
+            inventory['display']={
+                'gui':{'rotation':[30,225,0],'translation':[0,-2,0],'scale':[.48,.48,.48]},
+                'ground':{'translation':[0,1,0],'scale':[.25,.25,.25]},
+                'fixed':{'scale':[.45,.45,.45]},
+                'thirdperson_righthand':{'rotation':[75,45,0],'translation':[0,1.5,0],'scale':[.3,.3,.3]},
+                'firstperson_righthand':{'rotation':[0,45,0],'translation':[0,0,0],'scale':[.35,.35,.35]}}
+            write('models/block/g02_inventory.json',inventory)
+        write(f'models/item/{key}.json',{'parent':f'{MOD}:block/{key}{"_inventory" if key=="g02" else ""}'})
     for key,family in CONDUITS.items():conduit_models(key,family)
     # Liquids render through the fluid renderer, but still need an empty block model.
     for key in ('warm','wastewater','bio','returnwater'):

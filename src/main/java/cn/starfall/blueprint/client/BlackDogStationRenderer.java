@@ -11,8 +11,10 @@ import net.minecraft.world.phys.AABB;
 /** Only the controller renders the real configuration, centered inside the two-block gantry. */
 public final class BlackDogStationRenderer implements BlockEntityRenderer<IndustryBlockEntity> {
     private final BlackDogArmorModel model;
+    private final WindRotorModel windRotor=new WindRotorModel();
     public BlackDogStationRenderer(BlockEntityRendererProvider.Context context){model=new BlackDogArmorModel(context.bakeLayer(BlackDogArmorModel.LAYER));}
     @Override public void render(IndustryBlockEntity be,float partial,PoseStack pose,MultiBufferSource buffers,int light,int overlay){
+        if(be.kind().equals("g02")){windRotor.render(be,partial,pose,buffers,light,overlay);return;}
         if(!be.kind().equals("lc_armor_assembler")&&!be.kind().equals("lc_armor_charger"))return;
         CompoundTag data=be.blackDogDisplay;int[] tiers=data.getIntArray("ChassisTiers");if(tiers.length!=8||java.util.Arrays.stream(tiers).sum()==0)return;
         var right=be.facing().getClockWise();var back=be.facing().getOpposite();

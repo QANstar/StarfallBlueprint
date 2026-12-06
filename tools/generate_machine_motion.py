@@ -27,15 +27,20 @@ def scrolling(name,direction,palette):
 def main():
     FOLDER.mkdir(parents=True,exist_ok=True)
     frames=[]
-    # Four identical blades repeat after 90 degrees; six frames avoid fourfold duplication.
-    for frame in range(6):
+    # Item silhouette matches the placed three-blade 3D rotor (120-degree period).
+    for frame in range(8):
         im=Image.new('RGBA',(64,64));d=ImageDraw.Draw(im)
-        for blade in range(4):
-            angle=math.radians(frame*15+blade*90);co,si=math.cos(angle),math.sin(angle)
-            pts=[(round(32+x*co-y*si),round(32+x*si+y*co))for x,y in [(-3,5),(-5,25),(1,28),(4,8)]]
+        for blade in range(3):
+            angle=math.radians(frame*15+blade*120);co,si=math.cos(angle),math.sin(angle)
+            pts=[(round(32+x*co-y*si),round(32+x*si+y*co))for x,y in [(-1.8,-2),(-2.9,-9),(-2,-18),(-1,-30),(1,-30),(2,-18),(2.9,-9),(1.8,-2)]]
             d.polygon(pts,fill='#d4d7be',outline='#405663');d.line((pts[0],pts[1],pts[2]),fill='#f1efd6',width=2)
         d.ellipse((27,27,37,37),fill='#ab8957',outline='#34464f');frames.append(im)
     save_frames('wind',frames)
+    blade=Image.new('RGBA',(32,32),'#d7dfd1');d=ImageDraw.Draw(blade)
+    d.rectangle((0,0,31,3),fill='#91a6a5')
+    d.line((0,5,31,5),fill='#f3f5e5');d.line((0,8,31,8),fill='#a8b9b2')
+    d.rectangle((24,5,31,7),fill='#af6448')
+    blade.save(ART/'textures/block/industrial/wind_blade.png')
     scrolling('quarry_drill',1,[(190,203,206),(62,83,96),(115,136,147)])
     scrolling('roller_left',1,[(178,193,190),(45,64,73),(100,124,133)])
     scrolling('roller_right',-1,[(178,193,190),(45,64,73),(100,124,133)])

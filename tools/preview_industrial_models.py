@@ -18,11 +18,33 @@ def font(size):
         if Path(path).exists():return ImageFont.truetype(path,size)
     return ImageFont.load_default()
 
-def render(key,scale=9):
+def render(key,scale=9,connections=None):
     model=json.loads((ART/f'models/block/{key}.json').read_text(encoding='utf-8'))
+    if key=='g02':
+        # Same five tapered sections and pivots as WindRotorModel, without a sprite stand-in.
+        model['textures']['blade']='starfall_blueprint:block/industrial/wind_blade'
+        for angle in (0,120,240):
+            for x,y,width,height,depth in ((-.55,.6,1.1,2,.7),(-.9,2.6,1.8,3,.6),(-.65,5.6,1.3,2.5,.5),(-.4,8.1,.8,1.4,.4),(-.3,9.5,.6,.4,.4)):
+                model['elements'].append({'from':[8+x,22+y,3.65-depth/2],'to':[8+x+width,22+y+height,3.65+depth/2],
+                    'rotation':{'axis':'z','angle':angle,'origin':[8,22,3.65]},
+                    'faces':{f:{'texture':'#blade','uv':[0,5,4,9]}for f in ('up','down','north','south','east','west')}})
+    if connections:
+        arm=json.loads((ART/f'models/block/{key}_arm.json').read_text(encoding='utf-8'))
+        for side in connections:
+            axis,angle={'north':('y',0),'east':('y',-90),'south':('y',180),'west':('y',90),'up':('x',90),'down':('x',-90)}[side]
+            for part in arm['elements']:
+                model['elements'].append({**part,'rotation':{'axis':axis,'angle':angle,'origin':[8,8,8]}})
     canvas=Image.new('RGBA',(250,232));polygons=[]
+    def rotated(p,rotation):
+        if not rotation:return p
+        origin=rotation['origin'];q=[p[i]-origin[i]for i in range(3)]
+        a,b={'x':(1,2),'y':(2,0),'z':(0,1)}[rotation['axis']]
+        angle=math.radians(rotation['angle']);co,si=math.cos(angle),math.sin(angle)
+        q[a],q[b]=q[a]*co-q[b]*si,q[a]*si+q[b]*co
+        return [q[i]+origin[i]for i in range(3)]
+    if key=='g02':scale=5.8
     def project(p):
-        x,y,z=p;return ((x+z-16)*.78*scale+125,(x-z)*.36*scale-y*.84*scale+170)
+        x,y,z=p;return ((x+z-16)*.78*scale+125,(x-z)*.36*scale-y*.84*scale+(202 if key=='g02'else 170))
     for element in model['elements']:
         x,y,z=element['from'];X,Y,Z=element['to']
         faces={
@@ -30,11 +52,24 @@ def render(key,scale=9):
             'north':([(x,Y,z),(X,Y,z),(X,y,z),(x,y,z)],.87),
             'east':([(X,Y,z),(X,Y,Z),(X,y,Z),(X,y,z)],.68),
         }
+        if element.get('rotation'):
+            faces.update({
+                'down':([(x,y,Z),(X,y,Z),(X,y,z),(x,y,z)],.55),
+                'south':([(X,Y,Z),(x,Y,Z),(x,y,Z),(X,y,Z)],.75),
+                'west':([(x,Y,Z),(x,Y,z),(x,y,z),(x,y,Z)],.8)})
         for face,(vertices,brightness)in faces.items():
             if face not in element['faces']:continue
+            vertices=[rotated(p,element.get('rotation'))for p in vertices]
+            # Keep only faces towards the isometric camera after arm/blade rotation.
+            if element.get('rotation'):
+                normal={'up':(0,1,0),'down':(0,-1,0),'north':(0,0,-1),'south':(0,0,1),'east':(1,0,0),'west':(-1,0,0)}[face]
+                origin=element['rotation']['origin']
+                point=rotated([origin[i]+normal[i]for i in range(3)],element['rotation'])
+                normal=[point[i]-origin[i]for i in range(3)]
+                if normal[0]+normal[1]-normal[2]<=1e-7:continue
             tex=model['textures'][element['faces'][face]['texture'][1:]]
             texture=Image.open(ART/'textures'/f'{tex.split(":")[1]}.png').convert('RGBA')
-            uv=element['faces'][face].get('uv',{'up':(x,z,X,Z),'north':(16-X,16-Y,16-x,16-y),'east':(16-Z,16-Y,16-z,16-y)}[face])
+            uv=element['faces'][face].get('uv',{'up':(x,z,X,Z),'north':(16-X,16-Y,16-x,16-y),'east':(16-Z,16-Y,16-z,16-y)}.get(face,(0,0,16,16)))
             texture=texture.crop(tuple(value*2 for value in uv)).resize((32,32),Image.Resampling.NEAREST)
             polygons.append((sum(p[0]-p[2]+p[1]*.7 for p in vertices)/4,[project(p)for p in vertices],texture,brightness))
     for _,points,texture,brightness in sorted(polygons,key=lambda p:p[0]):
@@ -62,5 +97,21 @@ def main():
         sheet.paste(render(key),(x+7,y-5),render(key))
         d.text((x+12,y+213),label,font=font(17),fill='#344d48')
     out=ROOT/'docs/industrial-redesign.png';sheet.save(out);print(out)
+    samples=[('g02','风力发电机 · 两格塔筒 / 立体三叶',None),
+             ('cable','绝缘导线 · 直线',('north','south')),
+             ('cable','绝缘导线 · 转角',('north','east')),
+             ('cable','绝缘导线 · 三通',('north','south','east')),
+             ('cable','绝缘导线 · 立体分支',('north','south','east','up')),
+             ('energy_junction','配电接线盒',('north','south','east','west')),
+             ('busjoint','母线接头',('north','south','up')),
+             ('s02','电池组 · 加固底座',None)]
+    detail=Image.new('RGB',(1120,620),'#e5e7dc');d=ImageDraw.Draw(detail)
+    d.rectangle((0,0,1120,58),fill='#293f43');d.text((24,14),'基础工业 · 风机与导线结构细化',font=font(25),fill='#f2efd9')
+    for i,(key,label,connections)in enumerate(samples):
+        x=16+i%4*276;y=66+i//4*270
+        d.rounded_rectangle((x,y,x+264,y+256),8,fill='#f5f4e9',outline='#c7cdbd')
+        im=render(key,connections=connections);detail.paste(im,(x+7,y-4),im)
+        d.text((x+10,y+225),label,font=font(13),fill='#344d48')
+    out=ROOT/'docs/industrial-wind-cable.png';detail.save(out);print(out)
 
 if __name__=='__main__':main()

@@ -5,6 +5,8 @@ package cn.starfall.blueprint.client;
 import cn.starfall.blueprint.ProgressionMenu;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -16,20 +18,23 @@ import net.minecraft.world.entity.player.Inventory;
 
 /** Instruction articles and personal settings, with no learning or payment controls. */
 public final class ProgressionScreen extends AbstractContainerScreen<ProgressionMenu> {
-    private static final int INK = 0xffdce9e7, MUTED = 0xff9cb5b4, GOOD = 0xff8bd7ab, BAD = 0xffeead91;
+    private static final int NAVY = 0xff152c38, RAIL = 0xff203944, TEAL = 0xff88dfc8,
+            WHITE = 0xffedf5ee, MUTED = 0xffaac3c2, PAPER = 0xfff5f1e7, INK = 0xff203842;
+    private static final int ROW = 25, LIST_TOP = 99;
+    private int railWidth, rows, bodyHeight;
+    private boolean settings;
     private final List<Integer> visibleNodes = new ArrayList<>();
     private final List<ManualArticles.Article> articles = ManualArticles.entries();
+    private boolean byFaction;
+    private String query = "";
+    private EditBox search;
     private String category = "all";
-    private int selected = -1, listScroll, detailScroll, detailHeight;
-    private float uiScale = 1;
+    private int selected = -1, listScroll, detailScroll;
+
     private Button esperSetting, blackDogSetting;
 
     public ProgressionScreen(ProgressionMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        imageWidth = 360;
-        imageHeight = 256;
-        inventoryLabelX = 100;
-        inventoryLabelY = 162;
     }
 
     private static Component text(String key, Object... args) {
@@ -37,56 +42,121 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
     }
 
     @Override protected void init() {
-        // Keep the server's real slot coordinates while fitting small GUI resolutions.
-        uiScale = Math.min(1f, Math.min(width / 376f, height / 272f));
+        imageWidth = width;
+        imageHeight = height;
         super.init();
-        leftPos = (int) (width / uiScale - imageWidth) / 2;
-        topPos = (int) (height / uiScale - imageHeight) / 2;
-        String[] categories = {"all", "camp", "best", "lingchuan", "haijia"};
-        for (int i = 0; i < categories.length; i++) {
-            String target = categories[i];
-            Button tab = addRenderableWidget(Button.builder(text("category." + target), button -> {
-                category = target;
-                listScroll = detailScroll = 0;
-                filter();
-                rebuildWidgets();
-            }).bounds(leftPos + 8 + i * 69, topPos + 25, 65, 18).build());
-            tab.active = !category.equals(target);
+        railWidth = Math.clamp(width / 3, 110, 236);
+        rows = Math.max(1, (height - LIST_TOP - 5) / ROW);
+        addControl(width - 120, 9, 62, 17, "settings", text("category.settings"), settings, () -> {
+            settings = !settings;
+            rebuildWidgets();
+        });
+        addControl(width - 55, 9, 50, 17, "back", text("back"), false, this::onClose);
+        if (settings) {
+            esperSetting = settingButton(cn.starfall.blueprint.PlayerManual.ESPER, 77);
+            blackDogSetting = settingButton(cn.starfall.blueprint.PlayerManual.BLACK_DOG, 107);
+            return;
         }
-        Button settings = addRenderableWidget(Button.builder(text("category.settings"), button -> {
-            category = "settings";
+        modeButton(false, 7);
+        modeButton(true, 76);
+        search = addRenderableWidget(new EditBox(font, 167, 39, width - 178, 13, text("search")));
+        search.setBordered(false);
+        search.setTextColor(WHITE);
+        search.setHint(text("search"));
+        search.setValue(query);
+        search.setResponder(value -> {
+            query = value;
             listScroll = detailScroll = 0;
             filter();
-            rebuildWidgets();
-        }).bounds(leftPos + 176, topPos + 5, 94, 16).build());
-        settings.active = !category.equals("settings");
-        addRenderableWidget(Button.builder(text("back"), button -> onClose())
-                .bounds(leftPos + 274, topPos + 5, 78, 16).build());
-        esperSetting = settingButton(cn.starfall.blueprint.PlayerManual.ESPER, 65);
-        blackDogSetting = settingButton(cn.starfall.blueprint.PlayerManual.BLACK_DOG, 95);
+        });
+        String[] groups = byFaction ? new String[]{"all", "camp", "best", "lingchuan", "haijia"}
+                : new String[]{"all", "guide", "industry", "utilities", "gear", "vehicles"};
+        int cell = Math.min(91, (width - 14) / groups.length);
+        for (int i = 0; i < groups.length; i++) {
+            String group = groups[i];
+            addControl(7 + i * cell, 57, cell - 2, 17, group, text("category." + group), category.equals(group), () -> selectGroup(group));
+        }
         filter();
     }
 
+    private void modeButton(boolean faction, int x) {
+        addControl(x, 34, 67, 18, faction ? "flag" : "all", text(faction ? "by_faction" : "by_type"),
+                faction == byFaction, () -> { byFaction = faction; selectGroup("all"); });
+    }
+
+    private Button addControl(int x, int y, int w, int h, String icon, Component label, boolean chosen, Runnable action) {
+        return addRenderableWidget(new Button(x, y, w, h, label, b -> action.run(), message -> message.get()) {
+            @Override protected void renderWidget(GuiGraphics g, int mx, int my, float delta) {
+                int bg = chosen ? 0xff32645f : isHoveredOrFocused() ? 0xff36525d : 0xff263f4a;
+                g.fill(x + 1, y, x + w - 1, y + h, bg);
+                g.fill(x, y + 1, x + w, y + h - 1, bg);
+                if (chosen || isFocused()) g.fill(x + 4, y + h - 1, x + w - 4, y + h, TEAL);
+                glyph(g, icon, x + 5, y + (h - 7) / 2, chosen ? TEAL : MUTED);
+                fitted(g, getMessage(), x + 16, y + (h - 8) / 2, w - 20, chosen ? WHITE : 0xffd4e4df);
+            }
+        });
+    }
+
+    // Seven-pixel pictograms stay crisp at every Minecraft GUI scale.
+    private static void glyph(GuiGraphics g, String key, int x, int y, int color) {
+        int[] bits = switch (key) {
+            case "brand" -> new int[]{2,5,10,20,40,80,32};
+            case "search" -> new int[]{28,34,34,34,28,6,3};
+            case "back" -> new int[]{0,8,16,63,16,8,0};
+            case "settings" -> new int[]{16,127,16,0,4,127,4};
+            case "all" -> new int[]{119,119,119,0,119,119,119};
+            case "guide" -> new int[]{0,119,73,73,73,119,8};
+            case "industry" -> new int[]{2,2,74,110,126,82,126};
+            case "utilities" -> new int[]{6,12,24,62,12,24,16};
+            case "gear" -> new int[]{34,34,28,8,8,8,8};
+            case "vehicles" -> new int[]{8,8,28,62,127,8,28};
+            default -> new int[]{126,98,126,64,64,64,64};
+        };
+        for (int row = 0; row < 7; row++) for (int col = 0; col < 7; col++)
+            if ((bits[row] & (64 >> col)) != 0) g.fill(x + col, y + row, x + col + 1, y + row + 1, color);
+    }
+
+    private void selectGroup(String group) {
+        category = group;
+        listScroll = detailScroll = 0;
+        rebuildWidgets();
+    }
+
+    @Override public boolean keyPressed(int key, int scan, int mods) {
+        if (!settings && search.isFocused() && key != 256 && key != 258) {
+            search.keyPressed(key, scan, mods);
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
+    }
+
     private Button settingButton(int setting, int y) {
-        return addRenderableWidget(Button.builder(settingLabel(setting), button -> {
-            if (minecraft != null && minecraft.gameMode != null)
-                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, setting);
-        }).bounds(leftPos + 16, topPos + y, 328, 22).build());
+        return addControl(20, y, Math.min(310, width - 40), 22, "settings", settingLabel(setting), false, () -> {
+            if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, setting);
+        });
     }
     private Component settingLabel(int setting) {
         return text(setting == cn.starfall.blueprint.PlayerManual.ESPER ? "setting.esper" : "setting.black_dog").copy()
                 .append(": ").append(text(menu.allows(setting) ? "setting.on" : "setting.off"));
     }
 
+    int resultCount() { return visibleNodes.size(); }
+
     private void filter() {
         visibleNodes.clear();
-        for (int i = 0; i < articles.size(); i++)
-            if ((category.equals("all") || articles.get(i).category().equals(category))) visibleNodes.add(i);
+        String needle = query.strip().toLowerCase(Locale.ROOT);
+        for (int i = 0; i < articles.size(); i++) {
+            var article = articles.get(i);
+            if (!category.equals("all") && !category.equals(byFaction ? article.category() : article.type())) continue;
+            String searchable = article.title().getString() + " " + article.description().getString() + " " + article.id()
+                    + " " + text("category." + article.category()).getString() + " " + text("category." + article.type()).getString();
+            if (searchable.toLowerCase(Locale.ROOT).contains(needle)) visibleNodes.add(i);
+        }
         if (!visibleNodes.contains(selected)) {
             selected = visibleNodes.isEmpty() ? -1 : visibleNodes.getFirst();
             detailScroll = 0;
         }
-        listScroll = Math.clamp(listScroll, 0, Math.max(0, visibleNodes.size() - 5));
+        listScroll = Math.clamp(listScroll, 0, Math.max(0, visibleNodes.size() - rows));
     }
 
     @Override public void onClose() {
@@ -105,133 +175,117 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
         g.pose().popPose();
     }
 
-    @Override public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
+    @Override public void renderBackground(GuiGraphics g, int mx, int my, float partial) {
+        renderBg(g, partial, mx, my);
+    }
+
+    @Override protected void renderLabels(GuiGraphics g, int mx, int my) {}
+
+    @Override protected void renderBg(GuiGraphics g, float partial, int mx, int my) {
+        g.fill(0, 0, width, height, NAVY);
+        g.fill(8, 7, 29, 28, TEAL);
         g.pose().pushPose();
-        g.pose().scale(1 / uiScale, 1 / uiScale, 1);
-        renderTransparentBackground(g);
+        g.pose().translate(11, 10, 0);
+        g.pose().scale(2, 2, 1);
+        glyph(g, "brand", 0, 0, NAVY);
         g.pose().popPose();
-        renderBg(g, partial, mouseX, mouseY);
-    }
-
-    @Override protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
-        int x = leftPos, y = topPos;
-        g.fill(x, y, x + 360, y + 256, 0xff101c24);
-        g.fill(x + 2, y + 2, x + 358, y + 22, 0xff26464d);
-        g.fill(x + 8, y + 47, x + 143, y + 151, 0xff192e36);
-        g.fill(x + 148, y + 47, x + 352, y + 129, 0xff192e36);
-        if (category.equals("settings")) g.fill(x + 8, y + 47, x + 352, y + 129, 0xff192e36);
-        g.fill(x + 8, y + 159, x + 352, y + 160, 0xff39565b);
-        for (var slot : menu.slots) {
-            int sx = x + slot.x, sy = y + slot.y;
-            g.fill(sx - 1, sy - 1, sx + 17, sy + 17, 0xff4e6a6b);
-            g.fill(sx, sy, sx + 16, sy + 16, 0xff253a42);
+        fitted(g, text("reader_title").copy().withStyle(net.minecraft.ChatFormatting.BOLD), 35, 13, width - 159, WHITE);
+        if (settings) {
+            g.fill(0, 35, width, height, PAPER);
+            g.drawString(font, text("category.settings"), 20, 47, INK, false);
+            fitted(g, text("settings_hint"), 20, 61, width - 40, 0xff506964);
+            esperSetting.setMessage(settingLabel(cn.starfall.blueprint.PlayerManual.ESPER));
+            blackDogSetting.setMessage(settingLabel(cn.starfall.blueprint.PlayerManual.BLACK_DOG));
+            return;
         }
-        for (int row = 0; row < 5 && row + listScroll < visibleNodes.size(); row++) {
-            int index = visibleNodes.get(row + listScroll), ry = y + 49 + row * 20;
-            var node = articles.get(index);
-
-            if (index == selected) g.fill(x + 9, ry - 1, x + 139, ry + 18, 0xff36545b);
-            g.renderItem(node.icon(), x + 11, ry);
-            fitted(g, node.title(), x + 30, ry + 1, 106, INK);
-            fitted(g, text("state.reference"), x + 30, ry + 10, 106,
-                    MUTED);
+        g.fill(147, 34, width - 7, 52, RAIL);
+        glyph(g, "search", 153, 39, TEAL);
+        if (search.isFocused()) g.fill(147, 51, width - 7, 52, TEAL);
+        g.fill(0, 79, railWidth, height, RAIL);
+        g.fill(railWidth, 79, width, height, PAPER);
+        fitted(g, text("article_count", visibleNodes.size()), 9, 85, railWidth - 20, MUTED);
+        for (int row = 0; row < rows && listScroll + row < visibleNodes.size(); row++) {
+            int index = visibleNodes.get(listScroll + row), y = LIST_TOP + ROW * row;
+            var article = articles.get(index);
+            if (index == selected || mx < railWidth && my >= y && my < y + ROW) {
+                g.fill(4, y, railWidth - 4, y + ROW - 1, index == selected ? 0xff325953 : 0xff294750);
+                if (index == selected) g.fill(4, y, 6, y + ROW - 1, TEAL);
+            }
+            g.renderItem(article.icon(), 9, y + 4);
+            fitted(g, article.title(), 29, y + 3, railWidth - 36, WHITE);
+            fitted(g, text("category." + (byFaction ? article.type() : article.category())), 29, y + 14, railWidth - 36, MUTED);
         }
-        scrollBar(g, x + 140, y + 49, 98, listScroll, Math.max(0, visibleNodes.size() - 5), 5, visibleNodes.size());
-        if (selected >= 0) renderDetails(g);
+        scrollbar(g, railWidth - 3, LIST_TOP, rows * ROW, listScroll, visibleNodes.size(), rows, TEAL);
+        if (selected < 0) fitted(g, text("no_results"), railWidth + 12, 107, width - railWidth - 24, INK);
+        else renderArticle(g);
     }
 
-    private void scrollBar(GuiGraphics g, int x, int y, int height, int scroll, int max, int shown, int total) {
-        if (max <= 0) return;
-        g.fill(x, y, x + 2, y + height, 0xff30474e);
-        int thumb = Math.max(10, height * shown / Math.max(1, total));
-        int top = y + (height - thumb) * scroll / max;
-        g.fill(x, top, x + 2, top + thumb, 0xff8db8b4);
-    }
-
-    private void renderDetails(GuiGraphics g) {
-        var node = articles.get(selected);
-        int x = leftPos + 153, y = topPos + 51 - detailScroll;
-        g.enableScissor((int) ((leftPos + 150) * uiScale), (int) ((topPos + 49) * uiScale),
-                (int) ((leftPos + 348) * uiScale), (int) ((topPos + 127) * uiScale));
-        fitted(g, node.title(), x, y, 190, INK);
-        y += 13;
-        for (FormattedCharSequence line : font.split(node.description(), 190)) {
-            g.drawString(font, line, x, y, MUTED, false);
+    private void renderArticle(GuiGraphics g) {
+        var article = articles.get(selected);
+        int margin = Math.clamp((width - railWidth) / 14, 12, 32);
+        int x = railWidth + margin, end = width - margin, top = 91, bottom = height - 9;
+        g.enableScissor(railWidth, 80, width, bottom);
+        int y = top - detailScroll;
+        g.drawString(font, text("category." + article.category()).copy().append("  /  ").append(text("category." + article.type())), x, y, 0xff39766a, false);
+        y += 19;
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(1.45f, 1.45f, 1);
+        for (var line : font.split(article.title().copy().withStyle(net.minecraft.ChatFormatting.BOLD), (int)((end - x) / 1.45f))) {
+            g.drawString(font, line, 0, 0, INK, false);
+            g.pose().translate(0, 12, 0);
+            y += 18;
+        }
+        g.pose().popPose();
+        y += 5;
+        g.fill(x, y, end, y + 1, 0xffc6d2c8);
+        g.fill(x, y, x + 26, y + 2, 0xff438c77);
+        y += 12;
+        for (String paragraph : article.description().getString().split("\n")) {
+            if (paragraph.isBlank()) { y += 6; continue; }
+            for (FormattedCharSequence line : font.split(Component.literal(paragraph), end - x)) {
+                g.drawString(font, line, x, y, INK, false);
+                y += 13;
+            }
+        }
+        if (!article.related().isEmpty()) {
             y += 10;
-        }
-        if (!node.related().isEmpty()) {
-            y += 4;
-            g.drawString(font, text("related"), x, y, INK, false);
-            y += 12;
-            for (String id : node.related()) {
-                var related = articles.stream().filter(article -> article.id().equals(id)).findFirst();
-                if (related.isPresent()) {
-                    fitted(g, related.get().title(), x, y, 190, MUTED);
-                    y += 12;
-                }
+            g.drawString(font, text("related"), x, y, 0xff39766a, false);
+            y += 14;
+            for (String id : article.related()) for (var other : articles) if (other.id().equals(id)) {
+                fitted(g, other.title(), x, y, end - x, INK);
+                y += 12;
             }
         }
-        detailHeight = y - (topPos + 51 - detailScroll);
         g.disableScissor();
-        detailScroll = Math.clamp(detailScroll, 0, Math.max(0, detailHeight - 74));
-        scrollBar(g, leftPos + 349, topPos + 49, 78, detailScroll, Math.max(0, detailHeight - 74), 74, detailHeight);
+        bodyHeight = y - top + detailScroll;
+        scrollbar(g, width - 4, top, bottom - top, detailScroll, bodyHeight, bottom - top, 0xff579781);
     }
 
-    @Override protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        fitted(g, text("title"), 9, 7, 160, INK);
-        if (category.equals("settings")) fitted(g, text("settings_hint"), 9, 137, 340, MUTED);
-        else {
-            fitted(g, text("details_scroll"), 151, 137, 196, MUTED);
-            fitted(g, text("article_count", visibleNodes.size()), 9, 164, 85, MUTED);
-        }
-        g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, MUTED, false);
-    }
-
-    @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        int mx = (int) (mouseX / uiScale), my = (int) (mouseY / uiScale);
-        esperSetting.visible = blackDogSetting.visible = category.equals("settings");
-        esperSetting.setMessage(settingLabel(cn.starfall.blueprint.PlayerManual.ESPER));
-        blackDogSetting.setMessage(settingLabel(cn.starfall.blueprint.PlayerManual.BLACK_DOG));
-        g.pose().pushPose();
-        g.pose().scale(uiScale, uiScale, 1);
-        super.render(g, mx, my, partial);
-        renderTooltip(g, mx, my);
-        for (int row = 0; row < 5 && row + listScroll < visibleNodes.size(); row++) {
-            if (mx >= leftPos + 8 && mx < leftPos + 140 && my >= topPos + 49 + row * 20 && my < topPos + 69 + row * 20) {
-                var node = articles.get(visibleNodes.get(row + listScroll));
-                g.renderTooltip(font, font.split(node.title().copy().append("\n").append(node.description()), 230), mx, my);
-            }
-        }
-        g.pose().popPose();
+    private void scrollbar(GuiGraphics g, int x, int y, int length, int offset, int total, int shown, int color) {
+        if (total <= shown || length <= 0) return;
+        int thumb = Math.max(7, length * shown / total);
+        int start = y + (length - thumb) * offset / (total - shown);
+        g.fill(x, start, x + 2, start + thumb, color);
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
-        x /= uiScale;
-        y /= uiScale;
-        if (button == 0 && x >= leftPos + 8 && x < leftPos + 143 && y >= topPos + 49 && y < topPos + 149) {
-            int row = (int) (y - topPos - 49) / 20 + listScroll;
-            if (row < visibleNodes.size()) { selected = visibleNodes.get(row); detailScroll = 0; return true; }
+        if (!settings && button == 0 && x < railWidth && y >= LIST_TOP && y < LIST_TOP + rows * ROW) {
+            int row = listScroll + (int)(y - LIST_TOP) / ROW;
+            if (row < visibleNodes.size()) {
+                selected = visibleNodes.get(row);
+                detailScroll = 0;
+                setFocused(null);
+                return true;
+            }
         }
         return super.mouseClicked(x, y, button);
     }
-    @Override public boolean mouseReleased(double x, double y, int button) {
-        return super.mouseReleased(x / uiScale, y / uiScale, button);
-    }
-    @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        return super.mouseDragged(x / uiScale, y / uiScale, button, dx / uiScale, dy / uiScale);
-    }
-    @Override public void mouseMoved(double x, double y) { super.mouseMoved(x / uiScale, y / uiScale); }
+
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        x /= uiScale;
-        y /= uiScale;
-        if (x >= leftPos + 8 && x < leftPos + 143 && y >= topPos + 47 && y < topPos + 151) {
-            listScroll = Math.clamp(listScroll - (int) Math.signum(vertical), 0, Math.max(0, visibleNodes.size() - 5));
-            return true;
-        }
-        if (x >= leftPos + 148 && x < leftPos + 352 && y >= topPos + 47 && y < topPos + 129) {
-            detailScroll = Math.clamp(detailScroll - (int) (vertical * 14), 0, Math.max(0, detailHeight - 74));
-            return true;
-        }
-        return super.mouseScrolled(x, y, horizontal, vertical);
+        if (settings || y < 79) return super.mouseScrolled(x, y, horizontal, vertical);
+        if (x < railWidth) listScroll = Math.clamp(listScroll - (int)Math.signum(vertical), 0, Math.max(0, visibleNodes.size() - rows));
+        else detailScroll = Math.clamp(detailScroll - (int)(vertical * 18), 0, Math.max(0, bodyHeight - (height - 100)));
+        return true;
     }
 }

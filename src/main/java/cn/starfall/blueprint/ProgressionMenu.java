@@ -6,7 +6,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /** Position-independent menu; the vanilla menu button packet is the only learning request. */
@@ -31,9 +30,6 @@ public final class ProgressionMenu extends AbstractContainerMenu {
             @Override public void set(int index,int value) { mirror[index]=value; }
             @Override public int getCount() { return mirror.length; }
         };
-        for(int row=0;row<3;row++)for(int col=0;col<9;col++)
-            addSlot(new Slot(inventory,9+row*9+col,100+col*18,174+row*18));
-        for(int col=0;col<9;col++)addSlot(new Slot(inventory,col,100+col*18,232));
         addDataSlots(data);
     }
     public boolean allows(int setting) { return data.get(nodeCount+(setting==PlayerManual.ESPER?2:3))!=0; }
@@ -58,12 +54,6 @@ public final class ProgressionMenu extends AbstractContainerMenu {
     }
     @Override public void removed(Player player) { closed=true;super.removed(player); }
     @Override public ItemStack quickMoveStack(Player player,int index) {
-        if(!stillValid(player)||index<0||index>=slots.size())return ItemStack.EMPTY;
-        Slot slot=slots.get(index);
-        if(!slot.hasItem()||!slot.mayPickup(player))return ItemStack.EMPTY;
-        ItemStack stack=slot.getItem(),before=stack.copy();
-        if(!(index<27?moveItemStackTo(stack,27,36,false):moveItemStackTo(stack,0,27,false)))return ItemStack.EMPTY;
-        if(stack.isEmpty())slot.setByPlayer(ItemStack.EMPTY);else slot.setChanged();
-        slot.onTake(player,stack);return before;
+        return ItemStack.EMPTY;
     }
 }

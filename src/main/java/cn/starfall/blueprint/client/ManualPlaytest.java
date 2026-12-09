@@ -41,7 +41,20 @@ public final class ManualPlaytest {
                 require(ManualArticles.entries().stream().anyMatch(a->a.category().equals("camp")),"Camp articles must remain available");
                 for(var article:ManualArticles.entries()) require(!(article.title().getString()+article.description().getString())
                         .matches("(?s).*(学习|研究解锁|缴纳|前置学习|[Ll]earn|[Uu]nlock).*"),"Study text in article "+article.id());
+                require(screen.getMenu().slots.isEmpty(), "Reader must have no inventory slots");
                 shot("manual-articles.png");
+                var field = screen.children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
+                        .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow();
+                field.setValue("BEST:DRILLING");
+                require(screen.resultCount() == 1, "Search must match IDs regardless of case");
+                press(screen, "by_faction");
+                press(screen, "category.camp");
+                require(screen.resultCount() == 0, "Faction must narrow the current query");
+                press(screen, "category.best");
+                require(screen.resultCount() == 1, "Query must survive changing faction");
+                press(screen, "by_type");
+                press(screen, "category.gear");
+                require(screen.resultCount() == 1, "Equipment directory must contain drilling");
                 Button settings=null;
                 for(var child:screen.children()) if(child instanceof Button button && button.getMessage().equals(ProgressionInventoryTab.text("category.settings"))) settings=button;
                 require(settings!=null,"Personal settings must be present on the registered screen");settings.onPress();phase=2;ticks=0;
@@ -66,6 +79,11 @@ public final class ManualPlaytest {
             try {Files.writeString(mc.gameDirectory.toPath().resolve("manual-result.txt"),"FAIL: "+error);}catch(Exception ignored){}
             mc.stop();
         }
+    }
+    private static void press(ProgressionScreen screen, String key) {
+        screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(button -> button.visible && button.active && button.getMessage().equals(ProgressionInventoryTab.text(key)))
+                .findFirst().orElseThrow().onPress();
     }
     private ManualPlaytest() {}
 }

@@ -13,7 +13,8 @@ param(
     [switch]$ShowWindow,
     [switch]$EsperVisualCheck,
     [switch]$HaijiaFlightCheck,
-    [switch]$AircraftMenuCheck
+    [switch]$AircraftMenuCheck,
+    [switch]$JeiCheck
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -50,6 +51,9 @@ $previousModClasses = $env:MOD_CLASSES
 $env:MOD_CLASSES = "starfall_blueprint%%$modClasses$([IO.Path]::PathSeparator)starfall_blueprint%%$modResources"
 try {
     $arguments = @('-Xmx4G', '-cp', ('"' + $clientClasspath + '"'), ('"@' + $vmArgs + '"'), ('"@' + $programArgs + '"'))
+    if ($JeiCheck) {
+        $arguments = @('-Dstarfall.jeiCheck=true') + $arguments + @('--width', '1280', '--height', '900')
+    }
     if ($QuickPlayWorld) {
         $arguments += @('--quickPlaySingleplayer', ('"' + $QuickPlayWorld + '"'))
     }

@@ -1302,5 +1302,11 @@
   "fusion.starfall_blueprint.paused": "等待所有反应堆区块加载",
   "fusion.starfall_blueprint.missing": "第 %s 层，中心偏移 X %s / Z %s，需要%s",
   "fusion.starfall_blueprint.overlap": "部件已被另一座堆占用",
-  "fusion.starfall_blueprint.status": "产能 %s FE/t · 缓冲 %s FE · 本刻输出 %s FE"
+  "fusion.starfall_blueprint.status": "产能 %s FE/t · 缓冲 %s FE · 本刻输出 %s FE",
+  "jei.starfall_blueprint.conditions": "特殊条件（悬停查看）",
+  "jei.starfall_blueprint.cost": "%s XH · %s 秒",
+  "jei.starfall_blueprint.inputs": "材料 / 工装 / 环境",
+  "jei.starfall_blueprint.outputs": "产物",
+  "jei.starfall_blueprint.retained": "保留的工装／环境；耐久工具每批可能磨损",
+  "jei.starfall_blueprint.special_crafting": "特殊工作台合成"
 }

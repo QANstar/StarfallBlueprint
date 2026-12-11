@@ -1,0 +1,333 @@
+{
+  "type": "starfall_blueprint:bulk_crafting",
+  "result": {
+    "count": 1,
+    "id": "minecraft:diamond"
+  },
+  "inputs": [
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    },
+    {
+      "count": 64,
+      "ingredient": {
+        "item": "minecraft:cobblestone"
+      }
+    }
+  ]
+}

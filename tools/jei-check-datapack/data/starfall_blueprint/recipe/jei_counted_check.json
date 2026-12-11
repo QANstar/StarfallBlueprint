@@ -1,0 +1,8 @@
+{
+  "type": "starfall_blueprint:bulk_crafting",
+  "inputs": [
+    {"ingredient": {"item": "minecraft:iron_ingot"}, "count": 128},
+    {"ingredient": {"tag": "minecraft:planks"}, "count": 64}
+  ],
+  "result": {"id": "minecraft:anvil", "count": 2}
+}

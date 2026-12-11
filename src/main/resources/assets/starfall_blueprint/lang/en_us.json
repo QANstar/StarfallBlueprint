@@ -1303,5 +1303,11 @@
   "fusion.starfall_blueprint.paused": "Waiting for reactor chunks",
   "fusion.starfall_blueprint.missing": "Layer %s, centre offset X %s / Z %s, expected %s",
   "fusion.starfall_blueprint.overlap": "Part belongs to another reactor",
-  "fusion.starfall_blueprint.status": "Generation %s FE/t | Buffer %s FE | Export %s FE"
+  "fusion.starfall_blueprint.status": "Generation %s FE/t | Buffer %s FE | Export %s FE",
+  "jei.starfall_blueprint.conditions": "Conditions (hover for details)",
+  "jei.starfall_blueprint.cost": "%s XH · %s s",
+  "jei.starfall_blueprint.inputs": "Inputs / tools / environment",
+  "jei.starfall_blueprint.outputs": "Outputs",
+  "jei.starfall_blueprint.retained": "Retained tool / environment; tools may lose durability",
+  "jei.starfall_blueprint.special_crafting": "Special crafting"
 }

@@ -1,0 +1,4 @@
+PASS
+Custom layouts: 386
+Catalogue crafting layouts: 114
+{special_crafting=109, autocrafter=2, alloy_furnace=2, prep=24, press=5, crusher=10, quarry=34, refiner=6, recycler=1, bio_processor=1, plant_cultivator=88, phase_extractor=3, lc_alloy_forge=2, lc_parts_fabricator=38, lc_armor_assembler=1, best_workbench=49, hj_assembly=8, pump=1, dew=1, rain_collector=1}

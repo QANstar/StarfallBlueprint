@@ -5,7 +5,16 @@ plugins {
 version = '0.1.0'
 group = 'cn.starfall.blueprint'
 base { archivesName = 'starfall_blueprint' }
-repositories { mavenCentral() }
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.blamejared.com' }
+}
+def jeiVersion = '19.27.0.340'
+dependencies {
+    compileOnly "mezz.jei:jei-1.21.1-common-api:${jeiVersion}"
+    compileOnly "mezz.jei:jei-1.21.1-neoforge-api:${jeiVersion}"
+    runtimeOnly "mezz.jei:jei-1.21.1-neoforge:${jeiVersion}"
+}
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge {
     version = '21.1.228'

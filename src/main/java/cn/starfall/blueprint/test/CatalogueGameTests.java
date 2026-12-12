@@ -37,6 +37,11 @@ public final class CatalogueGameTests {
             var d=CatalogueContent.recipe(recipe.id);List<ItemStack>grid=new ArrayList<>(Collections.nCopies(9,ItemStack.EMPTY));var craft=d.getAsJsonObject("craft");
             if(craft.get("mode").getAsString().startsWith("定形")){var cells=craft.getAsJsonArray("cells");for(int i=0;i<9;i++)if(!cells.get(i).isJsonNull())grid.set(i,material(CatalogueContent.key(cells.get(i)),1));}
             else {int i=0;for(var input:d.getAsJsonArray("inputs"))for(int n=0;n<CatalogueContent.qty(input);n++)grid.set(i++,material(CatalogueContent.key(input),1));}
+            var slots=recipe.getIngredients();
+            if(craft.get("mode").getAsString().startsWith("定形"))
+                h.assertTrue(slots.size()==9,"Missing transfer slots: "+recipe.id);
+            for(int i=0;i<slots.size();i++)
+                h.assertTrue(slots.get(i).test(grid.get(i)),"Incorrect transfer slot "+i+": "+recipe.id);
             var input=CraftingInput.of(3,3,grid);h.assertTrue(recipe.matches(input,h.getLevel()),"Recipe rejects its real 3x3 inputs: "+recipe.id);
             var out=recipe.assemble(input,h.getLevel().registryAccess());var expectedOutput=d.getAsJsonArray("outputs").get(0);h.assertTrue(CatalogueContent.matches(CatalogueContent.key(expectedOutput),out)&&out.getCount()==CatalogueContent.qty(expectedOutput),"Wrong result: "+recipe.id);
             var remaining=recipe.getRemainingItems(input);h.assertTrue(remaining.stream().allMatch(ItemStack::isEmpty),"Catalogue assembly must not duplicate containers: "+recipe.id);h.assertTrue(verified.add(recipe.id),"Duplicate catalogue recipe: "+recipe.id);

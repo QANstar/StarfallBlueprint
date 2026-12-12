@@ -139,13 +139,7 @@ public final class StarfallJeiPlugin implements IModPlugin {
     }
     private static String string(JsonObject json, String key) { return json.has(key) && !json.get(key).isJsonNull() ? json.get(key).getAsString() : ""; }
     static Ingredient ingredient(String key) {
-        return switch (key) {
-            case "plank" -> Ingredient.of(ItemTags.PLANKS);
-            case "log" -> Ingredient.of(ItemTags.LOGS);
-            case "wool" -> Ingredient.of(ItemTags.WOOL);
-            case "coal" -> Ingredient.of(Items.COAL, Items.CHARCOAL);
-            default -> Ingredient.of(CatalogueContent.item(key));
-        };
+        return CatalogueContent.ingredient(key);
     }
     private static Slot counted(Ingredient ingredient, int count) {
         return Slot.items(Arrays.stream(ingredient.getItems()).map(s -> s.copyWithCount(count)).toList(), INPUT);

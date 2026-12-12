@@ -70,19 +70,30 @@ public final class CatalogueCraftingRecipe extends CustomRecipe implements Autom
         return false;
     }
     public ItemStack getResultItem(HolderLookup.Provider provider){var o=definition.getAsJsonArray("outputs").get(0);return CatalogueContent.stack(CatalogueContent.key(o),CatalogueContent.qty(o));}
-    public NonNullList<Ingredient> getIngredients(){var out=NonNullList.<Ingredient>create();for(var in:definition.getAsJsonArray("inputs"))for(int i=0;i<CatalogueContent.qty(in);i++)out.add(Ingredient.of(CatalogueContent.item(CatalogueContent.key(in))));return out;}
-    public AutomaticCraftingLayout.Layout automaticCraftingLayout(){
+    public NonNullList<Ingredient> getIngredients(){
+        var out=NonNullList.<Ingredient>create();
         var craft=definition.getAsJsonObject("craft");
         if(craft.get("mode").getAsString().startsWith("定形")){
-            java.util.List<Ingredient> cells=new java.util.ArrayList<>();
-            for(var cell:craft.getAsJsonArray("cells"))cells.add(cell.isJsonNull()?Ingredient.EMPTY:Ingredient.of(CatalogueContent.item(CatalogueContent.key(cell))));
-            return new AutomaticCraftingLayout.Layout(3,3,cells);
+            // Transfer consumers use list indices as grid positions, including empty cells.
+            for(var cell:craft.getAsJsonArray("cells"))
+                out.add(cell.isJsonNull()?Ingredient.EMPTY:CatalogueContent.ingredient(CatalogueContent.key(cell)));
+        } else {
+            for(var in:definition.getAsJsonArray("inputs"))
+                for(int i=0;i<CatalogueContent.qty(in);i++)out.add(CatalogueContent.ingredient(CatalogueContent.key(in)));
         }
+        return out;
+    }
+    public AutomaticCraftingLayout.Layout automaticCraftingLayout(){
         var ingredients=getIngredients();
+        if(definition.getAsJsonObject("craft").get("mode").getAsString().startsWith("定形"))
+            return new AutomaticCraftingLayout.Layout(3,3,ingredients);
         return new AutomaticCraftingLayout.Layout(ingredients.size(),1,ingredients);
     }
     public boolean isSpecial(){return false;}
-    public boolean canCraftInDimensions(int w,int h){return w*h>=getIngredients().size();}
+    public boolean canCraftInDimensions(int w,int h){
+        var layout=automaticCraftingLayout();
+        return layout.height()==3 ? w>=3 && h>=3 : w*h>=layout.width();
+    }
     public RecipeSerializer<?> getSerializer(){return CatalogueContent.CRAFTING.get();}
     public static final class Serializer implements RecipeSerializer<CatalogueCraftingRecipe> {
         public MapCodec<CatalogueCraftingRecipe> codec(){return Codec.STRING.fieldOf("recipe").xmap(CatalogueCraftingRecipe::new,r->r.id);}

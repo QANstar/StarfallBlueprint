@@ -141,6 +141,15 @@ public final class CatalogueContent {
                 yield StarfallBlueprint.STRUCTURAL_ITEMS.containsKey(name)?StarfallBlueprint.structural(name):null;}
         };
     }
+    public static net.minecraft.world.item.crafting.Ingredient ingredient(String key) {
+        return switch (key) {
+            case "plank" -> net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.tags.ItemTags.PLANKS);
+            case "log" -> net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.tags.ItemTags.LOGS);
+            case "wool" -> net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.tags.ItemTags.WOOL);
+            case "coal" -> net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.world.item.Items.COAL, net.minecraft.world.item.Items.CHARCOAL);
+            default -> net.minecraft.world.item.crafting.Ingredient.of(item(key));
+        };
+    }
     public static boolean matches(String key,ItemStack stack) {
         return switch(key){case "coal"->stack.is(net.minecraft.world.item.Items.COAL)||stack.is(net.minecraft.world.item.Items.CHARCOAL);
             case "plank"->stack.is(net.minecraft.tags.ItemTags.PLANKS);case "log"->stack.is(net.minecraft.tags.ItemTags.LOGS);case "wool"->stack.is(net.minecraft.tags.ItemTags.WOOL);

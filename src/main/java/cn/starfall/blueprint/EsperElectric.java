@@ -13,14 +13,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 final class EsperElectric {
     private static final Map<ServerLevel, List<Field>> FIELDS = new WeakHashMap<>();
-    private static final int FE_PER_CHARGE = 90;
 
     private static final class Field {
         final UUID owner;
@@ -28,7 +25,11 @@ final class EsperElectric {
         final Vec3 anchor;
         final int level;
         final Set<UUID> hit = new HashSet<>();
-        final UUID target;
+        UUID target;
+        Vec3 point, velocity;
+        float strength;
+        int orbitTicks;
+        Vec3 hover;
         long next;
         int wave;
 
@@ -60,7 +61,10 @@ final class EsperElectric {
             }
             case SPARK, PARALYZE, IONIZE -> {
                 LivingEntity victim = aimed(p, 9 + level * 2);
-                if (victim == null) return false;
+                if (victim == null) {
+                    discharge(p, EsperEffects.trace(p, 9 + level * 2));
+                    return true;
+                }
                 bolt(world, p.getEyePosition(), victim.getBoundingBox().getCenter());
                 damage(p, victim, skill == Esper.Skill.SPARK ? 5 + 2.2F * level : 3 + level);
                 if (skill == Esper.Skill.PARALYZE) {
@@ -87,36 +91,12 @@ final class EsperElectric {
                 flash(world, at);
                 EsperEffects.sound(world, at, SoundEvents.BREEZE_JUMP, 1.6F);
             }
-            case FEED, SURGE -> {
-                BlockHitResult block = aimedBlock(p, 6 + level);
-                if (block == null) return false;
-                int available = skill.charge * FE_PER_CHARGE;
-                int delivered = receive(world, block.getBlockPos(), block.getDirection(), available);
-                if (skill == Esper.Skill.SURGE) {
-                    available -= delivered;
-                    for (Direction dir : Direction.values()) {
-                        if (available <= 0) break;
-                        int transfer = receive(world, block.getBlockPos().relative(dir), dir.getOpposite(), available);
-                        delivered += transfer; available -= transfer;
-                    }
-                }
-                if (delivered == 0) return false;
-                bolt(world, p.getEyePosition(), block.getLocation());
-                p.sendSystemMessage(Esper.label("feed_result", delivered));
+            case FEED -> {
+                var satellites = new Field(p, skill, at, level, null);
+                add(p, satellites);
+                EsperEffects.sound(world, at, SoundEvents.BEACON_ACTIVATE, 1.8F);
             }
-            case SCAN -> {
-                int radius = 4 + level, count = 0;
-                BlockPos center = p.blockPosition();
-                for (BlockPos pos : BlockPos.withinManhattan(center, radius, 3, radius)) {
-                    if (!world.hasChunkAt(pos) || !visible(p, p.getEyePosition(), Vec3.atCenterOf(pos))) continue;
-                    if (!world.hasNeighborSignal(pos) && port(world, pos, null) == null) continue;
-                    flash(world, Vec3.atCenterOf(pos));
-                    if (++count == 24) break;
-                }
-                if (count == 0) return false;
-                p.sendSystemMessage(Esper.label("scan_result", count));
-                ring(world, at.add(0, .2, 0), radius);
-            }
+            case SCAN -> { return rail(p, level); }
             case INSULATE -> {
                 data.putLong("Insulation", time + 70 + level * 26);
                 data.putInt("InsulationHits", 2 + level);
@@ -133,10 +113,9 @@ final class EsperElectric {
                 EsperEffects.sound(world, at, SoundEvents.WARDEN_SONIC_BOOM, 1.6F);
             }
             case STORM -> {
-                BlockHitResult block = aimedBlock(p, 17 + level * 3);
-                LivingEntity victim = aimed(p, 17 + level * 3);
-                if (block == null && victim == null) return false;
-                Vec3 focus = victim == null ? block.getLocation() : victim.position();
+                int range = 17 + level * 3;
+                LivingEntity victim = aimed(p, range);
+                Vec3 focus = victim == null ? EsperEffects.trace(p, range) : victim.position();
                 add(p, new Field(p, skill, focus, level, null));
                 ring(world, focus.add(0, .16, 0), 4 + .6 * level);
                 EsperEffects.sound(world, focus, SoundEvents.AMETHYST_BLOCK_CHIME, .57F);
@@ -146,7 +125,6 @@ final class EsperElectric {
                 AABB ray = new AABB(from, to).inflate(.7);
                 var targets = world.getEntitiesOfClass(LivingEntity.class, ray, victim ->
                         EsperEffects.canAffect(p, victim) && victim.getBoundingBox().inflate(.34).clip(from, to).isPresent());
-                if (targets.isEmpty()) return false;
                 targets.sort(Comparator.comparingDouble(p::distanceToSqr));
                 for (int i = 0; i < Math.min(targets.size(), 2 + level); i++)
                     damage(p, targets.get(i), Math.max(3, 11 + 2.8F * level - 2.5F * i));
@@ -200,6 +178,8 @@ final class EsperElectric {
                     || Esper.school(owner.getPersistentData().getCompound(Esper.DATA)) != Esper.School.ELECTRIC) return true;
             if (now < field.next) return false;
             return switch (field.skill) {
+                case FEED -> satellites(owner, field);
+                case SURGE -> thunderCore(owner, field);
                 case PULSE -> pulse(owner, field, now);
                 case STORM -> storm(owner, field, now);
                 case IONIZE -> ionize(owner, field, now);
@@ -299,19 +279,180 @@ final class EsperElectric {
         return EsperEffects.target(p, EsperEffects.trace(p, range), victim -> EsperEffects.canAffect(p, victim))
                 instanceof LivingEntity victim ? victim : null;
     }
-    private static BlockHitResult aimedBlock(ServerPlayer p, double range) {
-        Vec3 end = EsperEffects.trace(p, range).add(p.getLookAngle().scale(.02));
-        var hit = p.serverLevel().clip(new ClipContext(p.getEyePosition(), end, ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, p));
-        return hit.getType() == HitResult.Type.BLOCK ? hit : null;
+    static void discharge(ServerPlayer p, Vec3 end) {
+        bolt(p.serverLevel(), p.getEyePosition(), end);
+        flash(p.serverLevel(), end);
+        EsperEffects.sound(p.serverLevel(), end, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.55F);
     }
-    private static IEnergyStorage port(ServerLevel l, BlockPos p, Direction face) {
-        return l.hasChunkAt(p) ? l.getCapability(Capabilities.EnergyStorage.BLOCK, p, face) : null;
+    private static boolean rail(ServerPlayer p, int level) {
+        var ammo = p.getMainHandItem();
+        if (!(ammo.is(Items.IRON_INGOT) || ammo.is(Items.IRON_NUGGET) || ammo.is(Items.RAW_IRON)
+                || ammo.is(Items.IRON_BLOCK) || ammo.is(CatalogueContent.item("iron_plate")))) return false;
+        var world = p.serverLevel();
+        Vec3 from = p.getEyePosition(), axis = p.getLookAngle().normalize();
+        Vec3 right = axis.cross(new Vec3(0,1,0)).normalize();
+        if (right.lengthSqr() < .01) right = new Vec3(1,0,0);
+        Vec3 up = right.cross(axis).normalize();
+        var cells = new LinkedHashSet<BlockPos>();
+        double range = 80 + 16 * level;
+        Vec3 end = railTrace(p,from,axis,range,cells);
+        double length = from.distanceTo(end);
+        var targets = world.getEntitiesOfClass(LivingEntity.class, new AABB(from,end).inflate(4),
+                e -> EsperEffects.canAffect(p,e));
+        // Each lane stops at its own obstruction. Remove hits so wide entities take damage once.
+        for (int x=-2; x<=2; x++) for (int y=-2; y<=2; y++) {
+            Vec3 start = from.add(right.scale(x)).add(up.scale(y));
+            Vec3 stop = x==0 && y==0 ? end : railTrace(p,start,axis,length,cells);
+            targets.removeIf(entity -> {
+                if (entity.getBoundingBox().inflate(.51).clip(start,stop).isEmpty()) return false;
+                damage(p,entity,24 + 6 * level);
+                flash(world,entity.getBoundingBox().getCenter());
+                return true;
+            });
+        }
+        ammo.consume(1,p);
+        var ordered = new ArrayList<>(cells);
+        ordered.sort(Comparator.comparingDouble(pos -> Vec3.atCenterOf(pos).subtract(from).dot(axis)));
+        EsperCollapse.enqueueSlice(p,ordered,level);
+        EsperNetworking.fracture(world, EsperNetworking.Pattern.RAIL, from, axis, (float)from.distanceTo(end), 16);
+        EsperEffects.sound(world, from, Esper.RAIL_LAUNCH.get(), 1F);
+        return true;
     }
-    private static int receive(ServerLevel l, BlockPos p, Direction face, int amount) {
-        IEnergyStorage port = port(l, p, face);
-        return port == null || !port.canReceive() ? 0 : port.receiveEnergy(amount, false);
+
+    private static Vec3 railTrace(ServerPlayer p, Vec3 from, Vec3 axis, double range, Set<BlockPos> cells) {
+        var world = p.serverLevel();
+        Vec3 limit = from.add(axis.scale(range));
+        if (range <= 1) return limit;
+        Vec3 start = from.add(axis);
+        return net.minecraft.world.level.BlockGetter.traverseBlocks(start,limit,cells,(path,pos) -> {
+            if (!world.isInWorldBounds(pos) || !world.hasChunkAt(pos) || !world.getWorldBorder().isWithinBounds(pos))
+                return new AABB(pos).clip(start,limit).orElse(start);
+            var state = world.getBlockState(pos);
+            if (state.hasBlockEntity() || state.getDestroySpeed(world,pos)<0
+                    || !world.mayInteract(p,pos) || !EsperDomain.allows(world,p,Vec3.atCenterOf(pos)))
+                return new AABB(pos).clip(start,limit).orElse(start);
+            if (!state.isAir()) path.add(pos.immutable());
+            return null;
+        },path -> limit);
     }
+
+    private static void orb(ServerLevel world, Vec3 at, float size) {
+        EsperNetworking.fracture(world, EsperNetworking.Pattern.ORB, at, new Vec3(0,1,0), size, 4);
+    }
+
+    static void chargeOrb(ServerPlayer p) {
+        EsperNetworking.aura(p, EsperNetworking.Aura.CHARGING, 1, 32);
+        EsperEffects.sound(p.serverLevel(),p.position(),SoundEvents.BEACON_POWER_SELECT,.8F);
+    }
+
+    static void launchOrb(ServerPlayer p, int level, float strength) {
+        Field f = new Field(p, Esper.Skill.SURGE, p.getEyePosition(), level, null);
+        f.point = f.anchor;
+        f.velocity = p.getLookAngle().scale(.20 + strength * .05);
+        f.strength = strength;
+        add(p, f);
+        EsperEffects.sound(p.serverLevel(), f.point, SoundEvents.BREEZE_JUMP, .65F);
+    }
+
+    private static List<LivingEntity> nearby(ServerPlayer p, Vec3 center, double radius) {
+        var targets = p.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius),
+                e -> EsperEffects.canAffect(p,e) && e.getBoundingBox().getCenter().distanceToSqr(center) <= radius * radius
+                        && visible(p,center,e.getBoundingBox().getCenter()));
+        targets.sort(Comparator.comparingDouble(e -> e.distanceToSqr(center)));
+        return targets;
+    }
+
+    private static boolean satellites(ServerPlayer p, Field f) {
+        Vec3 center = p.getBoundingBox().getCenter();
+        int count = 3 + f.level / 2;
+        boolean fire = f.wave % 14 == 0;
+        var targets = fire ? nearby(p,center,4 + .5 * f.level).stream().filter(e ->
+                e instanceof net.minecraft.world.entity.monster.Enemy
+                || e instanceof net.minecraft.world.entity.Mob mob && mob.getTarget() == p
+                || e == p.getLastHurtByMob() && p.tickCount - p.getLastHurtByMobTimestamp() < 100
+        ).toList() : List.<LivingEntity>of();
+        if (f.wave % 2 == 0) for (int i = 0; i < count; i++) {
+            double angle = Math.TAU * i / count + f.wave * .085;
+            Vec3 pos = center.add(1.42 * Math.cos(angle), .26 + .34 * Math.sin(angle * 2), 1.42 * Math.sin(angle));
+            orb(p.serverLevel(), pos, .21F);
+            if (i < targets.size()) {
+                var enemy = targets.get(i);
+                bolt(p.serverLevel(), pos, enemy.getBoundingBox().getCenter());
+                damage(p, enemy, 2 + f.level);
+            }
+        }
+        return ++f.wave >= 90 + 14 * f.level;
+    }
+
+    private static boolean thunderCore(ServerPlayer p, Field f) {
+        var world = p.serverLevel();
+        boolean burst = false;
+        if (f.hover == null) {
+            double remaining = 26.6 + 14 * f.strength - f.anchor.distanceTo(f.point);
+            boolean atLimit = remaining <= f.velocity.length();
+            Vec3 next = f.point.add(atLimit ? f.velocity.normalize().scale(remaining) : f.velocity);
+            if (!world.hasChunkAt(BlockPos.containing(next)) || !world.isInWorldBounds(BlockPos.containing(next))) {
+                next = f.point;
+                atLimit = true;
+            }
+            var wall = world.clip(new ClipContext(f.point,next,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
+            var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(p,f.point,wall.getLocation(),
+                    new AABB(f.point,next).inflate(1), e -> EsperEffects.canAffect(p,e), 2);
+            if (hit != null) {
+                f.target = hit.getEntity().getUUID();
+                f.point = hit.getLocation();
+                f.hover = f.point;
+            } else {
+                f.point = wall.getLocation();
+                if (wall.getType() != HitResult.Type.MISS) {
+                    f.point = f.point.add(Vec3.atLowerCornerOf(wall.getDirection().getNormal()).scale(.32));
+                    f.hover = f.point;
+                } else if (atLimit) f.hover = f.point;
+            }
+        } else {
+            double a = ++f.orbitTicks * .105;
+            if (f.target != null && world.getEntity(f.target) instanceof LivingEntity enemy && EsperEffects.canAffect(p,enemy)
+                    && enemy.distanceToSqr(f.point) < 64) {
+                Vec3 center = enemy.getBoundingBox().getCenter();
+                Vec3 orbit = center.add(1.2 * Math.cos(a), .54 * Math.sin(a * 2), 1.2 * Math.sin(a));
+                f.point = visible(p,center,orbit) ? orbit : center;
+                f.hover = f.point;
+            } else {
+                f.target = null;
+                Vec3 drift = f.hover.add(.5*Math.sin(a), .31*Math.sin(a*1.53), .44*Math.sin(a*.71));
+                var obstacle = world.clip(new ClipContext(f.hover,drift,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
+                f.point = obstacle.getType()==HitResult.Type.MISS ? drift : f.hover.lerp(obstacle.getLocation(),.8);
+            }
+            burst = f.orbitTicks >= 40 + (f.level-1)*5 + Math.round(40*f.strength);
+        }
+        orb(world, f.point, .46F + .36F * f.strength);
+        double range = 3 + .4 * f.level + f.strength;
+        if (burst) {
+            detonate(p,f.point,range+1,8 + 2 * f.level + 9 * f.strength);
+        } else if (f.wave % 10 == 0) {
+            var targets = nearby(p, f.point, range);
+            for (int i=0;i<Math.min(4,targets.size());i++) {
+                var victim=targets.get(i);
+                bolt(world,f.point,victim.getBoundingBox().getCenter());
+                damage(p,victim,2 + f.level + f.strength * 2);
+            }
+        }
+        f.wave++;
+        return burst;
+    }
+
+    static void detonate(ServerPlayer p, Vec3 center, double radius, float amount) {
+        var world = p.serverLevel();
+        var bounds = new AABB(center,center).inflate(radius);
+        for (var victim : world.getEntitiesOfClass(LivingEntity.class,bounds,
+                e -> (e==p || EsperEffects.canAffect(p,e)) && e.getBoundingBox().distanceToSqr(center)<=radius*radius)) {
+            if (victim==p) p.hurt(p.damageSources().magic(),amount);
+            else damage(p,victim,amount);
+        }
+        EsperNetworking.fracture(world,EsperNetworking.Pattern.NOVA,center,new Vec3(0,1,0),(float)radius,23);
+        EsperEffects.sound(world,center,SoundEvents.LIGHTNING_BOLT_THUNDER,1.5F);
+    }
+
     static void damage(ServerPlayer source, LivingEntity target, float damage) {
         target.hurt(source.damageSources().playerAttack(source), damage);
         onHit(source, target);

@@ -1,4 +1,8 @@
 {
+  "rail_launch": {
+    "subtitle": "esper.subtitle.rail_launch",
+    "sounds": ["starfall_blueprint:esper/rail_launch"]
+  },
   "hj_engine": {
     "subtitle": "hj.subtitle.engine",
     "sounds": [

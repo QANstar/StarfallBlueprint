@@ -70,7 +70,8 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
         return addRenderableWidget(new Control(leftPos + x, topPos + y, w, h, name, press));
     }
     private void choose(Esper.School school) {
-        if (tree() == school || menu.school() != null) return;
+        if (tree() == school) return;
+        if (menu.school() != null) { send(EsperMenu.SWITCH + school.ordinal()); return; }
         preview = school;
         rebuildWidgets();
     }
@@ -227,8 +228,11 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
         if (displayed != tree()) rebuildWidgets();
         if (treeW >= 50) {
             int selectedIndex = selected.ordinal();
-            space.active = menu.school() == null && displayed != Esper.School.SPACE;
-            electric.active = menu.school() == null && displayed != Esper.School.ELECTRIC;
+            space.active = displayed != Esper.School.SPACE;
+            electric.active = displayed != Esper.School.ELECTRIC;
+            var hint = menu.school() == null ? null : net.minecraft.client.gui.components.Tooltip.create(Esper.label("switch_hint"));
+            space.setTooltip(space.active ? hint : null);
+            electric.setTooltip(electric.active ? hint : null);
             train.setMessage(Esper.label(menu.school() == null ? "awaken" : menu.level(selectedIndex) == 0 ? "learn" : "train"));
             train.active = menu.canTrain(selectedIndex);
             promote.active = menu.canPromote();

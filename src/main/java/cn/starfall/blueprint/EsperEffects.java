@@ -61,12 +61,15 @@ final class EsperEffects {
             case PORTAL -> {
                 boolean projected = EsperProjection.active(p);
                 Vec3 a = at.add(horizontal(EsperProjection.look(p)).scale(2.1));
-                Vec3 b = projected ? EsperProjection.feet(p) : landing(p, 12 + level * 5, true);
-                if (b == null || !safe(l, p, a, !projected) || !EsperDomain.allows(l, p, a) || a.distanceToSqr(b) < 16) return false;
-                if (projected && (!safe(l, p, b, false) || !EsperDomain.allows(l, p, b))) return false;
+                Vec3 b = projected ? EsperProjection.feet(p) : portalExit(p,12+level*5);
+                if (b == null || !safe(l,p,b,false) || !EsperDomain.allows(l,p,b)) return false;
+                if (!safe(l,p,a,false) || !EsperDomain.allows(l,p,a) || a.distanceToSqr(b)<4) a=at;
+                if (a.distanceToSqr(b)<1 || !EsperDomain.allows(l,p,a)) return false;
                 List<Portal> list = PORTALS.computeIfAbsent(l, key -> new ArrayList<>());
                 list.removeIf(portal -> portal.owner.equals(p.getUUID()));
-                list.add(new Portal(p.getUUID(), a, b, l.getGameTime() + 120 + level * 60, !projected, new HashSet<>()));
+                var inside = new HashSet<UUID>();
+                if (a.distanceToSqr(at)<1) inside.add(p.getUUID());
+                list.add(new Portal(p.getUUID(), a, b, l.getGameTime() + 120 + level * 60, false, inside));
                 fracture(l, PORTAL, a.add(0, 1, 0), b.subtract(a), 1.12F, 38);
                 fracture(l, PORTAL, b.add(0, 1, 0), a.subtract(b), 1.12F, 38);
                 sound(l, at, SoundEvents.PORTAL_TRIGGER, 1.7F);
@@ -91,17 +94,7 @@ final class EsperEffects {
                 p.resetFallDistance(); p.onUpdateAbilities();
                 fracture(l, WAKE, at, new Vec3(0, 1, 0), 1.55F, 20);
             }
-            case PULL -> {
-                Entity selected = target(p, trace(p, 18 + level * 4), e -> canAffect(p, e));
-                if (!(selected instanceof LivingEntity target)) return false;
-                Vec3 destination = EsperProjection.feet(p).add(horizontal(EsperProjection.look(p)).scale(1.7));
-                if (!safe(l, target, destination, false) || !EsperDomain.allows(l, p, destination)
-                        || (target instanceof ServerPlayer other && !EsperDomain.allows(l, other, destination))) return false;
-                fracture(l, RIFT, target.getBoundingBox().getCenter(), p.getLookAngle(), 1.05F, 24);
-                fracture(l, RIFT, destination.add(0, .8, 0), p.getLookAngle(), 1.05F, 24);
-                teleport(target, destination); sound(l, at, SoundEvents.ENDERMAN_TELEPORT, 1.5F);
-                if (level >= 3) bind(p, target, 8 + level * 3);
-            }
+            case PULL, STRATA, SANCTUM -> { return SpatialControl.begin(p,skill,level); }
             case LOCK -> {
                 if (!(target(p, trace(p, 22 + level * 4), e -> canAffect(p, e)) instanceof LivingEntity target)) return false;
                 bind(p, target, 28 + level * 14);
@@ -133,8 +126,12 @@ final class EsperEffects {
 
     static boolean arc(ServerPlayer p, int level) {
         ServerLevel l = p.serverLevel();
-        Entity first = target(p, trace(p, 8 + level * 2), e -> canAffect(p, e));
-        if (!(first instanceof LivingEntity current)) return false;
+        Vec3 endPoint = trace(p, 8 + level * 2);
+        Entity first = target(p, endPoint, e -> canAffect(p, e));
+        if (!(first instanceof LivingEntity current)) {
+            EsperElectric.discharge(p, endPoint);
+            return true;
+        }
         Vec3 start = p.getEyePosition();
         Set<Entity> seen = new HashSet<>();
         for (int jump = 0; jump < 1 + level && current != null; jump++) {
@@ -267,6 +264,18 @@ final class EsperEffects {
         }
         return null;
     }
+    private static Vec3 portalExit(ServerPlayer p, double range) {
+        Vec3 end = trace(p,range);
+        for (double back=0;back<=2;back+=.25) {
+            Vec3 point=end.subtract(p.getLookAngle().scale(back));
+            for (double dy : new double[]{-1,0,-1.85}) {
+                Vec3 feet=point.add(0,dy,0);
+                if (safe(p.serverLevel(),p,feet,false) && EsperDomain.allows(p.serverLevel(),p,feet)) return feet;
+            }
+        }
+        return null;
+    }
+
     private static Vec3 landing(ServerPlayer p, double range, boolean grounded) {
         Vec3 end = trace(p, range).subtract(p.getLookAngle().scale(.7));
         for (double depth = 0; depth <= 3; depth += .5) {
@@ -334,6 +343,7 @@ final class EsperEffects {
     }
 
     static void endModeEffects(ServerPlayer player, CompoundTag data) {
+        SpatialControl.clear(player);
         EsperProjection.stop(player);
         EsperVolley.cancel(player);
         EsperChannel.cancel(player);

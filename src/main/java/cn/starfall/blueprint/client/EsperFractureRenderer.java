@@ -27,10 +27,24 @@ public final class EsperFractureRenderer {
     private static final RenderType TYPE = RenderType.debugStructureQuads();
     private static final List<Effect> ACTIVE = new ArrayList<>();
     private static final HashMap<Integer, VisibleAura> GUARDS = new HashMap<>(), VOLLEYS = new HashMap<>();
+    private static final HashMap<Integer, VisibleAura> CHARGES = new HashMap<>();
     private static ClientLevel world;
     private record Shard(Vec3 a, Vec3 b, Vec3 c, Vec3 drift, double spin) {}
     private record Effect(Fracture packet, long started, Vec3 u, Vec3 v, List<Shard> shards) {}
     private record VisibleAura(int amount, long started, long until) {}
+
+    public static void previewStrata(cn.starfall.blueprint.EsperNetworking.StrataPreview preview) {
+        var level=Minecraft.getInstance().level;
+        if (level==null) return;
+        selectWorld(level);
+        ACTIVE.removeIf(e->e.packet.pattern()==Pattern.GRID);
+        Vec3 n=Vec3.atLowerCornerOf(preview.normal().getNormal());
+        Vec3 u=n.cross(Math.abs(n.y)>.95?new Vec3(1,0,0):new Vec3(0,1,0));
+        for(var pos:preview.faces()) {
+            var packet=new Fracture(Pattern.GRID,Vec3.atCenterOf(pos).add(n.scale(.512)),n,.5F,3,0);
+            ACTIVE.add(new Effect(packet,level.getGameTime(),u,n.cross(u),List.of()));
+        }
+    }
 
     public static void receive(Fracture packet) {
         var level = Minecraft.getInstance().level;
@@ -68,7 +82,7 @@ public final class EsperFractureRenderer {
     public static void receiveAura(Aura packet) {
         selectWorld(Minecraft.getInstance().level);
         if (world == null) return;
-        var auras = packet.kind() == Aura.GUARD ? GUARDS : VOLLEYS;
+        var auras = packet.kind() == Aura.GUARD ? GUARDS : packet.kind() == Aura.CHARGING ? CHARGES : VOLLEYS;
         if (packet.life() == 0 || packet.amount() == 0) auras.remove(packet.entity());
         else {
             long now = world.getGameTime();
@@ -82,6 +96,7 @@ public final class EsperFractureRenderer {
         ACTIVE.clear();
         GUARDS.clear();
         VOLLEYS.clear();
+        CHARGES.clear();
         world = level;
     }
 
@@ -94,7 +109,8 @@ public final class EsperFractureRenderer {
         ACTIVE.removeIf(effect -> tick - effect.started >= effect.packet.life());
         GUARDS.values().removeIf(aura -> aura.until <= tick);
         VOLLEYS.values().removeIf(aura -> aura.until <= tick);
-        if (ACTIVE.isEmpty() && GUARDS.isEmpty() && VOLLEYS.isEmpty()) return;
+        CHARGES.values().removeIf(aura -> aura.until <= tick);
+        if (ACTIVE.isEmpty() && GUARDS.isEmpty() && VOLLEYS.isEmpty() && CHARGES.isEmpty()) return;
         Vec3 camera = event.getCamera().getPosition();
         var effects = new ArrayList<>(ACTIVE);
         effects.sort(Comparator.comparingDouble((Effect e) -> camera.distanceToSqr(e.packet.center())).reversed());
@@ -126,6 +142,16 @@ public final class EsperFractureRenderer {
                             opacity * .11F, .004, 0x74caff, true);
                 }
             }
+        });
+        CHARGES.forEach((id, aura) -> {
+            var entity = world.getEntity(id);
+            if (entity == null || !entity.isAlive()) return;
+            float elapsed = tick - aura.started + partial;
+            float strength = Math.clamp(elapsed / 30F, 0, 1);
+            Vec3 center = entity.getEyePosition(partial).add(entity.getViewVector(partial).scale(1.9)).add(0,-.45,0);
+            var orb = new Fracture(Pattern.ORB,center,new Vec3(0,1,0),.18F + .44F*strength,32,id);
+            var effect = new Effect(orb,aura.started,new Vec3(0,0,-1),new Vec3(-1,0,0),List.of());
+            draw(effect,out,pose,camera,elapsed/32F);
         });
         VOLLEYS.forEach((id, aura) -> {
             var entity = world.getEntity(id);
@@ -196,12 +222,152 @@ public final class EsperFractureRenderer {
             }
             return;
         }
+        if (pattern == Pattern.GRID) {
+            Vec3 n=e.packet.normal();
+            Vec3 x=e.u.scale(radius), y=e.v.scale(radius);
+            quad(out,pose,center.subtract(x).subtract(y),center.add(x).subtract(y),center.add(x).add(y),
+                    center.subtract(x).add(y),0x35def8,.16F);
+            for(double i=-radius; i<=radius; i++) {
+                boolean rim=Math.abs(i)==radius;
+                Vec3 a=center.add(e.u.scale(i)), b=center.add(e.v.scale(i));
+                double width=.016;
+                int color=rim?0xffe68a:0x55faff;
+                EsperSpatialGeometry.segment(out,pose,a.subtract(y),a.add(y),n,width,color,.95F);
+                EsperSpatialGeometry.segment(out,pose,b.subtract(x),b.add(x),n,width,color,.95F);
+            }
+            return;
+        }
+        if (pattern == Pattern.DOME) {
+            Vec3 up=e.packet.normal();
+            EsperSpatialGeometry.shell(out,pose,center,radius,.22F,0);
+            for (int i=-4;i<=4;i++) {
+                double h=i*.2;
+                ripple(out,pose,center.add(up.scale(h*radius)),up,e.u,radius*Math.sqrt(1-h*h),
+                        i==0?.98F:.54F,i==0?.085:.025,i==0?0xffde99:0x66ddff,false);
+            }
+            for (int i=0;i<8;i++) {
+                Vec3 n=polar(e.u,e.v,i*Math.PI/8,1);
+                ripple(out,pose,center,n,up,radius,.57F,.027,0xbe99ff,false);
+            }
+            double h=t*2-1;
+            ripple(out,pose,center.add(up.scale(h*radius)),up,e.u,radius*Math.sqrt(1-h*h),
+                    alpha,.105,0xf4ffff,false);
+            return;
+        }
+        if (pattern == Pattern.NOVA) {
+            double r=radius*(1-Math.pow(1-Math.min(1,t*3),3));
+            float glow=Math.min(1,(1-t)*2.6F);
+            EsperSpatialGeometry.shell(out,pose,center,r,glow*.42F,t*.7);
+            EsperSpatialGeometry.shell(out,pose,center,r*.36,glow*.7F,-t);
+            var rng=new Random(e.packet.seed() + (int)(t*11));
+            for (int i=0;i<42;i++) {
+                double y=1-(i+.5)/21, a=i*2.39996+t;
+                Vec3 ray=polar(e.u,e.v,a,Math.sqrt(1-y*y)).add(0,y,0);
+                Vec3 u=ray.cross(e.packet.normal()).normalize(), v=ray.cross(u);
+                Vec3 previous=center;
+                for(int j=1;j<=10;j++) {
+                    double f=j*.1;
+                    Vec3 tip=center.add(ray.scale(r*f)).add(polar(u,v,rng.nextDouble()*Math.TAU,
+                            r*.14*Math.sin(Math.PI*f)));
+                    wire(out,pose,previous,tip,u,v,glow,1.55-.7*f);
+                    if(j==5 || j==7) {
+                        Vec3 fork=tip.add(polar(u,v,rng.nextDouble()*Math.TAU,r*.28));
+                        Vec3 kink=tip.lerp(fork,.48).add(ray.scale(r*.09));
+                        wire(out,pose,tip,kink,u,v,glow,.72);
+                        wire(out,pose,kink,fork,u,v,glow,.48);
+                    }
+                    previous=tip;
+                }
+                // Continue each discharge along the spherical boundary.
+                for(int j=1;j<=7;j++) {
+                    double arc=.09*j;
+                    Vec3 tip=center.add(ray.scale(Math.cos(arc)).add(u.scale(Math.sin(arc)))
+                            .add(v.scale((rng.nextDouble()-.5)*.13)).normalize().scale(r));
+                    wire(out,pose,previous,tip,u,ray,glow,1.15);
+                    previous=tip;
+                }
+            }
+            return;
+        }
+        if (pattern == Pattern.ORB) {
+            boolean charging = e.packet.life() == 32;
+            float glow = charging ? .93F : 1 - t;
+            EsperSpatialGeometry.shell(out,pose,center,radius,glow*.33F,-t);
+            EsperSpatialGeometry.shell(out,pose,center,radius*.23,glow,t);
+            var rng = new Random(e.packet.seed() + (charging ? 0 : (int)(t*2)));
+            int count = !charging && radius < .3 ? 3 : 7;
+            for (int i=0; i<count; i++) {
+                double y=2*(i+rng.nextDouble())/count-1;
+                Vec3 ray=polar(e.u,e.v,rng.nextDouble()*Math.TAU+(charging ? t*4 : 0),Math.sqrt(1-y*y)).add(0,y,0);
+                Vec3 u=ray.cross(Math.abs(y)>.9?e.u:e.packet.normal()).normalize(), v=ray.cross(u);
+                float strength=glow*(.6F+.4F*rng.nextFloat());
+                Vec3 prev=center;
+                for (int j=1;j<=9;j++) {
+                    double fraction=j/9.0;
+                    Vec3 next=center.add(ray.scale(radius*fraction))
+                            .add(polar(u,v,rng.nextDouble()*Math.TAU,radius*.16*Math.sin(Math.PI*fraction)));
+                    wire(out,pose,prev,next,u,v,strength,radius*(1.4-.7*fraction));
+                    if (j==4 || j==6) {
+                        Vec3 fork=polar(u,v,rng.nextDouble()*Math.TAU,radius*.34);
+                        Vec3 tip=next.add(fork).add(ray.scale(radius*.19));
+                        Vec3 kink=next.lerp(tip,.48).add(ray.scale(-radius*.1));
+                        wire(out,pose,next,kink,u,v,strength*.8F,radius*.6);
+                        wire(out,pose,kink,tip,u,v,strength*.65F,radius*.34);
+                    }
+                    prev=next;
+                }
+            }
+            return;
+        }
+        if (pattern == Pattern.RAIL) {
+            Vec3 axis=e.packet.normal(), end=center.add(axis.scale(radius));
+            Vec3 start=center.add(axis.scale(Math.min(.9,radius))).add(e.u.scale(.48)).add(e.v.scale(.36));
+            double width=1-Math.pow(t,1.5);
+            for (int i=0;i<12;i++) {
+                Vec3 a=polar(e.u,e.v,i*Math.TAU/12,width);
+                Vec3 b=polar(e.u,e.v,(i+1)*Math.TAU/12,width);
+                for (int layer=0;layer<3;layer++) {
+                    double r=layer==0?2.45:layer==1?1.3:.56;
+                    Vec3 x=a.scale(r),y=b.scale(r);
+                    quad(out,pose,start.add(x.scale(.14)),end.add(x),end.add(y),start.add(y.scale(.14)),
+                            layer==0?0xff640f:layer==1?0xffc33e:0xffffec,(1-t)*(layer==0?.32F:1));
+                }
+            }
+            ripple(out,pose,end,axis,e.u,.55+3*t,1-t,.14,0xffb13b,false);
+            for (double d=2+8*t; d<radius; d+=8) {
+                Vec3 point = start.lerp(end,d/radius);
+                ripple(out,pose,point,axis,e.u,.78+1.75*d/radius+t*1.2,alpha,.045,0xffbc52,false);
+            }
+            return;
+        }
         if (pattern == Pattern.WARP) {
-            for (int i = 0; i < 38; i++) {
-                double a = i*Math.TAU/38, b=(i+1)*Math.TAU/38;
-                Vec3 left = center.add(polar(e.u,e.v,a,radius*(1+.17*Math.sin(a*5+t*4))));
-                Vec3 right = center.add(polar(e.u,e.v,b,radius*(1+.17*Math.sin(b*5+t*4))));
-                EsperSpatialGeometry.segment(out,pose,left,right,e.packet.normal(),.024,0xd5faff,alpha);
+            Vec3 axis = e.packet.normal();
+            Vec3 side = new Vec3(-axis.z, 0, axis.x).normalize();
+            if (side.lengthSqr() < .01) side = new Vec3(1,0,0);
+            Vec3 up = axis.cross(side);
+            double width = Math.clamp(e.packet.life() - 14, 1, 3) + .5;
+            double head = radius * Math.min(1, .12 + t * 4);
+            Vec3 tip = center.add(axis.scale(head));
+            Vec3 start = center.add(axis.scale(.85));
+            // A swept white edge, two trailing facets and a scattering of glass splinters.
+            for (int sign : new int[]{-1, 1}) {
+                Vec3 wing = tip.add(side.scale(sign * width)).subtract(axis.scale(.7));
+                Vec3 tail = wing.subtract(axis.scale(Math.min(head * .65, 5))).add(up.scale(.2 * sign));
+                int tint = sign > 0 ? 0x49eaff : 0xb58aff;
+                quad(out,pose,tip,wing,tail,start,tint,alpha*.28F);
+                EsperSpatialGeometry.segment(out,pose,tip,wing,up,.18,tint,alpha*.65F);
+                EsperSpatialGeometry.segment(out,pose,tip,wing,up,.045,0xffffff,alpha);
+                EsperSpatialGeometry.segment(out,pose,tail,wing,up,.025,tint,alpha);
+            }
+            EsperSpatialGeometry.segment(out,pose,start,tip,side,.09,0xd5ffff,alpha);
+            var random = new Random(e.packet.seed());
+            for (int i=0; i<46; i++) {
+                double d = random.nextDouble()*radius;
+                double spread = random.nextDouble()*2-1, lift = random.nextDouble()*2-1;
+                if (d > head || d < 1) continue;
+                Vec3 a = center.add(axis.scale(d)).add(side.scale(spread*width*(.45+t))).add(up.scale(lift*t*2));
+                Vec3 b = a.add(axis.scale(.22+.38*Math.abs(lift))).add(up.scale(lift*.25));
+                quad(out,pose,a,b,b.add(side.scale(.055)),a.add(up.scale(.09)),i%2==0?0xffffff:0x78daff,alpha);
             }
             return;
         }
@@ -222,6 +388,15 @@ public final class EsperFractureRenderer {
             return;
         }
         if (center.lengthSqr() < .28) return;
+        if (pattern == Pattern.RIFT || pattern == Pattern.PORTAL || pattern == Pattern.BIND || pattern == Pattern.WAKE) {
+            for (int i=0;i<3;i++) {
+                double a=t*Math.TAU+i*Math.TAU/3;
+                Vec3 n=e.packet.normal().add(polar(e.u,e.v,a,.46)).normalize();
+                Vec3 tangent=n.cross(e.packet.normal()).normalize();
+                ripple(out,pose,center,n,tangent,radius*(.76+.14*i),alpha,.023*radius,
+                       i==0?0xffce81:i==1?0x75ecff:0xc28aff,true);
+            }
+        }
         double growth = pattern == Pattern.SHATTER || pattern == Pattern.WAKE ? .72 + t * .74 : .87 + t * .23;
         for (Shard shard : e.shards) {
             double breakup = pattern == Pattern.PORTAL || pattern == Pattern.GUARD || pattern == Pattern.BIND ? .12 : .9;
@@ -230,7 +405,7 @@ public final class EsperFractureRenderer {
             Vec3 a = transform(e, shard.a, drift, angle, growth * radius, center);
             Vec3 b = transform(e, shard.b, drift, angle, growth * radius, center);
             Vec3 c = transform(e, shard.c, drift, angle, growth * radius, center);
-            int tint = shard.spin > 0 ? 0xeefbff : 0xc2e3ed;
+            int tint = shard.spin > 0 ? 0x52eaff : 0xa880ff;
             quad(out, pose, a, b, c, c, tint, alpha * (pattern == Pattern.SHATTER ? .40F : .24F));
             edge(out, pose, a, b, e, radius * .017, 0xf8ffff, alpha * .84F);
             edge(out, pose, b, c, e, radius * .009, 0xffffff, alpha * .65F);

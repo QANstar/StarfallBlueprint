@@ -20,6 +20,31 @@ import net.neoforged.neoforge.gametest.*;
 @PrefixGameTestTemplate(false)
 public final class EsperGameTests {
     @GameTest(template = "empty")
+    public static void ability_hud_packet_round_trip(GameTestHelper h) {
+        var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), h.getLevel().registryAccess());
+        try {
+            var preview = new EsperNetworking.StrataPreview(net.minecraft.core.Direction.WEST,
+                    java.util.List.of(new BlockPos(-31, 64, 12), new BlockPos(-32, 65, 12)));
+            EsperNetworking.StrataPreview.CODEC.encode(buf, preview);
+            h.assertTrue(preview.equals(EsperNetworking.StrataPreview.CODEC.decode(buf)) && !buf.isReadable(),
+                    "Uneven selection must round-trip with its face direction");
+            var slots = java.util.List.of(new EsperNetworking.Slot(-1, 0, 0),
+                    new EsperNetworking.Slot(Esper.Skill.PULL.ordinal(), 2, 12),
+                    new EsperNetworking.Slot(Esper.Skill.STRATA.ordinal(), 4, 255),
+                    new EsperNetworking.Slot(Esper.Skill.SANCTUM.ordinal(), 5, 800));
+            for (int control = 0; control <= 2; control++) {
+                var hud = new EsperNetworking.Hud(true, Esper.School.SPACE.ordinal(), 129, 256, 0, control, slots);
+                EsperNetworking.Hud.CODEC.encode(buf, hud);
+                h.assertTrue(hud.equals(EsperNetworking.Hud.CODEC.decode(buf)) && !buf.isReadable(),
+                        "HUD must round-trip all four slots for control mode " + control);
+            }
+        } finally {
+            buf.release();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void progression_and_menu_permissions(GameTestHelper h) {
         ServerPlayer p = player(h);
         BlockPos pos = h.absolutePos(new BlockPos(1, 2, 1));
@@ -49,6 +74,9 @@ public final class EsperGameTests {
                 && Esper.level(d, Esper.Skill.BLINK) == 2, "Exact XP and FE costs; player compute untouched");
         h.assertTrue(menu.clickMenuButton(p, EsperMenu.EQUIP + 4 * slash + 3)
                 && Esper.slot(d, 0) == -1 && Esper.slot(d, 3) == slash, "Equipping moves the skill between the four slots");
+        h.assertTrue(menu.clickMenuButton(p,EsperMenu.SWITCH+Esper.School.ELECTRIC.ordinal()) && Esper.rank(d)==1
+                && menu.clickMenuButton(p,EsperMenu.SWITCH+Esper.School.SPACE.ordinal()) && Esper.rank(d)==2
+                && Esper.slot(d,3)==slash && Esper.level(d,Esper.Skill.BLINK)==2,"Machine keeps separate school records");
         d.putInt("Rank_SPACE", 5);
         h.assertTrue(!menu.clickMenuButton(p, Esper.Skill.DOMAIN.ordinal()), "Rank cannot bypass prerequisites");
         var chip = new ItemStack(Esper.RETUNER.get(), 2);
@@ -333,26 +361,193 @@ public final class EsperGameTests {
     }
 
     @GameTest(template="empty",timeoutTicks=70)
-    public static void distortion_moves_blocks_without_duplication(GameTestHelper h) {
+    public static void slice_breaks_three_blocks_and_protects_containers(GameTestHelper h) {
         var p=spacePlayer(h,260);var world=h.getLevel();
         BlockPos stone=BlockPos.containing(p.getEyePosition().add(0,0,5));
         BlockPos chest=stone.south(2),bedrock=stone.south(4);
-        world.setBlockAndUpdate(stone,Blocks.DIAMOND_BLOCK.defaultBlockState());
+        for (int i=-2;i<=2;i++) world.setBlockAndUpdate(stone.east(i),Blocks.STONE.defaultBlockState());
         world.setBlockAndUpdate(chest,Blocks.CHEST.defaultBlockState());
         world.setBlockAndUpdate(bedrock,Blocks.BEDROCK.defaultBlockState());
         var container=(net.minecraft.world.level.block.entity.ChestBlockEntity)world.getBlockEntity(chest);
         container.setItem(0,Items.EMERALD.getDefaultInstance());
         var victim=target(world,p.position().add(0,0,10));
-        h.assertTrue(EsperWarp.cast(p,1)&&victim.getHealth()<100,"Distortion damages along the line");
+        h.assertTrue(EsperWarp.cast(p,1)&&victim.getHealth()<100,"Slice damages along the line");
         h.runAfterDelay(60,()->{
-            int diamonds=0;
-            for(var pos:BlockPos.betweenClosed(stone.offset(-6,-6,-3),stone.offset(6,6,10)))
-                if(world.getBlockState(pos).is(Blocks.DIAMOND_BLOCK))diamonds++;
-            h.assertTrue(world.getBlockState(stone).isAir()&&diamonds==1,"Distortion moves the actual block exactly once");
+            for (int i=-2;i<=2;i++) h.assertTrue(world.getBlockState(stone.east(i)).isAir() == (Math.abs(i)<=1),
+                    "Initial slice must be exactly three blocks wide at offset "+i);
             h.assertTrue(world.getBlockState(bedrock).is(Blocks.BEDROCK)&&world.getBlockEntity(chest)==container
                     &&container.getItem(0).is(Items.EMERALD),"Unbreakable terrain and real inventory stay intact");
             victim.discard();p.discard();h.succeed();
         });
+    }
+
+    @GameTest(template="empty", timeoutTicks=280)
+    public static void charged_core_orbits_and_bursts(GameTestHelper h) {
+        var p=spacePlayer(h,275);
+        activate(p,Esper.Skill.INDUCTION);
+        var d=Esper.data(p);
+        d.putInt("Rank_ELECTRIC",5);
+        for (var skill : Esper.School.ELECTRIC.skills()) d.putInt("Level_"+skill.key,1);
+        Esper.refresh(p,d);
+        d.putInt("Power",d.getInt("Max"));
+        d.putInt("Charge",60);
+        var victim=target(h.getLevel(),p.position().add(0,.75,7));
+        h.assertTrue(Esper.equip(p,Esper.Skill.SURGE.ordinal(),0) && Esper.cast(p,0),"Begin core channel");
+        keepChannel(h,p,0,30);
+        h.runAfterDelay(48,()->h.assertTrue(!EsperChannel.active(p) && victim.getHealth()<300,
+                "Full charge auto-launches and shocks the target"));
+        victim.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(300);
+        victim.setHealth(300);
+        h.runAfterDelay(105,()->{
+            float before=victim.getHealth();
+            h.runAfterDelay(19,()->h.assertTrue(victim.getHealth()<before,"Flight time does not shorten orbit"));
+        });
+        h.runAfterDelay(146,()->{
+            float after=victim.getHealth();
+            h.assertTrue(after<245,"Core keeps shocking and bursts, health "+after);
+            h.runAfterDelay(32,()->{
+                h.assertTrue(victim.getHealth()==after,"Core expires after the orbit");
+                victim.discard();p.discard();h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template="empty",timeoutTicks=210)
+    public static void core_hovers_at_wall_and_range(GameTestHelper h) {
+        var p=spacePlayer(h,248);
+        activate(p,Esper.Skill.INDUCTION);
+        var w=h.getLevel();
+        var wall=BlockPos.containing(p.getEyePosition()).south(6);
+        w.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
+        EsperElectric.launchOrb(p,1,0);
+        p.setYRot(90);
+        EsperElectric.launchOrb(p,1,0);
+        h.runAfterDelay(39,()->{
+            var near=target(w,p.position().add(1,.5,5));
+            h.runAfterDelay(17,()->{
+                h.assertTrue(near.getHealth()<100,"Wall impact leaves a live field");
+                near.discard();
+            });
+        });
+        h.runAfterDelay(145,()->{
+            var far=target(w,p.position().add(-26,.5,1));
+            h.runAfterDelay(16,()->h.assertTrue(far.getHealth()<100,"A full flight still leaves time to hover"));
+            h.runAfterDelay(40,()->{
+                h.assertTrue(far.getHealth()<=88,"Uncharged core bursts after two seconds");
+                far.discard();p.discard();h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template="empty",timeoutTicks=90)
+    public static void rail_bores_continuous_tunnel(GameTestHelper h) {
+        var p=spacePlayer(h,310);
+        activate(p,Esper.Skill.INDUCTION);
+        p.setXRot(90);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new ItemStack(Items.IRON_INGOT));
+        var w=h.getLevel();
+        var origin=BlockPos.containing(p.getEyePosition());
+        for (int i=3;i<=161;i++) w.setBlock(origin.below(i),Blocks.STONE.defaultBlockState(),2);
+        for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++)
+            w.setBlock(origin.offset(x,-150,z),Blocks.STONE.defaultBlockState(),2);
+        w.setBlock(origin.offset(3,-150,0),Blocks.STONE.defaultBlockState(),2);
+        h.assertTrue(EsperElectric.cast(p,Esper.data(p),Esper.Skill.SCAN,5,0),"Fire max-level rail");
+        h.runAfterDelay(60,()->{
+            for (int i=3;i<=160;i++)
+                h.assertTrue(w.getBlockState(origin.below(i)).isAir(),"Unbroken block at distance "+i);
+            h.assertTrue(w.getBlockState(origin.below(161)).is(Blocks.STONE),"Stop at max range");
+            for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++)
+                h.assertTrue(w.getBlockState(origin.offset(x,-150,z)).isAir(),"Clear full 5x5 cross section");
+            h.assertTrue(w.getBlockState(origin.offset(3,-150,0)).is(Blocks.STONE),"Preserve outer wall");
+            p.discard(); h.succeed();
+        });
+    }
+
+    @GameTest(template="empty")
+    public static void nova_hits_full_sphere(GameTestHelper h) {
+        var p=spacePlayer(h,265);
+        var center=p.position().add(0,0,10);
+        var victims=new java.util.ArrayList<net.minecraft.world.entity.LivingEntity>();
+        for(int i=0;i<20;i++) victims.add(target(h.getLevel(),center.add(i%5-2,i/5-2,0)));
+        var outside=target(h.getLevel(),center.add(4,4,0));
+        EsperElectric.detonate(p,center,5,12);
+        h.assertTrue(victims.stream().allMatch(e->e.getHealth()<100) && outside.getHealth()==100,
+                "All twenty inside the sphere take damage, outside corner stays safe");
+        victims.forEach(e->e.discard());
+        outside.discard();p.discard();h.succeed();
+    }
+
+    @GameTest(template="empty")
+    public static void satellites_and_rail(GameTestHelper h) {
+        var p=spacePlayer(h,285);
+        activate(p,Esper.Skill.INDUCTION);
+        var d=Esper.data(p);
+        var world=h.getLevel();
+        var pos=BlockPos.containing(p.getEyePosition()).south(4);
+        world.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        var neutral=target(world,p.position().add(2,0,0));
+        var victim=net.minecraft.world.entity.EntityType.HUSK.create(world);
+        victim.setPos(p.position().add(-2,0,0));
+        victim.setNoAi(true);
+        victim.setNoGravity(true);
+        world.addFreshEntity(victim);
+        var hand=net.minecraft.world.InteractionHand.MAIN_HAND;
+        p.setItemInHand(hand,new ItemStack(Items.IRON_PICKAXE));
+        h.assertTrue(!EsperElectric.cast(p,d,Esper.Skill.SCAN,1,0),"Reject equipment");
+        p.setItemInHand(hand,new ItemStack(Items.IRON_INGOT,2));
+        h.assertTrue(EsperElectric.cast(p,d,Esper.Skill.SCAN,1,0) && p.getMainHandItem().getCount()==1,"Consume one ingot");
+        h.assertTrue(EsperElectric.cast(p,d,Esper.Skill.FEED,1,0),"Summon satellites");
+        h.runAfterDelay(20,()->{
+            h.assertTrue(world.getBlockState(pos).isAir(),"Beam breaks stone");
+            h.assertTrue(victim.getHealth()<victim.getMaxHealth(),"Satellites attack nearby enemies");
+            h.assertTrue(neutral.getHealth()==100,"Satellites ignore passive bystanders");
+            neutral.discard();victim.discard();p.discard();h.succeed();
+        });
+    }
+
+    @GameTest(template="empty")
+    public static void spatial_zone_and_grasp(GameTestHelper h) {
+        var p=spacePlayer(h,301);
+        var enemy=target(h.getLevel(),p.position().add(0,.7,6));
+        var d=Esper.data(p);
+        h.assertTrue(SpatialControl.begin(p,Esper.Skill.PULL,1),"Capture visible target");
+        SpatialControl.input(p,Esper.Cast.NEAR);
+        SpatialControl.tick(p,d);
+        h.assertTrue(p.distanceTo(enemy)<5.5,"Scroll pulls closer");
+        SpatialControl.input(p,Esper.Cast.GRAB);
+        h.assertTrue(p.distanceTo(enemy)<3 && SpatialControl.mode(p)==0,"Pull and release");
+        h.assertTrue(SpatialControl.begin(p,Esper.Skill.SANCTUM,1),"Expand domain");
+        float hp=p.getHealth();
+        p.hurt(p.damageSources().magic(),5);
+        SpatialControl.tick(p,d);
+        h.assertTrue(p.getHealth()==hp && p.getAbilities().mayfly && enemy.getHealth()<100
+                && enemy.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),"Domain rules");
+        p.setPos(p.position().add(18,0,0));
+        SpatialControl.tick(p,d);
+        h.assertTrue(!SpatialControl.inside(p) && !p.getAbilities().mayfly,"Flight ends at boundary");
+        SpatialControl.clear(p);
+        enemy.discard();p.discard();h.succeed();
+    }
+
+    @GameTest(template="empty")
+    public static void spatial_strata_stops_before_obstacles(GameTestHelper h) {
+        var p=spacePlayer(h,294);
+        var w=h.getLevel();
+        var pos=BlockPos.containing(p.getEyePosition()).south(8);
+        w.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        w.setBlockAndUpdate(pos.north(2),Blocks.BEDROCK.defaultBlockState());
+        var face=new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos),net.minecraft.core.Direction.NORTH,pos,false);
+        w.setBlockAndUpdate(pos.east().south(),Blocks.STONE.defaultBlockState());
+        w.setBlock(pos.east(),Blocks.SHORT_GRASS.defaultBlockState(),2);
+        var selection=SpatialStrata.select(p,face,1,1);
+        h.assertTrue(selection.faces().size()==2 && SpatialStrata.select(p,face,1,0).faces().size()==1,"Variable uneven selection");
+        h.assertTrue(SpatialStrata.move(p,selection,1) && w.getBlockState(pos).isAir(),"Move out");
+        var moved=selection.shift(1);
+        h.assertTrue(!SpatialStrata.move(p,moved,1) && w.getBlockState(pos.north()).is(Blocks.STONE),"Stop before blocker");
+        h.assertTrue(SpatialStrata.move(p,moved,-1) && w.getBlockState(pos).is(Blocks.STONE),"Return slab");
+        p.setXRot(-45);
+        h.assertTrue(EsperEffects.cast(p,Esper.data(p),Esper.Skill.PORTAL,1),"Portal can open in midair");
+        p.discard();h.succeed();
     }
 
     private static void keepChannel(GameTestHelper h,ServerPlayer p,int slot,int ticks,net.minecraft.world.entity.LivingEntity... victims) {
@@ -378,7 +573,7 @@ public final class EsperGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void storage_and_failed_cast(GameTestHelper h) {
+    public static void storage_and_untargeted_cast(GameTestHelper h) {
         ServerPlayer p = player(h);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 2, 1))));
         activate(p, Esper.Skill.INDUCTION);
@@ -393,8 +588,8 @@ public final class EsperGameTests {
                 "Directed shock unlocks after induction");
         int power = d.getInt("Power");
         int charge = d.getInt("Charge");
-        h.assertTrue(!Esper.cast(p, 0) && d.getInt("Power") == power && d.getInt("Charge") == charge
-                && Esper.mastery(d, Esper.Skill.SPARK) == 0, "An empty shock spends neither resource and earns no mastery");
+        h.assertTrue(Esper.cast(p, 0) && d.getInt("Power") < power && d.getInt("Charge") < charge
+                && Esper.mastery(d, Esper.Skill.SPARK) == 1, "Empty shock still completes a cast");
         var storage = new EsperStorage(p, 1);
         storage.setItem(45, new ItemStack(Items.TNT, 2));
         h.assertTrue(storage.store(new ItemStack(Items.QUARTZ, 12)).isEmpty(), "Cargo receives captured items");

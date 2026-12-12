@@ -16,6 +16,12 @@ final class EsperCollapse {
         final List<BlockPos> cells = new ArrayList<>();
         int cursor;
 
+        Excavation(ServerPlayer player, Collection<BlockPos> slice, int level) {
+            owner = player.getUUID();
+            skillLevel = level;
+            cells.addAll(slice);
+        }
+
         Excavation(ServerPlayer player, Vec3 center, double radius, int skillLevel) {
             owner = player.getUUID();
             this.skillLevel = skillLevel;
@@ -26,6 +32,12 @@ final class EsperCollapse {
             }
             cells.sort(Comparator.comparingDouble(pos -> Vec3.atCenterOf(pos).distanceToSqr(center)));
         }
+    }
+
+    static void enqueueSlice(ServerPlayer player, Collection<BlockPos> cells, int level) {
+        if (!PlayerManual.allows(player, PlayerManual.ESPER)) return;
+        var queue = PENDING.computeIfAbsent(player.serverLevel(), world -> new ArrayDeque<>());
+        if (queue.size() < 64) queue.addLast(new Excavation(player, cells, level));
     }
 
     static void enqueue(ServerPlayer player, Vec3 center, double radius, int skillLevel) {

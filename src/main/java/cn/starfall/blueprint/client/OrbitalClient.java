@@ -17,8 +17,8 @@ public final class OrbitalClient {
     static int hiddenPilotFrames;static float maxCheckedCameraDistance;static boolean fireHeld,lockHeld;private static int selectedWeapon;private static PeregrineEntity lastVehicle,cameraVehicle;private static float cameraDistance=11;
     private static final java.util.Map<Integer,PeregrineEngineSound> engines=new java.util.HashMap<>();
     private static final IKeyConflictContext FLIGHT=new IKeyConflictContext(){public boolean isActive(){var m=Minecraft.getInstance();return m.screen==null&&m.player!=null&&m.player.getVehicle() instanceof PeregrineEntity;}public boolean conflicts(IKeyConflictContext c){return c==this;}};
-    private static KeyMapping key(String id,int value){return new KeyMapping("hj.key."+id,FLIGHT,InputConstants.Type.KEYSYM,value,"hj.keys");}
-    public static final KeyMapping ENTER=new KeyMapping("hj.key.enter",net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_F,"hj.keys"),LEFT=key("roll_left",GLFW.GLFW_KEY_Q),RIGHT=key("roll_right",GLFW.GLFW_KEY_E),BOOST=key("boost",GLFW.GLFW_KEY_LEFT_CONTROL);
+    private static KeyMapping key(String id,int value){return new KeyMapping("hj.key."+id,FLIGHT,InputConstants.Type.KEYSYM,value,"key.categories.starfall_blueprint");}
+    public static final KeyMapping ENTER=new KeyMapping("hj.key.enter",net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_F,"key.categories.starfall_blueprint"),LEFT=key("roll_left",GLFW.GLFW_KEY_Q),RIGHT=key("roll_right",GLFW.GLFW_KEY_E),BOOST=key("boost",GLFW.GLFW_KEY_LEFT_CONTROL);
     public static void keys(RegisterKeyMappingsEvent e){for(var k:java.util.List.of(ENTER,LEFT,RIGHT,BOOST))e.register(k);}
     private static boolean physical(KeyMapping k){return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(),k.getKey().getValue());}
     private static boolean piloting(){var m=Minecraft.getInstance();return m.player!=null&&m.screen==null&&m.player.getVehicle() instanceof PeregrineEntity;}

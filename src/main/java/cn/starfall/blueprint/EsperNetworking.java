@@ -30,24 +30,36 @@ public final class EsperNetworking {
         @Override public Type<ViewState> type() { return TYPE; }
     }
 
-    public record Hud(boolean enabled, int school, int power, int capacity, int charge, List<Slot> slots)
+    public record Hud(boolean enabled, int school, int power, int capacity, int charge, int control, List<Slot> slots)
             implements CustomPacketPayload {
         static final Type<Hud> TYPE = new Type<>(StarfallBlueprint.id("esper_hud"));
         static final StreamCodec<RegistryFriendlyByteBuf, Hud> CODEC = StreamCodec.of((buf, msg) -> {
             buf.writeBoolean(msg.enabled).writeByte(msg.school);
             buf.writeVarInt(msg.power).writeVarInt(msg.capacity).writeVarInt(msg.charge);
+            buf.writeByte(msg.control);
             for (Slot slot : msg.slots) buf.writeByte(slot.skill).writeByte(slot.rank).writeShort(slot.ticks);
         }, buf -> {
             boolean enabled = buf.readBoolean();
             int school = buf.readByte(), power = buf.readVarInt(), capacity = buf.readVarInt(), charge = buf.readVarInt();
+            int control = buf.readByte();
             List<Slot> slots = new ArrayList<>(Esper.SLOTS);
             for (int i = 0; i < Esper.SLOTS; i++) slots.add(new Slot(buf.readByte(), buf.readUnsignedByte(), buf.readUnsignedShort()));
-            return new Hud(enabled, school, power, capacity, charge, List.copyOf(slots));
+            return new Hud(enabled, school, power, capacity, charge, control, List.copyOf(slots));
         });
         @Override public Type<Hud> type() { return TYPE; }
     }
 
-    public enum Pattern { RIFT, SLICE, SHATTER, PORTAL, GUARD, BIND, WAKE, COLLAPSE, BUBBLE_IMPACT, LIGHTNING, ELECTRIC_RING, ELECTRIC_HIT, SINGULARITY, DETONATION, TARGET_SLASH, WARP, GUARD_MELEE }
+    public enum Pattern { RIFT, SLICE, SHATTER, PORTAL, GUARD, BIND, WAKE, COLLAPSE, BUBBLE_IMPACT, LIGHTNING, ELECTRIC_RING, ELECTRIC_HIT, SINGULARITY, DETONATION, TARGET_SLASH, WARP, GUARD_MELEE, ORB, RAIL, DOME, GRID, NOVA }
+
+    public record StrataPreview(net.minecraft.core.Direction normal, List<net.minecraft.core.BlockPos> faces)
+            implements CustomPacketPayload {
+        static final Type<StrataPreview> TYPE = new Type<>(StarfallBlueprint.id("strata_preview"));
+        static final StreamCodec<RegistryFriendlyByteBuf,StrataPreview> CODEC = StreamCodec.of((buf,msg)->{
+            buf.writeEnum(msg.normal);
+            buf.writeCollection(msg.faces,(b,pos)->b.writeBlockPos(pos));
+        },buf->new StrataPreview(buf.readEnum(net.minecraft.core.Direction.class),buf.readList(b->b.readBlockPos())));
+        @Override public Type<StrataPreview> type() { return TYPE; }
+    }
 
     public record Fracture(Pattern pattern, Vec3 center, Vec3 normal, float radius, int life, long seed)
             implements CustomPacketPayload {
@@ -67,7 +79,7 @@ public final class EsperNetworking {
         private static final StreamCodec<RegistryFriendlyByteBuf, Aura> CODEC = StreamCodec.of(
                 (buf, msg) -> buf.writeVarInt(msg.entity).writeByte(msg.kind).writeByte(msg.amount).writeByte(msg.life),
                 buf -> new Aura(buf.readVarInt(), buf.readUnsignedByte(), buf.readUnsignedByte(), buf.readUnsignedByte()));
-        public static final int GUARD = 0, VOLLEY = 1;
+        public static final int GUARD = 0, VOLLEY = 1, CHARGING = 2;
         @Override public Type<Aura> type() { return TYPE; }
     }
 
@@ -81,6 +93,10 @@ public final class EsperNetworking {
         registry.playToServer(Esper.Cast.TYPE, Esper.Cast.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             if (msg.slot() == Esper.Cast.TOGGLE) Esper.toggleMode(p);
+            else if (msg.slot()>=Esper.Cast.GRAB && msg.slot()<=Esper.Cast.FAR) {
+                SpatialControl.input(p,msg.slot());
+                sync(p,Esper.data(p),p.serverLevel().getServer().overworld().getGameTime());
+            }
             else if (msg.slot() == Esper.Cast.CANCEL_CHARGE) { EsperVolley.cancel(p); EsperChannel.cancel(p); }
             else if (msg.slot() >= Esper.Cast.HOLD && msg.slot() < Esper.Cast.HOLD + Esper.SLOTS) {
                 long now = p.serverLevel().getServer().overworld().getGameTime();
@@ -96,6 +112,8 @@ public final class EsperNetworking {
         }));
         registry.playToClient(Hud.TYPE, Hud.CODEC, (msg, ctx) -> ctx.enqueueWork(() ->
                 cn.starfall.blueprint.client.EsperClient.receive(msg)));
+        registry.playToClient(StrataPreview.TYPE,StrataPreview.CODEC,(msg,ctx)->ctx.enqueueWork(()->
+                cn.starfall.blueprint.client.EsperFractureRenderer.previewStrata(msg)));
         registry.playToClient(Fracture.TYPE, Fracture.CODEC, (msg, ctx) -> ctx.enqueueWork(() ->
                 cn.starfall.blueprint.client.EsperFractureRenderer.receive(msg)));
         registry.playToClient(Aura.TYPE, Aura.CODEC, (msg, ctx) -> ctx.enqueueWork(() ->
@@ -115,7 +133,7 @@ public final class EsperNetworking {
             }
         }
         PacketDistributor.sendToPlayer(p, new Hud(data.getBoolean("Mode"), school == null ? -1 : school.ordinal(),
-                data.getInt("Power"), data.getInt("Max"), data.getInt("Charge"), List.copyOf(slots)));
+                data.getInt("Power"), data.getInt("Max"), data.getInt("Charge"), SpatialControl.mode(p), List.copyOf(slots)));
     }
 
     static void fracture(ServerLevel level, Pattern pattern, Vec3 center, Vec3 normal, float size, int life) {

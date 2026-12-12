@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 public final class EsperMenu extends AbstractContainerMenu {
     private static final int COUNT = Esper.SKILLS.length;
+    public static final int SWITCH = 41;
     public static final int PROMOTE = 40, EQUIP = 48, CLEAR = 124;
     private final Inventory inventory;
     private final ContainerLevelAccess access;
@@ -95,6 +96,8 @@ public final class EsperMenu extends AbstractContainerMenu {
         boolean success;
         if (id >= 0 && id < COUNT) success = Esper.train(p, Esper.SKILLS[id], machine());
         else if (id == PROMOTE) success = Esper.promote(p, machine());
+        else if (id == SWITCH || id == SWITCH + 1)
+            success = Esper.switchAtMachine(p, machine(), Esper.School.values()[id-SWITCH]);
         else if (id >= EQUIP && id < CLEAR && Esper.school(Esper.data(p)) != null) {
             var skills = Esper.school(Esper.data(p)).skills();
             int index = (id - EQUIP) / Esper.SLOTS;

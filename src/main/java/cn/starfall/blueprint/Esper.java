@@ -41,21 +41,21 @@ public final class Esper {
         DOMAIN(5, 65, 50, 4, 0), BARRIER(5, 0, 10, 4, 1),
         ARC(3, 25, 32, 2, 0, 15), LOCK(4, 32, 75, 3, 1),
         INDUCTION(1, 8, 24, 0, 1, 0), SPARK(1, 17, 18, 1, 0, 7),
-        BOOST(2, 18, 40, 1, 1, 8), FEED(2, 15, 50, 1, 2, 10),
-        INSULATE(3, 27, 90, 2, 1, 13), SCAN(3, 16, 100, 2, 2, 8),
+        BOOST(2, 18, 40, 1, 1, 8), FEED(3, 30, 260, 2, 2, 18),
+        INSULATE(3, 27, 90, 2, 1, 13), SCAN(5, 48, 95, 4, 3, 28),
         PARALYZE(4, 32, 85, 3, 0, 20), PULSE(4, 41, 95, 3, 1, 24),
         OVERDRIVE(4, 32, 130, 3, 2, 18), STORM(5, 58, 160, 4, 0, 36),
         SURGE(5, 50, 145, 4, 2, 30), LANCE(4, 36, 55, 3, 3, 23),
         IONIZE(3, 12, 32, 2, 3, 4),
         CAPACITOR(1, 0, 0, 0, 2, 0), RECYCLING(3, 0, 0, 2, 4, 0),
         ANCHOR(2, 0, 0, 0, 3), RESONANCE(4, 0, 0, 3, 3),
-        PROJECTION(3, 16, 40, 2, 3);
+        PROJECTION(3, 16, 40, 2, 3), STRATA(4, 22, 15, 3, 4), SANCTUM(6, 85, 800, 5, 1);
 
         public final int rank, cost, cooldown, column, row, charge;
         public final School school;
         public final String key;
         public boolean passive() { return this == CAPACITOR || this == RECYCLING || this == ANCHOR || this == RESONANCE; }
-        public boolean channelled() { return this == SLASH || this == COLLAPSE || this == VOLLEY; }
+        public boolean channelled() { return this == SLASH || this == COLLAPSE || this == VOLLEY || this == SURGE; }
         public int cooldownAt(int level) { return Math.max(0, cooldown - cooldown * (Math.max(1, level) - 1) / 12); }
         Skill(int rank, int cost, int cooldown, int column, int row) {
             this(rank, cost, cooldown, column, row, -1);
@@ -78,20 +78,23 @@ public final class Esper {
                 case DOMAIN -> java.util.List.of(SHIFT, STORAGE);
                 case BARRIER -> java.util.List.of(LOCK);
                 case COLLAPSE -> java.util.List.of(VOLLEY, LOCK);
-                case SPARK, BOOST, FEED, CAPACITOR -> java.util.List.of(INDUCTION);
+                case SPARK, BOOST, CAPACITOR -> java.util.List.of(INDUCTION);
+                case FEED -> java.util.List.of(SPARK, CAPACITOR);
                 case ARC -> java.util.List.of(SPARK);
                 case INSULATE -> java.util.List.of(BOOST);
-                case SCAN -> java.util.List.of(FEED);
+                case SCAN -> java.util.List.of(LANCE);
                 case PARALYZE -> java.util.List.of(ARC);
                 case PULSE -> java.util.List.of(INSULATE, ARC);
-                case OVERDRIVE -> java.util.List.of(SCAN);
+                case OVERDRIVE -> java.util.List.of(FEED);
                 case STORM -> java.util.List.of(PARALYZE, PULSE);
-                case SURGE -> java.util.List.of(OVERDRIVE, PULSE);
+                case SURGE -> java.util.List.of(OVERDRIVE, IONIZE);
                 case IONIZE -> java.util.List.of(SPARK);
                 case LANCE -> java.util.List.of(IONIZE, ARC);
                 case RECYCLING -> java.util.List.of(IONIZE, CAPACITOR);
                 case RESONANCE -> java.util.List.of(ANCHOR, SLASH);
                 case PROJECTION -> java.util.List.of(SLING, STORAGE);
+                case STRATA -> java.util.List.of(SLING, PROJECTION);
+                case SANCTUM -> java.util.List.of(BARRIER, COLLAPSE);
             };
         }
         public Component title() { return label("skill." + key); }
@@ -224,8 +227,17 @@ public final class Esper {
                 || !p.level().mayInteract(p, pos)
                 || !pay(p, EsperFacility.controller(p.level(), pos), 0, 8000)) return false;
         stack.consume(1, p);
+        return switchSchool(p, d, from == School.SPACE ? School.ELECTRIC : School.SPACE);
+    }
+    static boolean switchAtMachine(ServerPlayer p, EsperFacility.Controller machine, School next) {
+        CompoundTag d = data(p);
+        if (school(d) == null || school(d) == next || p.level().dimension().equals(EsperDomain.KEY)
+                || !pay(p, machine, 0, 8000)) return false;
+        return switchSchool(p, d, next);
+    }
+    private static boolean switchSchool(ServerPlayer p, CompoundTag d, School next) {
         EsperEffects.endSchoolEffects(p, d);
-        activate(d, from == School.SPACE ? School.ELECTRIC : School.SPACE);
+        activate(d, next);
         refresh(p, d);
         p.displayClientMessage(label("retuned", school(d).title()), true);
         return true;
@@ -263,12 +275,18 @@ public final class Esper {
         public static final int CANCEL_CHARGE = -2;
         public static final int RELEASE = 8;
         public static final int HOLD = 16;
+        public static final int GRAB=20, DROP=21, THROW=22, NEAR=23, FAR=24;
         static final Type<Cast> TYPE = new Type<>(StarfallBlueprint.id("esper_cast"));
         static final StreamCodec<RegistryFriendlyByteBuf, Cast> CODEC =
                 StreamCodec.of((buf, msg) -> buf.writeByte(msg.slot), buf -> new Cast(buf.readByte()));
         @Override public Type<Cast> type() { return TYPE; }
     }
+    private static final net.neoforged.neoforge.registries.DeferredRegister<net.minecraft.sounds.SoundEvent> SOUNDS =
+            net.neoforged.neoforge.registries.DeferredRegister.create(net.minecraft.core.registries.Registries.SOUND_EVENT, StarfallBlueprint.ID);
+    static final java.util.function.Supplier<net.minecraft.sounds.SoundEvent> RAIL_LAUNCH =
+            SOUNDS.register("rail_launch", () -> net.minecraft.sounds.SoundEvent.createVariableRangeEvent(StarfallBlueprint.id("rail_launch")));
     public static void register(IEventBus bus) {
+        SOUNDS.register(bus);
         PROJECTILES.register(bus);
         bus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) ->
                 event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,
@@ -284,13 +302,15 @@ public final class Esper {
         NeoForge.EVENT_BUS.addListener(EsperEffects::tickPortals);
         NeoForge.EVENT_BUS.addListener(EsperEffects::tickBinding);
         NeoForge.EVENT_BUS.addListener(EsperElectric::tickFields);
-        NeoForge.EVENT_BUS.addListener(EsperWarp::tick);
         NeoForge.EVENT_BUS.addListener(EsperCollapse::tick);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, EsperEffects::blockDrops);
         NeoForge.EVENT_BUS.addListener(EsperDomain::guardTravel);
         NeoForge.EVENT_BUS.addListener(EsperDomain::commands);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) EsperProjection.restoreGravity(p);
+            if (e.getEntity() instanceof ServerPlayer p) {
+                EsperProjection.restoreGravity(p);
+                if (p.getPersistentData().contains(DATA)) SpatialControl.flight(p,false);
+            }
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && p.getPersistentData().contains(DATA)) {
@@ -328,6 +348,8 @@ public final class Esper {
                 || now < d.getLong("NextCast"))
             return false;
         if (skill.passive()) return false;
+        if (SpatialControl.toggleOff(p, skill)) return true;
+        if (skill == Skill.SHIFT && SpatialControl.inside(p)) return false;
         if (skill == Skill.PROJECTION && EsperProjection.active(p)) {
             EsperProjection.stop(p);
             return true;
@@ -351,13 +373,13 @@ public final class Esper {
             return false;
         }
         if (skill == Skill.VOLLEY) return EsperVolley.begin(p, slot, level, now);
-        if (skill == Skill.SLASH || skill == Skill.COLLAPSE) {
+        if (skill.channelled()) {
             if (!EsperChannel.begin(p, slot, skill, level, now)) return false;
             completeCast(d, skill, level, now);
             return true;
         }
         if (!EsperEffects.cast(p, d, skill, level)) {
-            p.displayClientMessage(label("no_target"), true);
+            p.displayClientMessage(label(skill == Skill.SCAN ? "need_iron" : "no_target"), true);
             return false;
         }
         completeCast(d, skill, level, now);
@@ -391,7 +413,7 @@ public final class Esper {
     private static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         if (EsperProjection.active(p)) EsperProjection.tick(p, data(p));
-        if (!p.isAlive()) return;
+        if (!p.isAlive()) { SpatialControl.clear(p); return; }
         EsperDomain.tick(p);
         CompoundTag d = p.getPersistentData().contains(DATA) ? data(p) : p.getPersistentData().getCompound(DATA);
         if (rank(d) == 0) return;
@@ -399,6 +421,7 @@ public final class Esper {
         EsperVolley.tick(p, d, now);
         EsperChannel.tick(p, d, now);
         EsperEffects.tickPlayer(p, d, now);
+        SpatialControl.tick(p, d);
         if (p.isSpectator() && d.getBoolean("Mode")) {
             d.remove("Mode");
             EsperNetworking.sync(p, d, now);
@@ -412,7 +435,10 @@ public final class Esper {
             d.putInt("Mastery_" + skill.key, Math.min(9999, mastery(d, skill) + 1));
     }
     private static void clonePlayer(PlayerEvent.Clone event) {
-        if (event.getOriginal() instanceof ServerPlayer original) EsperProjection.stop(original);
+        if (event.getOriginal() instanceof ServerPlayer original) {
+            SpatialControl.clear(original);
+            EsperProjection.stop(original);
+        }
         if (!event.getOriginal().getPersistentData().contains(DATA)) return;
         CompoundTag d = data(event.getOriginal()).copy();
         d.remove("Barrier"); d.remove("BarrierHits"); d.remove("Sling"); d.remove("NextCast");
@@ -422,6 +448,7 @@ public final class Esper {
     }
     private static void damage(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) {
+            if (SpatialControl.inside(p)) { event.setCanceled(true); return; }
             EsperProjection.stop(p);
             EsperEffects.protect(p, event);
         }

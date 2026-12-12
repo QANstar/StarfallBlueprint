@@ -11,6 +11,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
@@ -21,13 +22,13 @@ import org.lwjgl.glfw.GLFW;
 public final class EsperClient {
     static final KeyMapping[] CAST = new KeyMapping[Esper.SLOTS];
     private static final KeyMapping MODE = new KeyMapping("esper.key.mode", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "esper.name");
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.starfall_blueprint");
     private static EsperNetworking.Hud state;
     private static int age;
     private static int charging = -1;
     static {
         for (int i = 0; i < CAST.length; i++) CAST[i] = new KeyMapping("esper.key." + (i + 1),
-                KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6 + i, "esper.name");
+                KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6 + i, "key.categories.starfall_blueprint");
     }
     static void keys(RegisterKeyMappingsEvent event) {
         event.register(MODE);
@@ -35,6 +36,25 @@ public final class EsperClient {
     }
     public static void receive(EsperNetworking.Hud update) { state = update; age = 0; }
     private static boolean enabled() { return state != null && state.enabled() && age <= 24; }
+    private static boolean dragging;
+    @SubscribeEvent public static void mouse(InputEvent.MouseButton.Pre event) {
+        if (!enabled() || state.control()==0 || Minecraft.getInstance().screen!=null) return;
+        boolean right=event.getButton()==GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+        if (!right && (event.getButton()!=GLFW.GLFW_MOUSE_BUTTON_LEFT || state.control()!=2)) return;
+        if (event.getAction()==GLFW.GLFW_PRESS) {
+            dragging=right && state.control()==1;
+            PacketDistributor.sendToServer(new Esper.Cast(right ? Esper.Cast.GRAB : Esper.Cast.THROW));
+            event.setCanceled(true);
+        } else if (right && dragging && event.getAction()==GLFW.GLFW_RELEASE) {
+            dragging=false;
+            PacketDistributor.sendToServer(new Esper.Cast(Esper.Cast.DROP));
+        }
+    }
+    @SubscribeEvent public static void scroll(InputEvent.MouseScrollingEvent event) {
+        if (!enabled() || state.control()==0 || Minecraft.getInstance().screen!=null || event.getScrollDeltaY()==0) return;
+        PacketDistributor.sendToServer(new Esper.Cast(event.getScrollDeltaY()>0 ? Esper.Cast.FAR : Esper.Cast.NEAR));
+        event.setCanceled(true);
+    }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !mc.player.isAlive()) state = null;

@@ -36,7 +36,8 @@ final class EsperChannel {
         Channel c = new Channel(p, slot, skill, level, now);
         if (skill == Esper.Skill.COLLAPSE && c.selected == null && c.focus.distanceToSqr(EsperProjection.eye(p)) < 4) return false;
         CHANNELS.put(p, c);
-        if (skill == Esper.Skill.SLASH) EsperEffects.slash(p, level);
+        if (skill == Esper.Skill.SURGE) EsperElectric.chargeOrb(p);
+        else if (skill == Esper.Skill.SLASH) EsperEffects.slash(p, level);
         else {
             if (c.selected != null) EsperEffects.bind(p, c.selected, 8, c.bindingToken);
             showSphere(p, c, radius(level, 0));
@@ -49,18 +50,21 @@ final class EsperChannel {
     }
     static void cancel(ServerPlayer p) {
         Channel c = CHANNELS.remove(p);
+        if (c != null && c.skill == Esper.Skill.SURGE) EsperNetworking.aura(p, EsperNetworking.Aura.CHARGING, 0, 0);
         if (c != null && c.selected != null) EsperEffects.unbind(c.selected, c.bindingToken);
     }
     static boolean release(ServerPlayer p, int slot, long now) {
         Channel c = CHANNELS.get(p);
         if (c == null || c.slot != slot) return false;
         if (valid(p, Esper.data(p), c, now) && c.skill == Esper.Skill.COLLAPSE) explode(p, c);
+        if (c.skill == Esper.Skill.SURGE && valid(p, Esper.data(p), c, now))
+            EsperElectric.launchOrb(p, c.level, Math.clamp((now - c.start) / 30F, 0, 1));
         cancel(p);
         return true;
     }
     private static boolean valid(ServerPlayer p, CompoundTag d, Channel c, long now) {
         return Esper.canCast(p) && d.getBoolean("Mode") && p.serverLevel() == c.world
-                && Esper.school(d) == Esper.School.SPACE && Esper.slot(d, c.slot) == c.skill.ordinal()
+                && Esper.school(d) == c.skill.school && Esper.slot(d, c.slot) == c.skill.ordinal()
                 && Esper.level(d, c.skill) == c.level && now - c.heartbeat <= 12;
     }
     static double radius(int level, int elapsed) {
@@ -73,6 +77,10 @@ final class EsperChannel {
         if (c.lastTick == now) return;
         c.lastTick = now;
         c.elapsed = (int) (now - c.start);
+        if (c.skill == Esper.Skill.SURGE) {
+            if (c.elapsed >= 30) release(p, c.slot, now);
+            return;
+        }
         int interval = c.skill == Esper.Skill.SLASH ? 10 : 5;
         if (c.elapsed <= 0 || c.elapsed % interval != 0) return;
         int discount = Esper.level(d, Esper.Skill.RESONANCE) / 2;

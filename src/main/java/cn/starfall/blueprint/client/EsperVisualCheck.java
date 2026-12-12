@@ -55,7 +55,7 @@ public final class EsperVisualCheck {
             var skills = java.util.List.of(Esper.Skill.SLASH, Esper.Skill.COLLAPSE, Esper.Skill.VOLLEY, Esper.Skill.BARRIER);
             var slots = skills.stream().map(skill -> new EsperNetworking.Slot(skill.ordinal(), 1,
                     skill == Esper.Skill.COLLAPSE ? 32 : 0)).toList();
-            EsperClient.drawHud(g, new EsperNetworking.Hud(true, Esper.School.SPACE.ordinal(), 86, 140, 0, slots), 0, 2);
+            EsperClient.drawHud(g, new EsperNetworking.Hud(true, Esper.School.SPACE.ordinal(), 86, 140, 0, 0, slots), 0, 2);
         }
     }
     private EsperVisualCheck(){}

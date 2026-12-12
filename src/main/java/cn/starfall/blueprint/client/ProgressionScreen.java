@@ -1,5 +1,7 @@
 package cn.starfall.blueprint.client;
 
+import net.minecraft.world.item.ItemStack;
+
 
 
 import cn.starfall.blueprint.ProgressionMenu;
@@ -217,10 +219,10 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
         }
         scrollbar(g, railWidth - 3, LIST_TOP, rows * ROW, listScroll, visibleNodes.size(), rows, TEAL);
         if (selected < 0) fitted(g, text("no_results"), railWidth + 12, 107, width - railWidth - 24, INK);
-        else renderArticle(g);
+        else renderArticle(g, mx, my);
     }
 
-    private void renderArticle(GuiGraphics g) {
+    private void renderArticle(GuiGraphics g, int mx, int my) {
         var article = articles.get(selected);
         int margin = Math.clamp((width - railWidth) / 14, 12, 32);
         int x = railWidth + margin, end = width - margin, top = 91, bottom = height - 9;
@@ -241,6 +243,23 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
         g.fill(x, y, end, y + 1, 0xffc6d2c8);
         g.fill(x, y, x + 26, y + 2, 0xff438c77);
         y += 12;
+        ItemStack hovered = ItemStack.EMPTY;
+        if (!article.grid().isEmpty()) {
+            int left = (x + end - 104) / 2;
+            for (int i = 0; i <= 9; i++) {
+                boolean output = i == 9;
+                var stack = output ? article.icon() : article.grid().get(i);
+                int sx = left + (output ? 84 : i % 3 * 20);
+                int sy = y + (output ? 20 : i / 3 * 20);
+                g.fill(sx, sy, sx + 19, sy + 19, output ? 0xff90c8ae : 0xffccd9d1);
+                g.renderItem(stack, sx + 2, sy + 2);
+                g.renderItemDecorations(font, stack, sx + 2, sy + 2);
+                if (mx >= sx && mx < sx + 19 && my >= sy && my < sy + 19 && my >= 80 && my < bottom)
+                    hovered = stack;
+            }
+            g.drawString(font, "→", left + 67, y + 25, INK, false);
+            y += 68;
+        }
         for (String paragraph : article.description().getString().split("\n")) {
             if (paragraph.isBlank()) { y += 6; continue; }
             for (FormattedCharSequence line : font.split(Component.literal(paragraph), end - x)) {
@@ -260,6 +279,7 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
         g.disableScissor();
         bodyHeight = y - top + detailScroll;
         scrollbar(g, width - 4, top, bottom - top, detailScroll, bodyHeight, bottom - top, 0xff579781);
+        if (!hovered.isEmpty()) g.renderTooltip(font, hovered, mx, my);
     }
 
     private void scrollbar(GuiGraphics g, int x, int y, int length, int offset, int total, int shown, int color) {

@@ -154,7 +154,7 @@
 .\gradlew.bat runServer
 ```
 
-Linux/macOS使用 `sh gradlew ...`。JAR输出到 `build/libs/starfall_blueprint-0.1.0.jar`，安装到双方Minecraft实例的`mods`目录。首次启动独立服务器后需由服主确认Minecraft EULA。本项目不自动接受条款。
+Linux/macOS使用 `sh gradlew ...`。JAR输出到 `build/libs/starfall_blueprint-0.1.1.jar`，安装到双方Minecraft实例的`mods`目录。首次启动独立服务器后需由服主确认Minecraft EULA。本项目不自动接受条款。
 
 资源已提交，正常构建不需要Python。重建美术和数据资源可运行：
 

@@ -5,7 +5,7 @@ license="All Rights Reserved"
 config="starfall_blueprint.mixins.json"
 [[mods]]
 modId="starfall_blueprint"
-version="0.1.0"
+version="0.1.1"
 displayName="星落蓝图 · 基础工业"
 description='''共同原矿、通用晶料与营地整备。基于 RE_BFL 设定的公共基础产线。'''
 [[dependencies.starfall_blueprint]]

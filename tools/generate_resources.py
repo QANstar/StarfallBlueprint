@@ -184,7 +184,7 @@ js(DATA/'worldgen/configured_feature/meteor_phase.json',{'type':'minecraft:ore',
     {'target':{'predicate_type':'minecraft:tag_match','tag':'minecraft:stone_ore_replaceables'},'state':{'Name':f'{MOD}:ore_meteor_phase'}},
     {'target':{'predicate_type':'minecraft:tag_match','tag':'minecraft:deepslate_ore_replaceables'},'state':{'Name':f'{MOD}:deepslate_ore_meteor_phase'}}]}})
 js(DATA/'worldgen/placed_feature/meteor_phase.json',{'feature':f'{MOD}:meteor_phase','placement':[
-    {'type':'minecraft:rarity_filter','chance':4},{'type':'minecraft:in_square'},
+    {'type':'minecraft:count','count':13},{'type':'minecraft:in_square'},
     {'type':'minecraft:height_range','height':{'type':'minecraft:uniform','min_inclusive':{'absolute':-64},'max_inclusive':{'absolute':32}}},
     {'type':'minecraft:biome'}]})
 js(DATA/'neoforge/biome_modifier/meteor_phase.json',{'type':'neoforge:add_features','biomes':'#minecraft:is_overworld','features':f'{MOD}:meteor_phase','step':'underground_ores'})

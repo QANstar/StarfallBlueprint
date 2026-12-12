@@ -121,7 +121,7 @@ for key,dimension in [('rutile','overworld'),('borate','overworld'),('moon',None
  if dimension is not None:
   targets=[{'target':{'predicate_type':'minecraft:tag_match','tag':f'minecraft:{t}'},'state':{'Name':f'{MOD}:{key}_ore'}}for t in ['stone_ore_replaceables','deepslate_ore_replaceables']]
   write(DATA/'worldgen/configured_feature'/f'{key}.json',{'type':'minecraft:ore','config':{'size':5,'discard_chance_on_air_exposure':0.25,'targets':targets}})
-  write(DATA/'worldgen/placed_feature'/f'{key}.json',{'feature':f'{MOD}:{key}','placement':[{'type':'minecraft:count','count':6},{'type':'minecraft:in_square'},{'type':'minecraft:height_range','height':{'type':'minecraft:uniform','min_inclusive':{'absolute':-32},'max_inclusive':{'absolute':80}}},{'type':'minecraft:biome'}]})
+  write(DATA/'worldgen/placed_feature'/f'{key}.json',{'feature':f'{MOD}:{key}','placement':[{'type':'minecraft:count','count':25 if key=='borate' else 6},{'type':'minecraft:in_square'},{'type':'minecraft:height_range','height':{'type':'minecraft:uniform','min_inclusive':{'absolute':-32},'max_inclusive':{'absolute':80}}},{'type':'minecraft:biome'}]})
   write(DATA/'neoforge/biome_modifier'/f'{key}.json',{'type':'neoforge:add_features','biomes':f'#minecraft:is_{dimension}','features':f'{MOD}:{key}','step':'underground_ores'})
  for tagname in ['mineable/pickaxe', 'needs_iron_tool']:
   path=RES/'data/minecraft/tags/block'/f'{tagname}.json';tagdata=json.loads(path.read_text(encoding='utf8'))if path.exists()else{'replace':False,'values':[]};tagdata['values']=list(dict.fromkeys(tagdata['values']+[f'{MOD}:{key}_ore']));write(path,tagdata)

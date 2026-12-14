@@ -10,6 +10,12 @@ import net.minecraft.world.item.ItemStack;
 /** Small terminal control; the accessible name remains readable to the narrator. */
 final class HangarIcon extends Button {
     private final ItemStack icon;
+    private String label = "";
+
+    void caption(String text) {
+        label = text;
+        setWidth(50);
+    }
 
     HangarIcon(int x, int y, String item, Component name, OnPress action, boolean showTip) {
         super(x, y, 22, 20, name, action, DEFAULT_NARRATION);
@@ -33,5 +39,6 @@ final class HangarIcon extends Button {
             g.fill(x+10,y+11,x+12,y+12,aqua);
         }
         if (!active && !focus) g.fill(x, y, x + width, y + height - 1, 0x5511222b);
+        if (!label.isEmpty()) g.drawString(net.minecraft.client.Minecraft.getInstance().font, label, x + 23, y + 6, 0xffedf5ef, false);
     }
 }

@@ -72,7 +72,7 @@ final class FoundryChassis {
             if (v == Variant.UNIVERSAL) FinalMechModules.press(slide.child(null,STATIC,0,-8,-1,0,0));
         }
         if (v != Variant.ENGINEERING) {
-            Shape slide = nodes.get("claw").child(null,HAND_SLIDE,0,10*v.height,-3*v.width,0,0);
+            Shape slide = nodes.get("claw").child(null,WEAPON_SLIDE,0,10*v.height,-3*v.width,0,0);
             weapons(slide.child(null,STATIC,0,-13.6f,-1,0,0),v.armor,v.lamp);
         }
         if(v==Variant.ENGINEERING) {

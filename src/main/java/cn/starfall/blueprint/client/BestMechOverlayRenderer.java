@@ -35,9 +35,9 @@ public final class BestMechOverlayRenderer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui) return;
-        if (mc.player.getVehicle() instanceof BestMechEntity mech && mech.isAlive() && mech.engineeringCapable() && !mech.workArmKey().isEmpty()) {
+        if (mc.player.getVehicle() instanceof BestMechEntity mech && mech.isAlive() && mech.armOut()) {
             renderExcavationPreview(event.getPoseStack(), mc, mech);
-        } else if (mc.player.getMainHandItem().getItem() instanceof BestMechItem item && !mc.player.isShiftKeyDown()) {
+        } else if (!mc.player.isPassenger() && mc.player.getMainHandItem().getItem() instanceof BestMechItem item && !mc.player.isShiftKeyDown()) {
             renderDeployPreview(event.getPoseStack(), mc, item);
         }
     }
@@ -50,7 +50,7 @@ public final class BestMechOverlayRenderer {
         if (hit.getType() != HitResult.Type.BLOCK) return;
         BlockPos center = hit.getBlockPos();
         boolean area = !mc.player.isShiftKeyDown() && mech.areaEngineeringCapable();
-        boolean excavator = BestMechArms.EXCAVATOR.equals(mech.armKey()) || BestMechArms.HEAVY_EXCAVATOR.equals(mech.armKey());
+        boolean excavator = BestMechArms.EXCAVATOR.equals(mech.workArmKey()) || BestMechArms.HEAVY_EXCAVATOR.equals(mech.workArmKey());
 
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         var buffers = mc.renderBuffers().bufferSource();

@@ -35,6 +35,10 @@ public final class BestCockpitCheck {
         if (++elapsed > 1500) throw new IllegalStateException("Cockpit check timed out at phase " + phase);
         var server = mc.getSingleplayerServer();
         var id = mc.player.getUUID();
+        if (phase == 1) {
+            mc.player.setYRot(0);
+            mc.player.setXRot(0);
+        }
         if (phase == 0) {
             mc.setScreen(null);
             mc.options.pauseOnLostFocus = false;
@@ -57,6 +61,7 @@ public final class BestCockpitCheck {
                     default -> BestMechs.UNIVERSAL_TYPE.get().create(level);
                 };
                 mech.loadState(BestMechItem.state(BestMechItem.creativeStack(PLATFORMS[index])));
+                for (int i=0;i<9;i++) mech.cargo().setItem(i,cn.starfall.blueprint.CatalogueContent.stack(cn.starfall.blueprint.BestPilotLayout.GEAR.get(i),1));
                 int last = mech.cargoSlots() - 1;
                 if (last < 26 || !mech.cargo().canPlaceItem(last, new net.minecraft.world.item.ItemStack(Blocks.STONE)))
                     throw new IllegalStateException("Last cargo cell inaccessible: " + last);
@@ -74,17 +79,33 @@ public final class BestCockpitCheck {
             if (!checkingFlight && (ticks == 10 || ticks == 28)) {
                 boolean expected = ticks == 28;
                 if (mech.handToolsOut() != expected) throw new IllegalStateException("Wrong hand tool state before toggle: " + ticks);
-                net.minecraft.client.KeyMapping.click(BestMechClient.HAND_TOOLS.getKey());
+                net.minecraft.client.KeyMapping.click(mc.options.keyHotbarSlots[ticks == 28 ? 0 : index == 1 ? 2 : 1].getKey());
             }
             if (!checkingFlight && ticks == 44 && mech.handToolsOut()) throw new IllegalStateException("Tools did not retract");
             if (!checkingFlight) {
+                if (ticks == 2) {
+                    original = mc.player.getInventory().selected;
+                    var scroll = new net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent(0,-1,false,false,false,0,0);
+                    BestMechClient.scroll(scroll);
+                    if (!scroll.isCanceled() || BestPilotBar.slot != 1 || original != mc.player.getInventory().selected)
+                        throw new IllegalStateException("Pilot scroll leaked to inventory");
+                    net.minecraft.client.KeyMapping.click(mc.options.keyHotbarSlots[8].getKey());
+                }
+                if (ticks == 4) {
+                    if (BestPilotBar.slot != 8 || original != mc.player.getInventory().selected) throw new IllegalStateException("Slot key leaked");
+                    net.minecraft.client.KeyMapping.click(mc.options.keyHotbarSlots[0].getKey());
+                }
+                if (ticks == 5 && BestPilotBar.slot != 0) throw new IllegalStateException("Pilot hotbar key failed");
                 if (ticks == 6) mc.options.keyUp.setDown(true);
                 if (ticks == 10 || ticks == 14 || ticks == 18)
                     Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-stride-"+ticks+".png",mc.getMainRenderTarget(),msg -> {});
                 if (ticks == 14) {
+                    priorChoice = BestPilotBar.choice(mech, BestPilotBar.slot);
+                    net.minecraft.client.KeyMapping.click(BestMechClient.CYCLE.getKey());
                     cruiseSpeed = server.submit(() -> server.getPlayerList().getPlayer(id).getVehicle().getDeltaMovement().horizontalDistance()).join();
                     mc.options.keyUp.setDown(false);
                 }
+                if (ticks == 17 && priorChoice == BestPilotBar.choice(mech,BestPilotBar.slot)) throw new IllegalStateException("Short cycle failed");
                 if (ticks == 17 || ticks == 20) mc.options.keyUp.setDown(true);
                 if (ticks == 18) mc.options.keyUp.setDown(false);
                 if (ticks == 28) {
@@ -97,6 +118,8 @@ public final class BestCockpitCheck {
                     mc.options.keyUp.setDown(false); mc.options.keySprint.setDown(false);
                 }
             } else {
+                mc.options.keyRight.setDown(true);
+                if (ticks >= 12) mc.options.keySprint.setDown(true);
                 if (ticks == 2) mc.options.keyJump.setDown(false);
                 if (ticks < 12) LogUtils.getLogger().info("flight test tick={} jump={} flight={} ground={} y={}", ticks,mc.options.keyJump.isDown(),mech.flying(),mech.onGround(),mech.getY());
                 if (ticks == 4) mc.options.keyJump.setDown(true);
@@ -104,7 +127,8 @@ public final class BestCockpitCheck {
                     cruiseSpeed = server.submit(() -> server.getPlayerList().getPlayer(id).getVehicle().getDeltaMovement().horizontalDistance()).join();
                     mc.options.keySprint.setDown(true);
                 }
-                if (ticks == 27) { verifySprint(mc, cruiseSpeed, "飞行疾跑键"); mc.options.keySprint.setDown(false); }
+                if (ticks == 21) verifySprint(mc, cruiseSpeed, "飞行疾跑键");
+                if (ticks == 27) mc.options.keySprint.setDown(false);
             }
             if (ticks <= (checkingFlight ? 26 : 45)) return;
             if (!checkingFlight) {
@@ -127,7 +151,7 @@ public final class BestCockpitCheck {
             if (index == 1) BestMechClient.DESCEND.setDown(true);
             else mc.options.keyJump.setDown(false);
             mc.options.setCameraType(CameraType.FIRST_PERSON);
-            net.minecraft.client.KeyMapping.click(BestMechClient.HAND_TOOLS.getKey());
+            net.minecraft.client.KeyMapping.click(mc.options.keyHotbarSlots[index == 1 ? 2 : 1].getKey());
             phase=21; ticks=0;
         } else if (phase == 21 && mc.player.getVehicle() instanceof BestMechEntity mech) {
             ++ticks;
@@ -144,7 +168,9 @@ public final class BestCockpitCheck {
             double height = mc.gameRenderer.getMainCamera().getPosition().y - mech.getY();
             if (Math.abs(height - BestMechSize.of(mech.platformType()).seatHeight() - mc.player.getEyeHeight()) > .18) throw new IllegalStateException("Unexpected mounted camera height " + height);
             Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-optics.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
+            if (index==2) { BestMechClient.CYCLE.setDown(true); phase=31; ticks=0; return; }
             if (index == 1) {
+                BestPilotBar.select(0);
                 server.submit(() -> {
                     var pilot = server.getPlayerList().getPlayer(id);
                     var knowledge = pilot.getPersistentData().getCompound("BestModuleKnowledge");
@@ -181,13 +207,38 @@ public final class BestCockpitCheck {
             mc.options.keyAttack.setDown(false);
             server.submit(() -> { if (targetCow.getHealth()!=2) throw new IllegalStateException("Unexpected post-hit health " +targetCow.getHealth()); targetCow.discard(); }).join();
             net.minecraft.client.KeyMapping.click(mc.options.keyInventory.getKey()); phase=19; ticks=0;
+        } else if (phase == 31 && ++ticks == 10) {
+            if (!(mc.screen instanceof BestGearWheel wheel)) throw new IllegalStateException("Hold did not open wheel");
+            wheel.mouseMoved(wheel.width/2+59,wheel.height/2);
+        } else if (phase == 31 && ticks > 12) {
+            if (!(mc.screen instanceof BestGearWheel wheel)) throw new IllegalStateException("Hold did not open wheel");
+            Screenshot.grab(mc.gameDirectory,"universal-wheel.png",mc.getMainRenderTarget(),msg -> {});
+            BestMechClient.CYCLE.setDown(false);
+            wheel.keyReleased(BestMechClient.CYCLE.getKey().getValue(),0,0);
+            phase=33; ticks=0;
+        } else if (phase == 33 && ++ticks > 8) {
+            var active=(BestMechEntity)mc.player.getVehicle();
+            if (!active.armOut() || !active.workArmKey().equals(cn.starfall.blueprint.BestMechArms.EXCAVATOR)) throw new IllegalStateException("Wheel selection did not synchronize");
+            net.minecraft.client.KeyMapping.click(mc.options.keyInventory.getKey()); phase=19; ticks=0;
         } else if (phase == 19 && ++ticks > 12) {
             if (!(mc.screen instanceof BestMechLoadoutScreen)) throw new IllegalStateException("Inventory key did not open mech terminal: " + mc.screen);
             Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-terminal.png",mc.getMainRenderTarget(),msg -> {});
+            var screen=(BestMechLoadoutScreen)mc.screen;
+            int x=(screen.width-304)/2,y=(screen.height-244)/2;
+            screen.mouseClicked(x+248,y+161,0);
+            screen.mouseClicked(x+145,y+35,0);
+            screen.mouseClicked(x+(index==1?245:15),y+155,0);
+            screen.mouseClicked(x+(index==1?15:75),y+(index==1?177:155),0);
+            phase=32; ticks=0;
+        } else if (phase==32 && ++ticks>10) {
+            Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-editor.png",mc.getMainRenderTarget(),msg -> {});
+            if (Integer.bitCount(((BestMechEntity)mc.player.getVehicle()).pilotOptions(4))!=2) throw new IllegalStateException("Multi-slot edit failed");
             server.submit(() -> {
                 var pilot=server.getPlayerList().getPlayer(id); var menu=(BestMechLoadoutMenu)pilot.containerMenu;
                 var click=net.minecraft.world.inventory.ClickType.PICKUP;
                 var vehicle = menu.mech();
+                var saved=vehicle.stateTag();
+                if (Integer.bitCount(saved.getCompound("PilotLayout").getIntArray("Slots")[4])!=2) throw new IllegalStateException("Pilot layout save failed");
                 if (vehicle.engineeringCapable()) {
                     checkDroneStack(menu,pilot,BestMechLoadoutMenu.SLOT_UTILITY,BestMechSupport.MAINTENANCE_DRONE,BestMechDrones.Kind.MAINTENANCE);
                     checkDroneStack(menu,pilot,BestMechLoadoutMenu.SLOT_UTILITY,BestMechSupport.HEALING_DRONE,BestMechDrones.Kind.HEALING);
@@ -222,6 +273,7 @@ public final class BestCockpitCheck {
             boolean serverMounted = server.submit(() -> server.getPlayerList().getPlayer(id).isPassenger()).join();
             LogUtils.getLogger().info("Shift check {} clientMounted={} serverMounted={}", PLATFORMS[index], clientMounted, serverMounted);
             if (clientMounted || serverMounted) throw new IllegalStateException("Shift dismount failed on " + PLATFORMS[index]);
+            if (mc.player.getInventory().selected != original) throw new IllegalStateException("Changed player slot on exit");
             phase = 3; ticks=0;
         } else if (phase == 3 && mc.player.getVehicle()==null && ++ticks > 24) {
             if (mc.options.getCameraType()!=CameraType.FIRST_PERSON) throw new IllegalStateException("Prior view not restored");
@@ -243,7 +295,7 @@ public final class BestCockpitCheck {
             Screenshot.grab(mc.gameDirectory,"workbench-panel.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
             phase++; ticks=0;
         } else if (phase == 6 && ++ticks > 15) {
-            Files.writeString(dir.resolve("cockpit-result.txt"),"PASS: engineering, combat and universal each boarded, hand tools toggled out and in via bound key, lateral powered flight and third-person pose synchronized, first-person optics at cockpit height, dismounted, prior view restored, loadout and workbench screens rendered");
+            Files.writeString(dir.resolve("cockpit-result.txt"),"PASS: engineering, combat and universal each boarded, slot deployment, retraction, gear cycling, multi-gear configuration and wheel checked, lateral powered flight and third-person pose synchronized, first-person optics at cockpit height, dismounted, prior view restored, loadout and workbench screens rendered");
             phase++; mc.stop();
         }
     }
@@ -275,4 +327,5 @@ public final class BestCockpitCheck {
         LogUtils.getLogger().info("{} {} cruise={} boosted={}", PLATFORMS[index], control, cruise, boosted);
         if (cruise <= 0 || boosted < cruise * 1.35 || boosted > cruise * 1.65) throw new IllegalStateException(control + " speed mismatch");
     }
+    private static int original, priorChoice;
 }

@@ -36,7 +36,11 @@ public final class BestCockpitCamera {
         if (mech == null) {
             activeVehicle = null;
             restoreView();
-        } else if (activeVehicle != mech) {
+        } else if (activeVehicle == mech) {
+            float pull = (float) Math.min(1.2, mech.getDeltaMovement().horizontalDistance());
+            float target = baseDistance(mech) + pull + (mech.boosting() ? .75f : 0) + (mech.flying() ? .55f : 0);
+            detachedDistance = Mth.lerp(.22f, detachedDistance, target);
+        } else {
             activeVehicle = mech;
             if (previousView == null) previousView = mc.options.getCameraType();
             detachedDistance = baseDistance(mech);
@@ -60,8 +64,6 @@ public final class BestCockpitCamera {
         var mc = Minecraft.getInstance();
         var mech = cockpit(mc.player);
         if (mech == null) return;
-        float target = baseDistance(mech) + (mech.boosting() ? 1.0f : 0.0f);
-        detachedDistance = Mth.lerp(0.15f, detachedDistance, target);
         event.setDistance(detachedDistance);
     }
 
@@ -92,6 +94,6 @@ public final class BestCockpitCamera {
     public static void hideExterior(RenderLivingEvent.Pre<?, ?> event) {
         var mc = Minecraft.getInstance();
         if (mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson()
-                && event.getEntity() == cockpit(mc.player)) event.setCanceled(true);
+                && event.getEntity() == cockpit(mc.player) && !BestMechLoadoutScreen.renderingPreview) event.setCanceled(true);
     }
 }

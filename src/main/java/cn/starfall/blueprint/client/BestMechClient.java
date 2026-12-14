@@ -48,8 +48,8 @@ public final class BestMechClient {
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_U,"key.categories.starfall_blueprint");
     private static final KeyMapping TERRAIN_DAMAGE = new KeyMapping("key.starfall_blueprint.mech_terrain_damage",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_L,"key.categories.starfall_blueprint");
-    static final KeyMapping HAND_TOOLS = new KeyMapping("key.starfall_blueprint.mech_hand_tools", MECH_PILOT,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.starfall_blueprint");
+    static final KeyMapping CYCLE = new KeyMapping("key.starfall_blueprint.mech_cycle", MECH_PILOT,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, "key.categories.starfall_blueprint");
     private static final KeyMapping LINGCHUAN_SUPPORT = new KeyMapping("key.starfall_blueprint.mech_lingchuan_support",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_UNKNOWN,"key.categories.starfall_blueprint");
     private static final KeyMapping FLIGHT = new KeyMapping("key.starfall_blueprint.mech_flight", MECH_PILOT,
@@ -62,7 +62,7 @@ public final class BestMechClient {
     private BestMechClient() {}
     public static void keys(RegisterKeyMappingsEvent event) {
         event.register(FLIGHT); event.register(DESCEND); event.register(PANEL); event.register(LOADOUT); event.register(DRILL); event.register(FIRE); event.register(LIFT);
-        event.register(HAND_TOOLS); event.register(MINING_MODE); event.register(FRIENDLY_FIRE); event.register(TERRAIN_DAMAGE); event.register(LINGCHUAN_SUPPORT);
+        event.register(CYCLE); event.register(MINING_MODE); event.register(FRIENDLY_FIRE); event.register(TERRAIN_DAMAGE); event.register(LINGCHUAN_SUPPORT);
     }
     public static void layers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(StarfallBlueprint.ID,"mech_status"),(graphics,delta)->render(graphics));
@@ -71,7 +71,7 @@ public final class BestMechClient {
         Minecraft mc = Minecraft.getInstance();
         return mc.player != null && mc.screen == null && !mc.isPaused() && mc.player.getVehicle() instanceof BestMechEntity;
     }
-    private static boolean jumpDown, suppressUse;
+    private static boolean jumpDown, suppressUse, tappedAttack, tappedUse;
     private static int jumpWindow, forwardWindow;
     private static boolean forwardDown, forwardSprint;
 
@@ -96,21 +96,41 @@ public final class BestMechClient {
         }
     }
     @SubscribeEvent public static void interaction(InputEvent.InteractionKeyMappingTriggered event) {
-        if ((piloting() && (event.isAttack() || event.isUseItem())) || (suppressUse && event.isUseItem())) {
+        if (piloting() || (suppressUse && event.isUseItem())) {
+            tappedAttack |= event.isAttack();
+            tappedUse |= event.isUseItem() && !suppressUse;
             event.setCanceled(true);
             event.setSwingHand(false);
         }
     }
+    @SubscribeEvent public static void scroll(InputEvent.MouseScrollingEvent event) {
+        if (!piloting() || event.getScrollDeltaY() == 0) return;
+        BestPilotBar.select(Math.floorMod(BestPilotBar.slot + (event.getScrollDeltaY() > 0 ? -1 : 1), 9));
+        event.setCanceled(true);
+    }
+
+    @SubscribeEvent public static void keysBeforeVanilla(ClientTickEvent.Pre event) {
+        if (!piloting()) return;
+        var options = Minecraft.getInstance().options;
+        for (int i = 0; i < 9; i++) while (options.keyHotbarSlots[i].consumeClick()) BestPilotBar.select(i);
+        while (options.keyDrop.consumeClick()) {}
+        while (options.keySwapOffhand.consumeClick()) {}
+    }
+
+    static void help() { Minecraft.getInstance().setScreen(new ControlsScreen()); }
+
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         BestMechEntity mech = mc.player != null && mc.player.getVehicle() instanceof BestMechEntity vehicle ? vehicle : null;
         if (!mc.options.keyUse.isDown()) suppressUse = false;
         if (mech != lastVehicle) {
+            BestPilotBar.reset(mech);
             suppressUse = mc.options.keyUse.isDown();
             jumpWindow = 0; jumpDown = mc.options.keyJump.isDown();
             forwardWindow = 0; forwardSprint = false; forwardDown = mc.options.keyUp.isDown();
             lastVehicle = mech; lastSentBits = -1; inputHeartbeat = 0;
         }
+        BestPilotBar.cycleKey(mech, mc);
         if (mech == null || mc.screen != null || mc.isPaused()) {
             jumpWindow = 0; jumpDown = mc.options.keyJump.isDown();
             forwardWindow = 0; forwardSprint = false; forwardDown = mc.options.keyUp.isDown();
@@ -138,17 +158,17 @@ public final class BestMechClient {
             jumpDown = jump;
             if (jump) bits |= BestMechEntity.INPUT_JUMP;
             if (sprintRequested(mc)) bits |= BestMechEntity.INPUT_SPRINT;
-            boolean primary = mc.options.keyAttack.isDown() || DRILL.isDown();
-            boolean secondary = !suppressUse && (mc.options.keyUse.isDown() || FIRE.isDown());
-            if (primary) bits |= BestMechEntity.INPUT_PRIMARY;
-            if (secondary) bits |= BestMechEntity.INPUT_SECONDARY;
+            bits |= BestPilotBar.input(mech, tappedAttack || mc.options.keyAttack.isDown(), !suppressUse && (tappedUse || mc.options.keyUse.isDown()));
+            if (DRILL.isDown()) bits |= BestMechEntity.INPUT_PRIMARY;
+            if (FIRE.isDown()) bits |= BestMechEntity.INPUT_SECONDARY;
             if (bits != lastSentBits || (bits != 0 && ++inputHeartbeat >= 4)) {
                 PacketDistributor.sendToServer(new BestMechNetworking.PilotInput(bits));
                 lastSentBits = bits;
                 inputHeartbeat = 0;
             }
         }
-        toggleClicks(HAND_TOOLS, BestMechNetworking.TOGGLE_HAND_TOOLS, mech, mc);
+        tappedAttack = tappedUse = false;
+
         toggleClicks(FLIGHT, 9, mech, mc);
         toggleClicks(LOADOUT, 8, mech, mc);
         toggleClicks(LIFT, 7, mech, mc);
@@ -208,7 +228,9 @@ public final class BestMechClient {
     public static void hideVehicleHearts(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) {
         var player = Minecraft.getInstance().player;
         if (player != null && player.getVehicle() instanceof BestMechEntity
-                && event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.VEHICLE_HEALTH)) {
+                && (event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.VEHICLE_HEALTH)
+                || event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR)
+                || event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.SELECTED_ITEM_NAME))) {
             event.setCanceled(true);
         }
     }
@@ -219,7 +241,9 @@ public final class BestMechClient {
         Snapshot sample = new Snapshot(mech.getHealth(), mech.getMaxHealth(), mech.energy(), mech.heat(), mech.wear(),
                 mech.isAlive(), mech.isolated(), mech.thermalLocked(), mech.operatorQualified(), mech.drillCooldown(), mech.movementCost(), mech.engineeringCapable() ? mech.workArmKey() : "combat", mech.engineeringCapable() ? mech.workCost() : 12000, mech.capacity(), mech.supportsAreaTools(), mech.supportDeployed());
         if (mc.screen != null) return;
-        renderPanel(graphics, 8, 6, sample);
+        BestPilotBar.draw(graphics, mech, PANEL.getTranslatedKeyMessage().getString());
+        var alert = status(sample);
+        if (!alert.key().equals("ready")) drawFit(graphics, label(alert.key()), 9, 71, 130, alert.color());
         if (mech.handToolsOut() && mc.options.getCameraType().isFirstPerson()) renderToolSight(graphics, mech);
     }
 
@@ -295,7 +319,7 @@ public final class BestMechClient {
             int panelWidth = Math.min(260, width - 8);
             BestHangarTerminal.frame(graphics,font,x,y,panelWidth,195,"CTRL");
             drawFit(graphics, title, x + 8, y + 7, panelWidth - 16, TEXT);
-            KeyMapping[] keys = {HAND_TOOLS, FLIGHT, DESCEND, LOADOUT, DRILL, FIRE, LIFT, MINING_MODE, FRIENDLY_FIRE, TERRAIN_DAMAGE, LINGCHUAN_SUPPORT};
+            KeyMapping[] keys = {CYCLE, FLIGHT, DESCEND, LOADOUT, DRILL, FIRE, LIFT, MINING_MODE, FRIENDLY_FIRE, TERRAIN_DAMAGE, LINGCHUAN_SUPPORT};
             for (int i = 0; i < keys.length; i++) {
                 KeyMapping key = keys[i];
                 if ((i & 1) == 0) graphics.fill(x+4,y+20+i*13,x+panelWidth-4,y+32+i*13,BestHangarTerminal.PANEL);
@@ -303,7 +327,7 @@ public final class BestMechClient {
                         .append(Component.translatable(key.getName()));
                 drawFit(graphics, line, x + 8, y + 23 + i * 13, panelWidth - 16, TEXT);
             }
-            drawFit(graphics, Component.literal("攻击键 近战/采掘 · 使用键 开火 · 双击跳跃 切换飞行 · 背包键 机甲终端"),
+            drawFit(graphics, Component.literal("数字键 / 滚轮选槽 · 左键执行 · 双击跳跃飞行 · 背包键打开终端"),
                     x + 8, y + 175, panelWidth - 16, MUTED);
             super.render(graphics, mouseX, mouseY, partialTick);
         }
@@ -328,7 +352,7 @@ public final class BestMechClient {
         return new PanelStatus("ready", NORMAL);
     }
 
-    private static void drawFit(GuiGraphics graphics, Component text, int x, int y, int width, int color) {
+    static void drawFit(GuiGraphics graphics, Component text, int x, int y, int width, int color) {
         Minecraft mc = Minecraft.getInstance();
         float scale = Math.min(1.0f, (float) width / Math.max(1, mc.font.width(text)));
         graphics.pose().pushPose();

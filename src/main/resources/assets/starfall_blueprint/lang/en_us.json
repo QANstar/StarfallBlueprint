@@ -28,7 +28,7 @@
   "item.starfall_blueprint.flashfang_dagger.desc": "The White Devil's dagger. Dash up to 12 blocks in a trail of white lightning. Cooldown: 1.3s, or 0.6s on hit.",
   "item.starfall_blueprint.excalibur_pro": "Excalibur Pro",
   "item.starfall_blueprint.excalibur_pro.desc": "Hold to charge a blue beam. Its first enemy hit sends out a shockwave.",
-  "key.starfall_blueprint.mech_hand_tools": "Mech: deploy / retract hand tools",
+  "key.starfall_blueprint.mech_cycle": "Mech: cycle gear / hold for wheel",
   "message.starfall_blueprint.tools_out": "Hand tools deployed",
   "message.starfall_blueprint.tools_in": "Hand tools retracted",
   "entity.starfall_blueprint.furnace_repair_drone": "Warden Repair Drone",

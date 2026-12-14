@@ -34,7 +34,7 @@ public final class BestMechCombatSystems {
     public void setFriendlyFire(boolean enabled) { friendlyFire=enabled; }
     public void setTerrainDamage(boolean enabled) { terrainDamage=enabled; }
     public BestMechCombatSystems(BestMechEntity mech) { this.mech=mech; }
-    public String weapon() { return weapon.isEmpty()?LASER:weapon; }
+    public String weapon() { return mech.weaponOut() ? mech.visualWeaponKey() : weapon.isEmpty()?LASER:weapon; }
     public String drone() { return drone; }
     public String installedWeaponRaw() { return weapon; }
     public String installedDroneRaw() { return drone; }

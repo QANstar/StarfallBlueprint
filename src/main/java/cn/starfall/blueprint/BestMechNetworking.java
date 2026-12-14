@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class BestMechNetworking {
-    public static final int TOGGLE_HAND_TOOLS = 10;
     /** No entity id or target position is accepted from the client. */
     public record Action(int action) implements CustomPacketPayload {
         public static final Type<Action> TYPE = new Type<>(StarfallBlueprint.id("best_mech_action"));
@@ -30,9 +29,14 @@ public final class BestMechNetworking {
             }
         }));
         event.registrar("1").playToServer(Action.TYPE, Action.CODEC, (payload, context) -> context.enqueueWork(() -> {
-            if (context.player().getVehicle() instanceof BestMechEntity mech) {
-                if (payload.action == TOGGLE_HAND_TOOLS) mech.toggleHandTools(context.player());
-                else if (payload.action == 0) mech.work(context.player());
+            if (payload.action >= BestPilotLayout.EDIT && context.player().containerMenu instanceof BestMechLoadoutMenu menu) {
+                int edit = payload.action - BestPilotLayout.EDIT;
+                if (menu.stillValid(context.player())) menu.mech().editPilotSlot(context.player(), edit / 32, edit % 32);
+            } else if (context.player().getVehicle() instanceof BestMechEntity mech) {
+                if (payload.action >= BestPilotLayout.SELECT) {
+                    int selection = payload.action - BestPilotLayout.SELECT;
+                    mech.selectGear(context.player(), selection / 32, selection % 32);
+                } else if (payload.action == 0) mech.work(context.player());
                 else if (payload.action == 1) mech.toggleSupport(context.player());
                 else if (payload.action == 2) mech.fireWeapon(context.player());
                 else if (payload.action == 7) BestMechLifting.toggle(mech, context.player());

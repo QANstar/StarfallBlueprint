@@ -44,7 +44,12 @@ public final class BestMechEntity extends PathfinderMob {
     // Presentation snapshot of the actual operator; player persistent knowledge is not synced to clients.
     private static final EntityDataAccessor<Boolean> OPERATOR_QUALIFIED = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> UTILITY_MODULE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.STRING);
-    private static final EntityDataAccessor<Boolean> HAND_TOOLS_OUT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> ACTIVE_GEAR = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> AVAILABLE_GEAR = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<CompoundTag> PILOT_LAYOUT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private int pilotSlot = -1;
+    private int[] layout = BestPilotLayout.defaults();
+    private CompoundTag cachedLayout;
     private static final EntityDataAccessor<String> ENGINEERING_ARM = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> BODY = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> CORE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.STRING);
@@ -70,7 +75,7 @@ public final class BestMechEntity extends PathfinderMob {
     public int upgradeMask() { return entityData.get(UPGRADES); }
     public boolean hasUpgrade(int bit) { return (upgradeMask()&bit)!=0; }
     public boolean engineeringCapable() { return !BestMechProgression.COMBAT.equals(platformType()); }
-    public boolean areaEngineeringCapable() { return engineeringCapable() && (BestMechArms.areaWork(armKey()) || hasUpgrade(BestMechProgression.ENGINEERING_EXTENSION) || hasUpgrade(BestMechProgression.ZHENYUAN)); }
+    public boolean areaEngineeringCapable() { return engineeringCapable() && (BestMechArms.areaWork(effectiveArm()) || hasUpgrade(BestMechProgression.ENGINEERING_EXTENSION) || hasUpgrade(BestMechProgression.ZHENYUAN)); }
     public boolean combatCapable() { return !BestMechProgression.ENGINEERING.equals(platformType()); }
     private CompoundTag capabilityState() { CompoundTag tag=new CompoundTag(); tag.putInt(BestMechProgression.STATE,upgradeMask()); tag.putString(BestMechBodies.STATE,bodyKey()); return tag; }
     private int coreWorkTicks;
@@ -94,7 +99,9 @@ public final class BestMechEntity extends PathfinderMob {
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder); builder.define(UPGRADES,0); builder.define(ENERGY, 0); builder.define(HEAT, 0); builder.define(WEAR, 0);
         builder.define(ISOLATED, false); builder.define(LOCKED, false); builder.define(SUPPORT_DEPLOYED, false); builder.define(SILK_COLLECTION, false); builder.define(OPERATOR_QUALIFIED, false);
-        builder.define(HAND_TOOLS_OUT, false);
+        builder.define(ACTIVE_GEAR, 0);
+        builder.define(AVAILABLE_GEAR, 0);
+        builder.define(PILOT_LAYOUT, new CompoundTag());
         builder.define(UTILITY_MODULE, ""); builder.define(ENGINEERING_ARM, BestMechArms.DRILL); builder.define(BODY, "");
         builder.define(CORE, ""); builder.define(CORE_FUEL_TICKS, 0); builder.define(LEGS, "");
         builder.define(VISUAL_WEAPON, "");
@@ -137,7 +144,7 @@ public final class BestMechEntity extends PathfinderMob {
 
     @Override protected void removePassenger(Entity passenger) {
         boolean airborne = flying() && !onGround();
-        if (!level().isClientSide && passenger == getControllingPassenger()) entityData.set(HAND_TOOLS_OUT, false);
+        if (!level().isClientSide && passenger == getControllingPassenger()) { pilotSlot = -1; entityData.set(ACTIVE_GEAR, 0); }
         if (!level().isClientSide) resetDig();
         super.removePassenger(passenger);
         entityData.set(FLYING, false);
@@ -190,6 +197,9 @@ public final class BestMechEntity extends PathfinderMob {
         }
     }
     public String visualWeaponKey() {
+        return weaponOut() ? BestPilotLayout.key(entityData.get(ACTIVE_GEAR)) : baseWeapon();
+    }
+    public String baseWeapon() {
         String installed = entityData.get(VISUAL_WEAPON);
         return installed.isEmpty() && combatCapable() ? BestMechCombatSystems.LASER : installed;
     }
@@ -228,11 +238,35 @@ public final class BestMechEntity extends PathfinderMob {
         utilityCount = module.isEmpty() ? 0 : BestMechDrones.supportDrone(module) ? Math.clamp(count, 1, BestMechDrones.LIMIT) : 1;
     }
     public String moduleKey() { return entityData.get(UTILITY_MODULE); }
-    public boolean handToolsOut() { return entityData.get(HAND_TOOLS_OUT); }
-    public void toggleHandTools(Player pilot) {
-        if (level().isClientSide || !isAlive() || getControllingPassenger() != pilot || !qualifiedFor(pilot)) return;
-        entityData.set(HAND_TOOLS_OUT, !handToolsOut());
-        pilot.displayClientMessage(Component.translatable(handToolsOut() ? "message.starfall_blueprint.tools_out" : "message.starfall_blueprint.tools_in"), true);
+    public boolean handToolsOut() { return entityData.get(ACTIVE_GEAR) >= 9; }
+    public boolean weaponOut() { return entityData.get(ACTIVE_GEAR) >= 13; }
+    public boolean armOut() { return handToolsOut() && !weaponOut(); }
+    public int availableGear() { return entityData.get(AVAILABLE_GEAR); }
+    public int pilotMask(int slot) {
+        CompoundTag current = entityData.get(PILOT_LAYOUT);
+        if (current != cachedLayout) {
+            cachedLayout = current;
+            layout = BestPilotLayout.load(current.getIntArray("Slots"));
+        }
+        return layout[slot];
+    }
+    public int pilotOptions(int slot) { return BestPilotLayout.options(pilotMask(slot), availableGear()); }
+    void editPilotSlot(Player player, int slot, int id) {
+        if (!canEditHardware(player) || slot < 0 || slot >= 9 || id < 0 || id > 19) return;
+        int old = pilotMask(slot), bit = 1 << id;
+        if (id >= 9 && id < 18 && (bit & (old | BestPilotLayout.available(this))) == 0) return;
+        layout[slot] = id == 19 ? 1 << slot : id == 18 ? 0 : id < 9 ? bit : (old & BestPilotLayout.group(id)) ^ bit;
+        CompoundTag updated = new CompoundTag();
+        updated.putIntArray("Slots", layout.clone());
+        entityData.set(PILOT_LAYOUT, updated);
+    }
+    void selectGear(Player player, int slot, int id) {
+        if (getControllingPassenger() != player || !isAlive() || !qualifiedFor(player) || slot < 0 || slot >= 9 || id < 0 || id > 18) return;
+        int options = BestPilotLayout.options(pilotMask(slot), BestPilotLayout.available(this));
+        if (id != 18 && (options & (1 << id)) == 0) return;
+        pilotSlot = slot;
+        entityData.set(ACTIVE_GEAR, id >= 9 && id < 18 ? id : 0);
+        resetDig();
     }
     public String armKey() { return entityData.get(ENGINEERING_ARM); }
     public String bodyKey() { return entityData.get(BODY); }
@@ -451,9 +485,12 @@ public final class BestMechEntity extends PathfinderMob {
         player.getInventory().setItem(slot, CatalogueContent.stack(BestMechBodies.REINFORCED, 1));
         player.getInventory().setChanged(); return true;
     }
-    public boolean armCompatible() { return supportsAreaTools() || !BestMechArms.areaWork(armKey()); }
+    public boolean armCompatible() { return supportsAreaTools() || !BestMechArms.areaWork(effectiveArm()); }
     public String workArmKey() { return effectiveArm(); }
     private String effectiveArm() {
+        return armOut() ? BestPilotLayout.key(entityData.get(ACTIVE_GEAR)) : baseArm();
+    }
+    public String baseArm() {
         if(!armKey().isEmpty()) return armKey();
         if(engineeringCapable() && (hasUpgrade(BestMechProgression.ENGINEERING_EXTENSION)||hasUpgrade(BestMechProgression.ZHENYUAN))) return BestMechArms.HEAVY_DRILL;
         return BestMechProgression.UNIVERSAL.equals(platformType()) ? BestMechArms.DRILL : "";
@@ -475,7 +512,10 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public float movementSpeed() {
         float base = supportsAreaTools() ? (BestMechModules.DRIVE.equals(moduleKey()) ? .34f : .26f) : bodyKey().isEmpty() ? BestMechModules.speed(moduleKey()) : BestMechModules.DRIVE.equals(moduleKey()) ? .23f : .18f;
-        base=Math.max(base,combatCapable()?.28f:base); if(hasUpgrade(BestMechProgression.MOBILITY)||hasUpgrade(BestMechProgression.CHANGCHUAN)) base*=1.3f; return legsKey().isEmpty() ? base : base * 1.25f;
+        if (combatCapable()) base = Math.max(base, .28f);
+        if (BestMechProgression.COMBAT.equals(platformType())) base *= 1.25f;
+        if (hasUpgrade(BestMechProgression.MOBILITY) || hasUpgrade(BestMechProgression.CHANGCHUAN)) base *= 1.3f;
+        return legsKey().isEmpty() ? base : base * 1.25f;
     }
     public int movementCost() {
         int base = supportsAreaTools() ? (BestMechModules.DRIVE.equals(moduleKey()) ? 2400 : 1600) : bodyKey().isEmpty() ? BestMechModules.movementCost(moduleKey()) : BestMechModules.DRIVE.equals(moduleKey()) ? 900 : 600;
@@ -620,6 +660,9 @@ public final class BestMechEntity extends PathfinderMob {
             Player pilot = getControllingPassenger() instanceof Player operator && qualifiedFor(operator) ? operator : null;
             entityData.set(OPERATOR_QUALIFIED, pilot != null);
             if(pilot == null) pilotInput = 0;
+            if (pilot != null || handToolsOut() || tickCount % 5 == 0) entityData.set(AVAILABLE_GEAR, BestPilotLayout.available(this));
+            if (handToolsOut() && (pilot == null || pilotSlot < 0 || (pilotOptions(pilotSlot) & (1 << entityData.get(ACTIVE_GEAR))) == 0))
+                entityData.set(ACTIVE_GEAR, 0);
             if(drillCooldown > 0) drillCooldown--; if(weaponCooldown>0) weaponCooldown--;
             if(jumpCooldown > 0) jumpCooldown--;
             entityData.set(HEAT, Math.max(0, heat() - coolingRate()));
@@ -853,6 +896,7 @@ public final class BestMechEntity extends PathfinderMob {
         CompoundTag tag = new CompoundTag(); tag.putInt(BestMechProgression.STATE,upgradeMask()); tag.putInt("WeaponCooldown",combatSystems.cooldown()); tag.putInt("Energy", energy()); tag.putInt("Heat", heat()); tag.putInt("Wear", wear());
         tag.putBoolean("Isolated", isolated()); tag.putBoolean("ThermalLock", entityData.get(LOCKED)); tag.putBoolean("SupportDeployed", supportDeployed());
         tag.putBoolean("SilkCollection", silkCollection());
+        tag.put("PilotLayout", entityData.get(PILOT_LAYOUT).copy());
         BestMechSupport.writeChangchuanState(this, tag);
         tag.putInt("WorkTicks", workTicks); tag.putInt("DrillCooldown", drillCooldown); tag.putFloat("Health", getHealth());
         tag.putLong("ChargeTick", chargeTick); tag.putInt("ChargeUsed", chargeUsed);
@@ -877,6 +921,7 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public void loadState(CompoundTag tag) {
         tag=tag.copy();
+        entityData.set(PILOT_LAYOUT, tag.getCompound("PilotLayout"));
         if(tag.hasUUID("MechId")) mechId=tag.getUUID("MechId");
         engineeringSource=tag.hasUUID("EngineeringSource")?tag.getUUID("EngineeringSource"):null;
         combatSource=tag.hasUUID("CombatSource")?tag.getUUID("CombatSource"):null;
@@ -961,7 +1006,7 @@ public final class BestMechEntity extends PathfinderMob {
             if (level().getGameTime() >= nextPunch && hit.getEntity().hurt(damageSources().playerAttack(pilot), 8f)) nextPunch = level().getGameTime() + 13;
             return;
         }
-        if (handToolsOut() && engineeringCapable() && !effectiveArm().isEmpty()) { resetDig(); work(pilot); return; }
+        if (handToolsOut()) { resetDig(); work(pilot); return; }
         if (block.getType() != HitResult.Type.BLOCK) { resetDig(); return; }
         BlockPos pos = block.getBlockPos();
         if (!pilot.mayBuild() || !level().mayInteract(pilot,pos)) { resetDig(); return; }
@@ -983,7 +1028,7 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean drill(Player player) { return work(player); }
     public boolean work(Player player) {
         if (!handToolsOut()) return false;
-        if(combatCapable() && !engineeringCapable()) return fireWeapon(player);
+        if(weaponOut()) return fireWeapon(player);
         if(!engineeringCapable()) return false;
         boolean creative = player.isCreative();
         if(effectiveArm().isEmpty() || !armCompatible() || !(player instanceof ServerPlayer server) || player.getVehicle() != this || getControllingPassenger() != player
@@ -999,7 +1044,7 @@ public final class BestMechEntity extends PathfinderMob {
         BlockHitResult hit = level().clip(new ClipContext(from, from.add(player.getLookAngle().scale(reach)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         if(hit.getType() != HitResult.Type.BLOCK) return false;
         BlockPos center = hit.getBlockPos();
-        boolean areaWork = !player.isShiftKeyDown() && (BestMechArms.areaWork(armKey()) || hasUpgrade(BestMechProgression.ENGINEERING_EXTENSION) || hasUpgrade(BestMechProgression.ZHENYUAN));
+        boolean areaWork = !player.isShiftKeyDown() && (BestMechArms.areaWork(effectiveArm()) || hasUpgrade(BestMechProgression.ENGINEERING_EXTENSION) || hasUpgrade(BestMechProgression.ZHENYUAN));
         var cutMaterial = level().getBlockState(center);
         if(!breakWorkBlock(server, center, from, reach, areaWork, creative)) return false;
         Vec3 contact = hit.getLocation();
@@ -1032,7 +1077,7 @@ public final class BestMechEntity extends PathfinderMob {
     }
     /** Server-authoritative direct fire: nearest intersected living target, never through blocks. */
     public boolean fireWeapon(Player player) {
-        return handToolsOut() && combatSystems.fire(player);
+        return weaponOut() && combatSystems.fire(player);
     }
     // Area effects may enumerate both occupants of the same space in either order.
     // Pair only opposite routes in the same tick. Repeated hits on one route remain independent.
@@ -1075,7 +1120,7 @@ public final class BestMechEntity extends PathfinderMob {
             double z = net.minecraft.util.Mth.clamp(eye.z, pos.getZ(), pos.getZ() + 1.0);
             if(eye.distanceToSqr(x, y, z) > reach * reach) return false;
         }
-        var state = level().getBlockState(pos); boolean excavator = BestMechArms.EXCAVATOR.equals(armKey()) || BestMechArms.HEAVY_EXCAVATOR.equals(armKey());
+        var state = level().getBlockState(pos); boolean excavator = BestMechArms.EXCAVATOR.equals(effectiveArm()) || BestMechArms.HEAVY_EXCAVATOR.equals(effectiveArm());
         ItemStack tool = new ItemStack(BestMechArms.HEAVY_DRILL.equals(effectiveArm()) ? Items.DIAMOND_PICKAXE : excavator ? Items.IRON_SHOVEL : Items.IRON_PICKAXE);
         if(hasUpgrade(BestMechProgression.ZHENYUAN)) {
             var enchantments = registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);

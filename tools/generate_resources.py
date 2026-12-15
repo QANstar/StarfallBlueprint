@@ -46,15 +46,9 @@ im=Image.new('RGBA',(16,16),'#79634e');d=ImageDraw.Draw(im)
 for y in [1,5,9,13]:d.line((0,y,15,y),fill='#493e36')
 d.rectangle((0,0,15,1),fill='#b4b9a8');d.rectangle((0,14,15,15),fill='#a7b8b3');textures['rain_collector']=im
 im=machine_face('front');d=ImageDraw.Draw(im);d.rectangle((3,3,12,11),fill='#b9c3aa',outline='#273d40');d.line((5,5,10,5),fill='#3a6863');d.line((5,7,10,7),fill='#3a6863');d.rectangle((7,12,9,14),fill='#d3a56c');textures['supply_terminal']=im
-for deep in [False,True]:
-    im = Image.new('RGBA',(16,16)); d=ImageDraw.Draw(im); rng=random.Random(43)
-    for y in range(16):
-        for x in range(16):
-            c=rng.randint(48,72) if deep else rng.randint(100,131)
-            d.point((x,y),(c,c+2,c+3,255))
-    for x,y in [(3,3),(9,2),(6,8),(12,11),(2,12)]:
-        d.rectangle((x-1,y,x+1,y+1),fill='#163b43'); d.point((x,y),'#71d8c9'); d.point((x+1,y+1),'#368a9c')
-    textures['deepslate_ore_meteor_phase' if deep else 'ore_meteor_phase'] = im
+from generate_ores import texture
+for deep in (False, True):
+    textures["deepslate_ore_meteor_phase" if deep else "ore_meteor_phase"] = texture("meteor_phase", deep)
 for name,im in textures.items(): save(im,ART/'textures/block'/f'{name}.png')
 
 def item(name):
@@ -180,14 +174,8 @@ js(RES/'data/minecraft/recipe/repair_item.json',{'type':f'{MOD}:reinforced_repai
 js(RES/'data/minecraft/recipe/netherite_pickaxe_smithing.json',{'type':f'{MOD}:reinforced_smithing'})
 for path in ['mineable/pickaxe','needs_iron_tool']:
     js(RES/'data/minecraft/tags/block'/f'{path}.json',{'replace':False,'values':[f'{MOD}:ore_meteor_phase',f'{MOD}:deepslate_ore_meteor_phase']+([f'{MOD}:preparation_bench',f'{MOD}:water_tank',f'{MOD}:rain_collector',f'{MOD}:supply_terminal'] if path=='mineable/pickaxe' else [])})
-js(DATA/'worldgen/configured_feature/meteor_phase.json',{'type':'minecraft:ore','config':{'size':4,'discard_chance_on_air_exposure':0.5,'targets':[
-    {'target':{'predicate_type':'minecraft:tag_match','tag':'minecraft:stone_ore_replaceables'},'state':{'Name':f'{MOD}:ore_meteor_phase'}},
-    {'target':{'predicate_type':'minecraft:tag_match','tag':'minecraft:deepslate_ore_replaceables'},'state':{'Name':f'{MOD}:deepslate_ore_meteor_phase'}}]}})
-js(DATA/'worldgen/placed_feature/meteor_phase.json',{'feature':f'{MOD}:meteor_phase','placement':[
-    {'type':'minecraft:count','count':13},{'type':'minecraft:in_square'},
-    {'type':'minecraft:height_range','height':{'type':'minecraft:uniform','min_inclusive':{'absolute':-64},'max_inclusive':{'absolute':32}}},
-    {'type':'minecraft:biome'}]})
-js(DATA/'neoforge/biome_modifier/meteor_phase.json',{'type':'neoforge:add_features','biomes':'#minecraft:is_overworld','features':f'{MOD}:meteor_phase','step':'underground_ores'})
+from generate_ores import generate
+generate("meteor_phase")
 
 def achievement(name,item,parent=None):
     data={'display':{'icon':{'id':f'{MOD}:{item}'},'title':{'translate':f'advancements.{MOD}.{name}.title'},'description':{'translate':f'advancements.{MOD}.{name}.description'},'frame':'task','show_toast':True,'announce_to_chat':False},

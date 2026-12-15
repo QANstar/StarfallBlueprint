@@ -2,10 +2,12 @@
 from collections import Counter
 import json
 from pathlib import Path
+from starter_recipes import apply_starter_recipes
 
 project = Path(__file__).resolve().parents[1]
 atlas = project.parent / 'RE_BFL/04_游戏设定/产线图册'
 data = json.loads((atlas / 'production-data.json').read_text(encoding='utf-8'))
+apply_starter_recipes(data)
 items = data['items']
 recipes = {r['id']: r for r in data['recipes']}
 for r in recipes.values():
@@ -54,7 +56,11 @@ for name, rid in bindings.items():
 
 board = json.loads((resource / 'control_board.json').read_text(encoding='utf-8'))
 assert board == {'type': mod + 'catalogue_crafting', 'recipe': 'ST-10'}
-assert recipes['ST-10']['inputs'] == [dict(item=k, qty=1) for k in ('copper', 'redstone', 'glass', 'insulation', 'common')]
+assert recipes['ST-10']['inputs'] == [dict(item=k, qty=1) for k in ('copper', 'redstone', 'glass', 'paper')]
+installed = json.loads((project / 'src/main/resources/assets/starfall_blueprint/catalogue.json').read_text(encoding='utf-8'))
+for r in installed['recipes']:
+    if r['id'] in ('ST-10', 'EN-C01', 'EN-G01', 'PC-M17', 'SV-M01', 'BEST-M01'):
+        assert r == recipes[r['id']], r['id']
 
 alloy = json.loads((resource / 'mixed_steel_billet.json').read_text(encoding='utf-8'))
 assert alloy['type'] == mod + 'alloy_mixing'

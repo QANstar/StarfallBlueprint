@@ -99,16 +99,14 @@ public final class BestMechGameTests {
     public static void previewIsReadOnlyAndCountsOnlyUsableMaterials(GameTestHelper h) {
         var p = player(h, true);
         try {
-            inputs(p, Map.of("steel",32,"load",16,"conductor",8,"board",4,"steel_fix",16,"head",2,"sensor",2,"sheath",8));
-            var load = p.getInventory().items.stream().filter(s -> s.is(CatalogueContent.item("load"))).findFirst().orElseThrow();
-            load.setCount(8);
-            var polluted = CatalogueContent.stack("load",8);
-            polluted.set(CatalogueContent.QUALITY.get(),new MaterialQuality(90,100,0,1,true,"load"));
+            inputs(p, BestEngineering.cost(18));
+            var polluted = p.getInventory().items.stream().filter(s -> s.is(CatalogueContent.item("ore"))).findFirst().orElseThrow().split(1);
+            polluted.set(CatalogueContent.QUALITY.get(),new MaterialQuality(90,100,0,1,true,"ore"));
             p.getInventory().setItem(20,polluted);
             var before = inventory(p);
             var preview = BestEngineering.preview(p,18);
-            var requirement = preview.materials().stream().filter(m -> m.item().is(CatalogueContent.item("load"))).findFirst().orElseThrow();
-            h.assertTrue(preview.status()==BestEngineering.Status.MATERIALS && requirement.available()==8 && requirement.required()==16,
+            var requirement = preview.materials().stream().filter(m -> m.item().is(CatalogueContent.item("ore"))).findFirst().orElseThrow();
+            h.assertTrue(preview.status()==BestEngineering.Status.MATERIALS && requirement.available()==0 && requirement.required()==1,
                     "Visible counts exclude contaminated input exactly as the actual transaction does");
             h.assertTrue(unchanged(p,before) && !BestEngineering.perform(p,18) && unchanged(p,before),
                     "Neither preview nor a failed assembly mutates clean or contaminated inputs");
@@ -118,8 +116,7 @@ public final class BestMechGameTests {
             p.getPersistentData().putBoolean("BestMechOperation",false);
             before=inventory(p);
             for(int action=-1;action<=19;action++) BestEngineering.preview(p,action);
-            h.assertTrue(unchanged(p,before) && !BestEngineering.hasMechOperation(p),"Repeated previews never consume inputs, manufacture output or teach knowledge");
-            h.assertTrue(BestEngineering.preview(p,17).executable(),"Learning can be previewed independently from assembly");
+            h.assertTrue(unchanged(p,before) && BestEngineering.preview(p,18).executable(),"Preview needs no personal training");
         } finally { clear(p); }
         h.succeed();
     }
@@ -129,20 +126,13 @@ public final class BestMechGameTests {
         var p = player(h,true);
         try {
             for(int i=0;i<36;i++)p.getInventory().setItem(i,new ItemStack(Items.COBBLESTONE,64));
-            inputs(p,Map.of("steel",64,"load",32,"conductor",16,"board",8,"steel_fix",32,"head",4,"sensor",4,"sheath",16));
+            inputs(p,Map.of("minecraft:iron_block",24,"minecraft:copper_block",12,"minecraft:redstone_block",4,"ore",2,"board",16,"minecraft:piston",8));
             p.getInventory().setItem(35,ItemStack.EMPTY);
-            h.assertTrue(BestEngineering.preview(p,18).executable(),"Initial preview has knowledge, materials and output space");
-            p.getPersistentData().putBoolean("BestMechOperation",false);
-            h.assertTrue(BestEngineering.preview(p,18,new BestEngineering.Knowledge(3,true,true,true)).executable(),
-                    "A client knowledge snapshot can differ from current server knowledge");
-            var before=inventory(p);
-            h.assertTrue(!BestEngineering.perform(p,18)&&unchanged(p,before),"Commit derives knowledge from the server player, not an earlier preview");
-            p.getPersistentData().putBoolean("BestMechOperation",true);
-            h.assertTrue(BestEngineering.preview(p,18).executable(),"Restored personal knowledge refreshes the preview");
-            var steel=p.getInventory().items.stream().filter(s->s.is(CatalogueContent.item("steel"))).findFirst().orElseThrow();
-            steel.setCount(31);before=inventory(p);
+            h.assertTrue(BestEngineering.preview(p,18).executable(),"Initial preview has materials and output space");
+            var iron=p.getInventory().items.stream().filter(s->s.is(Items.IRON_BLOCK)).findFirst().orElseThrow();
+            iron.setCount(11);var before=inventory(p);
             h.assertTrue(!BestEngineering.perform(p,18)&&unchanged(p,before),"Materials removed after preview cannot be spent or partially committed");
-            steel.setCount(64);
+            iron.setCount(24);
             h.assertTrue(BestEngineering.preview(p,18).executable(),"Restored materials refresh the preview");
             p.getInventory().setItem(35,new ItemStack(Items.COBBLESTONE,64));before=inventory(p);
             h.assertTrue(BestEngineering.preview(p,18).status()==BestEngineering.Status.SPACE
@@ -209,14 +199,12 @@ public final class BestMechGameTests {
         var p = player(h, true);
         try {
             for(int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.COBBLESTONE, 64));
-            var costs = Map.of("steel", 32, "load", 16, "conductor", 8, "board", 4, "steel_fix", 16, "head", 2, "sensor", 2, "sheath", 8);
+            var costs = Map.of("minecraft:iron_block",12,"minecraft:copper_block",6,"minecraft:redstone_block",2,"ore",1,"board",8,"minecraft:piston",4);
             var doubled = new LinkedHashMap<String, Integer>(); costs.forEach((k,v) -> doubled.put(k, v * 2)); inputs(p, doubled);
             var before = inventory(p);
             h.assertTrue(!BestEngineering.perform(p, 18) && unchanged(p, before), "Full inventory rejects the entire assembly transaction with no material loss");
             p.getInventory().setItem(35, ItemStack.EMPTY);
             p.getPersistentData().putBoolean("BestMechOperation", false); before = inventory(p);
-            h.assertTrue(!BestEngineering.perform(p, 18) && unchanged(p, before), "Assembly independently checks personal mech training");
-            p.getPersistentData().putBoolean("BestMechOperation", true);
             h.assertTrue(BestEngineering.perform(p, 18) && count(p, "best_mech") == 1, "One manual assembly commits one chassis");
             for(var e : costs.entrySet()) h.assertTrue(count(p, e.getKey()) == e.getValue(), "Exact assembly cost: " + e.getKey());
             var packed = p.getInventory().getItem(35); var port = packed.getCapability(Capabilities.EnergyStorage.ITEM);

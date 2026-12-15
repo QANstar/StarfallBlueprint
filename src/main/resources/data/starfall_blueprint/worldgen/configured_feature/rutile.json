@@ -1,8 +1,8 @@
 {
   "type": "minecraft:ore",
   "config": {
-    "size": 5,
-    "discard_chance_on_air_exposure": 0.25,
+    "size": 9,
+    "discard_chance_on_air_exposure": 0.5,
     "targets": [
       {
         "target": {
@@ -10,7 +10,10 @@
           "tag": "minecraft:stone_ore_replaceables"
         },
         "state": {
-          "Name": "starfall_blueprint:rutile_ore"
+          "Name": "starfall_blueprint:rutile_ore",
+          "Properties": {
+            "deep": "false"
+          }
         }
       },
       {
@@ -19,7 +22,10 @@
           "tag": "minecraft:deepslate_ore_replaceables"
         },
         "state": {
-          "Name": "starfall_blueprint:rutile_ore"
+          "Name": "starfall_blueprint:rutile_ore",
+          "Properties": {
+            "deep": "true"
+          }
         }
       }
     ]

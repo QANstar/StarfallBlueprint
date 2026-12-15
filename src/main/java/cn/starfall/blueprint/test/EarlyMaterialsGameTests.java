@@ -266,12 +266,45 @@ public final class EarlyMaterialsGameTests {
         return available;
     }
 
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void vanillaMaterialsPowerFirstAutomaticBatch(GameTestHelper h) {
+        var budget = new HashMap<>(Map.of(Items.IRON_INGOT,4, Items.COPPER_INGOT,4, Items.REDSTONE,2,
+            Items.PAPER,2, Items.GLASS,1, Items.FURNACE,1, Items.CRAFTING_TABLE,1));
+        for (String key : List.of("board", "g01", "cable", "autocrafter")) {
+            var definition = workbench(key);
+            var input = CraftingInput.of(3,3,grid(definition));
+            for (var stack : input.items()) if (!stack.isEmpty()) {
+                h.assertTrue(budget.merge(stack.getItem(), -1, Integer::sum) >= 0, "Unexpected cost: " + stack);
+            }
+            var result = loaded(h, definition, input).assemble(input,h.getLevel().registryAccess());
+            if (key.equals("board")) budget.put(result.getItem(), result.getCount());
+            if (key.equals("cable")) h.assertTrue(result.getCount()==4, "Four starter cables");
+        }
+        h.assertTrue(budget.values().stream().allMatch(n -> n==0), "Starter budget matches manual");
+        var furnace = workbench("auto_furnace");
+        loaded(h, furnace, CraftingInput.of(3,3,grid(furnace)));
+        h.setBlock(POS.west(), CatalogueContent.BLOCKS.get("g01").get());
+        h.setBlock(POS, CatalogueContent.BLOCKS.get("cable").get());
+        h.setBlock(POS.east(), CatalogueContent.BLOCKS.get("autocrafter").get());
+        var generator = (IndustryBlockEntity) h.getBlockEntity(POS.west());
+        generator.stock.set(13, new ItemStack(Items.COAL));
+        var crafter = (IndustryBlockEntity) h.getBlockEntity(POS.east());
+        crafter.template = "starfall_blueprint:catalogue_en-c01";
+        crafter.setItem(0,new ItemStack(Items.COPPER_INGOT));
+        crafter.setItem(1,new ItemStack(Items.PAPER));
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(outputCount(crafter,"cable")==4, "Coal through a single cable produces four more cables");
+            h.assertTrue(generator.fuelHeat + generator.getPower() + crafter.getPower()==316000, "Batch uses exactly 4000 XH");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "empty")
     public static void meteorGatesConsumeQ0AndLeaveBootstrapReachable(GameTestHelper h) {
         h.setBlock(POS, Blocks.CRAFTING_TABLE);
         var player = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "MeteorGate"));
         player.setGameMode(GameType.SURVIVAL);
-        for (String id : List.of("ST-10", "SV-SP01", "SV-BK01", "EN-G01", "EN-G02", "EN-G03", "EN-G04")) {
+        for (String id : List.of("SV-SP01", "SV-BK01", "EN-G02", "EN-G03", "EN-G04")) {
             var definition = CatalogueContent.recipe(id);
             var items = grid(definition);
             int crystalSlot = -1;
@@ -331,10 +364,10 @@ public final class EarlyMaterialsGameTests {
         h.assertTrue(!beforeMeteor.contains("ore") && !beforeMeteor.contains("common"),
             "Ordinary recipes cannot create meteor resources from auxiliary ores");
         for (String key : List.of("prep", "alloy_furnace", "machine_frame", "finder", "sample_pick",
-                "work_goggles", "rescue_hook", "sample_case", "wear"))
-            h.assertTrue(beforeMeteor.contains(key), "Bootstrap and exploration have no reverse meteor dependency: " + key);
-        for (String key : List.of("board", "speed_1", "bulk_1", "g01", "g02", "g03", "g04",
+                "work_goggles", "rescue_hook", "sample_case", "wear", "board", "g01", "cable",
                 "autocrafter", "auto_furnace", "item_extractor", "s02"))
+            h.assertTrue(beforeMeteor.contains(key), "Bootstrap and exploration have no reverse meteor dependency: " + key);
+        for (String key : List.of("speed_1", "bulk_1", "g02", "g03", "g04"))
             h.assertTrue(!beforeMeteor.contains(key) && afterMeteor.contains(key),
                 "Direct/indirect upgrade needs meteor, then becomes reachable without a crafting cycle: " + key);
         h.succeed();

@@ -142,12 +142,9 @@ for i,color in enumerate(palette):
   p.line((x+3,y+5,x+60,y+5),fill='#91b8ca',width=1)
 save(A/'textures/entity/hj_peregrine.png',img)
 # Natural tungsten source, iron-tool ore, smelting then industrial rod assembly.
-img=Image.new('RGBA',(16,16),'#59616c');p=ImageDraw.Draw(img)
-for x,y in [(2,3),(8,2),(11,7),(4,10),(10,12)]:p.rectangle((x,y,x+2,y+2),fill='#202d41');p.point((x,y),fill='#d3be89')
-save(A/'textures/block/hj_tungsten_ore.png',img)
-write(A/'models/block/hj_tungsten_ore.json',{'parent':'minecraft:block/cube_all','textures':{'all':'starfall_blueprint:block/hj_tungsten_ore'}})
+from generate_ores import generate
+generate("hj_tungsten")
 write(A/'models/item/hj_tungsten_ore.json',{'parent':'starfall_blueprint:block/hj_tungsten_ore'})
-write(A/'blockstates/hj_tungsten_ore.json',{'variants':{'':{'model':'starfall_blueprint:block/hj_tungsten_ore'}}})
 write(D/'loot_table/blocks/hj_tungsten_ore.json',{'type':'minecraft:block','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':'starfall_blueprint:hj_tungsten_ore'}],'conditions':[{'condition':'minecraft:survives_explosion'}]}]})
 for tag in ['mineable/pickaxe','needs_iron_tool']:
  path=ROOT/f'src/main/resources/data/minecraft/tags/block/{tag}.json';data=json.loads(path.read_text()) if path.exists() else {'replace':False,'values':[]}
@@ -155,12 +152,6 @@ for tag in ['mineable/pickaxe','needs_iron_tool']:
   value=f'starfall_blueprint:hj_{key}'
   if value not in data['values']:data['values'].append(value)
  write(path,data)
-configured=json.loads((D/'worldgen/configured_feature/rutile.json').read_text());configured['config']['size']=4
-for target in configured['config']['targets']:target['state']['Name']='starfall_blueprint:hj_tungsten_ore'
-write(D/'worldgen/configured_feature/hj_tungsten.json',configured)
-placed=json.loads((D/'worldgen/placed_feature/rutile.json').read_text());placed['feature']='starfall_blueprint:hj_tungsten';placed['placement'][0]['count']=4;placed['placement'][2]['height']['min_inclusive']['absolute']=-48;placed['placement'][2]['height']['max_inclusive']['absolute']=16
-write(D/'worldgen/placed_feature/hj_tungsten.json',placed)
-write(D/'neoforge/biome_modifier/hj_tungsten.json',{'type':'neoforge:add_features','biomes':'#minecraft:is_overworld','features':'starfall_blueprint:hj_tungsten','step':'underground_ores'})
 write(D/'recipe/hj_tungsten_smelting.json',{'type':'minecraft:smelting','ingredient':{'item':'starfall_blueprint:hj_tungsten_ore'},'result':{'id':'starfall_blueprint:hj_tungsten_ingot'},'experience':.7,'cookingtime':200})
 write(D/'recipe/hj_tungsten_blasting.json',{'type':'minecraft:blasting','ingredient':{'item':'starfall_blueprint:hj_tungsten_ore'},'result':{'id':'starfall_blueprint:hj_tungsten_ingot'},'experience':.7,'cookingtime':100})
 # Up to nine real ingredients per recipe: compatible with the existing automatic crafting table.

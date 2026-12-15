@@ -1,6 +1,9 @@
 {
   "type": "neoforge:add_features",
   "biomes": "#minecraft:is_overworld",
-  "features": "starfall_blueprint:hj_tungsten",
+  "features": [
+    "starfall_blueprint:hj_tungsten",
+    "starfall_blueprint:hj_tungsten_lower"
+  ],
   "step": "underground_ores"
 }

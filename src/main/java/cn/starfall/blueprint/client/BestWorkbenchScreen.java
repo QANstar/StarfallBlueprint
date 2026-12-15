@@ -12,11 +12,11 @@ import static cn.starfall.blueprint.client.HangarGlyph.*;
 
 /** Recipe browsing is local. Only the confirmation control requests a server transaction. */
 public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkbenchMenu> {
-    private static final String[] GROUPS = {"轻型工务", "机体融合", "配装部件", "成长组件"};
+    private static final String[] GROUPS = {"轻型工务", "机体装配", "配装部件", "成长组件"};
     private static final HangarGlyph[] GROUP_ICONS = {FRAME, ENGINEER, TOOLS, UPGRADE};
     private static final int[] START = {0,3,4,7,10};
     private static final String[] MODES = {"制造","整备","骨架","机体与整备","工臂","动力","战备","制造","安装","拆卸"};
-    private static final Component FUSION = Component.literal("融合会消耗各一台已隔离、存活且货舱清空的涓流和激湍。能源与损伤保留，配装和组件返还背包。空间不足时取消整笔操作。");
+
     private static final HangarGlyph[] MODE_ICONS = {TOOLS,SERVICE,FRAME,ENGINEER,DRILL,CORE,BODY,CHIP,INSTALL,REMOVE};
     private static final int[][] ACTIONS = {
         {2,3,6,9,14}, {4,7,15,16}, {10,11,12}, {18,54,55,52,53,29},
@@ -105,7 +105,6 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
             rows[i]=button(8,74+i*23,118,icon(a),name(a),() -> { selected=a; refresh(); });
             if (a==4 || a==7 || a==10 || a==11 || a==12) rows[i].hint(text("detail_"+a));
             if (a==29) rows[i].hint(text("service_detail"));
-            if (a==55) rows[i].hint(FUSION);
         }
         if (ACTIONS[page].length>ROWS) {
             button(8,210,25,BACK,Component.literal("上一页"),() -> browse(page,0)).active=offset>0;
@@ -119,16 +118,14 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
         for (int i=0;i<ROWS && offset+i<ACTIONS[page].length;i++) rows[i].selected=ACTIONS[page][offset+i]==selected;
         preview=selected==29 ? null : menu.preview(selected);
         confirm.active=menu.getCarried().isEmpty() && (preview==null || preview.executable());
-        String verb=selected==55?"确认融合":selected==29?"确认整备":page==8?"确认安装":page==9?"确认拆卸":page==1||page==2?"确认执行":"确认制造";
+        String verb=selected==29?"确认整备":page==8?"确认安装":page==9?"确认拆卸":page==1||page==2?"确认执行":"确认制造";
         if (!verb.equals(confirm.getMessage().getString())) confirm.setMessage(Component.literal(verb));
-        if (selected==55 && confirm.active) confirm.hint(FUSION);
-        else confirm.setTooltip(null);
     }
     private Component reason() {
         if (!menu.getCarried().isEmpty()) return Component.literal("请先放下手中的物品");
         if (preview==null) return Component.literal("整备附近机甲");
         if (!preview.executable()) return preview.reason();
-        return Component.literal(selected==55 ? "将消耗涓流和激湍各一台" : "准备就绪");
+        return Component.literal("准备就绪");
     }
     private void execute() {
         refresh();

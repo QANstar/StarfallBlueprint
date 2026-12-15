@@ -28,8 +28,8 @@ public final class BestMechAssembly {
         new Recipe("best_weapon_radiator","武器散热组件","combat_operation",cost("steel",4,"conductor",4,"sheath",4)),
         new Recipe("best_engineering_confluence","工程汇流总成","mech_operation",cost("best_cutter",2,"best_service_kit",1,"best_diagnostic_tool",1,"load",8,"board",4,"steel_fix",8)),
         new Recipe("best_combat_confluence","武装汇流总成","combat_operation",cost("best_fire_control",2,"best_load_armor",1,"best_weapon_radiator",1,"load",8,"sensor",4,"board",4)),
-        new Recipe("best_combat_mech","激湍战斗机","combat_operation",cost("steel",32,"load",16,"conductor",8,"board",4,"steel_fix",16,"best_fire_control",1,"best_load_armor",1,"best_weapon_radiator",1)),
-        new Recipe("best_universal_mech","归海全能融合","confluence",cost("best_engineering_confluence",1,"best_combat_confluence",1,"steel",64,"load",32,"conductor",16,"sensor",8,"board",8,"steel_fix",16,"sheath",16)));
+        new Recipe("best_combat_mech","激湍战斗机","combat_operation",cost("steel",64,"load",32,"conductor",16,"board",12,"steel_fix",32,"minecraft:iron_block",16,"best_fire_control",1,"best_load_armor",1,"best_weapon_radiator",1)),
+        new Recipe("best_universal_mech","归海全能机","confluence",cost("best_engineering_confluence",1,"best_combat_confluence",1,"steel",64,"load",48,"conductor",32,"sensor",16,"board",24,"steel_fix",48,"sheath",32)));
     public static boolean handles(int action){return (action>=40&&action<40+RECIPES.size())||(action>=100&&action<109)||(action>=120&&action<129);}
     private static int normalized(int a){return a;}
     public static Component label(int a){a=normalized(a);return Component.literal(a>=120?"拆卸 "+RECIPES.get(a-120).title():a>=100?"安装 "+RECIPES.get(a-100).title():"制造 "+RECIPES.get(a-40).title());}
@@ -68,51 +68,11 @@ public final class BestMechAssembly {
         }else{
             Recipe recipe=RECIPES.get(action-40);
             for(var c:recipe.cost().entrySet()){int available=0;for(ItemStack s:inv)if(CatalogueContent.matches(c.getKey(),s)&&pristine(s))available+=s.getCount();materials.add(new BestEngineering.MaterialRequirement(CatalogueContent.stack(c.getKey(),1),c.getValue(),available));}
-            if(action==55){
-                for(String type:List.of("engineering","combat")){
-                    int available=0;for(ItemStack stack:inv)if(ready(stack)&&BestMechProgression.type(stack).equals(type)&&BestMechItem.state(stack).getList("Cargo",10).isEmpty())available++;
-                    materials.add(new BestEngineering.MaterialRequirement(CatalogueContent.stack(type.equals("engineering")?"best_mech":"best_combat_mech",1),1,available));
-                }
-            }
             for(var c:recipe.cost().entrySet()){int need=c.getValue();for(ItemStack s:inv)if(CatalogueContent.matches(c.getKey(),s)&&pristine(s)){int n=Math.min(need,s.getCount());s.shrink(n);need-=n;if(need==0)break;}if(need>0)return reject("材料不足；工具须完好且未储能",materials);}
             ItemStack out=CatalogueContent.stack(recipe.output(),1);
-            if(action==55){String error=fuse(inv,out);if(error!=null)return reject(error,materials);}
             if(!insert(inv,out))return reject("背包没有产物或返还空间",materials);
         }
         return new Plan(new BestEngineering.Preview(BestEngineering.Status.READY,Component.literal("可执行；确认后整笔结算"),List.copyOf(materials)),inv);
-    }
-    private static String fuse(List<ItemStack> inv,ItemStack out){
-        ItemStack engineering=null,combat=null;int ei=-1,ci=-1;
-        for(int i=0;i<36;i++){ItemStack s=inv.get(i);if(!ready(s))continue;String type=BestMechProgression.type(s);if(type.equals("engineering")&&engineering==null){engineering=s;ei=i;}else if(type.equals("combat")&&combat==null){combat=s;ci=i;}}
-        if(engineering==null||combat==null)return "需要隔离存活的涓流与激湍各一台";
-        var a=BestMechItem.state(engineering);var b=BestMechItem.state(combat);
-        if(a.getInt("FusionFuelTicks")>0 || b.getInt("FusionFuelTicks")>0) return "请先消耗聚变核心剩余燃料";
-        if(!a.getList("Cargo",10).isEmpty()||!b.getList("Cargo",10).isEmpty())return "请先清空两台机甲货舱";
-        if(a.hasUUID("MechId")&&b.hasUUID("MechId")&&a.getUUID("MechId").equals(b.getUUID("MechId")))return "两台机甲身份重复";
-        CompoundTag result=new CompoundTag();long energy=(long)a.getInt("Energy")+b.getInt("Energy");if(energy<0||energy>BestMechProgression.capacity("universal",result))return "输入总能源超出归海容量，请先取出能源";
-        float am=BestMechProgression.maxHealth("engineering",a),bm=BestMechProgression.maxHealth("combat",b);
-        float ah=a.contains("Health")?a.getFloat("Health"):am,bh=b.contains("Health")?b.getFloat("Health"):bm;
-        if(!Float.isFinite(ah+bh)||ah>am||bh>bm)return "机体生命数据无效";
-        result.putInt("Energy",(int)energy);result.putFloat("Health",BestMechProgression.maxHealth("universal",result)*(ah+bh)/(am+bm));
-        for(String key:List.of("Wear","Heat","DrillCooldown","WeaponCooldown","ChargeUsed"))result.putInt(key,Math.max(a.getInt(key),b.getInt(key)));
-        for(String key:List.of("WorkTicks","CoreFuelTicks","CoreWorkTicks")){long n=(long)a.getInt(key)+b.getInt(key);if(n<0||n>Integer.MAX_VALUE)return "机体计数超出范围";result.putInt(key,(int)n);}
-        if(result.getInt("CoreFuelTicks")>BestMechCores.MAX_FUEL_TICKS)return "请先消耗部分核心燃料后融合";
-        int carry=result.getInt("WorkTicks")/100+result.getInt("CoreWorkTicks")/1000;
-        if((long)result.getInt("Wear")+carry>=2400)return "合并累计工时将耗尽结构，请先维护机体";
-        result.putInt("Wear",result.getInt("Wear")+carry);result.putInt("WorkTicks",result.getInt("WorkTicks")%100);result.putInt("CoreWorkTicks",result.getInt("CoreWorkTicks")%1000);
-        result.putBoolean("ThermalLock",a.getBoolean("ThermalLock")||b.getBoolean("ThermalLock"));result.putLong("ChargeTick",Math.max(a.getLong("ChargeTick"),b.getLong("ChargeTick")));
-        result.putUUID("MechId",UUID.randomUUID());result.putUUID("EngineeringSource",a.hasUUID("MechId")?a.getUUID("MechId"):UUID.randomUUID());result.putUUID("CombatSource",b.hasUUID("MechId")?b.getUUID("MechId"):UUID.randomUUID());
-        var combatState=new CompoundTag();
-        for(String key:List.of("Cooldown","DroneCooldown")) combatState.putInt(key,Math.max(a.getCompound(BestMechCombatSystems.STATE).getInt(key),b.getCompound(BestMechCombatSystems.STATE).getInt(key)));
-        result.put(BestMechCombatSystems.STATE,combatState);
-        inv.set(ei,ItemStack.EMPTY);inv.set(ci,ItemStack.EMPTY);
-        for(CompoundTag tag:List.of(a,b)){
-            if(tag.getBoolean(BestMechPowerSystems.WIRELESS_STATE) && !insert(inv,CatalogueContent.stack(BestMechPowerSystems.WIRELESS,1))) return "背包没有无线组件返还空间";
-            for(String key:List.of("Weapon","Drone")){String id=tag.getCompound(BestMechCombatSystems.STATE).getString(key);if(!id.isEmpty()&&!insert(inv,CatalogueContent.stack(id,1)))return "背包没有战斗组件返还空间";}
-            for(int i=0;i<9;i++)if((BestMechProgression.mask(tag)&(1<<i))!=0&&!insert(inv,CatalogueContent.stack(MODULES.get(i),1)))return "背包没有组件返还空间";
-            for(String key:List.of(BestMechModules.STATE,BestMechArms.STATE,BestMechBodies.STATE,BestMechCores.STATE,BestMechLegs.STATE)){String id=tag.getString(key);if(!id.isEmpty()&&!insert(inv,CatalogueContent.stack(id,1)))return "背包没有配装返还空间";}
-        }
-        BestMechItem.setState(out,result);return null;
     }
     public static boolean perform(Player p,int action){if(p.level().isClientSide||!p.isAlive()||p.isSpectator()||!handles(action))return false;Plan plan=plan(p,normalized(action),knowledgeMask(p));if(!plan.preview().executable()){p.displayClientMessage(plan.preview().reason(),true);return false;}for(int i=0;i<36;i++)p.getInventory().setItem(i,plan.inventory().get(i));p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();p.containerMenu.broadcastChanges();return true;}
 }

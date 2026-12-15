@@ -218,13 +218,8 @@ public final class StarfallJeiPlugin implements IModPlugin {
     }
     private static void assemblies(Map<String, List<ProcessDisplay>> displays) {
         for (var r : BestMechAssembly.RECIPES) {
-            var inputs = new ArrayList<>(costs(r.cost()));
-            if (r.output().equals("best_universal_mech")) {
-                inputs.add(Slot.item(CatalogueContent.stack("best_mech", 1), INPUT));
-                inputs.add(Slot.item(CatalogueContent.stack("best_combat_mech", 1), INPUT));
-            }
-            add(displays, "best_workbench", r.output(), inputs, List.of(Slot.item(CatalogueContent.stack(r.output(), 1), OUTPUT)), 0, 0,
-                    "装配台从玩家背包扣料；工具须完好且未储能。融合需要隔离、存活、货舱已清空的两台基础机；继承规则以工位预览为准。");
+            add(displays, "best_workbench", r.output(), costs(r.cost()), List.of(Slot.item(CatalogueContent.stack(r.output(), 1), OUTPUT)), 0, 0,
+                    "装配台从玩家背包扣料；工具须完好且未储能。");
         }
         Map<Integer,String> basic = Map.ofEntries(Map.entry(2,"best_frame"), Map.entry(3,"best_cutter"), Map.entry(6,"best_service_kit"), Map.entry(9,"best_stride_module"),
                 Map.entry(14,"best_diagnostic_tool"), Map.entry(18,"best_mech"), Map.entry(19,"best_mech_radiator"), Map.entry(20,"best_mech_drive"),

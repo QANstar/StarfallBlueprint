@@ -111,18 +111,16 @@ for base in [DATA,ROOT/'build/resources/main/data'/MOD]:
   obsolete=(base/relative).resolve()
   assert obsolete.is_relative_to(base.resolve())
   obsolete.unlink(missing_ok=True)
-for key,dimension in [('rutile','overworld'),('borate','overworld'),('moon',None)]:
- im=Image.new('RGBA',(16,16),'#767977');d=ImageDraw.Draw(im)
- color={'rutile':'#b9775a','borate':'#bdbaa1','moon':'#a7b8dc'}[key]
- for x,y in [(2,3),(9,2),(6,8),(12,11),(2,12)]:d.rectangle((x,y,x+2,y+1),fill=color)
- save(im,ART/'textures/block'/f'{key}_ore.png')
- write(ART/'models/block'/f'{key}_ore.json',{'parent':'minecraft:block/cube_all','textures':{'all':f'{MOD}:block/{key}_ore'}})
- write(ART/'blockstates'/f'{key}_ore.json',{'variants':{'':{'model':f'{MOD}:block/{key}_ore'}}})
- if dimension is not None:
-  targets=[{'target':{'predicate_type':'minecraft:tag_match','tag':f'minecraft:{t}'},'state':{'Name':f'{MOD}:{key}_ore'}}for t in ['stone_ore_replaceables','deepslate_ore_replaceables']]
-  write(DATA/'worldgen/configured_feature'/f'{key}.json',{'type':'minecraft:ore','config':{'size':5,'discard_chance_on_air_exposure':0.25,'targets':targets}})
-  write(DATA/'worldgen/placed_feature'/f'{key}.json',{'feature':f'{MOD}:{key}','placement':[{'type':'minecraft:count','count':25 if key=='borate' else 6},{'type':'minecraft:in_square'},{'type':'minecraft:height_range','height':{'type':'minecraft:uniform','min_inclusive':{'absolute':-32},'max_inclusive':{'absolute':80}}},{'type':'minecraft:biome'}]})
-  write(DATA/'neoforge/biome_modifier'/f'{key}.json',{'type':'neoforge:add_features','biomes':f'#minecraft:is_{dimension}','features':f'{MOD}:{key}','step':'underground_ores'})
+from generate_ores import generate
+for key in ['rutile','borate','moon']:
+ if key != 'moon':
+  generate(key)
+ else:
+  im=Image.new('RGBA',(16,16),'#767977');d=ImageDraw.Draw(im)
+  for x,y in [(2,3),(9,2),(6,8),(12,11),(2,12)]:d.rectangle((x,y,x+2,y+1),fill='#a7b8dc')
+  save(im,ART/'textures/block'/'moon_ore.png')
+  write(ART/'models/block'/'moon_ore.json',{'parent':'minecraft:block/cube_all','textures':{'all':f'{MOD}:block/moon_ore'}})
+  write(ART/'blockstates'/'moon_ore.json',{'variants':{'':{'model':f'{MOD}:block/moon_ore'}}})
  for tagname in ['mineable/pickaxe', 'needs_iron_tool']:
   path=RES/'data/minecraft/tags/block'/f'{tagname}.json';tagdata=json.loads(path.read_text(encoding='utf8'))if path.exists()else{'replace':False,'values':[]};tagdata['values']=list(dict.fromkeys(tagdata['values']+[f'{MOD}:{key}_ore']));write(path,tagdata)
  for lang in ['zh_cn','en_us']:

@@ -43,6 +43,16 @@ public final class ManualPlaytest {
                         .matches("(?s).*(学习|研究解锁|缴纳|前置学习|[Ll]earn|[Uu]nlock).*"),"Study text in article "+article.id());
                 require(screen.getMenu().slots.isEmpty(), "Reader must have no inventory slots");
                 shot("manual-articles.png");
+                press(screen, "category.guide");
+                require(screen.resultCount() == 6, "Six tutorial steps expected");
+                press(screen, "next");
+                press(screen, "next");
+                phase=6;ticks=0;
+            } else if (phase==6 && ticks>12 && mc.screen instanceof ProgressionScreen screen) {
+                shot("manual-branches.png");
+                for (int i=3; i<6; i++) press(screen, "next");
+                for (int i=1; i<6; i++) press(screen, "previous");
+                press(screen, "category.all");
                 var field = screen.children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
                         .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow();
                 field.setValue("BEST:DRILLING");

@@ -1,10 +1,12 @@
 """Export canonical handbook definitions for the gameplay registry; no completion claims."""
 from pathlib import Path
 import json
+from starter_recipes import apply_starter_recipes
 
 ROOT=Path(__file__).resolve().parents[1]
 ATLAS=ROOT.parent/'RE_BFL/04_游戏设定/产线图册'
 data=json.loads((ATLAS/'production-data.json').read_text(encoding='utf-8'))
+apply_starter_recipes(data)
 out=ROOT/'src/main/resources/assets/starfall_blueprint/catalogue.json'
 out.parent.mkdir(parents=True,exist_ok=True)
 out.write_text(json.dumps({k:data[k] for k in ('items','recipes','catalogue')},ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\n')

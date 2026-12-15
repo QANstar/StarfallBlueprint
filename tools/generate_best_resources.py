@@ -42,7 +42,7 @@ MECH_MESSAGES = {
  'tooltip.best_mech_drive': ('标准机体速度0.28、移动600 XH／刻热6；强化机体速度0.23、900 XH／刻热8；自然散热2／刻', 'Standard body: speed 0.28, movement 600 XH/t and 6 heat/t; reinforced body: speed 0.23, 900 XH/t and 8 heat/t. Passive cooling 2/t.'),
  'tooltip.best_mech_module_install': ('仅1个互斥通用槽；主手持模组潜行右键已部署机甲安装，需驾驶全知识、隔离空载、存活、停稳落地且不在流体；先拆后换', 'One exclusive utility slot. Sneak-use a main-hand module on a deployed mech; requires all mech knowledge, isolation, no passengers, alive and stationary on dry ground. Remove before swapping.'),
  'message.best_mech_learning_cost': ('需三级、轻载与诊断；承相4、导相4、感相2、控制板2', 'Requires level 3, Mobility and Diagnostics; 4 load inserts, 4 conductive plates, 2 sensing preforms, 2 boards.'),
- 'message.best_mech_assembly_cost': ('需三级、轻载、诊断与驾驶；钢32、承相16、导相8、板4、固定件16、磨头2、感相2、护套8；不耗能匣，出厂空电', 'Requires level 3, Mobility, Diagnostics and Mech Operation; 32 steel, 16 load inserts, 8 conductive plates, 4 boards, 16 fasteners, 2 drill heads, 2 sensors, 8 sheaths. No cells consumed; starts empty.'),
+ 'message.best_mech_assembly_cost': ('陨相原矿1、铁块12、铜块6、基础控制板8、活塞4、红石块2，出厂空电', '1 raw meteor phase, 12 iron blocks, 6 copper blocks, 8 control boards, 4 pistons and 2 redstone blocks. Starts empty.'),
  'message.best_mech_learned': ('已学习机甲驾驶', 'Mech Operation learned.'),
  'message.best_mech_assembled': ('已装配工程机甲原型；储能为空', 'Engineering Mech Prototype assembled; energy starts empty.'),
  'message.best_mech_required': ('需要本人三级、轻载通行、工务诊断与机甲驾驶', 'Requires your level 3, Light Mobility, Diagnostics and Mech Operation.'),

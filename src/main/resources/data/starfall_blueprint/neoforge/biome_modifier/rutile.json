@@ -1,6 +1,9 @@
 {
   "type": "neoforge:add_features",
   "biomes": "#minecraft:is_overworld",
-  "features": "starfall_blueprint:rutile",
+  "features": [
+    "starfall_blueprint:rutile",
+    "starfall_blueprint:rutile_lower"
+  ],
   "step": "underground_ores"
 }

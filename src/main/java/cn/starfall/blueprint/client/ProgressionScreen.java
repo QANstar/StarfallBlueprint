@@ -33,7 +33,7 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
     private String category = "all";
     private int selected = -1, listScroll, detailScroll;
 
-    private Button esperSetting, blackDogSetting;
+    private Button esperSetting, blackDogSetting, previous, next;
 
     public ProgressionScreen(ProgressionMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -78,7 +78,27 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
             String group = groups[i];
             addControl(7 + i * cell, 57, cell - 2, 17, group, text("category." + group), category.equals(group), () -> selectGroup(group));
         }
+        previous = addControl(width - 106, 83, 48, 16, "back", text("previous"), false, () -> step(-1));
+        next = addControl(width - 55, 83, 48, 16, "next", text("next"), false, () -> step(1));
         filter();
+    }
+
+    private boolean tutorial(int index) {
+        return index >= 0 && index < articles.size() && articles.get(index).type().equals("guide");
+    }
+    private void navigation() {
+        previous.visible = tutorial(selected) && tutorial(selected-1);
+        next.visible = tutorial(selected) && tutorial(selected+1);
+    }
+    private void step(int offset) {
+        int target = selected + offset;
+        if (!tutorial(target)) return;
+        if (!visibleNodes.contains(target)) search.setValue("");
+        selected = target;
+        int row = visibleNodes.indexOf(selected);
+        listScroll = Math.clamp(listScroll, Math.max(0, row - rows + 1), row);
+        detailScroll = 0;
+        navigation();
     }
 
     private void modeButton(boolean faction, int x) {
@@ -105,6 +125,7 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
             case "brand" -> new int[]{2,5,10,20,40,80,32};
             case "search" -> new int[]{28,34,34,34,28,6,3};
             case "back" -> new int[]{0,8,16,63,16,8,0};
+            case "next" -> new int[]{0,4,2,63,2,4,0};
             case "settings" -> new int[]{16,127,16,0,4,127,4};
             case "all" -> new int[]{119,119,119,0,119,119,119};
             case "guide" -> new int[]{0,119,73,73,73,119,8};
@@ -159,6 +180,7 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
             detailScroll = 0;
         }
         listScroll = Math.clamp(listScroll, 0, Math.max(0, visibleNodes.size() - rows));
+        navigation();
     }
 
     @Override public void onClose() {
@@ -225,11 +247,11 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
     private void renderArticle(GuiGraphics g, int mx, int my) {
         var article = articles.get(selected);
         int margin = Math.clamp((width - railWidth) / 14, 12, 32);
-        int x = railWidth + margin, end = width - margin, top = 91, bottom = height - 9;
-        g.enableScissor(railWidth, 80, width, bottom);
+        int x = railWidth + margin, end = width - margin, top = 106, bottom = height - 9;
+        fitted(g, text("category." + article.category()).copy().append("  /  ").append(text("category." + article.type())), x, 87,
+                (tutorial(selected) ? width - 110 : end) - x, 0xff39766a);
+        g.enableScissor(railWidth, top, width, bottom);
         int y = top - detailScroll;
-        g.drawString(font, text("category." + article.category()).copy().append("  /  ").append(text("category." + article.type())), x, y, 0xff39766a, false);
-        y += 19;
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         g.pose().scale(1.45f, 1.45f, 1);
@@ -244,7 +266,40 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
         g.fill(x, y, x + 26, y + 2, 0xff438c77);
         y += 12;
         ItemStack hovered = ItemStack.EMPTY;
-        if (!article.grid().isEmpty()) {
+        if (article.id().equals("camp:0") || article.id().equals("camp:5")) {
+            int gap = 14, w = (end - x - gap * 2) / 3;
+            String[] roles = {"发电", "输电", "自动合成"};
+            for (int i = 0; i < 3; i++) {
+                var stack = articles.get(i + 2).icon().copyWithCount(1);
+                int left = x + i * (w + gap);
+                if (i > 0) arrow(g, left - gap, left, y + 24);
+                if (node(g, stack, roles[i], left, y, w, mx, my)) hovered = stack;
+            }
+            y += 58;
+        }
+        if (!article.materials().isEmpty()) {
+            int split = x + (end - x) * 55 / 100, spine = split + 9, result = split + 24;
+            int count = article.materials().size(), mid = y + (count * 22 - 2) / 2;
+            g.fill(spine, y + 10, spine + 1, y + 11 + (count - 1) * 22, LINK);
+            for (int i = 0; i < count; i++) {
+                var stack = article.materials().get(i);
+                int row = y + i * 22;
+                boolean over = mx >= x && mx < split && my >= row && my < row + 20;
+                g.fill(x, row, split, row + 20, over ? 0xffb7e3d2 : 0xffdce6de);
+                g.fill(split, row + 10, spine + 1, row + 11, LINK);
+                g.fill(spine - 1, row + 9, spine + 2, row + 12, LINK);
+                g.renderItem(stack, x + 2, row + 2);
+                fitted(g, stack.getHoverName(), x + 21, row + 6, split - x - 42, INK);
+                g.drawString(font, "×" + stack.getCount(), split - 17, row + 6, LINK, false);
+                if (over) hovered = stack;
+            }
+            arrow(g, spine, result, mid);
+            if (node(g, article.icon(), "产出 ×" + article.icon().getCount(), result, mid - 24, end - result, mx, my)) hovered = article.icon();
+            y += count * 22 + 6;
+            g.drawString(font, article.shaped() ? "工作台 · 按下图摆放" : "工作台 · 无序合成", x, y, LINK, false);
+            y += 17;
+        }
+        if (article.shaped() && !article.grid().isEmpty()) {
             int left = (x + end - 104) / 2;
             for (int i = 0; i <= 9; i++) {
                 boolean output = i == 9;
@@ -254,7 +309,7 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
                 g.fill(sx, sy, sx + 19, sy + 19, output ? 0xff90c8ae : 0xffccd9d1);
                 g.renderItem(stack, sx + 2, sy + 2);
                 g.renderItemDecorations(font, stack, sx + 2, sy + 2);
-                if (mx >= sx && mx < sx + 19 && my >= sy && my < sy + 19 && my >= 80 && my < bottom)
+                if (mx >= sx && mx < sx + 19 && my >= sy && my < sy + 19 && my >= top && my < bottom)
                     hovered = stack;
             }
             g.drawString(font, "→", left + 67, y + 25, INK, false);
@@ -279,7 +334,25 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
         g.disableScissor();
         bodyHeight = y - top + detailScroll;
         scrollbar(g, width - 4, top, bottom - top, detailScroll, bodyHeight, bottom - top, 0xff579781);
-        if (!hovered.isEmpty()) g.renderTooltip(font, hovered, mx, my);
+        if (!hovered.isEmpty() && my >= top && my < bottom) g.renderTooltip(font, hovered, mx, my);
+    }
+
+    private static final int LINK = 0xff35796a;
+
+    private void arrow(GuiGraphics g, int from, int to, int y) {
+        g.fill(from, y, to - 2, y + 1, LINK);
+        for (int i = 0; i < 4; i++) g.fill(to - 3 - i, y - i, to - 2 - i, y + i + 1, LINK);
+    }
+
+    private boolean node(GuiGraphics g, ItemStack stack, String label, int x, int y, int w, int mx, int my) {
+        boolean over = mx >= x && mx < x + w && my >= y && my < y + 48;
+        g.fill(x, y, x + w, y + 48, over ? 0xff34635d : RAIL);
+        g.fill(x, y, x + w, y + 1, TEAL);
+        g.renderItem(stack, x + w / 2 - 8, y + 4);
+        Component name = stack.getHoverName();
+        fitted(g, name, x + Math.max(2, (w - font.width(name)) / 2), y + 23, w - 4, WHITE);
+        fitted(g, Component.literal(label), x + Math.max(2, (w - font.width(label)) / 2), y + 36, w - 4, TEAL);
+        return over;
     }
 
     private void scrollbar(GuiGraphics g, int x, int y, int length, int offset, int total, int shown, int color) {
@@ -294,6 +367,7 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
             int row = listScroll + (int)(y - LIST_TOP) / ROW;
             if (row < visibleNodes.size()) {
                 selected = visibleNodes.get(row);
+                navigation();
                 detailScroll = 0;
                 setFocused(null);
                 return true;
@@ -305,7 +379,7 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (settings || y < 79) return super.mouseScrolled(x, y, horizontal, vertical);
         if (x < railWidth) listScroll = Math.clamp(listScroll - (int)Math.signum(vertical), 0, Math.max(0, visibleNodes.size() - rows));
-        else detailScroll = Math.clamp(detailScroll - (int)(vertical * 18), 0, Math.max(0, bodyHeight - (height - 100)));
+        else detailScroll = Math.clamp(detailScroll - (int)(vertical * 18), 0, Math.max(0, bodyHeight - (height - 115)));
         return true;
     }
 }

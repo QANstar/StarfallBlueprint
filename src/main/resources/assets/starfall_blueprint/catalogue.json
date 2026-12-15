@@ -56,7 +56,8 @@
         "MC-C01",
         "EN-G07",
         "PR-R01",
-        "SV-FC01"
+        "SV-FC01",
+        "BEST-M01"
       ],
       "primary_recipe": "V-IRON",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -118,7 +119,8 @@
         "SV-ES01",
         "SV-CP01",
         "SV-CP02",
-        "SV-IN01"
+        "SV-IN01",
+        "BEST-M01"
       ],
       "primary_recipe": "V-COPPER",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -149,7 +151,6 @@
         "EN-S02",
         "FX-04",
         "CB-04",
-        "PC-M17",
         "SV-SP01",
         "LG-I02",
         "LG-I03",
@@ -272,8 +273,7 @@
         "EN-G03",
         "V-STICK",
         "SV-M02",
-        "SV-M03",
-        "BEST-M01"
+        "SV-M03"
       ],
       "primary_recipe": "",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -295,7 +295,6 @@
         "V-FURNACE",
         "PC-M03",
         "PC-M15",
-        "EN-G01",
         "MC-M01",
         "MC-C01"
       ],
@@ -337,7 +336,9 @@
       "subcategory": "普通材料",
       "recipes": [],
       "uses": [
-        "ST-07"
+        "ST-07",
+        "ST-10",
+        "EN-C01"
       ],
       "primary_recipe": "",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -842,9 +843,7 @@
         "PC-R01"
       ],
       "uses": [
-        "ST-10",
         "PC-M09",
-        "EN-G01",
         "EN-G02",
         "EN-G03",
         "EN-G04",
@@ -874,9 +873,7 @@
         "benefit": "第一批陨相开启控制板、六类基础发电、Ⅰ级模块、省能与20%加固；Ⅱ级继续增加晶料与金锭。",
         "operation": "工作台按配方消耗，或进一步精制；普通入门配方只需Q0、C0。",
         "targets": [
-          "board",
           "refiner",
-          "g01",
           "g02",
           "g03",
           "g04",
@@ -984,9 +981,7 @@
         "PM-03",
         "PM-04",
         "PM-09",
-        "PC-M17",
         "RT-04",
-        "SV-M01",
         "SV-SP01",
         "SV-SP02",
         "SV-BK01",
@@ -1013,9 +1008,7 @@
           "load",
           "laminar",
           "wear",
-          "autocrafter",
           "rescue_hook",
-          "auto_furnace",
           "speed_1",
           "speed_2",
           "bulk_1",
@@ -1496,8 +1489,7 @@
         "SP-M02",
         "SP-M03",
         "SP-M04",
-        "SP-M05",
-        "BEST-M01"
+        "SP-M05"
       ],
       "primary_recipe": "ST-01",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -1516,8 +1508,7 @@
           "auto_smith",
           "auto_stonecutter",
           "auto_blast_furnace",
-          "auto_smoker",
-          "best_workbench"
+          "auto_smoker"
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABEUlEQVR4nGNgGAWjYBRQGWia2P0H4QGz+MKDp2BMrCMYqWExiF6+ZjmGXGRIJJi+fuYQI9UdoInDYlV5KYbbD59hOASXIxgptfjImatg2sZEmyxHMFLTYmQAcgQIIDsEW5QwUttibA7BFxqMtLIYn4NAwMTUHuwIRlpZjK4P2WIQwAgBTRO7/2dOH0QJLpAh1LQ4u6IGzM4JccNMA5pQn6M7glYWY3WAjoUdw5UTh8COAAFiHIJsMcxSYizG6QAYgDkEnyNgUYQev8RYTNABxDiCEotxpgEdHI4AAZhDqGExhgNIcQi6xVM7WvBWOPgAIy4JbA4BOYJaFhN0AC6H2DvYUcXiodPSGQWjYBQw0BgAABdz1m/rtfZwAAAAAElFTkSuQmCC"
@@ -1636,8 +1627,7 @@
         "SP-M04",
         "SP-M05",
         "SV-FC02",
-        "SV-AS01",
-        "BEST-M01"
+        "SV-AS01"
       ],
       "primary_recipe": "ST-05",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -1664,8 +1654,7 @@
           "auto_blast_furnace",
           "auto_smoker",
           "fluid_capacity_2",
-          "auto_smelt",
-          "best_workbench"
+          "auto_smelt"
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABf0lEQVR4nO2WMUrEUBCG30DOYO+WClYWiyIYPcFiZbWdIKyVtZVXEKw9gUdQEMXCStBSey+hTHCWyb+TybzsxkLywxKSnZfvfzM/SVIaNOi/abSx882/aD2tEszHy6vr6vxidlodP96fqDcDI7VTAaPYiGeC+oBaJliWEcoFR6FRIxSBLgtm7W9vVce98W7NROGBl4Va4LX1zfT1+Tb/v0Dww/Njun957QVsqcALvIBNsHKNCNQCn53PajloNMA6Oj6p2hTtBu5WwAIVcDmZLqwlfWI9wTwTVpsRytLgu9ub9hCWk+m80BoJgnVYNdTacagD5e9CMSHJFSMMtqC4W0vYAfIM4CK9WwxTG/jgcFxb547AG0nObgXaOYRlQyc8cBs0HEIpxhtY8CZoJIRFpPURqNR7UJ2lkAGcvxUmD4pAfA+wFjKgi7pkQEPlMayh+E1AeAMJomWkaRy5UNeAZ8QaidTkQLWorUDGogH61doFmmUAu7EK6J998w9KAf0AkBYArGV4R9UAAAAASUVORK5CYII="
@@ -1732,10 +1721,8 @@
         "ST-07"
       ],
       "uses": [
-        "ST-10",
         "ST-11",
         "ST-14",
-        "EN-C01",
         "EN-S01",
         "EN-S02",
         "FX-06",
@@ -1754,10 +1741,8 @@
         "benefit": "起步先以纸和硼料制成，再与陨相共同装配控制板。",
         "operation": "按ST-07制造，再作为普通配料使用。",
         "targets": [
-          "board",
           "breaker",
           "box",
-          "cable",
           "s01",
           "s02",
           "clean_module",
@@ -1868,7 +1853,6 @@
         "PM-03",
         "CM-02",
         "CM-03",
-        "SV-M01",
         "SV-BK01",
         "SV-M02",
         "LG-I01",
@@ -1887,7 +1871,6 @@
           "warm",
           "busjoint",
           "guide",
-          "auto_furnace",
           "bulk_1",
           "supply_crate",
           "item_duct",
@@ -1924,8 +1907,7 @@
         "SP-M02",
         "SP-M03",
         "SP-M04",
-        "SP-M05",
-        "BEST-M01"
+        "SP-M05"
       ],
       "primary_recipe": "ST-13",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -1944,8 +1926,7 @@
           "auto_smith",
           "auto_stonecutter",
           "auto_blast_furnace",
-          "auto_smoker",
-          "best_workbench"
+          "auto_smoker"
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA5UlEQVR4nGNgGAWDGShpWf0HYVrawYjLYhDdPGU6mF+bkwmXu3ftGFY9VANKWlb/n376D/Y5CC/ddxGOaR0aYIDNUmQxajuCEZsgyBJY8KMDUHRQMxoYcTkAxkZPBzRPA8gguXomPAoYSACk6GEkZBAyn5Dvyck9jIRCAMae25pO0PLDJ44y2FpYg/nIaYja6YaquYeRgYqAnNzDSG0HDLncw0gLB5CSe1ho4QDHwHgGYnPPKBjwRgkjPotB9GijZCmNGyWM+KKAHo0SRnwOGHLFKjmAkZACUhslpAIWQgpGi9VhDwCJXODmLOx16gAAAABJRU5ErkJggg=="
@@ -1955,7 +1936,7 @@
       "name": "基础控制板",
       "unit": "件",
       "icon": "board",
-      "note": "铜、红石、玻璃、硼绝缘与1份Q0陨相共同装配控制板；作为自动化与后续设备的统一陨相节点，制作本身不要求供电。",
+      "note": "铜锭、红石粉、玻璃和纸各一份，制成基础控制板。",
       "external": false,
       "mass": 400,
       "implementation": "已实装",
@@ -2009,11 +1990,11 @@
         "BEST-M01"
       ],
       "primary_recipe": "ST-10",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
+      "acquisition": "在工作台无序合成。",
       "purpose": {
         "summary": "控制自动合成、定向抽取和基础设备",
         "benefit": "让生产与物流能够按规则自动运行。",
-        "operation": "在工作台按ST-10实耗铜、红石、玻璃、硼绝缘与1份Q0陨相，设备继承门槛。",
+        "operation": "铜锭、红石粉、玻璃和纸各一份，制成基础控制板。",
         "targets": [
           "s02",
           "bio_processor",
@@ -2111,7 +2092,6 @@
         "ST-12"
       ],
       "uses": [
-        "EN-G01",
         "EN-G04",
         "EN-P02",
         "EN-G06",
@@ -2125,7 +2105,6 @@
         "benefit": "为洁净计量等工程接口预留保护结构。",
         "operation": "按对应工程装配使用；当前没有独立手持效果。",
         "targets": [
-          "g01",
           "g04",
           "dew",
           "g06",
@@ -2665,10 +2644,8 @@
         "PM-06",
         "CM-01",
         "CM-03",
-        "PC-M17",
         "RT-02",
         "RT-03",
-        "SV-M01",
         "SV-BK01",
         "SV-BK02",
         "UP-COMPOSITE",
@@ -2704,10 +2681,8 @@
           "wastewater",
           "terminal",
           "guide",
-          "autocrafter",
           "sample_pick",
           "work_goggles",
-          "auto_furnace",
           "bulk_1",
           "bulk_2",
           "g06",
@@ -2915,7 +2890,8 @@
         "V-WORKBENCH"
       ],
       "uses": [
-        "PC-M17"
+        "PC-M17",
+        "BEST-M01"
       ],
       "primary_recipe": "V-WORKBENCH",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -2939,7 +2915,8 @@
       "uses": [
         "SV-M01",
         "MC-M01",
-        "SV-AS01"
+        "SV-AS01",
+        "EN-G01"
       ],
       "primary_recipe": "V-FURNACE",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -3160,7 +3137,7 @@
       "name": "余烬供能机组",
       "unit": "件",
       "icon": "machine",
-      "note": "500XH/t；按原版／NeoForge真实燃烧API返回的燃烧ticks×200XH计量，接纳API认可的模组燃料。煤／木炭1600ticks＝320kXH；岩浆桶20000ticks＝4000000XH，燃烧余物空桶送成品槽。成品槽无法接纳余物或能量满仓时不消耗新燃料，保留已点燃燃料余额。仅g01扩燃料；整备台、混料炉及其他机器维持既有燃料范围。",
+      "note": "用普通熔炉组装。每刻最多输出 500 XH，一块煤或木炭提供 320 kXH。",
       "external": false,
       "mass": null,
       "implementation": "本轮能源扩展已通过2026-10-23集中服务端验证114/114项（含7项EnergyExpansion），3.179秒，完整构建25秒；378份JSON、130条配方、17条原版映射静态核对通过。客户端、压力测试及全部第三方模组兼容未验收。",
@@ -3200,7 +3177,7 @@
       ],
       "uses": [],
       "primary_recipe": "EN-G01",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
+      "acquisition": "在工作台无序合成。",
       "purpose": {
         "summary": "用真实燃烧API认可的燃料发电",
         "benefit": "以500XH/t稳定输出带动电动产线；煤木炭320kXH，岩浆桶4MXH。",
@@ -3520,7 +3497,7 @@
       "name": "基础铜导线",
       "unit": "件",
       "icon": "machine",
-      "note": "",
+      "note": "用纸包裹铜锭，一次得到 4 段导线。每个网络共享 2048 XH/t。",
       "external": false,
       "mass": null,
       "logistics": "电力输送",
@@ -3533,7 +3510,7 @@
       ],
       "uses": [],
       "primary_recipe": "EN-C01",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
+      "acquisition": "在工作台无序合成。",
       "purpose": {
         "summary": "把发电或储能连接到用电设备",
         "benefit": "让分散的机器共用供电网络。",
@@ -4057,7 +4034,7 @@
       "name": "自动合成台",
       "unit": "件",
       "icon": "machine",
-      "note": "按选定配方汇总54格库存材料，不需摆九宫格；每批2秒／4kXH，支持显式数量及扩展布局配方。",
+      "note": "用工作台和基础控制板组装。选好样品并供电，每批用时 2 秒，消耗 4000 XH。",
       "external": false,
       "mass": null,
       "implementation": "设计配方",
@@ -4105,7 +4082,7 @@
       ],
       "uses": [],
       "primary_recipe": "PC-M17",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
+      "acquisition": "在工作台无序合成。",
       "purpose": {
         "summary": "自动重复一张已学工作台配方",
         "benefit": "省去反复摆九宫格，接到物流后可连续生产。",
@@ -4250,7 +4227,7 @@
       "name": "并列自动熔炉",
       "unit": "件",
       "icon": "machine",
-      "note": "2路并列，每路20秒完成1次普通熔炉配方；无模块满载6件／分钟、200XH/t。燃料／电力二选一，燃料每煤320kXH、供热上限500XH/t，电力输入上限1600XH/t。每路40kXH；不翻倍掉落、不接受高炉专属或精制机配方。主界面左侧统一升级面板默认一个空槽，放入模块后追加一个空位，不设固定槽数上限；固定大小每页最多6格，可混装适配的通用与熔炉专属模块。",
+      "note": "用熔炉和基础控制板组装。可用燃料或电力，同时处理两路原料，每路耗时 20 秒，消耗 40 kXH。",
       "external": false,
       "mass": null,
       "implementation": "设计配方",
@@ -4300,7 +4277,7 @@
       ],
       "uses": [],
       "primary_recipe": "SV-M01",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
+      "acquisition": "在工作台无序合成。",
       "purpose": {
         "summary": "自动进出料并并列执行普通烧制",
         "benefit": "先减少看炉操作，再通过升级提高吞吐。",
@@ -4775,8 +4752,7 @@
         "SP-M02",
         "SP-M03",
         "SP-M04",
-        "SP-M05",
-        "BEST-M01"
+        "SP-M05"
       ],
       "primary_recipe": "MC-C01",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -4803,8 +4779,7 @@
           "auto_smith",
           "auto_stonecutter",
           "auto_blast_furnace",
-          "auto_smoker",
-          "best_workbench"
+          "auto_smoker"
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAB4klEQVR4nO1XLU8DQRC9vZzhH6CRJKDJEURVBab9BRUkIKsIgqSEJhUEVQkJgl9ADQKFaLigIUFWY9DIkjk6l3fLzu3s3dUxSXN77cy8Nx+7O42if2lZtrbTJT59krQJynJ0fsPvy8VHZqpsTRuAJJ3+wKn7/HCfPyUipi6oBCgJEXGRMFpADShHG5INUwWqBbRtNESYhMEf3h4vCwK90yenExsUo6EAUJ908X2Yfhbr3cMLU9oFdvTz15dodHXrjNLX2WgzPjsu1l/zcYR45EfchgROxiNFJyP5HBBAyQ+Tml13/9galxNMG0fA2WASqE/ZsgFtkTJpkAAD27VDIgd7+7VB7f4QCaCx1ETTbFMdpeS/sgfAuGQYGmXju2CxIkHrYdp1Onf1hVZijRID0NnwvtErzgj63rclWyFgpzf0HmiNQIho6k+yNgIsvr6I1wVMZeJSVZGI2wSlhrybnJSa0tcvcZP6uYSiJXv0wSToIONP5TnQWd3pfGOFEMAzQRNI7KthncMlZLBJkHmnP5DGsEoSmvGN3qfZ7xr7JEElaZTCMUsCDhnfsLQJKkG9nRdQ3jzfs2gnJYfhM6OrnxLfBRRy7NYZ3xLpB182JNDQXWM0SlxrnJiagNaW0D+eGvkBwTg1Hx0L4bQAAAAASUVORK5CYII="
@@ -10273,7 +10248,7 @@
       "name": "贝斯特工务装配台",
       "unit": "件",
       "icon": "machine",
-      "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
+      "note": "在工作台组装。备好一块陨相原矿即可开始装配涓流工程机。",
       "external": false,
       "mass": null,
       "english": "Best Engineering Workbench",
@@ -10599,7 +10574,7 @@
       ],
       "uses": [],
       "primary_recipe": "BEST-M01",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
+      "acquisition": "在工作台无序合成。",
       "purpose": {
         "summary": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
         "benefit": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
@@ -13228,11 +13203,7 @@
           "qty": 1
         },
         {
-          "item": "insulation",
-          "qty": 1
-        },
-        {
-          "item": "common",
+          "item": "paper",
           "qty": 1
         }
       ],
@@ -13246,13 +13217,15 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "铜、红石、玻璃、硼绝缘与1份Q0陨相共同装配控制板；作为自动化与后续设备的统一陨相节点，制作本身不要求供电。 配方已按钛硼分阶段规则调整，以本投料表完整件数为准。",
+      "note": "铜锭、红石粉、玻璃和纸各一份，制成基础控制板。",
       "quality": "",
       "inherited": false,
       "balance": false,
-      "progression_stage": "P2：陨相供能与产能升级",
+      "progression_stage": "P1：基础自动化",
       "craft": {
         "mode": "无序九宫格",
+        "tools": [],
+        "note": "每件材料放一格，位置不限。",
         "cells": [
           {
             "item": "copper",
@@ -13267,20 +13240,15 @@
             "qty": 1
           },
           {
-            "item": "insulation",
+            "item": "paper",
             "qty": 1
           },
-          {
-            "item": "common",
-            "qty": 1
-          },
+          null,
           null,
           null,
           null,
           null
-        ],
-        "tools": [],
-        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+        ]
       },
       "automatic": true
     },
@@ -14049,26 +14017,18 @@
       "inputs": [
         {
           "item": "iron",
-          "qty": 3
+          "qty": 2
         },
         {
           "item": "copper",
-          "qty": 2
+          "qty": 1
         },
         {
           "item": "redstone",
           "qty": 1
         },
         {
-          "item": "stone",
-          "qty": 1
-        },
-        {
-          "item": "sheath",
-          "qty": 1
-        },
-        {
-          "item": "common",
+          "item": "furnace",
           "qty": 1
         }
       ],
@@ -14082,29 +14042,27 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "500XH/t；按原版／NeoForge真实燃烧API返回的燃烧ticks×200XH计量，接纳API认可的模组燃料。煤／木炭1600ticks＝320kXH；岩浆桶20000ticks＝4000000XH，燃烧余物空桶送成品槽。成品槽无法接纳余物或能量满仓时不消耗新燃料，保留已点燃燃料余额。仅g01扩燃料；整备台、混料炉及其他机器维持既有燃料范围。 制造仍直接消耗1份Q0晶料。本轮能源扩展已通过2026-10-23集中服务端验证114/114项（含7项EnergyExpansion），3.179秒，完整构建25秒；378份JSON、130条配方、17条原版映射静态核对通过。客户端、压力测试及全部第三方模组兼容未验收。",
+      "note": "用普通熔炉组装。每刻最多输出 500 XH，一块煤或木炭提供 320 kXH。",
       "quality": "",
-      "inherited": true,
+      "inherited": false,
       "balance": false,
-      "progression_stage": "P2：陨相供能与产能升级",
+      "progression_stage": "P1：基础自动化",
       "implementation_status": "server_verified",
       "craft": {
-        "mode": "定形九宫格",
+        "mode": "无序九宫格",
+        "tools": [],
+        "note": "每件材料放一格，位置不限。",
         "cells": [
           {
             "item": "iron",
             "qty": 1
           },
           {
-            "item": "copper",
-            "qty": 1
-          },
-          {
             "item": "iron",
             "qty": 1
           },
           {
-            "item": "stone",
+            "item": "copper",
             "qty": 1
           },
           {
@@ -14112,24 +14070,14 @@
             "qty": 1
           },
           {
-            "item": "common",
+            "item": "furnace",
             "qty": 1
           },
-          {
-            "item": "sheath",
-            "qty": 1
-          },
-          {
-            "item": "copper",
-            "qty": 1
-          },
-          {
-            "item": "iron",
-            "qty": 1
-          }
-        ],
-        "tools": [],
-        "note": "按图排列；每个非空格每次消耗1件。"
+          null,
+          null,
+          null,
+          null
+        ]
       },
       "automatic": true
     },
@@ -14635,7 +14583,7 @@
           "qty": 1
         },
         {
-          "item": "insulation",
+          "item": "paper",
           "qty": 1
         }
       ],
@@ -14649,19 +14597,21 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "4段；每网段共享2048 XH/t；基础有线不计逐格损耗。",
+      "note": "用纸包裹铜锭，一次得到 4 段导线。每个网络共享 2048 XH/t。",
       "quality": "",
       "inherited": false,
       "balance": false,
       "craft": {
         "mode": "无序九宫格",
+        "tools": [],
+        "note": "每件材料放一格，位置不限。",
         "cells": [
           {
             "item": "copper",
             "qty": 1
           },
           {
-            "item": "insulation",
+            "item": "paper",
             "qty": 1
           },
           null,
@@ -14671,11 +14621,10 @@
           null,
           null,
           null
-        ],
-        "tools": [],
-        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+        ]
       },
-      "automatic": true
+      "automatic": true,
+      "progression_stage": "P1：基础自动化"
     },
     {
       "id": "EN-FL01",
@@ -17067,7 +17016,7 @@
         },
         {
           "item": "copper",
-          "qty": 2
+          "qty": 1
         },
         {
           "item": "board",
@@ -17075,18 +17024,6 @@
         },
         {
           "item": "workbench",
-          "qty": 1
-        },
-        {
-          "item": "redstone",
-          "qty": 1
-        },
-        {
-          "item": "boroglass",
-          "qty": 1
-        },
-        {
-          "item": "titan",
           "qty": 1
         }
       ],
@@ -17100,31 +17037,25 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "一台保存一个配方ID。54格输入分6页，按库存汇总配料；4格输出容纳全部成品和余物；每批2秒／4kXH，功率100XH/t。手动合成继续可用；不要求精制晶料或PUB-13。 配方已按钛硼分阶段规则调整，以本投料表完整件数为准。",
+      "note": "用工作台和基础控制板组装。选好样品并供电，每批用时 2 秒，消耗 4000 XH。",
       "quality": "",
       "inherited": false,
       "balance": false,
       "craft": {
-        "mode": "定形九宫格",
+        "mode": "无序九宫格",
+        "tools": [],
+        "note": "每件材料放一格，位置不限。",
         "cells": [
           {
             "item": "iron",
             "qty": 1
           },
           {
-            "item": "copper",
-            "qty": 1
-          },
-          {
             "item": "iron",
             "qty": 1
           },
           {
-            "item": "redstone",
-            "qty": 1
-          },
-          {
-            "item": "workbench",
+            "item": "copper",
             "qty": 1
           },
           {
@@ -17132,22 +17063,17 @@
             "qty": 1
           },
           {
-            "item": "copper",
+            "item": "workbench",
             "qty": 1
           },
-          {
-            "item": "boroglass",
-            "qty": 1
-          },
-          {
-            "item": "titan",
-            "qty": 1
-          }
-        ],
-        "tools": [],
-        "note": "按图排列；每个非空格每次消耗1件。"
+          null,
+          null,
+          null,
+          null
+        ]
       },
-      "automatic": true
+      "automatic": true,
+      "progression_stage": "P1：基础自动化"
     },
     {
       "id": "RT-02",
@@ -17594,31 +17520,19 @@
       "unlock": "PUB-03、PUB-05",
       "inputs": [
         {
-          "item": "furnace",
-          "qty": 1
-        },
-        {
           "item": "iron",
           "qty": 2
         },
         {
           "item": "copper",
-          "qty": 2
+          "qty": 1
         },
         {
           "item": "board",
           "qty": 1
         },
         {
-          "item": "fix",
-          "qty": 1
-        },
-        {
-          "item": "titan",
-          "qty": 1
-        },
-        {
-          "item": "boroglass",
+          "item": "furnace",
           "qty": 1
         }
       ],
@@ -17632,28 +17546,22 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "2路并列，每路20秒完成1次普通熔炉配方；无模块满载6件／分钟、200XH/t。燃料／电力二选一，燃料每煤320kXH、供热上限500XH/t，电力输入上限1600XH/t。每路40kXH；不翻倍掉落、不接受高炉专属或精制机配方。主界面左侧统一升级面板默认一个空槽，放入模块后追加一个空位，不设固定槽数上限；固定大小每页最多6格，可混装适配的通用与熔炉专属模块。",
+      "note": "用熔炉和基础控制板组装。可用燃料或电力，同时处理两路原料，每路耗时 20 秒，消耗 40 kXH。",
       "quality": "",
       "inherited": false,
       "balance": false,
-      "progression_stage": "P2：陨相供能与产能升级",
+      "progression_stage": "P1：基础自动化",
       "craft": {
         "mode": "无序九宫格",
+        "tools": [],
+        "note": "每件材料放一格，位置不限。",
         "cells": [
           {
-            "item": "furnace",
-            "qty": 1
-          },
-          {
             "item": "iron",
             "qty": 1
           },
           {
             "item": "iron",
-            "qty": 1
-          },
-          {
-            "item": "copper",
             "qty": 1
           },
           {
@@ -17665,20 +17573,14 @@
             "qty": 1
           },
           {
-            "item": "fix",
+            "item": "furnace",
             "qty": 1
           },
-          {
-            "item": "titan",
-            "qty": 1
-          },
-          {
-            "item": "boroglass",
-            "qty": 1
-          }
-        ],
-        "tools": [],
-        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+          null,
+          null,
+          null,
+          null
+        ]
       },
       "automatic": true
     },
@@ -26830,28 +26732,20 @@
       "unlock": "公共工务；钢制机电部件",
       "inputs": [
         {
-          "item": "machine_frame",
+          "item": "workbench",
           "qty": 1
         },
         {
-          "item": "steel",
-          "qty": 2
+          "item": "iron",
+          "qty": 4
         },
         {
-          "item": "iron_plate",
+          "item": "copper",
           "qty": 2
         },
         {
           "item": "board",
           "qty": 1
-        },
-        {
-          "item": "steel_fix",
-          "qty": 1
-        },
-        {
-          "item": "plank",
-          "qty": 2
         }
       ],
       "outputs": [
@@ -26864,7 +26758,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "公共九格配方；仅装配台本体可普通合成。骨架、钻切器、整备包与跨步组件由专用菜单人工装配，逐人校验学习，不接入自动制造。跨步组件消耗普通钢4、承相结构嵌材2、钢制固定件2、控制板1，需三级野外整备及独立轻载通行；主手骨架在工位安装／切档／拆回，跨步档地面站定仍耗24XH／刻，详见轻型工程指南。",
+      "note": "在工作台组装。备好一块陨相原矿即可开始装配涓流工程机。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -26882,49 +26776,47 @@
         "P": "plank"
       },
       "craft": {
-        "mode": "定形九宫格",
+        "mode": "无序九宫格",
+        "tools": [],
+        "note": "每件材料放一格，位置不限。",
         "cells": [
           {
-            "item": "steel",
+            "item": "workbench",
             "qty": 1
           },
           {
-            "item": "iron_plate",
+            "item": "iron",
             "qty": 1
           },
           {
-            "item": "steel",
+            "item": "iron",
             "qty": 1
           },
           {
-            "item": "machine_frame",
+            "item": "iron",
+            "qty": 1
+          },
+          {
+            "item": "iron",
+            "qty": 1
+          },
+          {
+            "item": "copper",
+            "qty": 1
+          },
+          {
+            "item": "copper",
             "qty": 1
           },
           {
             "item": "board",
             "qty": 1
           },
-          {
-            "item": "steel_fix",
-            "qty": 1
-          },
-          {
-            "item": "plank",
-            "qty": 1
-          },
-          {
-            "item": "iron_plate",
-            "qty": 1
-          },
-          {
-            "item": "plank",
-            "qty": 1
-          }
-        ],
-        "tools": [],
-        "note": "按图排列；每个非空格每次消耗1件。"
+          null
+        ]
       },
-      "automatic": true
+      "automatic": true,
+      "progression_stage": "P1：基础自动化"
     }
   ],
   "catalogue": [

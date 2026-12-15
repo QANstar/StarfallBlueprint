@@ -19,7 +19,7 @@ import net.neoforged.neoforge.registries.*;
 public final class Haijia {
     public static final Map<String,DeferredItem<Item>> ITEMS=new LinkedHashMap<>();
     public static final Map<String,DeferredBlock<OrbitalBlock>> BLOCKS=new LinkedHashMap<>();
-    public static final DeferredBlock<Block> TUNGSTEN_ORE=StarfallBlueprint.BLOCKS.register("hj_tungsten_ore",()->new Block(BlockBehaviour.Properties.of().strength(4.5f).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<Block> TUNGSTEN_ORE=StarfallBlueprint.BLOCKS.register("hj_tungsten_ore",()->new LayeredOreBlock(BlockBehaviour.Properties.of().strength(4.5f).requiresCorrectToolForDrops()));
     static {
         ITEMS.put("hj_tungsten_ore",StarfallBlueprint.ITEMS.register("hj_tungsten_ore",()->new BlockItem(TUNGSTEN_ORE.get(),new Item.Properties())));
         for(String id:List.of("relay","assembler","launchpad","console")) {

@@ -61,7 +61,7 @@ public final class CatalogueContent {
         }catch(IOException e){throw new ExceptionInInitializerError(e);}
         DATA.getAsJsonObject("items").entrySet().forEach(e->DEFINITIONS.put(e.getKey(),e.getValue().getAsJsonObject()));
         DATA.getAsJsonArray("recipes").forEach(r->RECIPES.put(r.getAsJsonObject().get("id").getAsString(),r.getAsJsonObject()));
-        for(String key:List.of("rutile","borate","moon"))ORES.put(key,StarfallBlueprint.BLOCKS.register(key+"_ore",()->new Block(BlockBehaviour.Properties.of().strength(3f,3f).requiresCorrectToolForDrops()){
+        for(String key:List.of("rutile","borate","moon"))ORES.put(key,StarfallBlueprint.BLOCKS.register(key+"_ore",()->new LayeredOreBlock(BlockBehaviour.Properties.of().strength(3f,3f).requiresCorrectToolForDrops()){
             @Override
             public List<ItemStack> getDrops(net.minecraft.world.level.block.state.BlockState state,
                                            net.minecraft.world.level.storage.loot.LootParams.Builder params) {

@@ -1,6 +1,9 @@
 {
   "type": "neoforge:add_features",
   "biomes": "#minecraft:is_overworld",
-  "features": "starfall_blueprint:borate",
+  "features": [
+    "starfall_blueprint:borate",
+    "starfall_blueprint:borate_lower"
+  ],
   "step": "underground_ores"
 }

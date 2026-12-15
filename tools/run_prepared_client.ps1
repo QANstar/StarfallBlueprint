@@ -9,6 +9,7 @@ param(
     [switch]$BlackDogLockMarkerCheck,
     [switch]$HaijiaVisualCheck,
     [switch]$BestCockpitCheck,
+    [switch]$ManualPlaytest,
     [switch]$BestMechVisualCheck,
     [switch]$ShowWindow,
     [switch]$EsperVisualCheck,
@@ -18,6 +19,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
+if ($ManualPlaytest) {
+    if (!$GameDirectory) { $GameDirectory = Join-Path $projectRoot 'run/manual-review' }
+    if (!$QuickPlayWorld) { $QuickPlayWorld = 'Cockpit' }
+}
 if ($BestCockpitCheck) {
     if (!$GameDirectory) { $GameDirectory = Join-Path $projectRoot 'run/best-cockpit-review' }
     if (!$QuickPlayWorld) { $QuickPlayWorld = 'Cockpit' }
@@ -51,6 +56,9 @@ $previousModClasses = $env:MOD_CLASSES
 $env:MOD_CLASSES = "starfall_blueprint%%$modClasses$([IO.Path]::PathSeparator)starfall_blueprint%%$modResources"
 try {
     $arguments = @('-Xmx4G', '-cp', ('"' + $clientClasspath + '"'), ('"@' + $vmArgs + '"'), ('"@' + $programArgs + '"'))
+    if ($ManualPlaytest) {
+        $arguments = @('-Dstarfall.manualPlaytest=true') + $arguments + @('--width', '1440', '--height', '960')
+    }
     if ($JeiCheck) {
         $arguments = @('-Dstarfall.jeiCheck=true') + $arguments + @('--width', '1280', '--height', '900')
     }

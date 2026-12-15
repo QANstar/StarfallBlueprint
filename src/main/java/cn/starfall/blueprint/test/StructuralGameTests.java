@@ -39,7 +39,7 @@ public final class StructuralGameTests {
             {"iron_fasteners", 3, input(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT))},
             {"insulation", 2, input(new ItemStack(Items.PAPER), CatalogueContent.stack("boron", 1))},
             {"binder", 2, input(new ItemStack(Items.WHEAT), new ItemStack(Items.CLAY_BALL))},
-            {"control_board", 1, input(new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.REDSTONE), new ItemStack(Items.GLASS), item("insulation"), crystal())},
+            {"control_board", 1, input(new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.REDSTONE), new ItemStack(Items.GLASS), new ItemStack(Items.PAPER))},
             {"circuit_breaker", 1, input(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.REDSTONE), item("insulation"))},
             {"ceramic_sheath", 2, input(item("ceramic"), CatalogueContent.stack("titan",1))},
             {"steel_fasteners", 1, input(item("ordinary_steel"))},
@@ -53,7 +53,7 @@ public final class StructuralGameTests {
             h.assertTrue(out.is(StarfallBlueprint.structural(name)) && out.getCount() == (int)c[1], name + " output budget");
         }
         h.assertTrue(!recipe(h, "iron_plate").matches(input(new ItemStack(Items.IRON_INGOT)), h.getLevel()), "Single ingot remains the vanilla nugget recipe");
-        h.assertTrue(!recipe(h, "control_board").matches(input(new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.REDSTONE), new ItemStack(Items.GLASS), crystal()), h.getLevel()), "Valid Q0 cannot replace the missing insulation in a board");
+        h.assertTrue(!recipe(h, "control_board").matches(input(new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.REDSTONE), new ItemStack(Items.GLASS), crystal()), h.getLevel()), "Valid Q0 cannot replace paper in a board");
         h.succeed();
     }
 

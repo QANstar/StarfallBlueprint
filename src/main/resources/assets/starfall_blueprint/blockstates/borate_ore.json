@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "deep=false": {
       "model": "starfall_blueprint:block/borate_ore"
+    },
+    "deep=true": {
+      "model": "starfall_blueprint:block/deepslate_borate_ore"
     }
   }
 }

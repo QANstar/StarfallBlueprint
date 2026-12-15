@@ -211,9 +211,15 @@ def core():
 def generate():
     (ART/'item').mkdir(parents=True,exist_ok=True)
     for name,(kind,family) in SPECS.items():sprite(name,kind,family).save(ART/'item'/f'{name}.png')
-    for name,family,deep in [('ore_meteor_phase','meteor',False),('deepslate_ore_meteor_phase','meteor',True),('rutile_ore','titan',False),('borate_ore','boron',False),('moon_ore','moon',False)]:ore(family,deep).save(ART/'block'/f'{name}.png')
+    from generate_ores import ORES, texture
+    for key in ORES:
+        name = 'ore_meteor_phase' if key == 'meteor_phase' else key+'_ore'
+        for deep in (False, True):
+            prefix = 'deepslate_' if deep else ''
+            texture(key, deep).save(ART/'block'/f'{prefix}{name}.png')
+    ore('moon',False).save(ART/'block/moon_ore.png')
     core().save(ART/'item/creative_construction_core.png')
-    print(f'Refined {len(SPECS)} material icons, 5 ore textures and creative core (32px).')
+    print(f'Refined {len(SPECS)} material icons, 9 ore textures and creative core.')
 
 def preview():
     names=list(SPECS)+['creative_construction_core','ore_meteor_phase','deepslate_ore_meteor_phase','rutile_ore','borate_ore','moon_ore']

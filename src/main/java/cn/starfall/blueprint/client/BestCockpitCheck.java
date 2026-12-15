@@ -190,6 +190,8 @@ public final class BestCockpitCheck {
             net.minecraft.client.KeyMapping.click(mc.options.keyInventory.getKey());
             phase = 19; ticks=0;
         } else if (phase == 22 && ++ticks > 20) {
+            if (mc.player.isCreative()) throw new IllegalStateException("Survival HUD not active");
+            Screenshot.grab(mc.gameDirectory,"survival-hud.png",mc.getMainRenderTarget(),msg -> {});
             mc.options.keyAttack.setDown(false);
             server.submit(() -> {
                 var pilot=server.getPlayerList().getPlayer(id);
@@ -224,8 +226,8 @@ public final class BestCockpitCheck {
             if (!(mc.screen instanceof BestMechLoadoutScreen)) throw new IllegalStateException("Inventory key did not open mech terminal: " + mc.screen);
             Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-terminal.png",mc.getMainRenderTarget(),msg -> {});
             var screen=(BestMechLoadoutScreen)mc.screen;
-            int x=(screen.width-304)/2,y=(screen.height-244)/2;
-            screen.mouseClicked(x+248,y+161,0);
+            int x=screen.getGuiLeft(),y=screen.getGuiTop();
+            screen.mouseClicked(x+64,y+211,0);
             screen.mouseClicked(x+145,y+35,0);
             screen.mouseClicked(x+(index==1?245:15),y+155,0);
             screen.mouseClicked(x+(index==1?15:75),y+(index==1?177:155),0);
@@ -233,6 +235,8 @@ public final class BestCockpitCheck {
         } else if (phase==32 && ++ticks>10) {
             Screenshot.grab(mc.gameDirectory,PLATFORMS[index]+"-editor.png",mc.getMainRenderTarget(),msg -> {});
             if (Integer.bitCount(((BestMechEntity)mc.player.getVehicle()).pilotOptions(4))!=2) throw new IllegalStateException("Multi-slot edit failed");
+            if (!mc.screen.keyPressed(256,0,0) || !(mc.screen instanceof BestMechLoadoutScreen))
+                throw new IllegalStateException("Esc did not return to terminal");
             server.submit(() -> {
                 var pilot=server.getPlayerList().getPlayer(id); var menu=(BestMechLoadoutMenu)pilot.containerMenu;
                 var click=net.minecraft.world.inventory.ClickType.PICKUP;
@@ -256,9 +260,28 @@ public final class BestCockpitCheck {
                 if (!menu.getSlot(slot).getItem().isEmpty() || !net.minecraft.world.item.ItemStack.matches(installed,menu.getCarried())) throw new IllegalStateException("Module removal failed");
                 menu.clicked(slot,0,click,pilot);
                 if (!menu.getCarried().isEmpty() || !net.minecraft.world.item.ItemStack.matches(installed,menu.getSlot(slot).getItem())) throw new IllegalStateException("Module insertion failed");
-                int before=pilot.getInventory().countItem(Blocks.STONE.asItem());
-                menu.clickMenuButton(pilot,BestMechLoadoutMenu.ACTION_TRANSFER_CARGO);
-                if (pilot.getInventory().countItem(Blocks.STONE.asItem())!=before+7) throw new IllegalStateException("Cargo transfer count mismatch");
+                int last=BestMechLoadoutMenu.HARDWARE_SLOTS+menu.cargoSlots()-1;
+                var stone=menu.getSlot(last).getItem().copy();
+                for (int cell=BestMechLoadoutMenu.HARDWARE_SLOTS;cell<=last;cell++) {
+                    if (!menu.getSlot(cell).mayPlace(stone)) throw new IllegalStateException("Inaccessible cargo slot "+cell);
+                }
+                menu.clicked(last,1,click,pilot);
+                if (menu.getCarried().getCount()!=4 || menu.getSlot(last).getItem().getCount()!=3) throw new IllegalStateException("Right-click split failed");
+                menu.clicked(last,0,click,pilot);
+                if (!menu.getCarried().isEmpty() || menu.getSlot(last).getItem().getCount()!=7) throw new IllegalStateException("Cargo merge failed");
+                // A reused review world may have a full inventory. Stage a matching stack, then restore the slot.
+                var destination=pilot.getInventory().getItem(35).copy();
+                pilot.getInventory().setItem(35,new net.minecraft.world.item.ItemStack(Blocks.STONE,57));
+                try {
+                    int before=pilot.getInventory().countItem(Blocks.STONE.asItem());
+                    if (index==0) menu.clicked(last,0,net.minecraft.world.inventory.ClickType.QUICK_MOVE,pilot);
+                    else menu.clickMenuButton(pilot,BestMechLoadoutMenu.ACTION_TRANSFER_CARGO);
+                    int moved=pilot.getInventory().countItem(Blocks.STONE.asItem())-before;
+                    int remaining=menu.getSlot(last).getItem().getCount();
+                    if (moved!=7 || remaining!=0 || !menu.getCarried().isEmpty()) throw new IllegalStateException("Cargo transfer moved="+moved+" remaining="+remaining+" carried="+menu.getCarried());
+                } finally {
+                    pilot.getInventory().setItem(35,destination);
+                }
             }).join();
             mc.player.closeContainer();
             if (index == 2) mc.options.keyUse.setDown(true);
@@ -287,14 +310,25 @@ public final class BestCockpitCheck {
             phase++; ticks=0;
         } else if (phase == 4 && ++ticks > 20) {
             Screenshot.grab(mc.gameDirectory,"loadout-panel.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
+            var terminal=(BestMechLoadoutScreen)mc.screen;
+            terminal.mouseClicked(terminal.getGuiLeft()+203,terminal.getGuiTop()+135,0);
+            if (!terminal.keyPressed(256,0,0) || mc.screen!=terminal) throw new IllegalStateException("Pack cancellation closed terminal");
             var inventory = mc.player.getInventory();
             var screen = new BestWorkbenchScreen(new BestWorkbenchMenu(0, inventory), inventory, net.minecraft.network.chat.Component.translatable("block.starfall_blueprint.best_workbench"));
             mc.setScreen(screen); screen.selectPage(3);
+            screen.mouseClicked(screen.getGuiLeft()+55,screen.getGuiTop()+130,0);
             phase++; ticks=0;
         } else if (phase == 5 && ++ticks > 20) {
             Screenshot.grab(mc.gameDirectory,"workbench-panel.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
+            var screen=(BestWorkbenchScreen)mc.screen;
+            if (screen.selectedMechAction()!=55) throw new IllegalStateException("Fusion preview selection failed");
+            screen.mouseClicked(screen.getGuiLeft()+235,screen.getGuiTop()+33,0);
+            if (screen.page()!=7) throw new IllegalStateException("Upgrade tab did not open");
+            screen.mouseScrolled(screen.getGuiLeft()+45,screen.getGuiTop()+88,0,-1);
+            if (screen.selectedMechAction()!=46) throw new IllegalStateException("Upgrade page scroll failed");
             phase++; ticks=0;
         } else if (phase == 6 && ++ticks > 15) {
+            Screenshot.grab(mc.gameDirectory,"workbench-upgrades.png",mc.getMainRenderTarget(),msg -> {});
             Files.writeString(dir.resolve("cockpit-result.txt"),"PASS: engineering, combat and universal each boarded, slot deployment, retraction, gear cycling, multi-gear configuration and wheel checked, lateral powered flight and third-person pose synchronized, first-person optics at cockpit height, dismounted, prior view restored, loadout and workbench screens rendered");
             phase++; mc.stop();
         }

@@ -73,23 +73,24 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
 
         SimpleContainer cargo = mech == null ? new SimpleContainer(this.cargoSlots) : mech.cargo();
         for (int i = 0; i < this.cargoSlots; i++) {
-            final int index = i;
+            // Slot.index includes the hardware slots. Cargo validates its own zero-based index.
+            final int cargoIndex = i;
             addSlot(new Slot(cargo, i, 134 + (i % 9) * 18, 32 + (i / 9) * 18) {
                 @Override public boolean mayPlace(ItemStack stack) {
-                    return !(stack.getItem() instanceof BestMechItem) && cargo.canPlaceItem(index, stack);
+                    return !(stack.getItem() instanceof BestMechItem) && cargo.canPlaceItem(cargoIndex, stack);
                 }
                 @Override public boolean mayPickup(Player player) { return stillValid(player); }
             });
         }
 
-        int invTop = 160;
+        int invTop = 155;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, 9 + row * 9 + col, 69 + col * 18, invTop + row * 18));
+                addSlot(new Slot(inventory, 9 + row * 9 + col, 134 + col * 18, invTop + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, 69 + col * 18, invTop + 58));
+            addSlot(new Slot(inventory, col, 134 + col * 18, invTop + 58));
         }
     }
 
@@ -105,6 +106,8 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public BestMechEntity mech() { return mech; }
     public int mechEntityId() { return mechEntityId; }
     public int cargoSlots() { return cargoSlots; }
+
+    public int upgradeIndex(int slot) { return mech.upgradeIndex(slot); }
 
     public boolean hardwareEditable() {
         return mech != null && mech.isAlive();

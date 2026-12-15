@@ -3,12 +3,9 @@ package cn.starfall.blueprint.client;
 import cn.starfall.blueprint.BestMechEntity;
 import cn.starfall.blueprint.BestPilotLayout;
 import cn.starfall.blueprint.BestMechNetworking;
-import cn.starfall.blueprint.CatalogueContent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Cockpit selections are local and never refer to a player inventory index. */
@@ -18,17 +15,20 @@ final class BestPilotBar {
     private static boolean held, shown;
     private static double speed, vertical;
     private static final int WHITE = 0xffeef9fa, GOLD = 0xffffbf71;
-    private static final ItemStack[] icons = {new ItemStack(Items.IRON_PICKAXE), ItemStack.EMPTY, ItemStack.EMPTY,
-            new ItemStack(Items.LEAD), new ItemStack(Items.ENCHANTED_BOOK), new ItemStack(Items.ELYTRA),
-            new ItemStack(Items.CHEST), new ItemStack(Items.BOOK), new ItemStack(Items.COMPARATOR)};
-    private static final ItemStack[] gear = new ItemStack[9];
     private static final int[] choices = new int[9];
     private static int sent, duration;
-    static ItemStack icon(int id) {
-        if (id == 18) return ItemStack.EMPTY;
-        if (id < 9) return icons[id];
-        if (gear[id-9] == null) gear[id-9] = CatalogueContent.stack(BestPilotLayout.key(id), 1);
-        return gear[id-9];
+    static Component gearName(int id) {
+        return Component.translatable("item.starfall_blueprint."+BestPilotLayout.key(id));
+    }
+    static void drawSlot(GuiGraphics g, BestMechEntity m, int index, int x, int y) {
+        int id=choice(m,index), mask=m.pilotMask(index);
+        int glyph=id==18 && mask!=0 ? Integer.numberOfTrailingZeros(mask) : id;
+        HangarGlyph.pilot(glyph).draw(g,x,y,id==18);
+        if (Integer.bitCount(m.pilotOptions(index))>1) {
+            int color=accent(m);
+            g.fill(x+12,y-1,x+14,y+1,color);
+            g.fill(x+15,y-1,x+17,y+1,color);
+        }
     }
     static int choice(BestMechEntity m, int index) {
         int options = m.pilotOptions(index);
@@ -117,7 +117,7 @@ final class BestPilotBar {
             case 7 -> "操作指南";
             case 8 -> "仪表样式  /  " + (style == 0 ? "标准" : style == 1 ? "半透明" : "简洁");
             case 18 -> m.pilotMask(slot) == 0 ? "空槽  ·  在终端配置" : "暂无兼容装备";
-            default -> icon(id).getHoverName().getString() + (Integer.bitCount(m.pilotOptions(slot)) > 1
+            default -> gearName(id).getString() + (Integer.bitCount(m.pilotOptions(slot)) > 1
                     ? "  ·  " + BestMechClient.CYCLE.getTranslatedKeyMessage().getString() + " 轮换 / 长按轮盘" : "  ·  按住使用");
         };
     }
@@ -135,61 +135,55 @@ final class BestPilotBar {
         int percent = (int)Math.round(100 * Math.clamp(value, 0, 1));
         g.drawString(font, name, x, y, WHITE, false);
         g.drawString(font, percent + "%", x + width - font.width(percent + "%"), y, color, false);
-        g.fill(x, y + 10, x + width, y + 12, 0xff364d56);
-        g.fill(x, y + 10, x + width * percent / 100, y + 12, color);
+        g.fill(x, y + 10, x + width, y + 13, 0xff364d56);
+        g.fill(x, y + 10, x + width * percent / 100, y + 13, color);
+        for (int i=1;i<5;i++) g.fill(x+width*i/5,y+10,x+width*i/5+1,y+13,0xff122334);
     }
 
     static void draw(GuiGraphics g, BestMechEntity m, String helpKey) {
         var mc = Minecraft.getInstance();
         var f = mc.font;
         int w = g.guiWidth(), h = g.guiHeight(), center = w / 2, color = accent(m);
-        int bg = style == 1 ? 0x8010202b : 0xd5122632;
+        int bg = style == 1 ? 0x88102133 : 0xe10a1726;
         String mode = m.flying() ? (vertical > 1 ? "爬升" : vertical < -1 ? "下降" : speed < .6 ? "悬停" : "飞行")
                 : !m.onGround() ? "腾空" : speed > .6 ? "行走" : "待机";
         if (m.boosting()) mode = m.flying() ? "推进" + mode : "疾跑";
-        g.fill(5, 5, 138, style == 2 ? 38 : 68, bg);
+        g.fill(5, 5, 140, 21, 0xdc172e43);
+        g.fill(5, 21, 140, style == 2 ? 40 : 69, bg);
         g.fill(5, 5, 7, 21, color);
-        BestMechClient.drawFit(g, m.getName(), 11, 9, 79, WHITE);
-        g.drawString(f, mode, 132 - f.width(mode), 9, color, false);
-        gauge(g, 11, 22, 56, "机体", m.getHealth() / m.getMaxHealth(), color);
-        gauge(g, 76, 22, 56, "电量", (double)m.energy() / m.capacity(), color);
+        (m.flying()?HangarGlyph.FLIGHT:HangarGlyph.LEGS).draw(g,9,5,false);
+        BestMechClient.drawFit(g, m.getName(), 28, 9, 67, WHITE);
+        g.drawString(f, mode, 134 - f.width(mode), 9, color, false);
+        gauge(g, 11, 23, 56, "机体", m.getHealth() / m.getMaxHealth(), m.getHealth()<m.getMaxHealth()*.25 ? 0xffff8477 : color);
+        gauge(g, 78, 23, 56, "电量", (double)m.energy() / m.capacity(), m.energy()<m.capacity()/10 ? GOLD : color);
         if (style != 2) {
-            gauge(g, 11, 38, 56, "热量", (double)m.heat() / BestMechEntity.MAX_HEAT, GOLD);
-            gauge(g, 76, 38, 56, "磨损", (double)m.wear() / BestMechEntity.MAX_WEAR, GOLD);
-            g.drawString(f, Math.round(speed) + " m/s", 11, 55, WHITE, false);
-            g.drawString(f, "Y  " + m.getBlockY(), 76, 55, WHITE, false);
-            if (mc.options.getCameraType().isFirstPerson()) {
-                for (int side : new int[]{9, w - 10}) {
-                    for (int i = -4; i <= 4; i++) {
-                        int y = h / 2 + i * 7, len = i == 0 ? 10 : i % 2 == 0 ? 6 : 3;
-                        g.fill(side, y, side + (side == 9 ? len : -len), y + 1, i == 0 ? color : 0x994c7984);
-                    }
-                }
-            }
+            gauge(g, 11, 40, 56, "热量", (double)m.heat() / BestMechEntity.MAX_HEAT, m.heat()>=800?0xffff8477:GOLD);
+            gauge(g, 78, 40, 56, "磨损", (double)m.wear() / BestMechEntity.MAX_WEAR, GOLD);
+            g.drawString(f, Math.round(speed) + " m/s", 11, 57, WHITE, false);
+            g.drawString(f, "Y  " + m.getBlockY(), 78, 57, WHITE, false);
         }
-        int y = h - 23;
+        int y = h - 24;
         for (int i = 0; i < 9; i++) {
-            int x = center - 99 + 22 * i;
-            g.fill(x, y, x + 21, y + 21, i == slot ? 0xff355667 : bg);
-            if (i == slot) g.renderOutline(x, y, 21, 21, color);
+            int x = center - 117 + 26 * i;
+            g.fill(x, y, x + 25, y + 22, i == slot ? 0xfa274460 : bg);
+            if (i == slot) {
+                g.renderOutline(x, y, 25, 22, color);
+                g.fill(x+7,y,x+18,y+2,color);
+            }
             int id = choice(m, i);
-            if (id != 18) g.renderItem(icon(id), x + 3, y + 3);
-            else g.drawString(f, "-", x + 9, y + 7, 0xff78919c, false);
-            if (Integer.bitCount(m.pilotOptions(i)) > 1) g.fill(x+16, y+2, x+19, y+5, color);
+            drawSlot(g,m,i,x+7,y+4);
             if (id >= 9 && id < 18 && (id < 13 ? m.drillCooldown() : m.weaponCooldownSynced()) > 0)
-                g.fill(x + 1, y + 18, x + 20, y + 20, GOLD);
-            g.pose().pushPose();
-            g.pose().translate(x + 1, y + 1, 220);
-            g.pose().scale(.7f,.7f,1);
-            g.drawString(f, mc.options.keyHotbarSlots[i].getTranslatedKeyMessage(), 0, 0, WHITE, true);
-            g.pose().popPose();
+                g.fill(x + 2, y + 19, x + 23, y + 21, GOLD);
+            var key=mc.options.keyHotbarSlots[i].getTranslatedKeyMessage();
+            if (f.width(key)<=7) g.drawString(f,key,x+2,y+3,i==slot?color:0xffa6bdce,false);
+            else BestMechClient.drawFit(g,key,x+2,y+14,12,WHITE);
         }
         String title = caption(m);
-        int half = f.width(title) / 2 + 6;
-        int labelY = mc.player.isCreative() ? y - 15 : h - 61;
+        int half = Math.min(w/2-8,f.width(title) / 2 + 7);
+        int labelY = mc.player.isCreative() ? y - 16 : h - 72;
         g.fill(center - half, labelY, center + half, labelY + 13, bg);
-        g.drawCenteredString(f, title, center, labelY + 3, WHITE);
-        if (intro > 0) {
+        BestMechClient.drawFit(g,Component.literal(title),center-half+7,labelY+3,half*2-12,WHITE);
+        if (intro > 0 && mc.screen==null) {
             String hint = "滚轮选槽  ·  点击使用  ·  双击跳跃飞行  ·  " + helpKey + " 帮助";
             int wide = Math.min(w - 12, f.width(hint) + 12);
             g.fill(center - wide/2, 81, center + wide/2, 97, bg);

@@ -314,22 +314,27 @@ public final class BestMechClient {
             if (minecraft == null || minecraft.player == null || !(minecraft.player.getVehicle() instanceof BestMechEntity)) onClose();
         }
 
-        @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            int x = Math.max(4, (width - 260) / 2), y = Math.max(4, (height - 195) / 2);
+        @Override protected void init() {
+            addRenderableWidget(new HangarIcon(width/2-33, (height-218)/2+193,66,HangarGlyph.BACK,
+                    Component.translatable("gui.back"), b -> onClose()));
+        }
+
+        @Override public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            super.renderBackground(graphics,mouseX,mouseY,partialTick);
+            int x = Math.max(4, (width - 260) / 2), y = (height - 218) / 2;
             int panelWidth = Math.min(260, width - 8);
-            BestHangarTerminal.frame(graphics,font,x,y,panelWidth,195,"CTRL");
-            drawFit(graphics, title, x + 8, y + 7, panelWidth - 16, TEXT);
+            BestHangarTerminal.frame(graphics,font,x,y,panelWidth,218,"CTRL");
+            HangarGlyph.GUIDE.draw(graphics,x+7,y+2,false);
+            drawFit(graphics, title, x + 28, y + 6, panelWidth - 85, TEXT);
             KeyMapping[] keys = {CYCLE, FLIGHT, DESCEND, LOADOUT, DRILL, FIRE, LIFT, MINING_MODE, FRIENDLY_FIRE, TERRAIN_DAMAGE, LINGCHUAN_SUPPORT};
             for (int i = 0; i < keys.length; i++) {
                 KeyMapping key = keys[i];
                 if ((i & 1) == 0) graphics.fill(x+4,y+20+i*13,x+panelWidth-4,y+32+i*13,BestHangarTerminal.PANEL);
-                Component line = Component.empty().append(key.getTranslatedKeyMessage()).append("  ·  ")
-                        .append(Component.translatable(key.getName()));
-                drawFit(graphics, line, x + 8, y + 23 + i * 13, panelWidth - 16, TEXT);
+                drawFit(graphics,key.getTranslatedKeyMessage(),x+9,y+23+i*13,64,BestHangarTerminal.CYAN);
+                drawFit(graphics,Component.translatable(key.getName()),x+79,y+23+i*13,panelWidth-87,TEXT);
             }
             drawFit(graphics, Component.literal("数字键 / 滚轮选槽 · 左键执行 · 双击跳跃飞行 · 背包键打开终端"),
                     x + 8, y + 175, panelWidth - 16, MUTED);
-            super.render(graphics, mouseX, mouseY, partialTick);
         }
     }
 

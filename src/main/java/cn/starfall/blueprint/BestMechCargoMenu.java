@@ -34,10 +34,10 @@ public final class BestMechCargoMenu extends AbstractContainerMenu {
         this.mech = mech; this.owner = inventory.player; this.cargoSlots = checkedSize(size);
         SimpleContainer cargo = mech == null ? new SimpleContainer(size) : mech.cargo();
         for(int i = 0; i < size; i++) {
-            final int index = i;
+            final int cargoIndex = i;
             addSlot(new Slot(cargo, i, 8 + i % 9 * 18, 29 + i / 9 * 18) {
                 @Override public boolean mayPlace(ItemStack stack) {
-                    return !(stack.getItem() instanceof BestMechItem) && cargo.canPlaceItem(index, stack);
+                    return !(stack.getItem() instanceof BestMechItem) && cargo.canPlaceItem(cargoIndex, stack);
                 }
                 @Override public boolean mayPickup(Player player) { return stillValid(player); }
             });

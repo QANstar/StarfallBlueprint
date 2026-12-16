@@ -72,13 +72,17 @@ def main():
         names['key.starfall_blueprint.mech_fire'] = ('机甲火控射击','Mech weapon fire')[i]
         names['hud.starfall_blueprint.mech.fire_controls'] = ('[%1$s] 射击 · [%2$s] 主作业','[%1$s] Fire · [%2$s] Primary action')[i]
         write(path,names)
-    for filename in ('BEST_ENGINEERING.md','BEST_WATER_GOD_PLAN.md','PROGRESSION.md'):
-        path=ROOT/'docs'/filename
+    for rel_path, target_link in (
+        ('guides/factions/BEST_ENGINEERING.md', 'BEST_THREE_MECHS.md'),
+        ('guides/factions/BEST_WATER_GOD_PLAN.md', 'BEST_THREE_MECHS.md'),
+        ('dev/PROGRESSION.md', '../guides/factions/BEST_THREE_MECHS.md'),
+    ):
+        path=ROOT/'docs'/rel_path
         if path.exists():
             text=path.read_text(encoding='utf-8')
             if 'BEST_THREE_MECHS.md' not in text:
                 heading, separator, body=text.partition('\n')
-                path.write_text(heading+'\n\n> 2026-11-12：现行三机组件成长见[三机指南](BEST_THREE_MECHS.md)。下文旧代际晋升与23节点说明为历史记录。\n'+body,encoding='utf-8')
+                path.write_text(heading+f'\n\n> 2026-11-12：现行三机组件成长见[三机指南]({target_link})。下文旧代际晋升与23节点说明为历史记录。\n'+body,encoding='utf-8')
     from generate_best_visuals import write_assets
     write_assets()
     print(f'Generated {len(NAMES)} Water God definitions, models, icons and translations.')

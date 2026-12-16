@@ -269,6 +269,6 @@ for i,(key,elements) in enumerate(blocks.items()):
 icons=[k for k in N if (A/f'textures/item/hj_{k}.png').exists()]
 for i,key in enumerate(icons):
  x=28+(i%10)*98;y=285+(i//10)*95;icon=Image.open(A/f'textures/item/hj_{key}.png').resize((58,58),Image.Resampling.NEAREST);canvas.paste(icon,(x,y),icon);draw.text((x,y+62),key[:14],fill='#acd5f0')
-save(ROOT/'docs/haijia-assets.png',canvas)
+save(ROOT/'docs/images/haijia-assets.png',canvas)
 write(A/'haijia_manifest.json',{'items':list(N),'recipes':{k:{'count':v[0],'inputs':[rid(x) for x in v[1]]} for k,v in RECIPES.items()}})
 print(f'Generated {len(N)} Haijia items, {len(RECIPES)+2} public recipes, 4 voxel stations, satellite models, aircraft texture and preview.')

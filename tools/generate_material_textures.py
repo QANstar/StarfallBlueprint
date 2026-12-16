@@ -236,6 +236,6 @@ def preview():
         label=labels.get('item.starfall_blueprint.'+name,labels.get('block.starfall_blueprint.'+name,name))
         d.text((x+width//2,y+91),label,font=font,anchor='mt',fill='#ebeadb')
         d.text((x+width//2,y+109),name[:26],font=ImageFont.load_default(),anchor='mt',fill='#a1bbc5')
-    out=ROOT/'docs/material-textures.png';sheet.save(out)
+    out=ROOT/'docs/images/material-textures.png';out.parent.mkdir(parents=True,exist_ok=True);sheet.save(out)
 
 if __name__=='__main__':generate();preview()

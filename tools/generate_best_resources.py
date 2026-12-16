@@ -432,7 +432,7 @@ def main():
         write(path, names)
     from generate_progression_resources import main as generate_progression
     generate_progression()
-    (ROOT / 'docs/BEST_ENGINEERING.md').write_text(best.BEST_DOC, encoding='utf-8', newline='\n')
+    (ROOT / 'docs/guides/factions/BEST_ENGINEERING.md').write_text(best.BEST_DOC, encoding='utf-8', newline='\n')
     from generate_best_progression_resources import main as generate_three_mechs
     generate_three_mechs()
     print(f'Generated {len(best.BEST_NAMES)} Best textures/models/names, public bench resources and engineering/field service/light mobility/diagnostics documentation.')

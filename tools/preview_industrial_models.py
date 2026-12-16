@@ -96,7 +96,7 @@ def main():
         d.rounded_rectangle((x,y,x+264,y+248),8,fill='#f5f4e9',outline='#c7cdbd')
         sheet.paste(render(key),(x+7,y-5),render(key))
         d.text((x+12,y+213),label,font=font(17),fill='#344d48')
-    out=ROOT/'docs/industrial-redesign.png';sheet.save(out);print(out)
+    out=ROOT/'docs/images/industrial-redesign.png';out.parent.mkdir(parents=True,exist_ok=True);sheet.save(out);print(out)
     samples=[('g02','风力发电机 · 两格塔筒 / 立体三叶',None),
              ('cable','绝缘导线 · 直线',('north','south')),
              ('cable','绝缘导线 · 转角',('north','east')),
@@ -112,6 +112,6 @@ def main():
         d.rounded_rectangle((x,y,x+264,y+256),8,fill='#f5f4e9',outline='#c7cdbd')
         im=render(key,connections=connections);detail.paste(im,(x+7,y-4),im)
         d.text((x+10,y+225),label,font=font(13),fill='#344d48')
-    out=ROOT/'docs/industrial-wind-cable.png';detail.save(out);print(out)
+    out=ROOT/'docs/images/industrial-wind-cable.png';out.parent.mkdir(parents=True,exist_ok=True);detail.save(out);print(out)
 
 if __name__=='__main__':main()

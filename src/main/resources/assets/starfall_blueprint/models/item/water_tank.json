@@ -1,3 +1,15 @@
 {
-  "parent": "starfall_blueprint:block/water_tank"
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "starfall_blueprint:block/water_tank"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "starfall_blueprint:inventory/face",
+      "textures": {
+        "layer0": "starfall_blueprint:item/water_tank"
+      }
+    }
+  }
 }

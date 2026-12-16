@@ -1,3 +1,15 @@
 {
-  "parent": "starfall_blueprint:block/hj_assembler"
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "starfall_blueprint:block/hj_assembler"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "starfall_blueprint:inventory/face",
+      "textures": {
+        "layer0": "starfall_blueprint:item/hj_assembler"
+      }
+    }
+  }
 }

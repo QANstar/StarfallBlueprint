@@ -1,6 +1,18 @@
 {
-  "parent": "starfall_blueprint:item/hj_sat_charge",
-  "textures": {
-    "hull": "starfall_blueprint:block/hj_orange"
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "starfall_blueprint:inventory/hj_sat_charge",
+    "textures": {
+      "hull": "starfall_blueprint:block/hj_orange"
+    }
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "starfall_blueprint:inventory/face",
+      "textures": {
+        "layer0": "starfall_blueprint:item/hj_sat_charge_upgrade"
+      }
+    }
   }
 }

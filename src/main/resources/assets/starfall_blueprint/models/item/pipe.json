@@ -1,3 +1,15 @@
 {
-  "parent": "starfall_blueprint:block/pipe_inventory"
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "starfall_blueprint:block/pipe_inventory"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "starfall_blueprint:inventory/face",
+      "textures": {
+        "layer0": "starfall_blueprint:item/pipe"
+      }
+    }
+  }
 }

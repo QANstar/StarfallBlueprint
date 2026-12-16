@@ -1,3 +1,15 @@
 {
-  "parent": "starfall_blueprint:block/autocrafter"
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "starfall_blueprint:block/autocrafter"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "starfall_blueprint:inventory/face",
+      "textures": {
+        "layer0": "starfall_blueprint:item/autocrafter"
+      }
+    }
+  }
 }

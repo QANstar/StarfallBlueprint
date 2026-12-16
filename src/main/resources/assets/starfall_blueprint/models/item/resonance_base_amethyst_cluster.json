@@ -1,3 +1,15 @@
 {
-  "parent": "starfall_blueprint:block/resonance_base_amethyst_cluster"
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "starfall_blueprint:block/resonance_base_amethyst_cluster"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "starfall_blueprint:inventory/face",
+      "textures": {
+        "layer0": "starfall_blueprint:item/resonance_base_amethyst_cluster"
+      }
+    }
+  }
 }

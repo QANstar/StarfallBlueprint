@@ -1,11 +1,12 @@
 {
   "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
   "base": {
     "parent": "starfall_blueprint:item/blackdog_fire_control_held"
   },
   "perspectives": {
     "gui": {
-      "parent": "minecraft:item/generated",
+      "parent": "starfall_blueprint:inventory/face",
       "textures": {
         "layer0": "starfall_blueprint:item/blackdog_fire_control"
       }

@@ -30,15 +30,16 @@ public final class CatalogueEquipment {
         if(key.equals("best_universal_mech"))return new BestMechItem(p,"universal");
         if(key.startsWith("best_canglan_")||key.startsWith("best_nutao_")||Set.of("best_zhenyuan_module","best_tianpu_module","best_changchuan_module").contains(key))return new Item(p.stacksTo(1));
         if(key.equals("best_mech"))return new BestMechItem(p);
-        if(key.equals("best_mech_radiator")||key.equals("best_mech_drive"))return new Item(p.stacksTo(1)){
+        if(key.equals("best_mech_radiator")||key.equals("best_mech_drive"))return new Item(p.stacksTo(key.equals("best_mech_radiator")?4:2)){
             @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
-                lines.add(Component.literal("机甲通用模块 · 放入机甲终端配装").withStyle(net.minecraft.ChatFormatting.AQUA));
+                lines.add(Component.literal(key.equals("best_mech_radiator")?"机甲散热模块 · 最多叠装 4 个":"机甲驱动模块 · 最多叠装 2 个").withStyle(net.minecraft.ChatFormatting.AQUA));
                 if(ItemTooltips.shiftDown())ItemTooltips.wrapped(lines,Component.translatable("tooltip.starfall_blueprint."+key),net.minecraft.ChatFormatting.GRAY);
                 else ItemTooltips.hintShift(lines);
             }
         };
         if(key.equals("best_mech_drill_arm")||key.equals("best_mech_excavator_arm")||key.equals("best_mech_heavy_drill_arm")||key.equals("best_mech_heavy_excavator_arm"))return new Item(p.stacksTo(1)){
             @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
+                ToolTierUpgrades.appendTierLine(s,lines);
                 lines.add(Component.literal("机甲工程臂 · 放入机甲终端配装").withStyle(net.minecraft.ChatFormatting.AQUA));
                 if(ItemTooltips.shiftDown())ItemTooltips.wrapped(lines,Component.translatable("tooltip.starfall_blueprint."+key),net.minecraft.ChatFormatting.GRAY);
                 else ItemTooltips.hintShift(lines);
@@ -137,6 +138,10 @@ public final class CatalogueEquipment {
     }
     private static final class SamplePick extends PickaxeItem {
         SamplePick(Properties p){super(Tiers.IRON,p.durability(300).attributes(PickaxeItem.createAttributes(Tiers.IRON,1,-2.8f)));}
+        @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
+            ToolTierUpgrades.appendTierLine(s,lines);
+            lines.add(Component.literal(lowImpact(s)?"模式：保晶低冲击采收":"模式：普通采掘 · 潜行右键切换").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
         public InteractionResultHolder<ItemStack>use(Level l,Player p,InteractionHand hand){ItemStack s=p.getItemInHand(hand);if(p.isShiftKeyDown()){if(!l.isClientSide){var data=getData(s);data.putBoolean("LowImpact",!data.getBoolean("LowImpact"));setData(s,data);p.displayClientMessage(Component.literal(data.getBoolean("LowImpact")?"保晶：10秒/块，4耐久":"普通采掘"),true);}return InteractionResultHolder.sidedSuccess(s,l.isClientSide);}return super.use(l,p,hand);}
         public boolean mineBlock(ItemStack s,Level l,net.minecraft.world.level.block.state.BlockState state,BlockPos pos,LivingEntity miner){
             if(lowImpact(s)&&(state.is(StarfallBlueprint.ORE.get())||state.is(StarfallBlueprint.DEEP_ORE.get()))){if(!l.isClientSide)s.hurtAndBreak(4,miner,EquipmentSlot.MAINHAND);return true;}return super.mineBlock(s,l,state,pos,miner);

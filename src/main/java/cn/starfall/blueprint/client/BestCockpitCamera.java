@@ -16,6 +16,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /** Defaults to a zoomed-out third-person camera on mount, while allowing free F5 switching to the enclosed cockpit. */
 @EventBusSubscriber(modid = StarfallBlueprint.ID, value = Dist.CLIENT)
@@ -23,6 +24,9 @@ public final class BestCockpitCamera {
     private static CameraType previousView;
     private static BestMechEntity activeVehicle;
     private static float detachedDistance = 7.0f;
+    private static float aimZoom = 0.0f;
+
+    static float aimZoom() { return aimZoom; }
 
     static BestMechEntity cockpit(Player player) {
         return player != null && player.isAlive() && player.getVehicle() instanceof BestMechEntity mech
@@ -35,13 +39,18 @@ public final class BestCockpitCamera {
         var mech = cockpit(mc.player);
         if (mech == null) {
             activeVehicle = null;
+            aimZoom = 0.0f;
             restoreView();
         } else if (activeVehicle == mech) {
+            boolean aiming = BestPilotBar.isSniperAiming(mech);
+            aimZoom = Mth.lerp(0.32f, aimZoom, aiming ? 1.0f : 0.0f);
+            if (aimZoom < 0.005f) aimZoom = 0.0f;
             float pull = (float) Math.min(1.2, mech.getDeltaMovement().horizontalDistance());
             float target = baseDistance(mech) + pull + (mech.boosting() ? .75f : 0) + (mech.flying() ? .55f : 0);
             detachedDistance = Mth.lerp(.22f, detachedDistance, target);
         } else {
             activeVehicle = mech;
+            aimZoom = 0.0f;
             if (previousView == null) previousView = mc.options.getCameraType();
             detachedDistance = baseDistance(mech);
             // Switch once on mount so the player can immediately see their mech, while F5 remains freely toggleable.
@@ -64,7 +73,15 @@ public final class BestCockpitCamera {
         var mc = Minecraft.getInstance();
         var mech = cockpit(mc.player);
         if (mech == null) return;
-        event.setDistance(detachedDistance);
+        event.setDistance(Mth.lerp(aimZoom, detachedDistance, 1.35f));
+    }
+
+    @SubscribeEvent
+    public static void computeFov(ViewportEvent.ComputeFov event) {
+        if (aimZoom <= 0.005f) return;
+        var mc = Minecraft.getInstance();
+        if (cockpit(mc.player) == null) return;
+        event.setFOV(Mth.lerp(aimZoom, event.getFOV(), event.getFOV() * 0.34));
     }
 
     private static void restoreView() {

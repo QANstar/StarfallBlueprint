@@ -252,7 +252,52 @@ public final class BestMechClient {
         BestPilotBar.draw(graphics, mech, PANEL.getTranslatedKeyMessage().getString());
         var alert = status(sample);
         if (!alert.key().equals("ready")) drawFit(graphics, label(alert.key()), 9, 71, 130, alert.color());
-        if (mech.handToolsOut() && mc.options.getCameraType().isFirstPerson()) renderToolSight(graphics, mech);
+        if (BestCockpitCamera.aimZoom() > 0.25f) renderSniperScope(graphics, mc, mech, BestCockpitCamera.aimZoom());
+        else if (mech.handToolsOut() && mc.options.getCameraType().isFirstPerson()) renderToolSight(graphics, mech);
+    }
+
+    private static void renderSniperScope(GuiGraphics g, Minecraft mc, BestMechEntity mech, float zoom) {
+        int w = g.guiWidth(), h = g.guiHeight(), cx = w / 2, cy = h / 2;
+        int alpha = (int) (Math.clamp((zoom - 0.25f) / 0.75f, 0f, 1f) * 210);
+        int edge = (alpha << 24) | 0x050c14;
+        int cyan = (alpha << 24) | 0x79f2dc;
+        int dim  = ((alpha * 2 / 3) << 24) | 0x456e80;
+        int r = Math.min(w, h) * 3 / 8;
+        // Subtle framing bars at edges (unobtrusive tactical scope)
+        g.fill(0, 0, Math.max(0, cx - r - 24), h, edge);
+        g.fill(Math.min(w, cx + r + 24), 0, w, h, edge);
+        // Precision crosshair lines with open center gap
+        g.fill(cx - r, cy, cx - 8, cy + 1, dim);
+        g.fill(cx + 9, cy, cx + r, cy + 1, dim);
+        g.fill(cx, cy - r + 14, cx + 1, cy - 8, dim);
+        g.fill(cx, cy + 9, cx + 1, cy + r - 14, dim);
+        // Fine range ticks
+        for (int t : new int[]{18, 36, 54}) {
+            g.fill(cx - t, cy - 2, cx - t + 1, cy + 3, cyan);
+            g.fill(cx + t, cy - 2, cx + t + 1, cy + 3, cyan);
+            g.fill(cx - 2, cy + t, cx + 3, cy + t + 1, dim);
+        }
+        // Corner reticle brackets
+        int b = 26;
+        g.fill(cx - b, cy - b, cx - b + 8, cy - b + 1, cyan); g.fill(cx - b, cy - b, cx - b + 1, cy - b + 8, cyan);
+        g.fill(cx + b - 8, cy - b, cx + b, cy - b + 1, cyan); g.fill(cx + b - 1, cy - b, cx + b, cy - b + 8, cyan);
+        g.fill(cx - b, cy + b - 1, cx - b + 8, cy + b, cyan); g.fill(cx - b, cy + b - 8, cx - b + 1, cy + b, cyan);
+        g.fill(cx + b - 8, cy + b - 1, cx + b, cy + b, cyan); g.fill(cx + b - 1, cy + b - 8, cx + b, cy + b, cyan);
+        // Center dot
+        g.fill(cx, cy, cx + 1, cy + 1, 0xffffc17b);
+        // Rangefinder readout
+        if (mc.player != null && mc.level != null) {
+            var eye = mc.player.getEyePosition();
+            var end = eye.add(mc.player.getLookAngle().scale(110.0));
+            var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, end,
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+            double dist = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? 110.0 : eye.distanceTo(hit.getLocation());
+            String rangeTxt = String.format(java.util.Locale.ROOT, "%.1fm", dist);
+            g.drawString(mc.font, rangeTxt, cx + b + 6, cy - 4, cyan, false);
+            String state = mech.weaponCooldownSynced() > 0 ? "装填中" : "瞄准就绪";
+            g.drawString(mc.font, state, cx - b - 6 - mc.font.width(state), cy - 4,
+                    mech.weaponCooldownSynced() > 0 ? WARNING : NORMAL, false);
+        }
     }
 
     private static void renderToolSight(GuiGraphics g, BestMechEntity mech) {

@@ -65,7 +65,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private final WeakHashMap<BestMechEntity, MotionState> motion = new WeakHashMap<>();
     private LegPose left = LegPose.NEUTRAL, right = LegPose.NEUTRAL;
     private static final float STANCE_FRACTION = .67f;
-    private float bodyDrop, lean, bank, flight, forward, side, toolStroke, recoil, exhaust, vents;
+    private float bodyDrop, lean, bank, flight, forward, side, toolStroke, handStroke, recoil, exhaust, vents;
     private float flightYaw, flightPitch, cutterAngle, wheelAngle, flash, aimPitch;
     private boolean powered;
     private float relayDeployment, relayAngle, handExtension, weaponExtension;
@@ -92,11 +92,13 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         state.age = age;
         if (state.grounded != entity.onGround() && entity.onGround()) state.landed = age;
         state.grounded = entity.onGround();
-        int drill = entity.drillCooldown(), weapon = entity.weaponCooldownSynced();
+        int drill = entity.drillCooldown(), weapon = entity.weaponCooldownSynced(), swing = entity.handSwingSynced();
         if (drill > state.drill) state.worked = age;
         if (weapon > state.weapon) state.fired = age;
+        if (swing != state.handSwing) state.swung = age;
         state.drill = drill;
         state.weapon = weapon;
+        state.handSwing = swing;
         float angle = entity.getYRot() * Mth.DEG_TO_RAD;
         double dx = entity.getX() - entity.xo, dz = entity.getZ() - entity.zo;
         state.forward = Mth.lerp(smoothing, state.forward, Mth.clamp((float) (dz * Mth.cos(angle) - dx * Mth.sin(angle)) * 2.5f, -1, 1));
@@ -128,6 +130,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         }
         float pace = Mth.lerp(partialTick, state.previousPace, state.walkPace);
         float speedAlongHeading = (float) Math.min(1, horizontalSpeed / .72);
+        handStroke = pulse(age - state.swung, 2.0f, 7.5f);
         applyMotion(Mth.lerp(partialTick, state.previousPhase, state.phase) % 1, pace, state.flight, state.air,
                 Mth.lerp(state.flight, state.forward, speedAlongHeading), state.side * (1 - state.flight), landing,
                 Math.max(0, 1 - (age - state.worked) / 11), pulse(age - state.fired, .85f, active.contains(Feature.MACHINE_GUN) ? 3.8f : 6),
@@ -167,6 +170,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         String effectiveArm = arm.isEmpty() ? defaultArm(type, mask) : arm;
         configure(type, mask, effectiveArm, legs, body, core, utility, weapon, drone, wireless);
         applyMotion(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        handStroke = 0;
         flightYaw = flightPitch = aimPitch = relayDeployment = relayAngle = handExtension = weaponExtension = 0;
         powered = true;
     }
@@ -275,8 +279,8 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         float age, phase, forward, side, flight, air, vents, travelYaw, flightPitch, aim, relay, relayPhase, extension, weaponSlide;
         int walkTick = -1;
         float previousPhase, previousPace, walkPace;
-        float landed = -1000, worked = -1000, fired = -1000;
-        int drill, weapon;
+        float landed = -1000, worked = -1000, fired = -1000, swung = -1000;
+        int drill, weapon, handSwing;
         boolean grounded;
 
         MotionState(BestMechEntity entity, float age) {
@@ -287,6 +291,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             air = grounded || entity.isInWater() ? 0 : 1;
             drill = entity.drillCooldown();
             weapon = entity.weaponCooldownSynced();
+            handSwing = entity.handSwingSynced();
         }
     }
 
@@ -393,8 +398,8 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             case RIGHT_KNEE -> right.knee;
             case LEFT_ANKLE -> left.ankle;
             case RIGHT_ANKLE -> right.ankle;
-            case LEFT_ARM -> -.22f * (left.hip - right.hip) + flight * .18f + aimPitch - recoil * (active.contains(Feature.MELEE) ? .98f : .31f);
-            case RIGHT_ARM -> .18f * (left.hip - right.hip) + flight * .16f - toolStroke * .81f;
+            case LEFT_ARM -> -.22f * (left.hip - right.hip) + flight * .18f + weaponExtension * (.95f - aimPitch) - recoil * (active.contains(Feature.MELEE) ? 1.15f : .26f);
+            case RIGHT_ARM -> .18f * (left.hip - right.hip) + flight * .16f - toolStroke * .81f + handStroke * (1.28f - aimPitch * .45f);
             case NOZZLE -> .34f * flight * forward;
             case TOOL -> (active.contains(Feature.EXCAVATOR) || active.contains(Feature.HEAVY_EXCAVATOR) ? .65f : .28f) * toolStroke;
             case LEFT_VANE, RIGHT_VANE -> -.29f * vents;
@@ -405,8 +410,9 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             case RELAY_PORT -> -.94f * relayDeployment;
             case RELAY_STAR -> .94f * relayDeployment;
             case CUTTER -> cutterAngle;
-            case HULL -> bank + toolStroke * .055f - recoil * .075f;
-            case LEFT_ARM -> active.contains(Feature.MELEE) ? recoil * .65f : 0;
+            case HULL -> bank + toolStroke * .055f + handStroke * .07f - recoil * .075f;
+            case LEFT_ARM -> active.contains(Feature.MELEE) ? recoil * .72f : 0;
+            case RIGHT_ARM -> -handStroke * .26f;
             case LEFT_VANE -> .22f * vents;
             case RIGHT_VANE -> -.22f * vents;
             case NOZZLE -> .22f * flight * side;

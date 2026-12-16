@@ -12,7 +12,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class BestPilotBar {
     static int slot;
     private static int style, intro;
-    private static boolean held, shown;
+    private static boolean leftHeld, rightHeld, shown;
     private static double speed, vertical;
     private static final int WHITE = 0xffeef9fa, GOLD = 0xffffbf71;
     private static final int[] choices = new int[9];
@@ -63,7 +63,7 @@ final class BestPilotBar {
         sent = -1;
         duration = 0;
         speed = vertical = 0;
-        held = true;
+        leftHeld = rightHeld = true;
         if (mech != null) {
             intro = shown ? 45 : 180;
             shown = true;
@@ -74,7 +74,14 @@ final class BestPilotBar {
         if (slot != index) duration = 0;
         slot = index;
         var options = Minecraft.getInstance().options;
-        held = options.keyAttack.isDown() || options.keyUse.isDown();
+        leftHeld = options.keyAttack.isDown();
+        rightHeld = options.keyUse.isDown();
+    }
+
+    static boolean isSniperAiming(BestMechEntity m) {
+        if (m == null) return false;
+        var mc = Minecraft.getInstance();
+        return mc.screen == null && !mc.isPaused() && choice(m, slot) == 15 && mc.options.keyUse.isDown();
     }
 
     private static void send(int action) {
@@ -87,14 +94,26 @@ final class BestPilotBar {
         double horizontal = Math.hypot(m.getX() - m.xo, m.getZ() - m.zo);
         speed += .35 * (Math.min(80, 20 * Math.hypot(horizontal, dy)) - speed);
         vertical += .35 * (20 * dy - vertical);
-        boolean click = (left || right) && !held;
-        held = left || right;
+        boolean leftClick = left && !leftHeld;
+        boolean rightClick = right && !rightHeld;
+        boolean click = (left || right) && !leftHeld && !rightHeld;
+        leftHeld = left;
+        rightHeld = right;
         int id = choice(m, slot);
         choices[slot] = id;
         int selection = BestPilotLayout.SELECT + slot * 32 + id;
         if (sent != selection) { send(selection); sent = selection; }
-        if (id == 0) return left ? BestMechEntity.INPUT_PRIMARY : 0;
-        if (id >= 9 && id < 18 && held) return id < 13 ? BestMechEntity.INPUT_PRIMARY : BestMechEntity.INPUT_SECONDARY;
+        if (id == 0) {
+            if (rightClick) send(7);
+            return left ? BestMechEntity.INPUT_PRIMARY : 0;
+        }
+        if (id >= 9 && id < 13) return left ? BestMechEntity.INPUT_PRIMARY : 0;
+        if (id >= 13 && id < 18) {
+            int bits = 0;
+            if (left) bits |= BestMechEntity.INPUT_SECONDARY;
+            if (right) bits |= BestMechEntity.INPUT_ALT_FIRE;
+            return bits;
+        }
         if (click) switch (id) {
             case 3 -> send(7);
             case 4 -> send(3);
@@ -109,16 +128,21 @@ final class BestPilotBar {
     private static String caption(BestMechEntity m) {
         int id = choice(m, slot);
         return switch (id) {
-            case 0 -> "机械手  ·  近战 / 采掘";
-            case 3 -> m.liftTargetId() > 0 ? "释放吊运物" : "吊运";
+            case 0 -> m.liftTargetId() > 0 ? "机械手  ·  左键攻击/挖掘  ·  右键释放" : "机械手  ·  左键攻击/挖掘  ·  右键抓取";
+            case 3 -> m.liftTargetId() > 0 ? "释放抓取" : "抓取";
             case 4 -> "切换采集模式  ·  需要镇渊";
             case 5 -> m.flying() ? "关闭推进" : "启动飞行";
             case 6 -> "机甲终端";
             case 7 -> "操作指南";
             case 8 -> "仪表样式  /  " + (style == 0 ? "标准" : style == 1 ? "半透明" : "简洁");
+            case 13 -> "近战刀刃  ·  左键直斩 / 右键横扫";
+            case 14 -> "机枪  ·  左键连射 / 右键速射压制";
+            case 15 -> "狙击炮  ·  左键射击 / 右键开镜瞄准";
+            case 16 -> "激光炮  ·  左键脉冲 / 右键持续光束";
+            case 17 -> "爆破发射器  ·  左键单发 / 右键三连齐射";
             case 18 -> m.pilotMask(slot) == 0 ? "空槽  ·  在终端配置" : "暂无兼容装备";
             default -> gearName(id).getString() + (Integer.bitCount(m.pilotOptions(slot)) > 1
-                    ? "  ·  " + BestMechClient.CYCLE.getTranslatedKeyMessage().getString() + " 轮换 / 长按轮盘" : "  ·  按住使用");
+                    ? "  ·  " + BestMechClient.CYCLE.getTranslatedKeyMessage().getString() + " 轮换 / 长按轮盘" : "  ·  左键按住使用");
         };
     }
 

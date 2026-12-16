@@ -214,37 +214,40 @@ final class BestMechGeometry {
         }
     }
 
-    // Stylized, interchangeable in-game forearm silhouettes.
+    // Stylized, interchangeable in-game forearm silhouettes (compact mounts flush with the wrist).
     static void weapons(Shape arm, Material panel, Material light) {
-        arm.child(LASER).box(BLACK, -2.75f, 10.65f, -11, 5.5f, 6.6f, 11)
-                .box(panel, -2.95f, 10.4f, -9.2f, 5.9f, 2.25f, 8.7f)
-                .box(GRAPHITE, -2.35f, 11.4f, -12.15f, 4.7f, 4.75f, 2)
-                .box(light, -1.15f, 12.7f, -12.4f, 2.3f, 2.25f, .6f);
-        muzzle(arm.child(LASER), 13.8f, -12.5f, CYAN_LAMP, 1);
-        muzzle(arm.child(MACHINE_GUN), 14, -15, AMBER_LAMP, .8f);
-        muzzle(arm.child(SNIPER), 13.5f, -21.5f, AMBER_LAMP, 1.25f);
-        muzzle(arm.child(EXPLOSIVE), 14, -11.5f, RED_LAMP, 1.5f);
+        // Redesigned Laser: sleek flush emitter cuff & recessed focus crystal (no protruding block on the hand).
+        var laser = arm.child(LASER);
+        laser.box(GRAPHITE, -2.6f, 11.2f, -3.2f, 5.2f, 4.6f, 4.8f)
+                .box(panel, -3.1f, 11.8f, -2.6f, 1.0f, 3.4f, 4.0f)
+                .box(panel, 2.1f, 11.8f, -2.6f, 1.0f, 3.4f, 4.0f)
+                .box(STEEL, -1.9f, 11.9f, -4.1f, 3.8f, 3.2f, 1.2f)
+                .box(CYAN_LAMP, -1.1f, 12.6f, -4.4f, 2.2f, 1.8f, .5f);
+        muzzle(laser, 13.5f, -4.6f, CYAN_LAMP, .85f);
+        muzzle(arm.child(MACHINE_GUN), 13.6f, -11.5f, AMBER_LAMP, .75f);
+        muzzle(arm.child(SNIPER), 13.2f, -17.5f, AMBER_LAMP, 1.05f);
+        muzzle(arm.child(EXPLOSIVE), 13.5f, -8.2f, RED_LAMP, 1.2f);
         var melee = arm.child(MELEE);
-        melee.box(GRAPHITE, -2.7f, 11.35f, -7.5f, 5.4f, 5.4f, 6)
-                .box(panel, -3.7f, 11.7f, -8.2f, 7.4f, 4, 1.8f)
-                .box(STEEL, -1.2f, 11.1f, -17.7f, 2.4f, 4.8f, 10.2f)
-                .box(SILVER, -1, 10.65f, -16.6f, 2, 1.3f, 8.8f)
-                .box(SILVER, -.7f, 12, -20, 1.4f, 2.6f, 2.7f);
+        melee.box(GRAPHITE, -2.5f, 11.5f, -5.5f, 5.0f, 5.0f, 5.0f)
+                .box(panel, -3.3f, 11.8f, -6.2f, 6.6f, 3.8f, 1.6f)
+                .box(STEEL, -1.0f, 11.2f, -15.5f, 2.0f, 4.4f, 9.6f)
+                .box(SILVER, -.85f, 10.8f, -14.6f, 1.7f, 1.2f, 8.2f)
+                .box(CYAN_LAMP, -.55f, 12.1f, -17.4f, 1.1f, 2.2f, 2.2f);
         var repeat = arm.child(MACHINE_GUN);
-        repeat.box(GRAPHITE, -3.5f, 10.5f, -8, 7, 7, 8)
-                .box(panel, -3.75f, 10.3f, -8.45f, 7.5f, 2.1f, 7.6f)
-                .box(BLACK, -2.9f, 12.1f, -14, 5.8f, 4, 2.1f);
-        for (int x : new int[]{-2, 0, 2}) repeat.box(STEEL, x - .58f, 13, -14.9f, 1.16f, 2.1f, 8);
-        arm.child(SNIPER).box(GRAPHITE, -2.2f, 10.3f, -10.5f, 4.4f, 6, 10)
-                .box(panel, -2.35f, 10, -12, 4.7f, 2.15f, 10.8f)
-                .box(STEEL, -.95f, 12.5f, -20.3f, 1.9f, 2.1f, 11.3f)
-                .box(BLACK, -1.35f, 12.15f, -21.4f, 2.7f, 2.8f, 2.8f)
-                .box(light, -.6f, 8.95f, -11.75f, 1.2f, 1.1f, 3.1f);
+        repeat.box(GRAPHITE, -3.1f, 10.9f, -5.8f, 6.2f, 6.2f, 6.4f)
+                .box(panel, -3.35f, 10.7f, -6.0f, 6.7f, 1.9f, 6.0f)
+                .box(BLACK, -2.4f, 12.1f, -10.8f, 4.8f, 3.4f, 1.8f);
+        for (int x : new int[]{-1, 0, 1}) repeat.box(STEEL, x * 1.4f - .48f, 12.9f, -11.4f, .96f, 1.7f, 6.0f);
+        arm.child(SNIPER).box(GRAPHITE, -2.1f, 10.8f, -7.2f, 4.2f, 5.4f, 7.6f)
+                .box(panel, -2.25f, 10.5f, -8.2f, 4.5f, 1.9f, 8.0f)
+                .box(STEEL, -.85f, 12.4f, -16.8f, 1.7f, 1.9f, 9.8f)
+                .box(BLACK, -1.2f, 12.1f, -17.6f, 2.4f, 2.4f, 2.2f)
+                .box(light, -.55f, 9.5f, -8.4f, 1.1f, 1.0f, 2.8f);
         var pod = arm.child(EXPLOSIVE);
-        pod.box(GRAPHITE, -3.7f, 8.8f, -10, 7.4f, 9, 10)
-                .box(panel, -3.9f, 8.35f, -10.45f, 7.8f, 2.25f, 10)
-                .box(STEEL, -3.6f, 10.7f, -11, 7.2f, 6.6f, 1.8f);
-        for (int x : new int[]{-2, 1}) for (int y : new int[]{11, 14}) pod.box(BLACK, x, y, -11.35f, 2, 2.1f, .62f);
+        pod.box(GRAPHITE, -3.3f, 9.6f, -6.8f, 6.6f, 7.8f, 7.2f)
+                .box(panel, -3.5f, 9.2f, -7.1f, 7.0f, 2.0f, 7.0f)
+                .box(STEEL, -3.2f, 11.0f, -7.8f, 6.4f, 5.8f, 1.5f);
+        for (int x : new int[]{-2, 1}) for (int y : new int[]{11, 14}) pod.box(BLACK, x, y, -8.1f, 2, 1.9f, .55f);
     }
 
     private static void muzzle(Shape host, float y, float z, Material light, float radius) {

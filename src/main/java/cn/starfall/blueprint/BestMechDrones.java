@@ -21,11 +21,7 @@ public final class BestMechDrones {
         return BestMechSupport.MAINTENANCE_DRONE.equals(key) || BestMechSupport.HEALING_DRONE.equals(key);
     }
     static int count(BestMechEntity mech, Kind kind) {
-        if (!installed(mech, kind)) return 0;
-        if (kind == Kind.MAINTENANCE || kind == Kind.HEALING) return mech.utilityCount();
-        String module = kind == Kind.ATTACK ? BestMechCombatSystems.ATTACK_DRONE : BestMechCombatSystems.DEFENSE_DRONE;
-        int extra = module.equals(mech.combatSystems().drone()) ? mech.combatSystems().droneCount() : 0;
-        return extra + (BestMechProgression.UNIVERSAL.equals(mech.platformType()) ? 1 : 0);
+        return mech.droneCountOf(kind);
     }
     public enum Kind { ATTACK, DEFENSE, MAINTENANCE, HEALING }
 
@@ -41,13 +37,7 @@ public final class BestMechDrones {
     private static final Map<BestMechEntity, BestMechDrone[]> DRONES = new WeakHashMap<>();
 
     public static boolean installed(BestMechEntity mech, Kind kind) {
-        boolean universal = BestMechProgression.UNIVERSAL.equals(mech.platformType());
-        return switch (kind) {
-            case ATTACK -> mech.combatCapable() && (universal || BestMechCombatSystems.ATTACK_DRONE.equals(mech.combatSystems().drone()));
-            case DEFENSE -> mech.combatCapable() && (universal || BestMechCombatSystems.DEFENSE_DRONE.equals(mech.combatSystems().drone()));
-            case MAINTENANCE -> mech.engineeringCapable() && BestMechSupport.MAINTENANCE_DRONE.equals(mech.moduleKey());
-            case HEALING -> mech.engineeringCapable() && BestMechSupport.HEALING_DRONE.equals(mech.moduleKey());
-        };
+        return mech.droneCountOf(kind) > 0;
     }
 
     @SubscribeEvent public static void onTick(EntityTickEvent.Post event) {

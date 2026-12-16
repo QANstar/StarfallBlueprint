@@ -54,7 +54,8 @@ public final class BestMechLifting {
             pilot.displayClientMessage(Component.translatable("message.starfall_blueprint.mech_lift_release"),true);
             return;
         }
-        Vec3 start=pilot.getEyePosition(), end=start.add(pilot.getLookAngle().scale(7));
+        double grabReach = Math.max(mech.workReach(), 9.5);
+        Vec3 start=pilot.getEyePosition(), end=start.add(pilot.getLookAngle().scale(grabReach));
         var block=level.clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,pilot));
         if(block.getType()!=HitResult.Type.MISS) end=block.getLocation();
         Entity found=null; double distance=start.distanceToSqr(end);

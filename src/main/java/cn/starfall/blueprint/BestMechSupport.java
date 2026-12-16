@@ -82,27 +82,38 @@ public final class BestMechSupport {
                 changchuanPulse(level, mech, pilot);
             return;
         }
-        boolean medical = HEALING_DRONE.equals(module);
-        boolean drone = medical || MAINTENANCE_DRONE.equals(module);
-        if (drone && mech.tickCount % 5 == 0) {
+        int maintCount = mech.droneCountOf(BestMechDrones.Kind.MAINTENANCE);
+        int healCount = mech.droneCountOf(BestMechDrones.Kind.HEALING);
+        boolean hasRepair = mech.hasRepairModule();
+        boolean hasFriendly = mech.hasFriendlyRepairModule();
+        boolean hasAnyDrone = maintCount > 0 || healCount > 0;
+        if (hasAnyDrone && mech.tickCount % 5 == 0) {
             double phase = mech.tickCount * .12;
             level.sendParticles(ParticleTypes.END_ROD, mech.getX() + Math.cos(phase) * 1.8,
                     mech.getY() + 2.4, mech.getZ() + Math.sin(phase) * 1.8, 1, 0, 0, 0, 0);
         }
-        int interval = drone ? Math.ceilDiv(40, mech.utilityCount()) : 40;
-        if (mech.tickCount % interval != 0) return;
-        if (!builtin && !isModule(module)) return;
-        boolean basic = !isModule(module);
-        double radius = drone ? 10 : builtin ? 5 : 4;
-        // Lowest health fraction first; distance and UUID give stable tie-breaking.
+        // Run medical drone pulse independently when healing drones are installed
+        if (healCount > 0 && mech.tickCount % Math.ceilDiv(40, healCount) == 0) {
+            runSupportPulse(level, mech, 10, true, false, false, true);
+        }
+        // Run maintenance / repair pulse independently
+        int repairCount = Math.max(1, maintCount);
+        if ((builtin || hasRepair || hasFriendly || maintCount > 0) && mech.tickCount % Math.ceilDiv(40, repairCount) == 0) {
+            double radius = maintCount > 0 ? 10 : builtin ? 5 : 4;
+            boolean allowSelf = builtin || hasRepair;
+            boolean allowAllyMech = maintCount > 0 || hasFriendly;
+            runSupportPulse(level, mech, radius, false, allowSelf, allowAllyMech, maintCount > 0);
+        }
+    }
+    private static void runSupportPulse(ServerLevel level, BestMechEntity mech, double radius,
+                                        boolean medical, boolean allowSelf, boolean allowAllyMech, boolean isDrone) {
         var targets = level.getEntitiesOfClass(LivingEntity.class, mech.getBoundingBox().inflate(radius),
                 target -> target.isAlive() && target.getHealth() < target.getMaxHealth()
                         && mech.distanceToSqr(target) <= radius * radius && isFriendly(mech, target)
                         && (medical ? !(target instanceof BestMechEntity)
-                            : REPAIR.equals(module) || basic ? target == mech
-                            : target instanceof BestMechEntity && target != mech)
+                            : target == mech ? allowSelf : (target instanceof BestMechEntity && allowAllyMech))
                         && mech.hasLineOfSight(target));
-        if ((builtin || REPAIR.equals(module) || basic) && mech.getHealth() < mech.getMaxHealth() && !targets.contains(mech)) targets.add(mech);
+        if (!medical && allowSelf && mech.getHealth() < mech.getMaxHealth() && !targets.contains(mech)) targets.add(mech);
         targets.sort(Comparator.comparingDouble((LivingEntity t) -> t.getHealth() / t.getMaxHealth())
                 .thenComparingDouble(mech::distanceToSqr).thenComparing(t -> t.getUUID().toString()));
         for (LivingEntity target : targets) {
@@ -113,7 +124,7 @@ public final class BestMechSupport {
             if (!mech.consumeSupportEnergy(cost)) return;
             ItemStack stack = mech.cargo().getItem(slot);
             stack.shrink(1); mech.cargo().setChanged();
-            target.heal(drone ? 4 : 2);
+            target.heal(isDrone ? 4 : 2);
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, target.getX(), target.getY() + 1,
                     target.getZ(), 5, .4, .4, .4, 0);
             return;

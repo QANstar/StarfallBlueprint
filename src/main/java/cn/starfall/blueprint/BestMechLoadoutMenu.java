@@ -11,9 +11,9 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /** Unified live mech terminal: 8 hardware slots, upgrade chips, 27-45 cargo slots and quick service actions. */
 public final class BestMechLoadoutMenu extends AbstractContainerMenu {
@@ -25,12 +25,43 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public static final int ACTION_QUICK_SERVICE = 1;
     public static final int ACTION_TRANSFER_CARGO = 2;
     public static final int ACTION_PACK_MECH = 3;
+    public static final int ACTION_TOGGLE_RACK = 4;
     public static final int ACTION_UPGRADE_BASE = 10; // 10..18 toggle install/remove upgrade index 0..8
+
+    public static final int[] RACK_X = {
+            18, 51, 84, 117,           // 0..3: drones
+            164, 198, 232, 266,        // 4..7: utility modules
+            18, 51, 84, 117,           // 8..11: engineering arms
+            159, 186, 213, 240, 267    // 12..16: weapons
+    };
+    public static final int[] RACK_Y = {
+            53, 53, 53, 53,
+            53, 53, 53, 53,
+            115, 115, 115, 115,
+            115, 115, 115, 115, 115
+    };
+    public static final String[] RACK_KEYS = {
+            BestMechCombatSystems.ATTACK_DRONE, BestMechCombatSystems.DEFENSE_DRONE,
+            BestMechSupport.MAINTENANCE_DRONE, BestMechSupport.HEALING_DRONE,
+            BestMechModules.RADIATOR, BestMechModules.DRIVE,
+            BestMechSupport.REPAIR, BestMechSupport.FRIENDLY_REPAIR,
+            BestMechArms.DRILL, BestMechArms.EXCAVATOR,
+            BestMechArms.HEAVY_DRILL, BestMechArms.HEAVY_EXCAVATOR,
+            BestMechCombatSystems.MELEE, BestMechCombatSystems.MACHINE_GUN,
+            BestMechCombatSystems.SNIPER, BestMechCombatSystems.LASER, BestMechCombatSystems.EXPLOSIVE
+    };
+    public static final int[] RACK_LIMITS = {
+            BestMechDrones.LIMIT, BestMechDrones.LIMIT, BestMechDrones.LIMIT, BestMechDrones.LIMIT,
+            4, 2, 1, 1,
+            1, 1, 1, 1,
+            1, 1, 1, 1, 1
+    };
 
     private final BestMechEntity mech;
     private final Player owner;
     private final int mechEntityId;
     private final int cargoSlots;
+    private boolean rackMode;
 
     public BestMechLoadoutMenu(int id, Inventory inventory, RegistryFriendlyByteBuf buffer) {
         this(id, inventory, resolveClientMech(inventory.player, buffer.readVarInt()), buffer.readVarInt());
@@ -59,6 +90,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         for (int i = 0; i < HARDWARE_SLOTS; i++) {
             final int slotIdx = i;
             addSlot(new Slot(hardware, i, hx[i], hy[i]) {
+                @Override public boolean isActive() { return !rackMode; }
                 @Override public int getMaxStackSize() {
                     return slotIdx == SLOT_DRONE || slotIdx == SLOT_UTILITY ? BestMechDrones.LIMIT : 1;
                 }
@@ -66,8 +98,8 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                     if (slotIdx == SLOT_UTILITY && !BestMechDrones.supportDrone(BestMechModules.key(stack))) return 1;
                     return Math.min(getMaxStackSize(), stack.getMaxStackSize());
                 }
-                @Override public boolean mayPlace(ItemStack stack) { return canInsertHardware(slotIdx, stack); }
-                @Override public boolean mayPickup(Player player) { return canRemoveHardware(slotIdx, player); }
+                @Override public boolean mayPlace(ItemStack stack) { return !rackMode && canInsertHardware(slotIdx, stack); }
+                @Override public boolean mayPickup(Player player) { return !rackMode && canRemoveHardware(slotIdx, player); }
             });
         }
 
@@ -76,10 +108,11 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             // Slot.index includes the hardware slots. Cargo validates its own zero-based index.
             final int cargoIndex = i;
             addSlot(new Slot(cargo, i, 134 + (i % 9) * 18, 32 + (i / 9) * 18) {
+                @Override public boolean isActive() { return !rackMode; }
                 @Override public boolean mayPlace(ItemStack stack) {
-                    return !(stack.getItem() instanceof BestMechItem) && cargo.canPlaceItem(cargoIndex, stack);
+                    return !rackMode && !(stack.getItem() instanceof BestMechItem) && cargo.canPlaceItem(cargoIndex, stack);
                 }
-                @Override public boolean mayPickup(Player player) { return stillValid(player); }
+                @Override public boolean mayPickup(Player player) { return !rackMode && stillValid(player); }
             });
         }
 
@@ -92,6 +125,23 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++) {
             addSlot(new Slot(inventory, col, 134 + col * 18, invTop + 58));
         }
+
+        SimpleContainer rack = mech == null ? new SimpleContainer(BestMechEntity.RACK_SIZE) : mech.rack();
+        for (int i = 0; i < BestMechEntity.RACK_SIZE; i++) {
+            final int rackIdx = i;
+            addSlot(new Slot(rack, i, RACK_X[i], RACK_Y[i]) {
+                @Override public boolean isActive() { return rackMode; }
+                @Override public int getMaxStackSize() { return RACK_LIMITS[rackIdx]; }
+                @Override public int getMaxStackSize(ItemStack stack) { return Math.min(RACK_LIMITS[rackIdx], stack.getMaxStackSize()); }
+                @Override public boolean mayPlace(ItemStack stack) { return rackMode && canInsertRack(rackIdx, stack); }
+                @Override public boolean mayPickup(Player player) { return rackMode && canEditRack(player); }
+            });
+        }
+
+        addDataSlot(new DataSlot() {
+            @Override public int get() { return rackMode ? 1 : 0; }
+            @Override public void set(int value) { rackMode = value != 0; }
+        });
     }
 
     public static void open(Player player, BestMechEntity mech) {
@@ -106,11 +156,49 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public BestMechEntity mech() { return mech; }
     public int mechEntityId() { return mechEntityId; }
     public int cargoSlots() { return cargoSlots; }
+    public boolean rackMode() { return rackMode; }
+    public int rackStart() { return HARDWARE_SLOTS + cargoSlots + 36; }
 
     public int upgradeIndex(int slot) { return mech.upgradeIndex(slot); }
 
     public boolean hardwareEditable() {
         return mech != null && mech.isAlive();
+    }
+
+    public boolean rackSlotSupported(int rackIdx) {
+        if (mech == null || rackIdx < 0 || rackIdx >= BestMechEntity.RACK_SIZE) return false;
+        return switch (rackIdx) {
+            case BestMechEntity.RACK_ATTACK_DRONE, BestMechEntity.RACK_DEFENSE_DRONE -> mech.combatCapable();
+            case BestMechEntity.RACK_MAINT_DRONE, BestMechEntity.RACK_HEAL_DRONE,
+                 BestMechEntity.RACK_REPAIR, BestMechEntity.RACK_FRIENDLY_REPAIR -> mech.engineeringCapable();
+            case BestMechEntity.RACK_RADIATOR, BestMechEntity.RACK_DRIVE -> true;
+            case BestMechEntity.RACK_DRILL, BestMechEntity.RACK_EXCAVATOR -> mech.engineeringCapable();
+            case BestMechEntity.RACK_HEAVY_DRILL, BestMechEntity.RACK_HEAVY_EXCAVATOR -> mech.engineeringCapable() && mech.supportsAreaTools();
+            case BestMechEntity.RACK_MELEE, BestMechEntity.RACK_MACHINE_GUN,
+                 BestMechEntity.RACK_SNIPER, BestMechEntity.RACK_LASER, BestMechEntity.RACK_EXPLOSIVE -> mech.combatCapable();
+            default -> false;
+        };
+    }
+
+    private boolean canEditRack(Player player) {
+        if (mech == null || !stillValid(player)) return false;
+        if (!player.level().isClientSide && !mech.canEditHardware(player)) return false;
+        return !player.level().isClientSide || hardwareEditable();
+    }
+
+    private boolean canInsertRack(int rackIdx, ItemStack stack) {
+        if (stack.isEmpty() || !canEditRack(owner) || !rackSlotSupported(rackIdx)) return false;
+        return stack.is(CatalogueContent.item(RACK_KEYS[rackIdx]));
+    }
+
+    public int rackInstalledCount() {
+        if (mech == null) return 0;
+        int total = 0;
+        int start = rackStart();
+        for (int i = 0; i < BestMechEntity.RACK_SIZE && start + i < slots.size(); i++) {
+            if (slots.get(start + i).hasItem()) total++;
+        }
+        return total;
     }
 
     private boolean canInsertHardware(int slot, ItemStack stack) {
@@ -179,6 +267,11 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                 || player.level().isClientSide || player != owner || player.containerMenu != this || !stillValid(player)) {
             return false;
         }
+        if (action == ACTION_TOGGLE_RACK) {
+            rackMode = !rackMode;
+            broadcastChanges();
+            return true;
+        }
         if (action == ACTION_QUICK_SERVICE) {
             boolean ok = mech.quickServiceFromPlayer(server);
             broadcastChanges();
@@ -210,14 +303,28 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public ItemStack quickMoveStack(Player player, int index) {
         if (!stillValid(player) || index < 0 || index >= slots.size()) return ItemStack.EMPTY;
         Slot slot = slots.get(index);
-        if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
+        if (!slot.isActive() || !slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem(), original = stack.copy();
         int cargoStart = HARDWARE_SLOTS;
         int invStart = HARDWARE_SLOTS + cargoSlots;
+        int invEnd = invStart + 36;
+        int rackStart = invEnd;
         if (index < HARDWARE_SLOTS) {
-            if (!moveItemStackTo(stack, invStart, slots.size(), true)) return ItemStack.EMPTY;
+            if (!moveItemStackTo(stack, invStart, invEnd, true)) return ItemStack.EMPTY;
         } else if (index < invStart) {
-            if (!moveItemStackTo(stack, invStart, slots.size(), true)) return ItemStack.EMPTY;
+            if (!moveItemStackTo(stack, invStart, invEnd, true)) return ItemStack.EMPTY;
+        } else if (index >= rackStart) {
+            if (!moveItemStackTo(stack, invStart, invEnd, true)) return ItemStack.EMPTY;
+        } else if (rackMode) {
+            boolean moved = false;
+            for (int i = 0; i < BestMechEntity.RACK_SIZE; i++) {
+                if (canInsertRack(i, stack)) {
+                    int before = stack.getCount();
+                    slots.get(rackStart + i).safeInsert(stack);
+                    if (stack.getCount() != before) { moved = true; break; }
+                }
+            }
+            if (!moved) return ItemStack.EMPTY;
         } else {
             // Try matching hardware slot first if editable, otherwise move into cargo.
             boolean moved = false;
@@ -259,7 +366,12 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                 default -> mech.hasUpgrade(1 << mech.upgradeIndex(slot)) ? BestMechAssembly.MODULES.get(mech.upgradeIndex(slot)) : "";
             };
             int count = slot == SLOT_DRONE ? mech.combatSystems().droneCount() : slot == SLOT_UTILITY ? mech.utilityCount() : 1;
-            return key.isEmpty() ? ItemStack.EMPTY : CatalogueContent.stack(key, count);
+            if (key.isEmpty()) return ItemStack.EMPTY;
+            ItemStack result = CatalogueContent.stack(key, count);
+            if (slot == SLOT_ARM && mech.armTier() > ToolTierUpgrades.IRON) {
+                ToolTierUpgrades.applyTier(result, mech.armTier());
+            }
+            return result;
         }
         @Override public ItemStack removeItem(int slot, int amount) {
             if (amount <= 0) return ItemStack.EMPTY;
@@ -291,7 +403,9 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                 default -> BestMechAssembly.MODULES.get(mech.upgradeIndex(slot));
             };
             mech.guiSetHardwareSlot(slot, stack.isEmpty() ? "" : key, stack.getCount(), owner);
-
+            if (slot == SLOT_ARM) {
+                mech.setArmTier(stack.isEmpty() ? ToolTierUpgrades.IRON : ToolTierUpgrades.tier(stack));
+            }
         }
         @Override public int getMaxStackSize() { return 1; }
         @Override public void setChanged() {}

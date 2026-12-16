@@ -58,8 +58,9 @@ public final class BestEquipment {
     }
     private static void tooltip(ItemStack stack,List<Component> lines){
         boolean isFrame=stack.getItem() instanceof Frame;
+        ToolTierUpgrades.appendTierLine(stack,lines);
         lines.add(Component.literal(charge(stack)+"/"+CAPACITY+" XH · 热 "+heat(stack)+" · 耐久 "+(MAX_WEAR-wear(stack))).withStyle(net.minecraft.ChatFormatting.AQUA));
-        lines.add(Component.literal(isFrame?"腿部穿戴 · 疾跑提速 +15%":"电动工程钻切 · 铁级采掘").withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(Component.literal(isFrame?"腿部穿戴 · 疾跑提速 +15%":"电动工程钻切 · 按材质等级采掘").withStyle(net.minecraft.ChatFormatting.GRAY));
         if(!ItemTooltips.shiftDown()){
             ItemTooltips.hintShift(lines);
             return;
@@ -87,11 +88,12 @@ public final class BestEquipment {
     public static final class Cutter extends Item {
         public Cutter(Properties p){super(p.stacksTo(1).component(net.minecraft.core.component.DataComponents.TOOL,Tiers.IRON.createToolProperties(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE)));}
         @Override public boolean isValidRepairItem(ItemStack stack,ItemStack ingredient){return false;}
-        @Override public float getDestroySpeed(ItemStack stack,BlockState state){return ready(stack,256)?super.getDestroySpeed(stack,state)*2:0;}
-        @Override public boolean canAttackBlock(BlockState state,Level level,BlockPos pos,Player player){return BestEngineering.researchLevel(player)>=2&&ready(player.getMainHandItem(),256)&&super.canAttackBlock(state,level,pos,player);}
+        @Override public float getDestroySpeed(ItemStack stack,BlockState state){int cost=ToolTierUpgrades.cutterCost(stack);return ready(stack,cost)?super.getDestroySpeed(stack,state)*2:0;}
+        @Override public boolean canAttackBlock(BlockState state,Level level,BlockPos pos,Player player){return BestEngineering.researchLevel(player)>=2&&ready(player.getMainHandItem(),ToolTierUpgrades.cutterCost(player.getMainHandItem()))&&super.canAttackBlock(state,level,pos,player);}
         @Override public boolean mineBlock(ItemStack stack,Level level,BlockState state,BlockPos pos,LivingEntity entity){
             if(isIsolated(stack))return false;
-            if(!level.isClientSide&&state.getDestroySpeed(level,pos)!=0){if(!ready(stack,256))return false;spend(stack,256,120);setWear(stack,wear(stack)+1);}return true;
+            int cost=ToolTierUpgrades.cutterCost(stack);
+            if(!level.isClientSide&&state.getDestroySpeed(level,pos)!=0){if(!ready(stack,cost))return false;spend(stack,cost,120);setWear(stack,wear(stack)+1);}return true;
         }
         @Override public boolean hurtEnemy(ItemStack stack,LivingEntity target,LivingEntity attacker){return true;}
         @Override public void inventoryTick(ItemStack stack,Level level,Entity entity,int slot,boolean selected){if(!level.isClientSide)cool(stack);}

@@ -13,12 +13,13 @@ public final class BestPilotLayout {
     public static int group(int id) { return id < 9 ? 0 : id < 13 ? TOOLS : WEAPONS; }
     public static String key(int id) { return GEAR.get(id - 9); }
     public static int bit(String key) { int i = GEAR.indexOf(key); return i < 0 ? 0 : 1 << (9 + i); }
-    public static int[] defaults() { return new int[]{1,2,4,8,16,32,64,128,256}; }
+    public static int[] defaults() { return new int[]{1,2,4,16,32,64,128,256,0}; }
     public static int[] load(int[] data) {
         int[] result = defaults();
         if (data.length == 9) for (int i = 0; i < 9; i++) {
             int v = data[i];
-            if ((v & ~TOOLS) == 0 || (v & ~WEAPONS) == 0 || (v > 0 && v <= 256 && Integer.bitCount(v) == 1)) result[i] = v;
+            if (v == 8) v = 0; // Lift is now Mechanical Hand right-click; clear legacy lift hotbar slot.
+            if (v == 0 || (v & ~TOOLS) == 0 || (v & ~WEAPONS) == 0 || (v > 0 && v <= 256 && Integer.bitCount(v) == 1)) result[i] = v;
         }
         return result;
     }
@@ -29,6 +30,10 @@ public final class BestPilotLayout {
     }
     public static int available(BestMechEntity m) {
         int mask = bit(m.baseArm()) | bit(m.baseWeapon());
+        for (int i = 0; i < BestMechEntity.RACK_SIZE; i++) {
+            var stack = m.rack().getItem(i);
+            if (!stack.isEmpty()) mask |= bit(BestMechArms.key(stack)) | bit(BestMechCombatSystems.weaponKey(stack));
+        }
         for (int i = 0; i < m.cargoSlots(); i++) {
             var stack = m.cargo().getItem(i);
             if (!stack.isEmpty()) mask |= bit(BestMechArms.key(stack)) | bit(BestMechCombatSystems.weaponKey(stack));

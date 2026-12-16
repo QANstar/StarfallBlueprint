@@ -46,9 +46,9 @@
 
 ## 视觉预览
 
-![星落蓝图方块、物品与界面像素资产预览](docs/images/art-preview.png)
+![星落蓝图重绘物品图标精选](docs/images/art-preview.png)
 
-![按用途重做的机器与细管线](docs/images/industrial-redesign.png)
+![星落蓝图重制工业机器与设施模型](docs/images/industrial-redesign.png)
 
 ---
 

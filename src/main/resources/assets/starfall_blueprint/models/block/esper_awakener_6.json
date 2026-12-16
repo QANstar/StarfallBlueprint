@@ -1,208 +1,30 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "minecraft:block/quartz_block_bottom",
-    "shell": "minecraft:block/quartz_block_bottom",
-    "frame": "minecraft:block/polished_deepslate",
-    "circuit": "minecraft:block/oxidized_copper",
-    "resonant": "minecraft:block/amethyst_block",
-    "emitter": "minecraft:block/sea_lantern",
-    "vent": "minecraft:block/observer_top"
+    "particle": "starfall_blueprint:block/workshop/ivory",
+    "shell": "starfall_blueprint:block/workshop/ivory",
+    "frame": "starfall_blueprint:block/workshop/dark",
+    "circuit": "starfall_blueprint:block/workshop/teal",
+    "resonant": "starfall_blueprint:block/workshop/violet",
+    "emitter": "starfall_blueprint:block/workshop/lamp_on",
+    "vent": "starfall_blueprint:block/workshop/vent",
+    "trim": "starfall_blueprint:block/workshop/violet"
   },
   "elements": [
-    {
-      "from": [
-        10,
-        0,
-        2
-      ],
-      "to": [
-        14,
-        13,
-        6
-      ],
-      "faces": {
-        "north": {
-          "texture": "#shell"
-        },
-        "south": {
-          "texture": "#shell"
-        },
-        "west": {
-          "texture": "#shell"
-        },
-        "east": {
-          "texture": "#shell"
-        },
-        "up": {
-          "texture": "#shell"
-        }
-      }
-    },
-    {
-      "from": [
-        10,
-        7,
-        2
-      ],
-      "to": [
-        14,
-        9,
-        6
-      ],
-      "faces": {
-        "north": {
-          "texture": "#emitter"
-        },
-        "south": {
-          "texture": "#emitter"
-        },
-        "west": {
-          "texture": "#emitter"
-        },
-        "east": {
-          "texture": "#emitter"
-        },
-        "up": {
-          "texture": "#emitter"
-        },
-        "down": {
-          "texture": "#emitter"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        0,
-        12
-      ],
-      "to": [
-        4,
-        8,
-        16
-      ],
-      "faces": {
-        "north": {
-          "texture": "#resonant"
-        },
-        "east": {
-          "texture": "#resonant"
-        },
-        "up": {
-          "texture": "#resonant"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        4,
-        11
-      ],
-      "to": [
-        5,
-        5,
-        16
-      ],
-      "faces": {
-        "north": {
-          "texture": "#emitter"
-        },
-        "east": {
-          "texture": "#emitter"
-        },
-        "up": {
-          "texture": "#emitter"
-        },
-        "down": {
-          "texture": "#emitter"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        9,
-        8
-      ],
-      "to": [
-        8,
-        11,
-        16
-      ],
-      "faces": {
-        "north": {
-          "texture": "#circuit"
-        },
-        "east": {
-          "texture": "#circuit"
-        },
-        "up": {
-          "texture": "#emitter"
-        },
-        "down": {
-          "texture": "#emitter"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        12,
-        1
-      ],
-      "to": [
-        15,
-        15,
-        6
-      ],
-      "faces": {
-        "north": {
-          "texture": "#shell"
-        },
-        "south": {
-          "texture": "#shell"
-        },
-        "east": {
-          "texture": "#shell"
-        },
-        "up": {
-          "texture": "#shell"
-        },
-        "down": {
-          "texture": "#shell"
-        }
-      }
-    },
-    {
-      "from": [
-        10,
-        12,
-        6
-      ],
-      "to": [
-        15,
-        15,
-        16
-      ],
-      "faces": {
-        "north": {
-          "texture": "#shell"
-        },
-        "west": {
-          "texture": "#shell"
-        },
-        "east": {
-          "texture": "#shell"
-        },
-        "up": {
-          "texture": "#shell"
-        },
-        "down": {
-          "texture": "#shell"
-        }
-      }
-    }
+    {"from": [10, 0, 2], "to": [14, 7, 6], "faces": {"north": {"texture": "#shell"}, "south": {"texture": "#shell"}, "west": {"texture": "#shell"}, "east": {"texture": "#shell"}}},
+    {"from": [10, 9, 2], "to": [14, 12, 6], "faces": {"north": {"texture": "#shell"}, "south": {"texture": "#shell"}, "west": {"texture": "#shell"}, "east": {"texture": "#shell"}}},
+    {"from": [10, 7, 2], "to": [14, 9, 6], "faces": {"north": {"texture": "#emitter"}, "south": {"texture": "#emitter"}, "west": {"texture": "#emitter"}, "east": {"texture": "#emitter"}}},
+    {"from": [0, 0, 12], "to": [4, 4, 16], "faces": {"north": {"texture": "#resonant"}, "east": {"texture": "#resonant"}}},
+    {"from": [0, 5, 12], "to": [4, 8, 16], "faces": {"north": {"texture": "#resonant"}, "east": {"texture": "#resonant"}}},
+    {"from": [0, 0, 12], "to": [4, 8, 16], "faces": {"up": {"texture": "#resonant"}}},
+    {"from": [0, 4, 11], "to": [5, 5, 16], "faces": {"north": {"texture": "#emitter"}, "east": {"texture": "#emitter"}}},
+    {"from": [4, 4, 11], "to": [5, 5, 16], "faces": {"up": {"texture": "#emitter"}, "down": {"texture": "#emitter"}}},
+    {"from": [0, 4, 11], "to": [4, 5, 12], "faces": {"up": {"texture": "#emitter"}, "down": {"texture": "#emitter"}}},
+    {"from": [0, 9, 8], "to": [8, 11, 16], "faces": {"north": {"texture": "#circuit"}, "east": {"texture": "#circuit"}, "up": {"texture": "#emitter"}, "down": {"texture": "#emitter"}}},
+    {"from": [0, 12, 1], "to": [15, 15, 6], "faces": {"north": {"texture": "#shell"}, "east": {"texture": "#shell"}, "up": {"texture": "#shell"}}},
+    {"from": [0, 12, 1], "to": [10, 15, 6], "faces": {"south": {"texture": "#shell"}, "down": {"texture": "#shell"}}},
+    {"from": [14, 12, 1], "to": [15, 15, 6], "faces": {"down": {"texture": "#shell"}}},
+    {"from": [10, 12, 1], "to": [14, 15, 2], "faces": {"down": {"texture": "#shell"}}},
+    {"from": [10, 12, 6], "to": [15, 15, 16], "faces": {"west": {"texture": "#shell"}, "east": {"texture": "#shell"}, "up": {"texture": "#shell"}, "down": {"texture": "#shell"}}}
   ]
 }

@@ -2,77 +2,16 @@
   "parent": "minecraft:block/block",
   "ambientocclusion": true,
   "textures": {
-    "hull": "starfall_blueprint:block/hj_hull",
-    "navy": "starfall_blueprint:block/hj_navy",
+    "hull": "starfall_blueprint:block/workshop/ivory",
+    "navy": "starfall_blueprint:block/workshop/navy",
     "glass": "starfall_blueprint:block/hj_glass",
-    "orange": "starfall_blueprint:block/hj_orange",
-    "solar": "starfall_blueprint:block/hj_solar",
-    "particle": "starfall_blueprint:block/hj_hull"
+    "orange": "starfall_blueprint:block/workshop/brass",
+    "solar": "starfall_blueprint:block/workshop/solar",
+    "particle": "starfall_blueprint:block/workshop/ivory",
+    "trim": "starfall_blueprint:block/workshop/navy"
   },
   "elements": [
-    {
-      "from": [
-        7,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        1,
-        8
-      ],
-      "faces": {
-        "north": {
-          "texture": "#navy"
-        },
-        "south": {
-          "texture": "#navy"
-        },
-        "east": {
-          "texture": "#navy"
-        },
-        "west": {
-          "texture": "#navy"
-        },
-        "up": {
-          "texture": "#navy"
-        },
-        "down": {
-          "texture": "#navy"
-        }
-      }
-    },
-    {
-      "from": [
-        13,
-        1,
-        0
-      ],
-      "to": [
-        16,
-        3,
-        4
-      ],
-      "faces": {
-        "north": {
-          "texture": "#glass"
-        },
-        "south": {
-          "texture": "#glass"
-        },
-        "east": {
-          "texture": "#glass"
-        },
-        "west": {
-          "texture": "#glass"
-        },
-        "up": {
-          "texture": "#glass"
-        },
-        "down": {
-          "texture": "#glass"
-        }
-      }
-    }
+    {"from": [7, 0, 0], "to": [16, 1, 8], "faces": {"north": {"texture": "#navy"}, "south": {"texture": "#navy"}, "east": {"texture": "#navy"}, "west": {"texture": "#navy"}, "up": {"texture": "#navy"}, "down": {"texture": "#navy"}}},
+    {"from": [13, 1, 0], "to": [16, 3, 4], "faces": {"north": {"texture": "#glass"}, "south": {"texture": "#glass"}, "east": {"texture": "#glass"}, "west": {"texture": "#glass"}, "up": {"texture": "#glass"}}}
   ]
 }

@@ -42,12 +42,12 @@ class IndustrialGeometryTests(unittest.TestCase):
         checked=0
         for path in (ART/'models/block').glob('*.json'):
             text=path.read_text(encoding='utf-8')
-            if 'industrial/'not in text and 'block/aggregate/'not in text:continue
+            if not any(folder in text for folder in ('industrial/','block/aggregate/','block/workshop/')):continue
             with self.subTest(model=path.name):
                 data=json.loads(path.read_text(encoding='utf-8'))
                 self.assertFalse(list(coplanar_overlaps(data.get('elements',[]))))
                 checked+=1
-        self.assertGreaterEqual(checked,60)
+        self.assertGreaterEqual(checked,200)
 
 
 if __name__=='__main__':unittest.main()

@@ -1,8 +1,48 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/block",
   "textures": {
     "top": "starfall_blueprint:block/mech_maintenance_platform",
     "side": "starfall_blueprint:block/mech_maintenance_platform_side",
-    "bottom": "starfall_blueprint:block/mech_maintenance_platform_bottom"
-  }
+    "bottom": "starfall_blueprint:block/mech_maintenance_platform_bottom",
+    "dark": "starfall_blueprint:block/workshop/dark",
+    "steel": "starfall_blueprint:block/workshop/steel",
+    "stripe": "starfall_blueprint:block/workshop/stripe",
+    "particle": "starfall_blueprint:block/workshop/steel"
+  },
+  "elements": [
+    {"from": [0, 0, 0], "to": [16, 2, 16], "faces": {"down": {"texture": "#bottom"}, "north": {"texture": "#bottom"}, "south": {"texture": "#bottom"}, "west": {"texture": "#bottom"}, "east": {"texture": "#bottom"}}},
+    {"from": [0, 0, 3], "to": [0.5, 2, 13], "faces": {"up": {"texture": "#bottom"}}},
+    {"from": [15.5, 0, 3], "to": [16, 2, 13], "faces": {"up": {"texture": "#bottom"}}},
+    {"from": [3, 0, 0], "to": [13, 2, 0.5], "faces": {"up": {"texture": "#bottom"}}},
+    {"from": [3, 0, 15.5], "to": [13, 2, 16], "faces": {"up": {"texture": "#bottom"}}},
+    {"from": [3, 2, 0.5], "to": [13, 10, 15.5], "faces": {"north": {"texture": "#side"}, "south": {"texture": "#side"}}},
+    {"from": [3, 12, 0.5], "to": [13, 13, 15.5], "faces": {"north": {"texture": "#side"}, "south": {"texture": "#side"}}},
+    {"from": [0.5, 2, 3], "to": [15.5, 13, 13], "faces": {"west": {"texture": "#side"}, "east": {"texture": "#side"}}},
+    {"from": [0, 13, 3], "to": [0.5, 15, 13], "faces": {"down": {"texture": "#dark"}}},
+    {"from": [15.5, 13, 3], "to": [16, 15, 13], "faces": {"down": {"texture": "#dark"}}},
+    {"from": [3, 13, 0], "to": [13, 15, 0.5], "faces": {"down": {"texture": "#dark"}}},
+    {"from": [3, 13, 15.5], "to": [13, 15, 16], "faces": {"down": {"texture": "#dark"}}},
+    {"from": [0, 13, 0], "to": [16, 15, 16], "faces": {"north": {"texture": "#dark"}, "south": {"texture": "#dark"}, "west": {"texture": "#dark"}, "east": {"texture": "#dark"}}},
+    {"from": [0, 15, 0], "to": [16, 16, 16], "faces": {"up": {"texture": "#top"}, "north": {"texture": "#top"}, "south": {"texture": "#top"}, "west": {"texture": "#top"}, "east": {"texture": "#top"}}},
+    {"from": [0, 2, 0], "to": [3, 13, 3], "faces": {"north": {"texture": "#steel"}, "west": {"texture": "#steel"}}},
+    {"from": [0, 2, 0], "to": [0.5, 13, 3], "faces": {"south": {"texture": "#steel"}}},
+    {"from": [0, 2, 0], "to": [3, 10, 0.5], "faces": {"east": {"texture": "#steel"}}},
+    {"from": [0, 12, 0], "to": [3, 13, 0.5], "faces": {"east": {"texture": "#steel"}}},
+    {"from": [0, 2, 13], "to": [0.5, 13, 16], "faces": {"north": {"texture": "#steel"}}},
+    {"from": [0, 2, 13], "to": [3, 13, 16], "faces": {"south": {"texture": "#steel"}, "west": {"texture": "#steel"}}},
+    {"from": [0, 2, 15.5], "to": [3, 10, 16], "faces": {"east": {"texture": "#steel"}}},
+    {"from": [0, 12, 15.5], "to": [3, 13, 16], "faces": {"east": {"texture": "#steel"}}},
+    {"from": [13, 2, 0], "to": [16, 13, 3], "faces": {"north": {"texture": "#steel"}, "east": {"texture": "#steel"}}},
+    {"from": [15.5, 2, 0], "to": [16, 13, 3], "faces": {"south": {"texture": "#steel"}}},
+    {"from": [13, 2, 0], "to": [16, 10, 0.5], "faces": {"west": {"texture": "#steel"}}},
+    {"from": [13, 12, 0], "to": [16, 13, 0.5], "faces": {"west": {"texture": "#steel"}}},
+    {"from": [15.5, 2, 13], "to": [16, 13, 16], "faces": {"north": {"texture": "#steel"}}},
+    {"from": [13, 2, 13], "to": [16, 13, 16], "faces": {"south": {"texture": "#steel"}, "east": {"texture": "#steel"}}},
+    {"from": [13, 2, 15.5], "to": [16, 10, 16], "faces": {"west": {"texture": "#steel"}}},
+    {"from": [13, 12, 15.5], "to": [16, 13, 16], "faces": {"west": {"texture": "#steel"}}},
+    {"from": [3, 10, 0], "to": [13, 12, 0.5], "faces": {"down": {"texture": "#stripe"}, "up": {"texture": "#stripe"}}},
+    {"from": [3, 10, 0], "to": [13, 12, 1], "faces": {"north": {"texture": "#stripe"}}},
+    {"from": [3, 10, 15.5], "to": [13, 12, 16], "faces": {"down": {"texture": "#stripe"}, "up": {"texture": "#stripe"}}},
+    {"from": [3, 10, 15], "to": [13, 12, 16], "faces": {"south": {"texture": "#stripe"}}}
+  ]
 }

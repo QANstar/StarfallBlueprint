@@ -1,108 +1,20 @@
 {
   "textures": {
-    "casing": "starfall_blueprint:block/lc_casing",
-    "panel": "starfall_blueprint:block/lc_panel",
-    "vent": "starfall_blueprint:block/lc_vent",
-    "screen": "starfall_blueprint:block/lc_screen",
-    "core": "starfall_blueprint:block/lc_core",
-    "particle": "starfall_blueprint:block/lc_casing"
+    "casing": "starfall_blueprint:block/workshop/dark",
+    "panel": "starfall_blueprint:block/workshop/steel",
+    "vent": "starfall_blueprint:block/workshop/vent",
+    "screen": "starfall_blueprint:block/workshop/screen",
+    "core": "starfall_blueprint:block/workshop/red",
+    "particle": "starfall_blueprint:block/workshop/dark",
+    "trim": "starfall_blueprint:block/workshop/red"
   },
   "elements": [
-    {
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        4,
-        16,
-        4
-      ],
-      "faces": {
-        "north": {
-          "texture": "#casing"
-        },
-        "south": {
-          "texture": "#casing"
-        },
-        "east": {
-          "texture": "#casing"
-        },
-        "west": {
-          "texture": "#casing"
-        },
-        "up": {
-          "texture": "#casing"
-        },
-        "down": {
-          "texture": "#casing"
-        }
-      }
-    },
-    {
-      "from": [
-        0,
-        13,
-        0
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ],
-      "faces": {
-        "north": {
-          "texture": "#panel"
-        },
-        "south": {
-          "texture": "#panel"
-        },
-        "east": {
-          "texture": "#panel"
-        },
-        "west": {
-          "texture": "#panel"
-        },
-        "up": {
-          "texture": "#panel"
-        },
-        "down": {
-          "texture": "#panel"
-        }
-      }
-    },
-    {
-      "from": [
-        2,
-        1,
-        5
-      ],
-      "to": [
-        14,
-        12,
-        9
-      ],
-      "faces": {
-        "north": {
-          "texture": "#screen"
-        },
-        "south": {
-          "texture": "#screen"
-        },
-        "east": {
-          "texture": "#screen"
-        },
-        "west": {
-          "texture": "#screen"
-        },
-        "up": {
-          "texture": "#screen"
-        },
-        "down": {
-          "texture": "#screen"
-        }
-      }
-    }
+    {"from": [0, 0, 0], "to": [4, 16, 4], "faces": {"down": {"texture": "#casing"}}},
+    {"from": [0, 13, 0], "to": [4, 16, 16], "faces": {"north": {"texture": "#panel"}}},
+    {"from": [0, 13, 0], "to": [16, 16, 4], "faces": {"west": {"texture": "#panel"}}},
+    {"from": [0, 13, 0], "to": [4, 16, 4], "faces": {"up": {"texture": "#panel"}}},
+    {"from": [4, 13, 0], "to": [16, 16, 16], "faces": {"down": {"texture": "#panel"}}},
+    {"from": [0, 13, 4], "to": [4, 16, 16], "faces": {"down": {"texture": "#panel"}}},
+    {"from": [2, 1, 5], "to": [14, 12, 9], "faces": {"north": {"texture": "#screen"}, "south": {"texture": "#screen"}, "east": {"texture": "#screen"}, "west": {"texture": "#screen"}, "up": {"texture": "#screen"}, "down": {"texture": "#screen"}}}
   ]
 }

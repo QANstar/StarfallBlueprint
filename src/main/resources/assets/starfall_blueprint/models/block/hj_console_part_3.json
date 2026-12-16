@@ -2,77 +2,30 @@
   "parent": "minecraft:block/block",
   "ambientocclusion": true,
   "textures": {
-    "hull": "starfall_blueprint:block/hj_hull",
-    "navy": "starfall_blueprint:block/hj_navy",
+    "hull": "starfall_blueprint:block/workshop/ivory",
+    "navy": "starfall_blueprint:block/workshop/navy",
     "glass": "starfall_blueprint:block/hj_glass",
-    "orange": "starfall_blueprint:block/hj_orange",
-    "solar": "starfall_blueprint:block/hj_solar",
-    "particle": "starfall_blueprint:block/hj_hull"
+    "orange": "starfall_blueprint:block/workshop/brass",
+    "solar": "starfall_blueprint:block/workshop/solar",
+    "particle": "starfall_blueprint:block/workshop/ivory",
+    "inlay": "starfall_blueprint:block/workshop/navy"
   },
   "elements": [
-    {
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        4,
-        16
-      ],
-      "faces": {
-        "north": {
-          "texture": "#navy"
-        },
-        "south": {
-          "texture": "#navy"
-        },
-        "east": {
-          "texture": "#navy"
-        },
-        "west": {
-          "texture": "#navy"
-        },
-        "up": {
-          "texture": "#navy"
-        },
-        "down": {
-          "texture": "#navy"
-        }
-      }
-    },
-    {
-      "from": [
-        4,
-        4,
-        0
-      ],
-      "to": [
-        16,
-        16,
-        11
-      ],
-      "faces": {
-        "north": {
-          "texture": "#hull"
-        },
-        "south": {
-          "texture": "#hull"
-        },
-        "east": {
-          "texture": "#hull"
-        },
-        "west": {
-          "texture": "#hull"
-        },
-        "up": {
-          "texture": "#hull"
-        },
-        "down": {
-          "texture": "#hull"
-        }
-      }
-    }
+    {"from": [0, 0, 0], "to": [16, 4, 16], "faces": {"north": {"texture": "#navy"}, "south": {"texture": "#navy"}, "east": {"texture": "#navy"}, "west": {"texture": "#navy"}, "down": {"texture": "#navy"}}},
+    {"from": [0, 0, 0], "to": [4, 4, 16], "faces": {"up": {"texture": "#navy"}}},
+    {"from": [4, 0, 11], "to": [16, 4, 16], "faces": {"up": {"texture": "#navy"}}},
+    {"from": [4, 4, 0], "to": [5, 16, 11], "faces": {"north": {"texture": "#hull"}, "up": {"texture": "#hull"}}},
+    {"from": [15, 4, 0], "to": [16, 16, 11], "faces": {"north": {"texture": "#hull"}, "up": {"texture": "#hull"}}},
+    {"from": [5, 4, 0], "to": [15, 14, 11], "faces": {"north": {"texture": "#hull"}}},
+    {"from": [5, 15, 0], "to": [15, 16, 11], "faces": {"north": {"texture": "#hull"}}},
+    {"from": [4, 4, 0], "to": [16, 16, 11], "faces": {"south": {"texture": "#hull"}, "east": {"texture": "#hull"}, "west": {"texture": "#hull"}}},
+    {"from": [6, 4, 0], "to": [14, 16, 11], "faces": {"up": {"texture": "#hull"}}},
+    {"from": [14, 4, 0], "to": [15, 16, 1], "faces": {"up": {"texture": "#hull"}}},
+    {"from": [14, 4, 10], "to": [15, 16, 11], "faces": {"up": {"texture": "#hull"}}},
+    {"from": [5, 4, 0], "to": [6, 16, 1], "faces": {"up": {"texture": "#hull"}}},
+    {"from": [5, 4, 10], "to": [6, 16, 11], "faces": {"up": {"texture": "#hull"}}},
+    {"from": [5, 14, 0], "to": [15, 15, 0.5], "faces": {"north": {"texture": "#inlay"}}},
+    {"from": [5, 15.5, 1], "to": [6, 16, 10], "faces": {"up": {"texture": "#inlay"}}},
+    {"from": [14, 15.5, 1], "to": [15, 16, 10], "faces": {"up": {"texture": "#inlay"}}}
   ]
 }

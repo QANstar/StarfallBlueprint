@@ -11,7 +11,9 @@ import net.minecraft.world.level.block.LiquidBlock;
 
 public final class BlueprintSurveyorItem extends Item {
     public BlueprintSurveyorItem(Properties properties){super(properties.stacksTo(1));}
-    @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flags){lines.add(Component.literal("右键两个角记录布局；需一张空白设计图；潜行右键重选"));}
+    @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flags){
+        lines.add(Component.literal("右键选区两点记录蓝图 · 潜行右键重选").withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
     @Override public InteractionResult useOn(UseOnContext context){
         var player=context.getPlayer();if(player==null)return InteractionResult.PASS;if(context.getLevel().isClientSide)return InteractionResult.SUCCESS;
         var level=context.getLevel();var stack=context.getItemInHand();var data=CatalogueEquipment.getData(stack);

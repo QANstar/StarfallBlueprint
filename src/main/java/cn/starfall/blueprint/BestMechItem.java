@@ -151,30 +151,24 @@ public final class BestMechItem extends Item {
     @Override public int getBarColor(ItemStack stack) { return 0x49bca3; }
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         var tag = state(stack);
-        if (!net.minecraft.client.gui.screens.Screen.hasShiftDown()) {
-            lines.add(Component.literal("右键地面部署 · " + energy(stack).getEnergyStored() + "/" + energy(stack).getMaxEnergyStored() + " XH"));
-            lines.add(Component.literal("按住 Shift 查看详细信息"));
+        lines.add(Component.literal("右键地面部署 · " + energy(stack).getEnergyStored() + "/" + energy(stack).getMaxEnergyStored() + " XH")
+                .withStyle(net.minecraft.ChatFormatting.AQUA));
+        if (!ItemTooltips.shiftDown()) {
+            ItemTooltips.hintShift(lines);
             return;
         }
-        lines.add(Component.literal(energy(stack).getEnergyStored() + " / " + energy(stack).getMaxEnergyStored() + " XH · 热 " + tag.getInt("Heat") + " · 磨损 " + tag.getInt("Wear")));
-        float maxHealth = BestMechProgression.maxHealth(platformType,tag);
-        lines.add(Component.literal("平台 " + platformType + " · 强化 " + BestMechProgression.mask(tag) + " · 鼠标左键主动作；归海右键工程作业；空格跃升；F5切视角"));
-        lines.add(Component.literal("结构 " + (tag.contains("Health") ? tag.getFloat("Health") : maxHealth) + "/" + maxHealth));
-        lines.add(Component.literal("潜行按住右键对准基地储能方块：蓄能 ≤50,000 XH/t；普通右键地面部署"));
-        lines.add(Component.literal("部署后潜行空手右键机甲，或驾驶中按 I 打开机甲终端（配装/货舱/维修/收纳）"));
-        lines.add(BestMechModules.installed(tag.getString(BestMechModules.STATE)));
-        lines.add(BestMechModules.controls());
-        lines.add(BestMechArms.installed(BestMechArms.read(tag)));
-        lines.add(BestMechArms.controls());
-        if(BestMechProgression.ENGINEERING.equals(platformType)) {
-            lines.add(BestMechBodies.installed(BestMechBodies.read(tag)));
-            lines.add(BestMechBodies.controls());
-        }
-        lines.add(BestMechCores.installed(BestMechCores.read(tag)));
-        lines.add(BestMechCores.controls());
-        lines.add(Component.literal("无线充能："+(tag.getBoolean(BestMechPowerSystems.WIRELESS_STATE)?"已安装（同主人平台8格内）":"未安装")+" · 聚变剩余 "+tag.getInt("FusionFuelTicks")+" 刻"));
-        lines.add(BestMechCores.fuel(Math.clamp(tag.getInt("CoreFuelTicks"), 0, BestMechCores.MAX_FUEL_TICKS)));
-        lines.add(BestMechLegs.installed(BestMechLegs.read(tag)));
-        lines.add(BestMechLegs.controls());
+        float maxHealth = BestMechProgression.maxHealth(platformType, tag);
+        float hp = tag.contains("Health") ? tag.getFloat("Health") : maxHealth;
+        lines.add(Component.literal(String.format(java.util.Locale.ROOT, "结构 %.0f/%.0f · 热 %d · 磨损 %d",
+                hp, maxHealth, tag.getInt("Heat"), tag.getInt("Wear"))).withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(BestMechModules.installed(tag.getString(BestMechModules.STATE)).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(BestMechArms.installed(BestMechArms.read(tag)).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+        if (BestMechProgression.ENGINEERING.equals(platformType))
+            lines.add(BestMechBodies.installed(BestMechBodies.read(tag)).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(BestMechCores.installed(BestMechCores.read(tag)).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(BestMechLegs.installed(BestMechLegs.read(tag)).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+        if (tag.getBoolean(BestMechPowerSystems.WIRELESS_STATE))
+            lines.add(Component.literal("无线充能：已安装").withStyle(net.minecraft.ChatFormatting.AQUA));
+        lines.add(Component.literal("潜行空手右键或驾驶按 I 打开机甲终端").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
     }
 }

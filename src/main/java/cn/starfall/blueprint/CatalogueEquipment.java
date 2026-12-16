@@ -32,32 +32,37 @@ public final class CatalogueEquipment {
         if(key.equals("best_mech"))return new BestMechItem(p);
         if(key.equals("best_mech_radiator")||key.equals("best_mech_drive"))return new Item(p.stacksTo(1)){
             @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
-                lines.add(Component.translatable("tooltip.starfall_blueprint."+key));
-                lines.add(Component.translatable("tooltip.starfall_blueprint.best_mech_module_install"));
+                lines.add(Component.literal("机甲通用模块 · 放入机甲终端配装").withStyle(net.minecraft.ChatFormatting.AQUA));
+                if(ItemTooltips.shiftDown())ItemTooltips.wrapped(lines,Component.translatable("tooltip.starfall_blueprint."+key),net.minecraft.ChatFormatting.GRAY);
+                else ItemTooltips.hintShift(lines);
             }
         };
         if(key.equals("best_mech_drill_arm")||key.equals("best_mech_excavator_arm")||key.equals("best_mech_heavy_drill_arm")||key.equals("best_mech_heavy_excavator_arm"))return new Item(p.stacksTo(1)){
             @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
-                lines.add(Component.translatable("tooltip.starfall_blueprint."+key));
-                lines.add(Component.translatable("tooltip.starfall_blueprint.best_mech_arm_install"));
+                lines.add(Component.literal("机甲工程臂 · 放入机甲终端配装").withStyle(net.minecraft.ChatFormatting.AQUA));
+                if(ItemTooltips.shiftDown())ItemTooltips.wrapped(lines,Component.translatable("tooltip.starfall_blueprint."+key),net.minecraft.ChatFormatting.GRAY);
+                else ItemTooltips.hintShift(lines);
             }
         };
         if(key.equals("best_mech_reinforced_body"))return new Item(p.stacksTo(1)){
             @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
-                lines.add(Component.translatable("tooltip.starfall_blueprint.best_mech_reinforced_body"));
-                lines.add(Component.translatable("tooltip.starfall_blueprint.best_mech_body_install"));
+                lines.add(Component.literal("机甲强化机体 · 放入机甲终端配装").withStyle(net.minecraft.ChatFormatting.AQUA));
+                if(ItemTooltips.shiftDown())ItemTooltips.wrapped(lines,Component.translatable("tooltip.starfall_blueprint.best_mech_reinforced_body"),net.minecraft.ChatFormatting.GRAY);
+                else ItemTooltips.hintShift(lines);
             }
         };
         if(key.equals("best_mech_generator_core"))return new Item(p.stacksTo(1)){
             @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
-                lines.add(Component.translatable("tooltip.starfall_blueprint.best_mech_generator_core"));
-                lines.add(Component.translatable("tooltip.starfall_blueprint.best_mech_core_install"));
+                lines.add(Component.literal("机甲动力核心 · 放入机甲终端配装").withStyle(net.minecraft.ChatFormatting.AQUA));
+                if(ItemTooltips.shiftDown())ItemTooltips.wrapped(lines,Component.translatable("tooltip.starfall_blueprint.best_mech_generator_core"),net.minecraft.ChatFormatting.GRAY);
+                else ItemTooltips.hintShift(lines);
             }
         };
         if(key.equals("best_mech_cruise_wheels"))return new Item(p.stacksTo(1)){
             @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
-                lines.add(Component.translatable("tooltip.starfall_blueprint.best_mech_cruise_wheels"));
-                lines.add(Component.translatable("tooltip.starfall_blueprint.best_mech_legs_install"));
+                lines.add(Component.literal("机甲行走部件 · 放入机甲终端配装").withStyle(net.minecraft.ChatFormatting.AQUA));
+                if(ItemTooltips.shiftDown())ItemTooltips.wrapped(lines,Component.translatable("tooltip.starfall_blueprint.best_mech_cruise_wheels"),net.minecraft.ChatFormatting.GRAY);
+                else ItemTooltips.hintShift(lines);
             }
         };
         if(key.equals("best_frame"))return new BestEquipment.Frame(p);
@@ -86,10 +91,18 @@ public final class CatalogueEquipment {
             public int getBarColor(ItemStack s){return key.equals("s01")?0x49bca3:super.getBarColor(s);}
             public boolean isValidRepairItem(ItemStack s,ItemStack ingredient){return CatalogueContent.TOOLS.contains(key)?ingredient.is(key.equals("head")||key.equals("facet_jig")?Items.DIAMOND:Items.IRON_INGOT):super.isValidRepairItem(s,ingredient);}
             public void appendHoverText(ItemStack s,TooltipContext c,List<Component>lines,TooltipFlag f){
-                if(key.equals("s01"))lines.add(Component.literal(getData(s).getInt("Energy")+" / 200000 XH"));
-                for(String line:MachineUpgrades.description(key))lines.add(Component.literal(line));
-                if(!MachineUpgrades.description(key).isEmpty())lines.add(Component.literal("装入适配机器左侧升级栏；加工中锁定，开工固定效果"));
-                if(s.has(CatalogueContent.QUALITY.get())){var q=MaterialQuality.of(s);lines.add(Component.literal("P"+q.purity()+"% I"+q.integrity()+" O"+q.orientation()+" C"+q.contamination()+" · "+q.route()+(q.continuous()?" · 连续":"")));}
+                if(key.equals("s01"))lines.add(Component.literal(getData(s).getInt("Energy")+" / 200000 XH").withStyle(net.minecraft.ChatFormatting.AQUA));
+                var desc=MachineUpgrades.description(key);
+                if(!desc.isEmpty()){
+                    lines.add(Component.literal(desc.get(0)).withStyle(net.minecraft.ChatFormatting.AQUA));
+                    if(ItemTooltips.shiftDown()){
+                        for(int i=1;i<desc.size();i++)ItemTooltips.wrapped(lines,desc.get(i),net.minecraft.ChatFormatting.GRAY,24.0);
+                        lines.add(Component.literal("装入机器左侧升级栏（停工取放）").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+                    }else if(desc.size()>1){
+                        ItemTooltips.hintShift(lines);
+                    }
+                }
+                if(s.has(CatalogueContent.QUALITY.get())){var q=MaterialQuality.of(s);lines.add(Component.literal("P"+q.purity()+"% I"+q.integrity()+" O"+q.orientation()+" C"+q.contamination()+" · "+q.route()+(q.continuous()?" · 连续":"")).withStyle(net.minecraft.ChatFormatting.GRAY));}
             }
             public InteractionResult useOn(net.minecraft.world.item.context.UseOnContext c){
                 if(key.equals("s01")&&c.getPlayer()!=null){var target=c.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,c.getClickedPos(),c.getClickedFace());if(target!=null){if(!c.getLevel().isClientSide){var source=energy(c.getItemInHand());int n=target.receiveEnergy(source.extractEnergy(512,true),true);target.receiveEnergy(source.extractEnergy(n,false),false);}return InteractionResult.sidedSuccess(c.getLevel().isClientSide);}}

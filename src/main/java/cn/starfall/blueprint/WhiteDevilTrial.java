@@ -59,6 +59,6 @@ public final class WhiteDevilTrial extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.starfall_blueprint.white_devil_trial.desc").withStyle(ChatFormatting.GRAY));
+        ItemTooltips.wrapped(tooltip, Component.translatable("item.starfall_blueprint.white_devil_trial.desc"), ChatFormatting.GRAY);
     }
 }

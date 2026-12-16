@@ -84,6 +84,6 @@ public final class FroststringBow extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.starfall_blueprint.froststring_bow.desc").withStyle(ChatFormatting.GRAY));
+        ItemTooltips.wrapped(tooltip, Component.translatable("item.starfall_blueprint.froststring_bow.desc"), ChatFormatting.GRAY);
     }
 }

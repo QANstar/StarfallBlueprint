@@ -47,6 +47,6 @@ public final class BestDiagnosticTool extends Item {
         return InteractionResultHolder.sidedSuccess(tool,false);
     }
     @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flags){
-        lines.add(Component.translatable("message.starfall_blueprint.best_diagnostic_hint"));
+        lines.add(Component.literal("副手持装备，主手右键检查电量与故障").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 }

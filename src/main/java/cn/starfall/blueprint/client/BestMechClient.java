@@ -75,6 +75,14 @@ public final class BestMechClient {
     private static int jumpWindow, forwardWindow;
     private static boolean forwardDown, forwardSprint;
 
+    private static boolean isKeyHeld(Minecraft mc, KeyMapping key) {
+        if (key.isDown()) return true;
+        if (!mc.isWindowActive()) return false;
+        var bound = key.getKey();
+        return bound.getType() == InputConstants.Type.KEYSYM
+                && bound.getValue() != GLFW.GLFW_KEY_UNKNOWN
+                && InputConstants.isKeyDown(mc.getWindow().getWindow(), bound.getValue());
+    }
     private static boolean sprintRequested(Minecraft mc) {
         boolean forward = mc.options.keyUp.isDown();
         if (forward && !forwardDown) {
@@ -148,7 +156,7 @@ public final class BestMechClient {
             while (DRILL.consumeClick()) {}
             while (FIRE.consumeClick()) {}
             while (DESCEND.consumeClick()) {}
-            int bits = DESCEND.isDown() ? BestMechEntity.INPUT_DESCEND : 0;
+            int bits = isKeyHeld(mc, DESCEND) ? BestMechEntity.INPUT_DESCEND : 0;
             boolean jump = mc.options.keyJump.isDown();
             if (jump && !jumpDown) {
                 if (jumpWindow > 0) { PacketDistributor.sendToServer(new BestMechNetworking.Action(9)); jumpWindow = 0; }

@@ -62,7 +62,7 @@ public final class BestServiceKit extends Item {
     }
 
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flags) {
-        lines.add(Component.translatable("tooltip.starfall_blueprint.best_service_kit.usage"));
-        lines.add(Component.translatable("tooltip.starfall_blueprint.best_service_kit.cost"));
+        lines.add(Component.literal("野外维修贝斯特轻型装备 · 1 钢恢复 200 耐久").withStyle(net.minecraft.ChatFormatting.GRAY));
+        if (ItemTooltips.shiftDown()) ItemTooltips.wrapped(lines, Component.translatable("tooltip.starfall_blueprint.best_service_kit.usage"), net.minecraft.ChatFormatting.DARK_GRAY);
     }
 }

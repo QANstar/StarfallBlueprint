@@ -380,12 +380,25 @@ public final class BlackDogArmor {
         @Override public int getBarWidth(ItemStack stack){return capacity(stack)==0?0:charge(stack)*13/capacity(stack);}
         @Override public int getBarColor(ItemStack stack){return 0xd03946;}
         @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){
-            lines.add(Component.translatable("lc.watch_hint"));
-            if(tier(stack)==0){lines.add(Component.translatable("lc.watch_empty"));return;}
-            lines.add(Component.translatable("lc.hud",charge(stack),capacity(stack),tier(stack)));
-            lines.add(Component.translatable("lc.core_budget",budget(tier(stack))));
-            var data=CatalogueEquipment.getData(stack);lines.add(Component.translatable("lc.watch_configuration",data.getInt("Armor"),data.getInt("Load"),budget(tier(stack)),Integer.bitCount(data.getInt("Abilities"))));
-            for(var a:ABILITIES)if(has(stack,a))lines.add(Component.translatable("lc.ability."+a));
+            if(tier(stack)==0){
+                lines.add(Component.literal("右键穿脱黑狗战甲 · 尚未装配").withStyle(net.minecraft.ChatFormatting.GRAY));
+                return;
+            }
+            var data=CatalogueEquipment.getData(stack);
+            int count=Integer.bitCount(data.getInt("Abilities"));
+            lines.add(Component.translatable("lc.hud",charge(stack),capacity(stack),tier(stack)).withStyle(net.minecraft.ChatFormatting.AQUA));
+            lines.add(Component.literal("护甲 "+data.getInt("Armor")+" · 负载 "+data.getInt("Load")+"/"+budget(tier(stack))+" · 组件 "+count+" 项").withStyle(net.minecraft.ChatFormatting.GRAY));
+            if(!ItemTooltips.shiftDown()){
+                ItemTooltips.hintShift(lines);
+                return;
+            }
+            ItemTooltips.wrapped(lines,Component.translatable("lc.watch_hint"),net.minecraft.ChatFormatting.DARK_GRAY);
+            var installed=new ArrayList<String>();
+            for(var a:ABILITIES)if(has(stack,a)){
+                String label=Component.translatable("item.starfall_blueprint.blackdog_component_"+a).getString();
+                installed.add(label.replace("组件",""));
+            }
+            if(!installed.isEmpty())ItemTooltips.wrapped(lines,"已装组件："+String.join(" · ",installed),net.minecraft.ChatFormatting.GRAY,24.0);
         }
     }
     /** Creative preset is materialized on the server, including its own unique suit identity. */
@@ -426,9 +439,10 @@ public final class BlackDogArmor {
             super.inventoryTick(stack,level,entity,slot,selected);
         }
         @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){
-            lines.add(Component.translatable("lc.armed_watch_hint"));
-            lines.add(Component.translatable("lc.armed_watch_control"));
+            lines.add(Component.literal("创造全装黑狗腕表 · 右键穿脱").withStyle(net.minecraft.ChatFormatting.GOLD));
             if(tier(stack)>0)super.appendHoverText(stack,context,lines,flag);
+            else if(ItemTooltips.shiftDown())ItemTooltips.wrapped(lines,Component.translatable("lc.armed_watch_control"),net.minecraft.ChatFormatting.GRAY);
+            else ItemTooltips.hintShift(lines);
         }
     }
     public static void interactSwarm(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event){
@@ -471,7 +485,11 @@ public final class BlackDogArmor {
             player.getCooldowns().addCooldown(this,weapon.equals("laser")?10:40);
             markCombat(player,watch);BlackDogWeapons.fire(player,watch,weapon);ensurePower(player,watch);return InteractionResultHolder.success(terminal);
         }
-        @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){lines.add(Component.translatable("lc.fire_control_hint"));}
+        @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){
+            lines.add(Component.literal("右键使用武装 · 潜行右键切换").withStyle(net.minecraft.ChatFormatting.GRAY));
+            if(ItemTooltips.shiftDown())ItemTooltips.wrapped(lines,Component.translatable("lc.fire_control_hint"),net.minecraft.ChatFormatting.DARK_GRAY);
+            else ItemTooltips.hintShift(lines);
+        }
     }
     private BlackDogArmor(){}
 }

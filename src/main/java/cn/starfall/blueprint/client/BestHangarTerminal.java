@@ -23,16 +23,18 @@ final class BestHangarTerminal {
     }
 
     static void well(GuiGraphics g,int x,int y) {
-        g.fill(x-1,y-1,x+17,y+17,0xff30455a);
-        g.fillGradient(x,y,x+16,y+16,0xff122335,0xff172c3f);
+        StarfallUi.well(g, x, y);
     }
 
     static void tile(GuiGraphics g,int x,int y,int w,int h,boolean selected,boolean hover,boolean enabled,int accent) {
-        g.fill(x,y,x+w,y+h,!enabled?0xff101d2b:hover?0xff31536a:selected?0xff214458:PANEL);
-        if (selected) {
-            g.fill(x,y,x+2,y+h,accent);
-            g.fill(x+2,y+h-1,x+w,y+h,0x5545c5c9);
+        int border = !enabled ? 0xff1f3142 : hover ? accent : selected ? accent : 0xff3b576d;
+        int fill = !enabled ? 0xff101d2b : hover ? 0xff2b4c63 : selected ? 0xff204256 : 0xff182e42;
+        g.fill(x, y, x + w, y + h, border);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
+        if (enabled) g.fill(x + 1, y + 1, x + w - 1, y + 2, hover ? 0x33ffffff : 0x1affffff);
+        if (selected && enabled) {
+            g.fill(x + 1, y + 1, x + 3, y + h - 1, accent);
+            g.fill(x + 3, y + h - 2, x + w - 1, y + h - 1, (accent & 0x00ffffff) | 0x66000000);
         }
-        if (hover && enabled) g.renderOutline(x,y,w,h,accent);
     }
 }

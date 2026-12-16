@@ -144,50 +144,92 @@ final class BestPilotBar {
         var mc = Minecraft.getInstance();
         var f = mc.font;
         int w = g.guiWidth(), h = g.guiHeight(), center = w / 2, color = accent(m);
-        int bg = style == 1 ? 0x88102133 : 0xe10a1726;
+        int bg = style == 1 ? 0x8a0c1824 : 0xde0c1824;
+        int rim = style == 1 ? 0xaa365066 : 0xff365066;
         String mode = m.flying() ? (vertical > 1 ? "爬升" : vertical < -1 ? "下降" : speed < .6 ? "悬停" : "飞行")
                 : !m.onGround() ? "腾空" : speed > .6 ? "行走" : "待机";
         if (m.boosting()) mode = m.flying() ? "推进" + mode : "疾跑";
-        g.fill(5, 5, 140, 21, 0xdc172e43);
-        g.fill(5, 21, 140, style == 2 ? 40 : 69, bg);
+
+        // Top-left compact telemetry card matching StarfallUi styling
+        int hudH = style == 2 ? 36 : 65;
+        g.fill(4, 4, 141, 5 + hudH, rim);
+        g.fill(5, 5, 140, 4 + hudH, bg);
+        g.fill(5, 5, 140, 21, style == 1 ? 0x99183044 : 0xe8183044);
+        g.fill(5, 21, 140, 22, 0xff273d50);
         g.fill(5, 5, 7, 21, color);
-        (m.flying()?HangarGlyph.FLIGHT:HangarGlyph.LEGS).draw(g,9,5,false);
-        BestMechClient.drawFit(g, m.getName(), 28, 9, 67, WHITE);
-        g.drawString(f, mode, 134 - f.width(mode), 9, color, false);
-        gauge(g, 11, 23, 56, "机体", m.getHealth() / m.getMaxHealth(), m.getHealth()<m.getMaxHealth()*.25 ? 0xffff8477 : color);
-        gauge(g, 78, 23, 56, "电量", (double)m.energy() / m.capacity(), m.energy()<m.capacity()/10 ? GOLD : color);
+        (m.flying() ? HangarGlyph.FLIGHT : HangarGlyph.LEGS).draw(g, 9, 5, false);
+        BestMechClient.drawFit(g, m.getName(), 27, 9, 68, WHITE);
+        g.drawString(f, mode, 135 - f.width(mode), 9, color, false);
+        gauge(g, 11, 24, 56, "机体", m.getHealth() / m.getMaxHealth(), m.getHealth() < m.getMaxHealth() * .25 ? 0xffff8477 : color);
+        gauge(g, 78, 24, 56, "电量", (double) m.energy() / m.capacity(), m.energy() < m.capacity() / 10 ? GOLD : color);
         if (style != 2) {
-            gauge(g, 11, 40, 56, "热量", (double)m.heat() / BestMechEntity.MAX_HEAT, m.heat()>=800?0xffff8477:GOLD);
-            gauge(g, 78, 40, 56, "磨损", (double)m.wear() / BestMechEntity.MAX_WEAR, GOLD);
-            g.drawString(f, Math.round(speed) + " m/s", 11, 57, WHITE, false);
-            g.drawString(f, "Y  " + m.getBlockY(), 78, 57, WHITE, false);
+            gauge(g, 11, 40, 56, "热量", (double) m.heat() / BestMechEntity.MAX_HEAT, m.heat() >= 800 ? 0xffff8477 : GOLD);
+            gauge(g, 78, 40, 56, "磨损", (double) m.wear() / BestMechEntity.MAX_WEAR, GOLD);
+            g.drawString(f, Math.round(speed) + " m/s", 11, 56, WHITE, false);
+            g.drawString(f, "Y " + m.getBlockY(), 78, 56, 0xffb3c9d8, false);
         }
-        int y = h - 24;
+
+        // MC-native 182x22 unified hotbar with Starfall Blueprint industrial frame
+        int barX = center - 91, barY = h - 22, barW = 182, barH = 22;
+        g.fill(barX - 1, barY, barX + barW + 1, barY + barH, 0x6602060c);
+        g.fill(barX, barY, barX + barW, barY + barH, rim);
+        g.fill(barX + 1, barY + 1, barX + barW - 1, barY + barH - 1, bg);
+        g.fill(barX + 1, barY + 1, barX + barW - 1, barY + 2, 0x22ffffff);
+        g.fill(barX, barY + 4, barX + 2, barY + barH - 4, color);
+        g.fill(barX + barW - 2, barY + 4, barX + barW, barY + barH - 4, color);
+
         for (int i = 0; i < 9; i++) {
-            int x = center - 117 + 26 * i;
-            g.fill(x, y, x + 25, y + 22, i == slot ? 0xfa274460 : bg);
-            if (i == slot) {
-                g.renderOutline(x, y, 25, 22, color);
-                g.fill(x+7,y,x+18,y+2,color);
-            }
-            int id = choice(m, i);
-            drawSlot(g,m,i,x+7,y+4);
-            if (id >= 9 && id < 18 && (id < 13 ? m.drillCooldown() : m.weaponCooldownSynced()) > 0)
-                g.fill(x + 2, y + 19, x + 23, y + 21, GOLD);
-            var key=mc.options.keyHotbarSlots[i].getTranslatedKeyMessage();
-            if (f.width(key)<=7) g.drawString(f,key,x+2,y+3,i==slot?color:0xffa6bdce,false);
-            else BestMechClient.drawFit(g,key,x+2,y+14,12,WHITE);
+            int sx = barX + 1 + i * 20, sy = barY + 1;
+            if (i > 0) g.fill(sx, sy + 1, sx + 1, sy + 19, 0x99253a4d);
+            // Subtle MC-recessed slot well
+            g.fill(sx + 1, sy + 1, sx + 19, sy + 19, 0x6608111a);
+            g.fill(sx + 2, sy + 2, sx + 19, sy + 19, 0x44162838);
+            if (i == slot) continue;
+            drawHotbarSlotContent(g, f, mc, m, i, sx, sy, color, false);
         }
+
+        // Raised 24x24 MC-style selection bracket around active slot
+        int selX = barX + slot * 20 - 1, selY = barY - 1;
+        g.fill(selX, selY, selX + 24, selY + 24, color);
+        g.fill(selX + 1, selY + 1, selX + 23, selY + 23, 0xff1c364b);
+        g.fill(selX + 2, selY + 2, selX + 22, selY + 22, 0xee132738);
+        g.fill(selX + 2, selY + 2, selX + 22, selY + 3, 0x44ffffff);
+        g.fill(selX + 6, selY - 1, selX + 18, selY, color);
+        drawHotbarSlotContent(g, f, mc, m, slot, barX + 1 + slot * 20, barY + 1, color, true);
+
+        // Clean MC-positioned selected action label
         String title = caption(m);
-        int half = Math.min(w/2-8,f.width(title) / 2 + 7);
-        int labelY = mc.player.isCreative() ? y - 16 : h - 72;
-        g.fill(center - half, labelY, center + half, labelY + 13, bg);
-        BestMechClient.drawFit(g,Component.literal(title),center-half+7,labelY+3,half*2-12,WHITE);
-        if (intro > 0 && mc.screen==null) {
-            String hint = "滚轮选槽  ·  点击使用  ·  双击跳跃飞行  ·  " + helpKey + " 帮助";
-            int wide = Math.min(w - 12, f.width(hint) + 12);
-            g.fill(center - wide/2, 81, center + wide/2, 97, bg);
-            BestMechClient.drawFit(g, Component.literal(hint), center - wide/2 + 6, 85, wide - 12, color);
+        int half = Math.min(w / 2 - 8, f.width(title) / 2 + 7);
+        int labelY = mc.player.isCreative() ? h - 38 : h - 59;
+        g.fill(center - half - 1, labelY - 1, center + half + 1, labelY + 13, 0x772a4356);
+        g.fill(center - half, labelY, center + half, labelY + 12, bg);
+        BestMechClient.drawFit(g, Component.literal(title), center - half + 7, labelY + 2, half * 2 - 12, WHITE);
+
+        if (intro > 0 && mc.screen == null) {
+            String descendKey = BestMechClient.DESCEND.getTranslatedKeyMessage().getString();
+            String hint = "滚轮选槽 · 左键执行 · 双击跳跃飞行 · " + descendKey + " 下降 · " + helpKey + " 帮助";
+            int wide = Math.min(w - 12, f.width(hint) + 14);
+            g.fill(center - wide / 2 - 1, 79, center + wide / 2 + 1, 96, rim);
+            g.fill(center - wide / 2, 80, center + wide / 2, 95, bg);
+            BestMechClient.drawFit(g, Component.literal(hint), center - wide / 2 + 7, 84, wide - 14, color);
+        }
+    }
+
+    private static void drawHotbarSlotContent(GuiGraphics g, net.minecraft.client.gui.Font f, Minecraft mc,
+                                              BestMechEntity m, int index, int sx, int sy, int color, boolean active) {
+        int id = choice(m, index);
+        drawSlot(g, m, index, sx + 2, sy + 2);
+        if (id >= 9 && id < 18 && (id < 13 ? m.drillCooldown() : m.weaponCooldownSynced()) > 0) {
+            g.fill(sx + 2, sy + 17, sx + 18, sy + 19, GOLD);
+        }
+        var key = mc.options.keyHotbarSlots[index].getTranslatedKeyMessage();
+        String keyStr = key.getString();
+        if (keyStr.length() <= 2) {
+            g.pose().pushPose();
+            g.pose().translate(sx + 2.5f, sy + 2.0f, 0);
+            g.pose().scale(0.65f, 0.65f, 1.0f);
+            g.drawString(f, keyStr, 0, 0, active ? color : 0xb0a6bdce, true);
+            g.pose().popPose();
         }
     }
 }

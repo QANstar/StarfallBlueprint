@@ -106,7 +106,7 @@ public final class FlashfangDagger extends SwordItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.starfall_blueprint.flashfang_dagger.desc").withStyle(ChatFormatting.GRAY));
+        ItemTooltips.wrapped(tooltip, Component.translatable("item.starfall_blueprint.flashfang_dagger.desc"), ChatFormatting.GRAY);
     }
 
     private record Dash(Vec3 end, Vec3 direction, LivingEntity target) {}

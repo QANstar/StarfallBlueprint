@@ -257,10 +257,13 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
         @Override protected void renderWidget(GuiGraphics g, int mx, int my, float partial) {
             int color = active ? accent() : 0xff7b989e;
             int x = getX(), y = getY();
-            g.fill(x, y, x + width, y + height, active && isHoveredOrFocused() ? 0xff3e555a : active ? 0xff2b4146 : 0xff1c2b30);
-            g.fill(x, y, x + 2, y + height, color);
-            String name = font.plainSubstrByWidth(getMessage().getString(), Math.max(1, width - 6));
-            g.drawString(font, name, x + (width - font.width(name)) / 2, y + (height - 8) / 2, color, false);
+            boolean hover = active && isHoveredOrFocused();
+            g.fill(x, y, x + width, y + height, hover ? color : active ? 0xff406067 : 0xff24373c);
+            g.fill(x + 1, y + 1, x + width - 1, y + height - 1, hover ? 0xff355056 : active ? 0xff22373d : 0xff18252a);
+            if (active) g.fill(x + 1, y + 1, x + width - 1, y + 2, hover ? 0x30ffffff : 0x18ffffff);
+            g.fill(x + 1, y + 1, x + 3, y + height - 1, color);
+            String name = font.plainSubstrByWidth(getMessage().getString(), Math.max(1, width - 8));
+            g.drawString(font, name, x + (width - font.width(name)) / 2 + 1, y + (height - 8) / 2, active ? INK : color, false);
         }
     }
 }

@@ -57,13 +57,17 @@ public final class BestEquipment {
         player.startUsingItem(hand);return InteractionResultHolder.consume(player.getItemInHand(hand));
     }
     private static void tooltip(ItemStack stack,List<Component> lines){
-        lines.add(Component.literal(status(stack)));lines.add(Component.literal("主手潜行按住右键：从背包工具能匣补能（512XH/刻）"));
-        lines.add(Component.literal("过热后冷却至400恢复；装配台持主手维修，1钢恢复200耐久"));
-        lines.add(Component.literal(stack.getItem() instanceof Frame?"腿部穿戴；基础工务；地面疾跑速度+15%，16XH/刻":"工程钻切；铁级单点采掘；每块256XH、热量120、耐久1"));
-        if(stack.getItem() instanceof Frame){
-            lines.add(Component.literal("轻载通行：在工位安装、切档或拆回；脱下即停用"));
-            lines.add(Component.literal("持续地面跨步档：跨步高度+0.4；24XH、热4/刻，站立也耗能"));
-            lines.add(Component.literal("跨步档与疾跑助力互斥；地面非疾跑、非潜行且未涉水、骑乘或飞行时工作"));
+        boolean isFrame=stack.getItem() instanceof Frame;
+        lines.add(Component.literal(charge(stack)+"/"+CAPACITY+" XH · 热 "+heat(stack)+" · 耐久 "+(MAX_WEAR-wear(stack))).withStyle(net.minecraft.ChatFormatting.AQUA));
+        lines.add(Component.literal(isFrame?"腿部穿戴 · 疾跑提速 +15%":"电动工程钻切 · 铁级采掘").withStyle(net.minecraft.ChatFormatting.GRAY));
+        if(!ItemTooltips.shiftDown()){
+            ItemTooltips.hintShift(lines);
+            return;
+        }
+        lines.add(Component.literal("潜行按住右键：从背包工具能匣补能").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        lines.add(Component.literal("装配台维修：1 普通钢恢复 200 耐久").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        if(isFrame){
+            lines.add(Component.literal("跨步组件："+(strideInstalled(stack)?(strideEnabled(stack)?"已开启 (+0.4 跨步)":"已安装 (关闭)"):"未安装")).withStyle(net.minecraft.ChatFormatting.GRAY));
         }
     }
     public static final class Frame extends ArmorItem {

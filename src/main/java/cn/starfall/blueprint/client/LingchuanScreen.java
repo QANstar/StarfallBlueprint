@@ -17,23 +17,32 @@ public final class LingchuanScreen extends AbstractContainerScreen<LingchuanMenu
     private float uiScale=1;
     private boolean rotating;
     private BlackDogArmorModel model;
-    private Button make,assemble,refit;
+    private StarfallUi.StarfallButton make,assemble,refit;
+    private final StarfallUi.StarfallButton[] categoryTabs=new StarfallUi.StarfallButton[3];
+    private EditBox search;
     public LingchuanScreen(LingchuanMenu menu,Inventory inventory,Component title){super(menu,inventory,title);imageWidth=460;imageHeight=294;inventoryLabelX=150;inventoryLabelY=201;}
     private static Component text(String key,Object...args){return Component.translatable("lc.workshop."+key,args);}
     private void send(int action){if(Boolean.getBoolean("starfall.blackdogWorkshopCheck"))org.slf4j.LoggerFactory.getLogger(getClass()).info("WORKSHOP QA sending container={} action={}",menu.containerId,action);if(minecraft!=null&&minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);}
-    private Button button(Component label,int x,int y,int w,Runnable action){return addRenderableWidget(Button.builder(label,b->action.run()).bounds(leftPos+x,topPos+y,w,18).build());}
+    private StarfallUi.StarfallButton button(Component label,int x,int y,int w,Runnable action){return addRenderableWidget(new StarfallUi.StarfallButton(leftPos+x,topPos+y,w,18,label,b->action.run()).accent(StarfallUi.PLUM));}
     @Override protected void init(){
         super.init();uiScale=Math.min(1,Math.min((width-12)/460f,(height-12)/294f));leftPos=(int)((width/uiScale-460)/2);topPos=(int)((height/uiScale-294)/2);shownKind=menu.kind();model=new BlackDogArmorModel(minecraft.getEntityModels().bakeLayer(BlackDogArmorModel.LAYER));
+        search=null;Arrays.fill(categoryTabs,null);make=null;assemble=null;refit=null;
         if(shownKind.equals("lc_armor_assembler")){
-            assemble=button(text("assemble"),332,249,56,()->send(50));assemble.setTooltip(Tooltip.create(Component.translatable("lc.assemble")));refit=button(text("refit"),394,249,56,()->send(51));refit.setTooltip(Tooltip.create(Component.translatable("lc.refit")));
+            assemble=button(text("assemble"),332,249,56,()->send(50)).primary(true).accent(StarfallUi.TEAL);assemble.setTooltip(Tooltip.create(Component.translatable("lc.assemble")));
+            refit=button(text("refit"),394,249,56,()->send(51)).accent(StarfallUi.PLUM);refit.setTooltip(Tooltip.create(Component.translatable("lc.refit")));
         }else if(shownKind.equals("lc_parts_fabricator")){
-            var search=addRenderableWidget(new EditBox(font,leftPos+16,topPos+29,196,16,text("search")));search.setHint(text("search"));search.setValue(query);search.setResponder(value->{query=value;listOffset=0;});
-            for(int i=0;i<3;i++){final int tab=i;button(text("category."+i),16+i*68,49,64,()->{category=tab;listOffset=0;});}
-            make=button(text("manufacture"),246,166,106,()->{if(selected>=0)send(selected==Lingchuan.MODULES.size()?180:100+selected);});
+            search=addRenderableWidget(new EditBox(font,leftPos+20,topPos+33,188,12,text("search")));
+            search.setBordered(false);search.setTextColor(StarfallUi.TEXT);search.setTextColorUneditable(StarfallUi.MUTED);
+            search.setHint(text("search"));search.setValue(query);search.setResponder(value->{query=value;listOffset=0;});
+            for(int i=0;i<3;i++){final int tab=i;categoryTabs[i]=button(text("category."+i),16+i*68,49,64,()->{category=tab;listOffset=0;syncCategoryTabs();});}
+            syncCategoryTabs();
+            make=button(text("manufacture"),246,166,106,()->{if(selected>=0)send(selected==Lingchuan.MODULES.size()?180:100+selected);}).primary(true).accent(StarfallUi.TEAL);
         }else if(shownKind.equals("lc_alloy_forge")){
-            button(Component.translatable("lc.forge_crystal"),20,60,180,()->send(40));button(Component.translatable("lc.forge_alloy"),20,95,180,()->send(41));
-        }else if(shownKind.equals("lc_research_station"))button(ProgressionInventoryTab.text("open"),100,80,260,ProgressionInventoryTab::open);
+            button(Component.translatable("lc.forge_crystal"),20,60,180,()->send(40)).primary(true);
+            button(Component.translatable("lc.forge_alloy"),20,95,180,()->send(41)).primary(true);
+        }else if(shownKind.equals("lc_research_station"))button(ProgressionInventoryTab.text("open"),100,80,260,ProgressionInventoryTab::open).primary(true).accent(StarfallUi.TEAL);
     }
+    private void syncCategoryTabs(){for(int i=0;i<3;i++)if(categoryTabs[i]!=null)categoryTabs[i].selected=(i==category);}
     @Override protected void containerTick(){
         super.containerTick();if(!shownKind.equals(menu.kind())){rebuildWidgets();return;}
         if(make!=null)make.active=selected>=0&&menu.researched(selected==Lingchuan.MODULES.size()?12:Lingchuan.MODULES.get(selected).research());
@@ -51,10 +60,11 @@ public final class LingchuanScreen extends AbstractContainerScreen<LingchuanMenu
     private void bar(GuiGraphics g,int x,int y,int w,int used,int max,int color){g.fill(leftPos+x,topPos+y,leftPos+x+w,topPos+y+3,0xff343e4b);g.fill(leftPos+x,topPos+y,leftPos+x+(int)(w*Math.clamp(used/(double)Math.max(1,max),0,1)),topPos+y+3,used>max?0xfff07865:color);}
     private void wire(GuiGraphics g,int x1,int y1,int x2,int y2,int color){int steps=Math.max(Math.abs(x2-x1),Math.abs(y2-y1));for(int i=0;i<=steps;i++){float t=steps==0?0:i/(float)steps;int x=Math.round(x1+(x2-x1)*t),y=Math.round(y1+(y2-y1)*t);g.fill(leftPos+x,topPos+y,leftPos+x+1,topPos+y+1,color);}}
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){
-        box(g,0,0,460,294,0xff674858,0xff101722);g.fill(leftPos,topPos,leftPos+460,topPos+23,0xff272636);
+        box(g,0,0,460,294,0xff674858,0xff101722);g.fillGradient(leftPos,topPos,leftPos+460,topPos+23,0xff2f293c,0xff211f2f);g.fill(leftPos,topPos,leftPos+3,topPos+23,StarfallUi.PLUM);
         label(g,title,12,8,265,0xfff0dce4);label(g,Component.literal(String.format(Locale.ROOT,"%,d XH",menu.power())),328,8,120,0xff8dd4d6);
         g.fill(leftPos+8,topPos+198,leftPos+452,topPos+199,0xff354051);
-        for(var slot:menu.slots)if(slot.isActive())box(g,slot.x,slot.y,16,16,slot.index<22?0xff765367:0xff394455,0xff17212e);
+        for(var slot:menu.slots)if(slot.isActive())StarfallUi.well(g,leftPos+slot.x,topPos+slot.y,slot.index<22?0xff765367:0);
+        if(shownKind.equals("lc_parts_fabricator")&&search!=null)StarfallUi.inputBox(g,leftPos+16,topPos+29,196,16,search.isFocused(),StarfallUi.PLUM);
         if(shownKind.equals("lc_armor_assembler"))assembly(g);else if(shownKind.equals("lc_parts_fabricator"))fabricator(g,mx,my);else if(shownKind.equals("lc_armor_charger"))charger(g);
         else if(shownKind.equals("lc_research_station"))label(g,ProgressionInventoryTab.text("station_hint"),20,44,420,0xffbbc4d1);
         else if(shownKind.equals("lc_alloy_forge")){label(g,Component.translatable("lc.forge_crystal_cost"),220,65,222,0xffb8c6d5);label(g,Component.translatable("lc.forge_alloy_cost"),220,100,222,0xffb8c6d5);}
@@ -134,6 +144,10 @@ public final class LingchuanScreen extends AbstractContainerScreen<LingchuanMenu
         mx/=uiScale;my/=uiScale;
         if(dragging>=0){int part=Lingchuan.MODULES.get(24+dragging).slot(),x=BlackDogWorkstations.PART_X[part],y=BlackDogWorkstations.PART_Y[part];if(contains(mx,my,x<200?x-4:x-42,y-4,62,28))send(300+dragging);dragging=-1;return true;}
         if(rotating){rotating=false;return true;}return super.mouseReleased(mx,my,button);
+    }
+    @Override public boolean keyPressed(int key,int scan,int mods){
+        if(search!=null&&search.isFocused()&&key!=256&&key!=258){search.keyPressed(key,scan,mods);return true;}
+        return super.keyPressed(key,scan,mods);
     }
     @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){mx/=uiScale;my/=uiScale;if(shownKind.equals("lc_parts_fabricator")&&contains(mx,my,12,70,212,123)){listOffset=Math.clamp(listOffset-(int)Math.signum(vertical),0,Math.max(0,products().size()-5));return true;}return super.mouseScrolled(mx,my,horizontal,vertical);}
     void reviewConnect(int ability){int part=Lingchuan.MODULES.get(24+ability).slot();for(var slot:menu.slots)if(slot.index>=22&&slot.getItem().is(CatalogueContent.item(Lingchuan.MODULES.get(24+ability).key()))){minecraft.gameMode.handleInventoryMouseClick(menu.containerId,slot.index,0,net.minecraft.world.inventory.ClickType.PICKUP,minecraft.player);break;}mouseClicked((leftPos+BlackDogWorkstations.PART_X[part]+8)*uiScale,(topPos+BlackDogWorkstations.PART_Y[part]+8)*uiScale,0);}

@@ -126,6 +126,6 @@ public final class ExcaliburPro extends SwordItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.starfall_blueprint.excalibur_pro.desc").withStyle(ChatFormatting.GRAY));
+        ItemTooltips.wrapped(tooltip, Component.translatable("item.starfall_blueprint.excalibur_pro.desc"), ChatFormatting.GRAY);
     }
 }

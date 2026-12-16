@@ -70,10 +70,16 @@ public final class Lingchuan {
     public static Item moduleItem(String key,Item.Properties properties){return new Item(properties.stacksTo(1)){
         @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){
             MODULES.stream().filter(m->m.key().equals(key)).findFirst().ifPresent(m->{
-                lines.add(Component.translatable("lc.module_spec",Component.translatable("lc.part."+PARTS.get(m.slot())),m.tier(),m.load()));
-                lines.add(Component.translatable("lc.ability."+(m.ability().isEmpty()?"passive":m.ability())));
-                lines.add(Component.translatable(m.ability().isEmpty()?(m.slot()==2?"lc.core_budget":"lc.chassis_interfaces"):"lc.component_install",m.slot()==2?BlackDogArmor.budget(m.tier()):interfaces(m.tier())));
-                if(legacy(key))lines.add(Component.translatable("lc.legacy_component"));
+                lines.add(Component.translatable("lc.module_spec",Component.translatable("lc.part."+PARTS.get(m.slot())),m.tier(),m.load()).withStyle(net.minecraft.ChatFormatting.AQUA));
+                if(m.ability().isEmpty()){
+                    lines.add(Component.translatable(m.slot()==2?"lc.core_budget":"lc.chassis_interfaces",m.slot()==2?BlackDogArmor.budget(m.tier()):interfaces(m.tier())).withStyle(net.minecraft.ChatFormatting.GRAY));
+                }else if(!ItemTooltips.shiftDown()){
+                    lines.add(Component.literal("黑狗功能组件 · 装配台安装").withStyle(net.minecraft.ChatFormatting.GRAY));
+                    ItemTooltips.hintShift(lines);
+                }else{
+                    ItemTooltips.wrapped(lines,Component.translatable("lc.ability."+m.ability()),net.minecraft.ChatFormatting.GRAY);
+                }
+                if(legacy(key))lines.add(Component.translatable("lc.legacy_component").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
             });
         }
     };}

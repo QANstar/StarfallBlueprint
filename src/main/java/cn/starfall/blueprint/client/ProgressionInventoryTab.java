@@ -5,7 +5,6 @@ import cn.starfall.blueprint.StarfallBlueprint;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -37,8 +36,8 @@ public final class ProgressionInventoryTab {
     @SubscribeEvent public static void init(ScreenEvent.Init.Post event) {
         if (!(event.getScreen() instanceof InventoryScreen)
                 && !(event.getScreen() instanceof CreativeModeInventoryScreen)) return;
-        Button tab = Button.builder(text("tab"), button -> open()).bounds(0, 0, 48, 20)
-                .tooltip(Tooltip.create(text("tab_hint"))).build();
+        Button tab = new StarfallUi.StarfallButton(0, 0, 48, 20, text("tab"), button -> open())
+                .primary(true).accent(StarfallUi.TEAL).hint(text("tab_hint"));
         TABS.put(event.getScreen(), tab);
         position(event.getScreen(), tab);
         event.addListener(tab);

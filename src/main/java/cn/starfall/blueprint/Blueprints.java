@@ -17,14 +17,14 @@ public final class Blueprints {
     public static final DeferredItem<BlockItem> BUILDER_ITEM=StarfallBlueprint.ITEMS.registerSimpleBlockItem(BUILDER);
     public static final DeferredItem<Item> PLAN=StarfallBlueprint.ITEMS.registerItem("construction_plan",p->new Item(p.stacksTo(1)){
         @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flags){
-            var plan=read(stack);lines.add(Component.literal(plan==null?"空白设计图 · 在施工器导入文件，或用测绘笔记录":plan.title()+" · "+plan.blocks().size()+"个方块"));
+            var plan=read(stack);
+            lines.add(Component.literal(plan==null?"空白设计图 · 放入施工器导入或用测绘笔记录":plan.title()+" · "+plan.blocks().size()+" 方块").withStyle(plan==null?net.minecraft.ChatFormatting.GRAY:net.minecraft.ChatFormatting.AQUA));
         }
     });
     public static final DeferredItem<Item> SURVEYOR=StarfallBlueprint.ITEMS.registerItem("blueprint_surveyor",BlueprintSurveyorItem::new);
     public static final DeferredItem<Item> CREATIVE_CORE=StarfallBlueprint.ITEMS.registerItem("creative_construction_core",p->new Item(p.stacksTo(1)){
         @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flags){
-            lines.add(Component.literal("仅创造物品栏获取 · 放入施工材料箱后免材料建造"));
-            lines.add(Component.literal("核心不消耗；仍需设计图、空地与合法施工权限"));
+            lines.add(Component.literal("放入施工材料箱后免材料建造（不消耗）").withStyle(net.minecraft.ChatFormatting.GOLD));
         }
     });
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<BlueprintBuilderEntity>> ENTITY=StarfallBlueprint.ENTITIES.register("blueprint_builder",()->BlockEntityType.Builder.of(BlueprintBuilderEntity::new,BUILDER.get()).build(null));

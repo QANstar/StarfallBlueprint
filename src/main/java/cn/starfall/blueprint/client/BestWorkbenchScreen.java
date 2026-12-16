@@ -112,6 +112,7 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
         }
         confirm=button(221,125,74,APPLY,Component.literal("确认制造"),this::execute);
         confirm.selected=true;
+        confirm.accent=StarfallUi.GREEN;
         refresh();
     }
     private void refresh() {
@@ -143,7 +144,8 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
         int x=leftPos,y=topPos;
         frame(g,font,x,y,imageWidth,imageHeight,"BEST   /   FAB");
         g.fill(x+129,y+49,x+130,y+230,EDGE);
-        g.fill(x+133,y+49,x+297,y+110,PANEL);
+        StarfallUi.card(g,x+133,y+49,164,61);
+        StarfallUi.divider(g,x+134,y+146,162);
         for (var slot:menu.slots) well(g,x+slot.x,y+slot.y);
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my) {
@@ -160,7 +162,8 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
                 var m=preview.materials().get(i);
                 int x=138+i%6*26,y=68+i/6*21;
                 boolean enough=m.available()>=m.required();
-                g.fill(x-1,y-1,x+23,y+17,INK);
+                g.fill(x-1,y-1,x+23,y+17,enough?0xff2d5457:0xff5a3136);
+                g.fill(x,y,x+22,y+16,INK);
                 g.renderItem(m.item(),x,y);
                 g.pose().pushPose(); g.pose().translate(0,0,200);
                 String need=""+m.required();

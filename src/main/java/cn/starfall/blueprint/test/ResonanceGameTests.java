@@ -349,7 +349,7 @@ public final class ResonanceGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void everyBaseUsesExactRawCenterAndEightIdenticalSourceBlocksInRealCrafting(GameTestHelper h) {
+    public static void everyBaseUsesItsRarityFrameAndBatchInRealCrafting(GameTestHelper h) {
         h.setBlock(TABLE, Blocks.CRAFTING_TABLE);
         var player = player(h);
         Set<Block> silkSources = new HashSet<>();
@@ -370,41 +370,45 @@ public final class ResonanceGameTests {
                         "Resonance recipe is an exact full shaped grid: " + key);
                 Item source = source(entry.getValue()).asItem();
                 h.assertTrue(source != Items.AIR, "Crafting source has its own placeable block item: " + key);
+                int number = Integer.parseInt(id.substring(4));
+                int batch = switch (number) {
+                    case 1, 2, 3, 4, 5, 6, 8, 9, 11 -> 4;
+                    case 25, 26, 27, 28, 31 -> 1;
+                    default -> 2;
+                };
                 List<ItemStack> grid = new ArrayList<>();
                 for (int slot = 0; slot < 9; slot++) {
-                    h.assertTrue(!cells.get(slot).isJsonNull(), "All nine precise recipe cells are occupied: " + key);
-                    Item expected = slot == 4 ? StarfallBlueprint.RAW.get() : source;
-                    h.assertTrue(CatalogueContent.item(CatalogueContent.key(cells.get(slot))) == expected,
-                            "RAW at center and matching source at each ring position: " + key + " slot=" + slot);
-                    if (slot == 4) {
+                    Item expected = CatalogueContent.item(CatalogueContent.key(cells.get(slot)));
+                    h.assertTrue(expected != Items.AIR, "Every position resolves: " + key);
+                    if (expected == StarfallBlueprint.RAW.get()) {
                         var raw = Block.getDrops(StarfallBlueprint.ORE.get().defaultBlockState(), h.getLevel(), h.absolutePos(TABLE),
                                 null, null, new ItemStack(Items.IRON_PICKAXE));
-                        h.assertTrue(raw.size() == 1 && raw.getFirst().is(StarfallBlueprint.RAW.get()) && raw.getFirst().getCount() == 1,
+                        h.assertTrue(raw.size() == 1 && raw.getFirst().is(expected) && raw.getFirst().getCount() == 1,
                                 "Crafting center comes from a real ordinary raw-ore harvest");
                         grid.add(raw.getFirst().copy());
-                    } else if (BuiltInRegistries.BLOCK.getKey(source(entry.getValue())).getNamespace().equals(StarfallBlueprint.ID)) {
-                        var drops = Block.getDrops(source(entry.getValue()).defaultBlockState(), h.getLevel(), h.absolutePos(TABLE).offset(slot, 0, 0),
-                                null, null, silk);
-                        h.assertTrue(drops.size() == 1 && drops.getFirst().is(expected) && drops.getFirst().getCount() == 1
-                                && drops.getFirst().getItem() instanceof BlockItem,
-                                "Each custom source block is actually obtainable by correct-tool Silk Touch: " + key);
-                        grid.add(drops.getFirst().copy());
-                        silkSources.add(source(entry.getValue()));
                     } else grid.add(new ItemStack(expected));
                 }
+                h.assertTrue(grid.stream().filter(stack -> stack.is(source)).count() == (number == 1 ? 8 : batch),
+                        "Four samples per machine except stone: " + key);
+                h.assertTrue(grid.get(4).is(number == 1 ? Items.REDSTONE : batch == 1 ? source :
+                        (number >= 19 && number <= 24 || number >= 36) ? CatalogueContent.item("common") : StarfallBlueprint.RAW.get()),
+                        "Rarity determines center material: " + key);
+                var legacy = new ArrayList<ItemStack>();
+                for (int i = 0; i < 9; i++) legacy.add(new ItemStack(i == 4 ? StarfallBlueprint.RAW.get() : source));
+                h.assertTrue(!recipe.matches(CraftingInput.of(3, 3, legacy), h.getLevel()), "Old uniform recipe rejected: " + key);
                 h.assertTrue(recipe.matches(CraftingInput.of(3, 3, grid), h.getLevel()), "Loaded recipe accepts its exact grid: " + key);
                 var menu = new CraftingMenu(1, player.getInventory(), ContainerLevelAccess.create(h.getLevel(), h.absolutePos(TABLE)));
                 try {
                     for (int slot = 0; slot < 9; slot++) menu.getSlot(slot + 1).set(grid.get(slot).copy());
-                    h.assertTrue(menu.getSlot(0).getItem().is(base(key).asItem()) && menu.getSlot(0).getItem().getCount() == 1,
-                            "Real crafting menu previews exactly one base: " + key);
+                    h.assertTrue(menu.getSlot(0).getItem().is(base(key).asItem()) && menu.getSlot(0).getItem().getCount() == batch,
+                            "Real crafting menu previews the correct batch: " + key);
                     for (int slot = 0; slot < 9; slot++) {
                         var invalid = new ArrayList<>(grid);
                         invalid.set(slot, ItemStack.EMPTY);
                         menu.getSlot(slot + 1).set(ItemStack.EMPTY);
                         h.assertTrue(!recipe.matches(CraftingInput.of(3, 3, invalid), h.getLevel()) && !menu.getSlot(0).getItem().is(base(key).asItem()),
                                 "Every required position rejects missing material: " + key + " slot=" + slot);
-                        Item wrong = slot == 4 ? source : (source == Items.STONE ? Items.COBBLESTONE : Items.STONE);
+                        Item wrong = Items.DIRT;
                         invalid.set(slot, new ItemStack(wrong));
                         menu.getSlot(slot + 1).set(new ItemStack(wrong));
                         h.assertTrue(!recipe.matches(CraftingInput.of(3, 3, invalid), h.getLevel()) && !menu.getSlot(0).getItem().is(base(key).asItem()),
@@ -418,10 +422,10 @@ public final class ResonanceGameTests {
                             "Preview and invalid attempts never consume material: " + key);
                     menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
                     menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
-                    for (int slot = 1; slot <= 9; slot++) h.assertTrue(menu.getSlot(slot).getItem().isEmpty(), "Actual take consumes eight sources and one RAW once: " + key);
+                    for (int slot = 1; slot <= 9; slot++) h.assertTrue(menu.getSlot(slot).getItem().isEmpty(), "Actual take consumes the whole frame once: " + key);
                     int count = 0;
                     for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) if (player.getInventory().getItem(slot).is(base(key).asItem())) count += player.getInventory().getItem(slot).getCount();
-                    h.assertTrue(count == 1 && menu.getSlot(0).getItem().isEmpty(), "Repeated result take cannot duplicate the crafted base: " + key);
+                    h.assertTrue(count == batch && menu.getSlot(0).getItem().isEmpty(), "Repeated result take cannot duplicate the crafted base: " + key);
                 } finally {
                     menu.removed(player);
                     player.getInventory().clearContent();

@@ -32,18 +32,8 @@ public final class BestMechClient {
         }
         @Override public boolean conflicts(IKeyConflictContext other) { return other == this; }
     };
-    private static final KeyMapping PANEL = new KeyMapping("key.starfall_blueprint.mech_controls",MECH_PILOT,
-            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_B,"key.categories.starfall_blueprint");
     private static final KeyMapping LOADOUT = new KeyMapping("key.starfall_blueprint.mech_loadout",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_I,"key.categories.starfall_blueprint");
-    private static final KeyMapping LIFT = new KeyMapping("key.starfall_blueprint.mech_lift",MECH_PILOT,
-            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_H,"key.categories.starfall_blueprint");
-    private static final KeyMapping DRILL = new KeyMapping("key.starfall_blueprint.mech_drill",MECH_PILOT,
-            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_G,"key.categories.starfall_blueprint");
-    private static final KeyMapping FIRE = new KeyMapping("key.starfall_blueprint.mech_fire",MECH_PILOT,
-            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_V,"key.categories.starfall_blueprint");
-    private static final KeyMapping MINING_MODE = new KeyMapping("key.starfall_blueprint.mech_mining_mode",MECH_PILOT,
-            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_J,"key.categories.starfall_blueprint");
     static final KeyMapping CYCLE = new KeyMapping("key.starfall_blueprint.mech_cycle", MECH_PILOT,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, "key.categories.starfall_blueprint");
     private static final KeyMapping LINGCHUAN_SUPPORT = new KeyMapping("key.starfall_blueprint.mech_lingchuan_support",MECH_PILOT,
@@ -62,8 +52,8 @@ public final class BestMechClient {
     private BestMechClient() {}
     public static void keys(RegisterKeyMappingsEvent event) {
         event.register(GUIDANCE); event.register(PAYLOAD);
-        event.register(FLIGHT); event.register(DESCEND); event.register(PANEL); event.register(LOADOUT); event.register(DRILL); event.register(FIRE); event.register(LIFT);
-        event.register(CYCLE); event.register(MINING_MODE); event.register(LINGCHUAN_SUPPORT);
+        event.register(FLIGHT); event.register(DESCEND); event.register(LOADOUT);
+        event.register(CYCLE); event.register(LINGCHUAN_SUPPORT);
     }
     public static void layers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(StarfallBlueprint.ID,"mech_status"),(graphics,delta)->{
@@ -129,7 +119,7 @@ public final class BestMechClient {
         while (options.keySwapOffhand.consumeClick()) {}
     }
 
-    static void help() { Minecraft.getInstance().setScreen(new ControlsScreen()); }
+    static void help(net.minecraft.client.gui.screens.Screen parent) { Minecraft.getInstance().setScreen(new ControlsScreen(parent)); }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
@@ -152,13 +142,8 @@ public final class BestMechClient {
             }
             if (mech == null) return;
         }
-        while (PANEL.consumeClick()) {
-            if (mc.screen == null && !mc.isPaused()) mc.setScreen(new ControlsScreen());
-        }
         if (mc.screen == null && !mc.isPaused()) {
             // Drain single-press clicks so vanilla/other handlers never leak them; holding drives continuous input.
-            while (DRILL.consumeClick()) {}
-            while (FIRE.consumeClick()) {}
             while (DESCEND.consumeClick()) {}
             int bits = isKeyHeld(mc, DESCEND) ? BestMechEntity.INPUT_DESCEND : 0;
             boolean jump = mc.options.keyJump.isDown();
@@ -171,8 +156,6 @@ public final class BestMechClient {
             if (jump) bits |= BestMechEntity.INPUT_JUMP;
             if (sprintRequested(mc)) bits |= BestMechEntity.INPUT_SPRINT;
             bits |= BestPilotBar.input(mech, tappedAttack || mc.options.keyAttack.isDown(), !suppressUse && (tappedUse || mc.options.keyUse.isDown()));
-            if (DRILL.isDown()) bits |= BestMechEntity.INPUT_PRIMARY;
-            if (FIRE.isDown()) bits |= BestMechEntity.INPUT_SECONDARY;
             if (bits != lastSentBits || (bits != 0 && ++inputHeartbeat >= 4)) {
                 PacketDistributor.sendToServer(new BestMechNetworking.PilotInput(bits));
                 lastSentBits = bits;
@@ -185,8 +168,6 @@ public final class BestMechClient {
         toggleClicks(GUIDANCE, 10, mech, mc);
         toggleClicks(PAYLOAD, 11, mech, mc);
         toggleClicks(LOADOUT, 8, mech, mc);
-        toggleClicks(LIFT, 7, mech, mc);
-        toggleClicks(MINING_MODE, 3, mech, mc);
         toggleClicks(LINGCHUAN_SUPPORT, 6, mech, mc);
     }
 
@@ -253,11 +234,36 @@ public final class BestMechClient {
         Snapshot sample = new Snapshot(mech.getHealth(), mech.getMaxHealth(), mech.energy(), mech.heat(), mech.wear(),
                 mech.isAlive(), mech.isolated(), mech.thermalLocked(), mech.operatorQualified(), mech.drillCooldown(), mech.movementCost(), mech.engineeringCapable() ? mech.workArmKey() : "combat", mech.engineeringCapable() ? mech.workCost() : 12000, mech.capacity(), mech.supportsAreaTools(), mech.supportDeployed());
         if (mc.screen != null) return;
-        BestPilotBar.draw(graphics, mech, PANEL.getTranslatedKeyMessage().getString());
+        BestPilotBar.draw(graphics, mech);
         var alert = status(sample);
         if (!alert.key().equals("ready")) drawFit(graphics, label(alert.key()), 9, 71, 130, alert.color());
         if (BestCockpitCamera.aimZoom() > 0.25f) renderSniperScope(graphics, mc, mech, BestCockpitCamera.aimZoom());
         else if (mech.handToolsOut() && mc.options.getCameraType().isFirstPerson()) renderToolSight(graphics, mech);
+        if (mech.railgunCharging()) renderRailgunChargeBar(graphics, mc, mech.railgunChargeSynced());
+    }
+
+    private static void renderRailgunChargeBar(GuiGraphics g, Minecraft mc, int raw) {
+        boolean over = raw > 100;
+        float progress = Math.clamp((over ? raw - 100 : raw) / 100f, 0f, 1f);
+        int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
+        double radius = over ? 10.5 : 9.5;
+        int trackColor = 0x880a1522;
+        int fillColor = over ? 0xffff6e30 : 0xffffca58;
+        int coreColor = 0xfffff4cc;
+        int segments = 48;
+        int litSegments = Math.max(1, Math.round(progress * segments));
+        for (int i = 0; i < segments; i++) {
+            double angle = -Math.PI / 2.0 + (i * Math.PI * 2.0 / segments);
+            int px = cx + (int) Math.round(Math.cos(angle) * radius);
+            int py = cy + (int) Math.round(Math.sin(angle) * radius);
+            boolean filled = i < litSegments;
+            if (filled) {
+                int color = i >= litSegments - 2 ? coreColor : fillColor;
+                g.fill(px - 1, py - 1, px + 2, py + 2, color);
+            } else {
+                g.fill(px - 1, py - 1, px + 1, py + 1, trackColor);
+            }
+        }
     }
 
     private static void renderSniperScope(GuiGraphics g, Minecraft mc, BestMechEntity mech, float zoom) {
@@ -292,10 +298,10 @@ public final class BestMechClient {
         // Rangefinder readout
         if (mc.player != null && mc.level != null) {
             var eye = mc.player.getEyePosition();
-            var end = eye.add(mc.player.getLookAngle().scale(110.0));
+            var end = eye.add(mc.player.getLookAngle().scale(128.0));
             var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, end,
                     net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
-            double dist = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? 110.0 : eye.distanceTo(hit.getLocation());
+            double dist = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? 128.0 : eye.distanceTo(hit.getLocation());
             String rangeTxt = String.format(java.util.Locale.ROOT, "%.1fm", dist);
             g.drawString(mc.font, rangeTxt, cx + b + 6, cy - 4, cyan, false);
             String state = mech.weaponCooldownSynced() > 0 ? "装填中" : "瞄准就绪";
@@ -361,14 +367,20 @@ public final class BestMechClient {
 
     /** Shows the current bindings, including keys changed in the controls settings. */
     private static final class ControlsScreen extends net.minecraft.client.gui.screens.Screen {
-        private ControlsScreen() {
+        private final net.minecraft.client.gui.screens.Screen parent;
+        private ControlsScreen(net.minecraft.client.gui.screens.Screen parent) {
             super(Component.translatableWithFallback("ui.starfall_blueprint.mech_controls_title", "机甲操作 / Mech controls"));
+            this.parent = parent;
         }
 
         @Override public boolean isPauseScreen() { return false; }
 
+        @Override public void onClose() {
+            if (minecraft != null) minecraft.setScreen(parent);
+        }
+
         @Override public void tick() {
-            if (minecraft == null || minecraft.player == null || !(minecraft.player.getVehicle() instanceof BestMechEntity)) onClose();
+            if (minecraft == null || minecraft.player == null || !minecraft.player.isAlive()) super.onClose();
         }
 
         @Override protected void init() {
@@ -383,15 +395,18 @@ public final class BestMechClient {
             BestHangarTerminal.frame(graphics,font,x,y,panelWidth,218,"CTRL");
             HangarGlyph.GUIDE.draw(graphics,x+7,y+2,false);
             drawFit(graphics, title, x + 28, y + 6, panelWidth - 85, TEXT);
-            KeyMapping[] keys = {CYCLE, FLIGHT, DESCEND, LOADOUT, DRILL, FIRE, LIFT, MINING_MODE, GUIDANCE, PAYLOAD, LINGCHUAN_SUPPORT};
+            KeyMapping[] keys = {CYCLE, FLIGHT, DESCEND, LOADOUT, GUIDANCE, PAYLOAD, LINGCHUAN_SUPPORT};
             for (int i = 0; i < keys.length; i++) {
                 KeyMapping key = keys[i];
-                if ((i & 1) == 0) graphics.fill(x+4,y+20+i*13,x+panelWidth-4,y+32+i*13,BestHangarTerminal.PANEL);
-                drawFit(graphics,key.getTranslatedKeyMessage(),x+9,y+23+i*13,64,BestHangarTerminal.CYAN);
-                drawFit(graphics,Component.translatable(key.getName()),x+79,y+23+i*13,panelWidth-87,TEXT);
+                if ((i & 1) == 0) graphics.fill(x+4,y+20+i*14,x+panelWidth-4,y+33+i*14,BestHangarTerminal.PANEL);
+                drawFit(graphics,key.getTranslatedKeyMessage(),x+9,y+23+i*14,64,BestHangarTerminal.CYAN);
+                drawFit(graphics,Component.translatable(key.getName()),x+79,y+23+i*14,panelWidth-87,TEXT);
             }
-            drawFit(graphics, Component.literal("数字键 / 滚轮选槽 · 左键执行 · 双击跳跃飞行 · 背包键打开终端"),
-                    x + 8, y + 175, panelWidth - 16, MUTED);
+            int guideY = y + 126;
+            StarfallUi.divider(graphics, x + 8, guideY - 4, panelWidth - 16);
+            drawFit(graphics, Component.literal("鼠标左键：主攻击 / 挖掘 / 执行当前快捷槽"), x + 9, guideY + 2, panelWidth - 18, TEXT);
+            drawFit(graphics, Component.literal("鼠标右键：机械手抓取 / 持续激光 / 狙击开镜 / 武器副攻击"), x + 9, guideY + 16, panelWidth - 18, TEXT);
+            drawFit(graphics, Component.literal("滚轮或数字键选槽 · 双击跳跃飞行 · 背包键打开终端"), x + 9, guideY + 32, panelWidth - 18, MUTED);
         }
     }
 

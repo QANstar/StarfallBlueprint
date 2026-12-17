@@ -10,11 +10,17 @@ enum HangarGlyph {
     DRILL, SCOOP, HEAVY_DRILL, HEAVY_SCOOP, BLADE, BURST, SCOPE, BEAM, BLAST,
     EMPTY, SERVICE, PACK, UNLOAD, BAR, BACK, NEXT, APPLY, RESET, CLEAR, INSTALL, REMOVE, UPGRADE, CHIP,
     ENGINEER, COMBAT, UNIVERSAL, BODY, CORE, LEGS, DRONE, RADIO, COOL, DRIVE, SCAN, OFF, ON, FRAME, BUS, COMBAT_BUS,
-    EXTENSION, MOBILITY, ENDURANCE, CONTROL, ARMOR, SUSTAIN, ABYSS, SKY, RIVER, TARGET, PLATE, RADIATOR;
+    EXTENSION, MOBILITY, ENDURANCE, CONTROL, ARMOR, SUSTAIN, ABYSS, SKY, RIVER, TARGET, PLATE, RADIATOR,
+    RAILGUN, REPAIR_BEAM;
 
     private static final ResourceLocation SHEET = ResourceLocation.fromNamespaceAndPath(StarfallBlueprint.ID, "textures/gui/best_glyphs.png");
     private static final HangarGlyph[] ALL = values();
-    static HangarGlyph pilot(int id) { return ALL[id]; }
+    static HangarGlyph pilot(int id) {
+        if (id == 18) return RAILGUN;
+        if (id == 19) return REPAIR_BEAM;
+        if (id == 20) return EMPTY;
+        return ALL[id];
+    }
     static HangarGlyph upgrade(int index) { return ALL[EXTENSION.ordinal()+index]; }
 
     void draw(GuiGraphics g, int x, int y, boolean muted) {

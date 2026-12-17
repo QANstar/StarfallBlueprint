@@ -20,6 +20,13 @@ public final class BestMechMissiles {
     public static boolean launch(ServerPlayer pilot, BestMechEntity mech, Vec3 start, Vec3 direction,
                                  double range, boolean tianpu, boolean friendlyFire, boolean terrainDamage, boolean fireControl,
                                  net.minecraft.world.entity.LivingEntity lock) {
+        return launch(pilot, mech, start, direction, start.add(direction.normalize().scale(Math.min(range, 36))),
+                range, 0.0, tianpu, friendlyFire, terrainDamage, fireControl, lock);
+    }
+
+    public static boolean launch(ServerPlayer pilot, BestMechEntity mech, Vec3 start, Vec3 direction, Vec3 aimPoint,
+                                 double range, double extraLoft, boolean tianpu, boolean friendlyFire, boolean terrainDamage, boolean fireControl,
+                                 net.minecraft.world.entity.LivingEntity lock) {
         if (pilot.level().isClientSide || mech.level() != pilot.level() || !pilot.isAlive() || pilot.isSpectator()
                 || !mech.isAlive() || !mech.qualifiedFor(pilot) || mech.getControllingPassenger() != pilot
                 || !Double.isFinite(range) || range <= 0 || !Double.isFinite(direction.lengthSqr()) || direction.lengthSqr() < 1.0e-8
@@ -29,15 +36,32 @@ public final class BestMechMissiles {
                 || !pilot.level().mayInteract(pilot, net.minecraft.core.BlockPos.containing(start))) return false;
         var missile = TYPE.get().create(pilot.level());
         if (missile == null) return false;
-        missile.configure(pilot, mech, Math.min(range, 80), tianpu, friendlyFire, terrainDamage, fireControl);
-        missile.setMode(mech.combatSystems().missiles(),lock);
+        var mode = mech.combatSystems().missiles();
+        missile.configure(pilot, mech, Math.min(range * 1.45, 130), tianpu, friendlyFire, terrainDamage, fireControl);
+        missile.setMode(mode, lock);
         missile.setPos(start);
-        Vec3 motion=(lock==null ? direction : lock.getBoundingBox().getCenter().subtract(start)).normalize().scale(1.5);
+
+        Vec3 dest = lock != null ? lock.getBoundingBox().getCenter() : aimPoint;
+        Vec3 delta = dest.subtract(start);
+        double dist = Math.max(1.0, delta.length());
+        double speed = 1.65;
+        double flightTicks = dist / speed;
+        double grav = mode.cruise() ? BestMechMissile.CRUISE_GRAVITY : BestMechMissile.GRAVITY;
+        double loft = Math.min(0.95, 0.5 * grav * flightTicks + extraLoft);
+        if (mode.cruise() && dist > 10.0) {
+            loft = Math.min(0.90, loft + Math.min(0.28, (dist - 10.0) * 0.014));
+        }
+        Vec3 motion = delta.scale(1.0 / Math.max(0.5, flightTicks)).add(0, loft, 0);
+        if (!Double.isFinite(motion.lengthSqr()) || motion.lengthSqr() < 1e-4) {
+            motion = direction.normalize().scale(speed);
+        }
         missile.setDeltaMovement(motion);
         missile.setYRot((float)Math.toDegrees(Math.atan2(-motion.x,motion.z)));
         missile.setXRot((float)-Math.toDegrees(Math.atan2(motion.y,motion.horizontalDistance())));
         if (!pilot.level().addFreshEntity(missile)) return false;
-        pilot.level().playSound(null,pilot.blockPosition(),net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH,net.minecraft.sounds.SoundSource.PLAYERS,.8f,.7f);
+        pilot.level().playSound(null, pilot.blockPosition(), net.minecraft.sounds.SoundEvents.PISTON_EXTEND, net.minecraft.sounds.SoundSource.PLAYERS, .65f, .58f);
+        pilot.level().playSound(null, pilot.blockPosition(), net.minecraft.sounds.SoundEvents.BLAZE_SHOOT, net.minecraft.sounds.SoundSource.PLAYERS, .95f, .62f);
+        pilot.level().playSound(null, pilot.blockPosition(), net.minecraft.sounds.SoundEvents.BREEZE_SHOOT, net.minecraft.sounds.SoundSource.PLAYERS, .55f, .68f);
         return true;
     }
     private BestMechMissiles() {}

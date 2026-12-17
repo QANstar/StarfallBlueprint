@@ -8,8 +8,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Soft third-person arcs and a small, peripheral first-person hit ripple. No full-screen flash. */
 public final class BlackDogShieldEffects {
-    // Standard alpha blending preserves the rose colour without additive whitening or bloom.
-    public static final net.minecraft.client.renderer.RenderType RENDER_TYPE=net.minecraft.client.renderer.RenderType.debugStructureQuads();
+    // Standard alpha blending without depth writes preserves rose colour without punching holes through water.
+    public static final net.minecraft.client.renderer.RenderType RENDER_TYPE=BlackDogBeamRenderer.ALPHA_ENERGY;
     private static final int COLOR=0xd97a8b;
     public static void idle(VertexConsumer buffer,PoseStack pose,float time){
         double drift=Math.sin(time*.035)*.035,rotation=time*.008;

@@ -52,9 +52,14 @@ final class FoundryChassis {
             var pivot=node.getAsJsonArray("pivot"); var angles=node.getAsJsonArray("rotation");
             var motion=motion(name);
             boolean leg=motion==LEFT_HIP || motion==RIGHT_HIP || motion==LEFT_KNEE || motion==RIGHT_KNEE || motion==LEFT_ANKLE || motion==RIGHT_ANKLE;
-            float x = motion == LEFT_ARM ? v.rig.shoulder() : motion == RIGHT_ARM ? -v.rig.shoulder() : num(pivot,0)*v.width;
+            float x = motion == LEFT_ARM ? v.rig.shoulder()
+                    : motion == RIGHT_ARM ? -v.rig.shoulder()
+                    : motion == LEFT_HIP ? 7.2f * v.width
+                    : motion == RIGHT_HIP ? -7.2f * v.width
+                    : num(pivot,0)*v.width;
+            float py = (motion == LEFT_HIP || motion == RIGHT_HIP) ? 2.0f * v.height : num(pivot,1)*v.height;
             if (name.equals("aerial")) x=-4.4f*v.width;
-            var part=parent.child(null,motion,x,num(pivot,1)*v.height,num(pivot,2)*v.width,
+            var part=parent.child(null,motion,x,py,num(pivot,2)*v.width,
                     leg?0:(float)Math.toRadians(num(angles,0)),(float)Math.toRadians(num(angles,2)));
             nodes.put(name,part);
             var boxes = node.getAsJsonArray("boxes");
@@ -73,7 +78,12 @@ final class FoundryChassis {
                 }
                 if (name.equals("claw") && index>=3) { bx=-2.7f+(index-3)*1.95f; by=11; dy=2.4f; }
                 if (name.endsWith("_thigh")) {
-                    if (index==1) dy=5.7f;
+                    if (index==1) {
+                        boolean port = name.startsWith("port_");
+                        bx = port ? -4.2f : -2.6f;
+                        dx = 6.8f;
+                        dy = 5.7f;
+                    }
                     if (index==2) { by=1.3f; dy=4.8f; }
                     if (index==3) { bx*=.94f; dx=1.8f; dz=2.25f; }
                 }
@@ -117,17 +127,16 @@ final class FoundryChassis {
             sight.box(GRAPHITE,-3,-4,-5,6,6,11).box(BLUE,-3.5f,-5,-6,7,2,11)
                  .box(STEEL,-2,-3,-10,4,3,6).box(AMBER_LAMP,-1.5f,-2.7f,-10.4f,3,1.8f,.6f);
         } else {
-            for(int side:new int[]{-1,1}) {
-                var pod=nodes.get(side<0?"port_arm":"star_arm").child(null,STATIC,side*1.5f,-9,0,0,0);
-                pod.box(RUST,-3,-3,-4,6,4.2f,10).box(IVORY,-3.5f,-4,-4.8f,7,2.5f,11)
-                   .box(STEEL,-2.4f,-1,-5,4.8f,3,1).box(MINT_LAMP,-1.8f,0,-5.4f,3.6f,.85f,.6f);
-            }
+            // Right shoulder armored pod (left shoulder houses the dorsal Heavy Railgun turret without overlap).
+            var pod=nodes.get("port_arm").child(null,STATIC,-1.8f,-9.2f,0,0,0);
+            pod.box(RUST,-3,-3,-4,6,4.2f,10).box(IVORY,-3.5f,-4,-4.8f,7,2.5f,11)
+               .box(STEEL,-2.4f,-1,-5,4.8f,3,1).box(MINT_LAMP,-1.8f,0,-5.4f,3.6f,.85f,.6f);
         }
         if (v == Variant.UNIVERSAL) {
-            FinalMechModules.capacitor(nodes.get("star_arm"));
+            FinalMechModules.capacitor(hull, v.width, v.height);
             FinalMechModules.relay(hull);
         }
-        fittings(hull,v.armor,-7,(int)(8*v.width));
+        fittings(hull,v.armor,-7,(int)(8*v.width)+1);
         return frame;
     }
     private static Shape carriage(Shape arm, Variant v, int side) {
@@ -143,8 +152,8 @@ final class FoundryChassis {
         String prefix = side < 0 ? "port_" : "star_";
         float w = v.width, h = v.height;
         Shape shoulder = nodes.get(prefix+"arm");
-        float span = v == Variant.COMBAT ? 9.6f : 9;
-        shoulder = shoulder.child(null,STATIC,side*1.1f*w,0,0,0,0);
+        float span = v == Variant.COMBAT ? 8.8f : 8.4f;
+        shoulder = shoulder.child(null,STATIC,side*1.95f*w,0,0,0,0);
         shoulder.box(GRAPHITE,-span*w/2,-5.3f*h,-4.6f*w,span*w,2.5f*h,9.4f*w)
                 .box(v.armor,-span*w/2+.4f,-5.95f*h,-4.9f*w,span*w-.8f,2*h,9*w)
                 .box(v.trim,-4*w,-4*h,-5.15f*w,8*w,1.25f*h,.9f*w);

@@ -42,7 +42,7 @@ final class WandererEffects {
         @Override
         public void render(FroststringArrow arrow, float yaw, float partialTick, PoseStack pose,
                            MultiBufferSource buffers, int light) {
-            VertexConsumer vertices = buffers.getBuffer(RenderType.lightning());
+            VertexConsumer vertices = buffers.getBuffer(BlackDogBeamRenderer.ADDITIVE_ENERGY);
             Frame frame = Frame.facing(arrow.getDeltaMovement());
             float charge = arrow.draw();
             boolean full = charge >= 1;
@@ -84,7 +84,7 @@ final class WandererEffects {
         @Override
         public void render(WandererBurst burst, float yaw, float partialTick, PoseStack pose,
                            MultiBufferSource buffers, int light) {
-            VertexConsumer vertices = buffers.getBuffer(RenderType.lightning());
+            VertexConsumer vertices = buffers.getBuffer(BlackDogBeamRenderer.ADDITIVE_ENERGY);
             float age = burst.tickCount + partialTick;
             float time = Math.min(1, age / burst.duration());
             float strength = burst.power();
@@ -105,7 +105,7 @@ final class WandererEffects {
     }
 
     static void charge(PoseStack pose, MultiBufferSource buffers, float power, float age, boolean bow) {
-        VertexConsumer vertices = buffers.getBuffer(RenderType.lightning());
+        VertexConsumer vertices = buffers.getBuffer(BlackDogBeamRenderer.ADDITIVE_ENERGY);
         Frame frame = Frame.facing(new Vec3(0, 0, -1));
         int accent = bow ? FROST : BLUE;
         int light = bow ? SNOW : ICE;

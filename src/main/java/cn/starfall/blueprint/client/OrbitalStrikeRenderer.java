@@ -10,7 +10,7 @@ public final class OrbitalStrikeRenderer extends EntityRenderer<OrbitalStrike> {
     public OrbitalStrikeRenderer(EntityRendererProvider.Context c){super(c);}
     public ResourceLocation getTextureLocation(OrbitalStrike s){return StarfallBlueprint.id("textures/entity/hj_peregrine.png");}
     @Override public void render(OrbitalStrike s,float yaw,float partial,PoseStack p,MultiBufferSource buffers,int light){
-        var b=buffers.getBuffer(RenderType.lightning());float age=s.age()+partial;int color=s.style()==1?0xffb156:0x80dbff;
+        var b=buffers.getBuffer(BlackDogBeamRenderer.ADDITIVE_ENERGY);float age=s.age()+partial;int color=s.style()==1?0xffb156:0x80dbff;
         if(s.style()==4||s.style()==6){BlackDogBeamRenderer.tube(b,p,new Vec3(0,-.4,0),new Vec3(0,.5,0),.19,0x8eabbf,1,8);BlackDogBeamRenderer.ring(b,p,new Vec3(0,.25,0),new Vec3(1,0,0),new Vec3(0,0,1),.27,.035,0xffb156,1);return;}
         if(s.style()==2||s.style()==5){
             Vec3 motion=s.getDeltaMovement();if(motion.lengthSqr()<.01)motion=new Vec3(s.getX()-s.xo,s.getY()-s.yo,s.getZ()-s.zo);if(motion.lengthSqr()<.01)motion=new Vec3(0,0,1);

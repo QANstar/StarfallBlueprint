@@ -269,7 +269,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             return false;
         }
         if (action == ACTION_FRIENDLY || action == ACTION_TERRAIN) {
-            if (rackMode || !getCarried().isEmpty() || !mech.hasUpgrade(BestMechProgression.TIANPU)
+            if (rackMode || !getCarried().isEmpty()
                     || !mech.qualifiedFor(player) || player.isSpectator()
                     || mech.getControllingPassenger()!=null && mech.getControllingPassenger()!=player) return false;
             var combat=mech.combatSystems();

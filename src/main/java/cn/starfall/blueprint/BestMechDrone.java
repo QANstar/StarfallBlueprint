@@ -16,8 +16,15 @@ import net.minecraft.world.phys.Vec3;
 public final class BestMechDrone extends Entity {
     private static final EntityDataAccessor<Integer> OWNER = SynchedEntityData.defineId(BestMechDrone.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(BestMechDrone.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> FORMATION = SynchedEntityData.defineId(BestMechDrone.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> TASK_ACTIVE = SynchedEntityData.defineId(BestMechDrone.class, EntityDataSerializers.BOOLEAN);
     private UUID ownerUuid;
     private int formationIndex;
+    private Vec3 taskPos;
+    private int taskTicks;
+    private float taskYaw;
+    private Vec3 smoothPos, prevSmoothPos;
+    private float smoothYaw, prevSmoothYaw;
 
     public BestMechDrone(EntityType<? extends BestMechDrone> type, Level level) {
         super(type, level);
@@ -28,6 +35,8 @@ public final class BestMechDrone extends Entity {
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(OWNER, -1);
         builder.define(KIND, 0);
+        builder.define(FORMATION, 0);
+        builder.define(TASK_ACTIVE, false);
     }
 
     void configure(BestMechEntity owner, BestMechDrones.Kind kind, int index) {
@@ -35,6 +44,17 @@ public final class BestMechDrone extends Entity {
         ownerUuid = owner.getUUID();
         entityData.set(OWNER, owner.getId());
         entityData.set(KIND, kind.ordinal());
+        entityData.set(FORMATION, index);
+        entityData.set(TASK_ACTIVE, false);
+    }
+
+    boolean isBusy() { return taskTicks > 0; }
+
+    void assignTask(Vec3 destination, int durationTicks, float faceYaw) {
+        this.taskPos = destination;
+        this.taskTicks = Math.max(1, durationTicks);
+        this.taskYaw = faceYaw;
+        entityData.set(TASK_ACTIVE, true);
     }
 
     public int ownerId() { return entityData.get(OWNER); }
@@ -44,18 +64,70 @@ public final class BestMechDrone extends Entity {
         return value >= 0 && value < kinds.length ? kinds[value] : BestMechDrones.Kind.ATTACK;
     }
 
+    /** Calm rear-dorsal escort formation hovering behind and above the mech's shoulders. */
     public Vec3 anchor(BestMechEntity owner) {
-        // Attack follows the existing combat orbit; the other roles occupy distinct phases.
-        double phase = owner.tickCount * .12 + kind().ordinal() * Math.PI / 2 + formationIndex * 2.399963;
-        double radius = kind().ordinal() < 2 ? 1.7 : 1.8;
-        double height = kind().ordinal() < 2 ? 2.7 : 2.4;
-        radius += formationIndex * .34;
-        height += formationIndex * .15;
-        return owner.position().add(Math.cos(phase) * radius, height, Math.sin(phase) * radius);
+        return anchorAt(owner.position(), owner.yBodyRot, owner.getBbHeight(), owner.tickCount, entityData.get(FORMATION));
+    }
+
+    private Vec3 anchorAt(Vec3 basePos, float bodyYawDeg, float height, double timeTicks, int slotIdx) {
+        float yaw = bodyYawDeg * net.minecraft.util.Mth.DEG_TO_RAD;
+        double backX = Math.sin(yaw), backZ = -Math.cos(yaw);
+        double rightX = -Math.cos(yaw), rightZ = -Math.sin(yaw);
+        int k = kind().ordinal();
+        int side = ((slotIdx + k) % 2 == 0) ? 1 : -1;
+        int tier = slotIdx / 2;
+        boolean combatRole = k < 2;
+        double backDist = (combatRole ? 1.85 : 1.45) + (k % 2) * 0.45 + tier * 0.55;
+        double sideDist = (combatRole ? 1.15 : 0.75) + (k % 2) * 0.35 + tier * 0.62;
+        double baseHeight = height + (combatRole ? 0.55 : 0.25) + (k % 2) * 0.22 + tier * 0.32;
+        double bob = Math.sin((timeTicks + slotIdx * 11 + k * 7) * 0.08) * 0.14;
+        return basePos.add(
+                backX * backDist + rightX * (side * sideDist),
+                baseHeight + bob,
+                backZ * backDist + rightZ * (side * sideDist)
+        );
+    }
+
+    public Vec3 renderPosition(float partial) {
+        if (smoothPos != null && prevSmoothPos != null) {
+            return prevSmoothPos.lerp(smoothPos, partial);
+        }
+        return getPosition(partial);
+    }
+
+    public float renderYaw(float partial) {
+        if (smoothPos != null) {
+            return net.minecraft.util.Mth.rotLerp(partial, prevSmoothYaw, smoothYaw);
+        }
+        return net.minecraft.util.Mth.rotLerp(partial, yRotO, getYRot());
+    }
+
+    @Override public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        setPos(x, y, z);
+        setRot(yRot, xRot);
     }
 
     @Override public void tick() {
         super.tick();
+        if (level().isClientSide) {
+            Entity cand = level().getEntity(ownerId());
+            BestMechEntity owner = cand instanceof BestMechEntity m && m.isAlive() ? m : null;
+            boolean task = entityData.get(TASK_ACTIVE);
+            Vec3 target = (!task && owner != null)
+                    ? anchorAt(owner.position(), owner.yBodyRot, owner.getBbHeight(), owner.tickCount, entityData.get(FORMATION))
+                    : position();
+            float targetYaw = (!task && owner != null) ? owner.yBodyRot : getYRot();
+            if (smoothPos == null || smoothPos.distanceToSqr(target) > 324.0) {
+                smoothPos = prevSmoothPos = target;
+                smoothYaw = prevSmoothYaw = targetYaw;
+            } else {
+                prevSmoothPos = smoothPos;
+                prevSmoothYaw = smoothYaw;
+                smoothPos = smoothPos.lerp(target, task ? 0.32 : 0.24);
+                smoothYaw = net.minecraft.util.Mth.rotLerp(0.24f, smoothYaw, targetYaw);
+            }
+            return;
+        }
         if (!(level() instanceof ServerLevel level)) return;
         Entity candidate = ownerUuid == null ? null : level.getEntity(ownerUuid);
         if (!(candidate instanceof BestMechEntity owner) || owner.isRemoved() || !owner.isAlive()
@@ -63,8 +135,27 @@ public final class BestMechDrone extends Entity {
             discard();
             return;
         }
-        setPos(anchor(owner));
-        setYRot(owner.getYRot());
+        Vec3 desired;
+        float desiredYaw;
+        double lerpRate;
+        if (taskTicks > 0 && taskPos != null) {
+            taskTicks--;
+            if (taskTicks == 0) entityData.set(TASK_ACTIVE, false);
+            double bob = Math.sin((tickCount + formationIndex * 9) * 0.18) * 0.10;
+            desired = taskPos.add(0, bob, 0);
+            desiredYaw = taskYaw;
+            lerpRate = 0.28;
+        } else {
+            taskPos = null;
+            if (entityData.get(TASK_ACTIVE)) entityData.set(TASK_ACTIVE, false);
+            desired = anchor(owner);
+            desiredYaw = owner.yBodyRot;
+            lerpRate = 0.22;
+        }
+        Vec3 current = position();
+        Vec3 next = current.distanceToSqr(desired) > 324.0 ? desired : current.lerp(desired, lerpRate);
+        setPos(next);
+        setYRot(net.minecraft.util.Mth.rotLerp(0.25f, getYRot(), desiredYaw));
     }
 
     @Override public boolean isPickable() { return false; }

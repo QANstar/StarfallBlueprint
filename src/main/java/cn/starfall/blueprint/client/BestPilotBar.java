@@ -11,19 +11,28 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** Cockpit selections are local and never refer to a player inventory index. */
 final class BestPilotBar {
     static int slot;
-    private static int style, intro;
-    private static boolean leftHeld, rightHeld, shown;
+    private static int style, captionTicks;
+    private static String lastCaption = "";
+    private static boolean leftHeld, rightHeld;
+    static String styleLabel() { return style == 0 ? "标准" : style == 1 ? "半透明" : "简洁"; }
+    static void cycleStyle() { style = (style + 1) % 3; }
     private static double speed, vertical;
     private static final int WHITE = 0xffeef9fa, GOLD = 0xffffbf71;
     private static final int[] choices = new int[9];
+    private static final java.util.Map<java.util.UUID, SavedBar> SAVED = new java.util.HashMap<>();
+    private static java.util.UUID activeMechId;
     private static int sent, duration;
+    private record SavedBar(int slot, int[] choices) {}
+    private static void saveCurrent() {
+        if (activeMechId != null) SAVED.put(activeMechId, new SavedBar(slot, choices.clone()));
+    }
     static Component gearName(int id) {
         return Component.translatable("item.starfall_blueprint."+BestPilotLayout.key(id));
     }
     static void drawSlot(GuiGraphics g, BestMechEntity m, int index, int x, int y) {
         int id=choice(m,index), mask=m.pilotMask(index);
-        int glyph=id==18 && mask!=0 ? Integer.numberOfTrailingZeros(mask) : id;
-        HangarGlyph.pilot(glyph).draw(g,x,y,id==18);
+        int glyph=id==BestPilotLayout.EMPTY_ID && mask!=0 ? Integer.numberOfTrailingZeros(mask) : id;
+        HangarGlyph.pilot(glyph).draw(g,x,y,id==BestPilotLayout.EMPTY_ID);
         if (Integer.bitCount(m.pilotOptions(index))>1) {
             int color=accent(m);
             g.fill(x+12,y-1,x+14,y+1,color);
@@ -32,13 +41,17 @@ final class BestPilotBar {
     }
     static int choice(BestMechEntity m, int index) {
         int options = m.pilotOptions(index);
-        if (options == 0) return 18;
+        if (options == 0) return BestPilotLayout.EMPTY_ID;
         if ((options & (1 << choices[index])) != 0) return choices[index];
         int installed = options & (BestPilotLayout.bit(m.baseArm()) | BestPilotLayout.bit(m.baseWeapon()));
         return Integer.numberOfTrailingZeros(installed == 0 ? options : installed);
     }
     static void choose(BestMechEntity m, int id) {
-        if ((m.pilotOptions(slot) & (1 << id)) != 0) choices[slot] = id;
+        if ((m.pilotOptions(slot) & (1 << id)) != 0) {
+            choices[slot] = id;
+            captionTicks = 50;
+            saveCurrent();
+        }
     }
     static void cycleKey(BestMechEntity m, Minecraft mc) {
         var key = BestMechClient.CYCLE;
@@ -58,21 +71,35 @@ final class BestPilotBar {
     }
 
     static void reset(BestMechEntity mech) {
-        slot = 0;
-        java.util.Arrays.fill(choices, -1);
+        saveCurrent();
+        if (mech != null) {
+            activeMechId = mech.getUUID();
+            SavedBar prev = SAVED.get(activeMechId);
+            if (prev != null) {
+                slot = Math.clamp(prev.slot(), 0, 8);
+                System.arraycopy(prev.choices(), 0, choices, 0, 9);
+            } else {
+                slot = 0;
+                java.util.Arrays.fill(choices, -1);
+            }
+        } else {
+            activeMechId = null;
+        }
         sent = -1;
         duration = 0;
         speed = vertical = 0;
         leftHeld = rightHeld = true;
-        if (mech != null) {
-            intro = shown ? 45 : 180;
-            shown = true;
-        }
+        lastCaption = "";
+        captionTicks = mech != null ? 55 : 0;
     }
 
     static void select(int index) {
-        if (slot != index) duration = 0;
+        if (slot != index) {
+            duration = 0;
+            captionTicks = 50;
+        }
         slot = index;
+        saveCurrent();
         var options = Minecraft.getInstance().options;
         leftHeld = options.keyAttack.isDown();
         rightHeld = options.keyUse.isDown();
@@ -89,7 +116,12 @@ final class BestPilotBar {
     }
 
     static int input(BestMechEntity m, boolean left, boolean right) {
-        if (intro > 0) intro--;
+        if (captionTicks > 0) captionTicks--;
+        String switchState = slot + ":" + choice(m, slot) + ":" + m.missileMode().code() + ":" + (m.liftTargetId() > 0) + ":" + m.flying();
+        if (!switchState.equals(lastCaption)) {
+            lastCaption = switchState;
+            captionTicks = 50;
+        }
         double dy = m.getY() - m.yo;
         double horizontal = Math.hypot(m.getX() - m.xo, m.getZ() - m.zo);
         speed += .35 * (Math.min(80, 20 * Math.hypot(horizontal, dy)) - speed);
@@ -108,7 +140,13 @@ final class BestPilotBar {
             return left ? BestMechEntity.INPUT_PRIMARY : 0;
         }
         if (id >= 9 && id < 13) return left ? BestMechEntity.INPUT_PRIMARY : 0;
-        if (id >= 13 && id < 18) {
+        if (id == 19) {
+            int bits = 0;
+            if (left) bits |= BestMechEntity.INPUT_PRIMARY;
+            if (right) bits |= BestMechEntity.INPUT_ALT_FIRE;
+            return bits;
+        }
+        if (id >= 13 && id < 19) {
             int bits = 0;
             if (left) bits |= BestMechEntity.INPUT_SECONDARY;
             if (right) bits |= BestMechEntity.INPUT_ALT_FIRE;
@@ -119,8 +157,6 @@ final class BestPilotBar {
             case 4 -> send(3);
             case 5 -> send(9);
             case 6 -> send(8);
-            case 7 -> BestMechClient.help();
-            case 8 -> style = (style + 1) % 3;
         }
         return 0;
     }
@@ -143,7 +179,9 @@ final class BestPilotBar {
                     +(m.missileMode().cruise()?"巡航":"手动")+" · "+BestMechClient.PAYLOAD.getTranslatedKeyMessage().getString()
                     +" "+m.missileMode().round().label+" ×"+(m.syncedAmmo()<0 || Minecraft.getInstance().player.isCreative()?"∞":m.syncedAmmo())
                     +" · 左单发 / 右三联";
-            case 18 -> m.pilotMask(slot) == 0 ? "空槽  ·  在终端配置" : "暂无兼容装备";
+            case 18 -> "重型轨道炮  ·  左键蓄力穿甲 / 右键超载重炮";
+            case 19 -> "工程维修仪  ·  左键维修友方机甲 / 右键自身整备";
+            case BestPilotLayout.EMPTY_ID -> m.pilotMask(slot) == 0 ? "空槽  ·  在终端配置" : "暂无兼容装备";
             default -> gearName(id).getString() + (Integer.bitCount(m.pilotOptions(slot)) > 1
                     ? "  ·  " + BestMechClient.CYCLE.getTranslatedKeyMessage().getString() + " 轮换 / 长按轮盘" : "  ·  左键按住使用");
         };
@@ -167,7 +205,7 @@ final class BestPilotBar {
         for (int i=1;i<5;i++) g.fill(x+width*i/5,y+10,x+width*i/5+1,y+13,0xff122334);
     }
 
-    static void draw(GuiGraphics g, BestMechEntity m, String helpKey) {
+    static void draw(GuiGraphics g, BestMechEntity m) {
         var mc = Minecraft.getInstance();
         var f = mc.font;
         int w = g.guiWidth(), h = g.guiHeight(), center = w / 2, color = accent(m);
@@ -224,21 +262,19 @@ final class BestPilotBar {
         g.fill(selX + 6, selY - 1, selX + 18, selY, color);
         drawHotbarSlotContent(g, f, mc, m, slot, barX + 1 + slot * 20, barY + 1, color, true);
 
-        // Clean MC-positioned selected action label
-        String title = caption(m);
-        int half = Math.min(w / 2 - 8, f.width(title) / 2 + 7);
-        int labelY = mc.player.isCreative() ? h - 38 : h - 59;
-        g.fill(center - half - 1, labelY - 1, center + half + 1, labelY + 13, 0x772a4356);
-        g.fill(center - half, labelY, center + half, labelY + 12, bg);
-        BestMechClient.drawFit(g, Component.literal(title), center - half + 7, labelY + 2, half * 2 - 12, WHITE);
-
-        if (intro > 0 && mc.screen == null) {
-            String descendKey = BestMechClient.DESCEND.getTranslatedKeyMessage().getString();
-            String hint = "滚轮选槽 · 左键执行 · 双击跳跃飞行 · " + descendKey + " 下降 · " + helpKey + " 帮助";
-            int wide = Math.min(w - 12, f.width(hint) + 14);
-            g.fill(center - wide / 2 - 1, 79, center + wide / 2 + 1, 96, rim);
-            g.fill(center - wide / 2, 80, center + wide / 2, 95, bg);
-            BestMechClient.drawFit(g, Component.literal(hint), center - wide / 2 + 7, 84, wide - 14, color);
+        // MC-style temporary action tooltip: shown only when switching slots/modes, fades out and hides otherwise.
+        if (captionTicks > 0) {
+            String title = caption(m);
+            float fade = Math.min(1f, captionTicks / 12f);
+            int alpha = Math.max(8, (int) (fade * 255));
+            int half = Math.min(w / 2 - 8, f.width(title) / 2 + 7);
+            int labelY = mc.player.isCreative() ? h - 38 : h - 59;
+            int boxBg = ((int) (fade * ((bg >>> 24) & 0xff)) << 24) | (bg & 0x00ffffff);
+            int boxBorder = ((int) (fade * 0x77) << 24) | 0x2a4356;
+            int textColor = (alpha << 24) | (WHITE & 0x00ffffff);
+            g.fill(center - half - 1, labelY - 1, center + half + 1, labelY + 13, boxBorder);
+            g.fill(center - half, labelY, center + half, labelY + 12, boxBg);
+            BestMechClient.drawFit(g, Component.literal(title), center - half + 7, labelY + 2, half * 2 - 12, textColor);
         }
     }
 
@@ -246,7 +282,7 @@ final class BestPilotBar {
                                               BestMechEntity m, int index, int sx, int sy, int color, boolean active) {
         int id = choice(m, index);
         drawSlot(g, m, index, sx + 2, sy + 2);
-        if (id >= 9 && id < 18 && (id < 13 ? m.drillCooldown() : m.weaponCooldownSynced()) > 0) {
+        if (id >= 9 && id < BestPilotLayout.EMPTY_ID && (id < 13 ? m.drillCooldown() : m.weaponCooldownSynced()) > 0) {
             g.fill(sx + 2, sy + 17, sx + 18, sy + 19, GOLD);
         }
         var key = mc.options.keyHotbarSlots[index].getTranslatedKeyMessage();

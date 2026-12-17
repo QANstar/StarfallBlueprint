@@ -20,9 +20,9 @@ import static cn.starfall.blueprint.client.HangarGlyph.*;
 public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMechLoadoutMenu> {
     private static final String[] SLOTS = {"通用模块", "工程臂", "机身", "动力核心", "行走部件", "武器", "僚机", "无线充电"};
     private static final HangarGlyph[] SOCKETS = {CHIP, TOOLS, BODY, CORE, LEGS, WEAPONS, DRONE, RADIO};
-    private static final int[] ACTION_IDS = {0, 1, 2, 4, 5, 6, 7, 8};
-    private static final String[] ACTION_NAMES = {"机械手", "全部工具", "全部武器", "采集模式", "飞行", "终端", "指南", "仪表"};
-    private static final String[] GEAR = {"钻切", "挖掘", "重钻", "重铲", "近战", "机枪", "狙击", "激光", "爆破"};
+    private static final int[] ACTION_IDS = {0, 1, 2, 4, 5, 6};
+    private static final String[] ACTION_NAMES = {"机械手", "全部工具", "全部武器", "采集模式", "飞行", "终端"};
+    private static final String[] GEAR = {"钻切", "挖掘", "重钻", "重铲", "近战", "机枪", "狙击", "激光", "爆破", "轨道炮", "维修仪"};
     private static final String[] RACK_LABELS = {
             "攻击", "防御", "维修", "医疗",
             "散热", "驱动", "自修", "友修",
@@ -37,10 +37,10 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     };
     private float previewYaw = 32f;
     private boolean draggingPreview, packing, lastRackMode, settings;
-    private HangarIcon friendly, terrain;
+    private HangarIcon friendly, terrain, hudStyle;
     static boolean renderingPreview;
     private int editing = -1;
-    private final HangarIcon[] choices = new HangarIcon[18];
+    private final HangarIcon[] choices = new HangarIcon[20];
     private final HangarIcon[] slots = new HangarIcon[9];
 
     public BestMechLoadoutScreen(BestMechLoadoutMenu menu, Inventory inventory, Component title) {
@@ -67,23 +67,30 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         lastRackMode = menu.rackMode();
         java.util.Arrays.fill(choices, null);
         if (settings) {
-            friendly=button(198,77,58,TARGET,"友伤",()->send(BestMechLoadoutMenu.ACTION_FRIENDLY));
-            terrain=button(198,114,58,BLAST,"地形",()->send(BestMechLoadoutMenu.ACTION_TERRAIN));
-            button(178,157,78,BACK,"返回终端",()->view(-1,false));
+            friendly=button(194,54,62,TARGET,"友伤",()->send(BestMechLoadoutMenu.ACTION_FRIENDLY));
+            terrain=button(194,86,62,BLAST,"地形",()->send(BestMechLoadoutMenu.ACTION_TERRAIN));
+            hudStyle=button(194,118,62,GAUGE,BestPilotBar.styleLabel(),()->BestPilotBar.cycleStyle());
+            button(194,150,62,GUIDE,"查看",()->BestMechClient.help(this));
+            button(178,186,78,BACK,"返回终端",()->view(-1,false)).selected=true;
         } else if (editing>=0) {
             for (int i=0;i<9;i++) {
                 int id=i;
                 slots[i]=button(9+i*32,25,29,EMPTY,"槽位 "+(i+1),() -> editing=id);
                 slots[i].setHeight(25);
-                choices[9+i]=button(9+i%5*58,146+i/5*22,54,pilot(9+i),GEAR[i],() -> edit(9+id))
-                        .hint(Component.translatable("item.starfall_blueprint."+BestPilotLayout.key(9+i)));
+            }
+            for (int i=0;i<GEAR.length;i++) {
+                int gearId = 9 + i;
+                int row = i < 6 ? 0 : 1, col = i < 6 ? i : i - 6;
+                int w = row == 0 ? 46 : 55, step = row == 0 ? 48 : 58;
+                choices[gearId]=button(9+col*step,146+row*22,w,pilot(gearId),GEAR[i],() -> edit(gearId))
+                        .hint(Component.translatable("item.starfall_blueprint."+BestPilotLayout.key(gearId)));
             }
             for (int i=0;i<ACTION_IDS.length;i++) {
                 int actionId = ACTION_IDS[i];
-                choices[actionId]=button(9+(i%4)*72,68+(i/4)*24,69,pilot(actionId),ACTION_NAMES[i],() -> edit(actionId));
+                choices[actionId]=button(9+(i%3)*96,68+(i/3)*24,93,pilot(actionId),ACTION_NAMES[i],() -> edit(actionId));
             }
-            button(9,209,74,CLEAR,"清空本槽",() -> edit(18));
-            button(87,209,86,RESET,"恢复本槽默认",() -> edit(19));
+            button(9,209,74,CLEAR,"清空本槽",() -> edit(BestPilotLayout.EMPTY_ID));
+            button(87,209,86,RESET,"恢复本槽默认",() -> edit(BestPilotLayout.RESET_ID));
             button(212,209,83,BACK,"返回终端",() -> view(-1,false)).selected=true;
         } else if (packing) {
             button(67,138,80,BACK,"取消",() -> view(-1,false));
@@ -94,8 +101,8 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         } else if (menu.rackMode()) {
             button(8,204,118,BACK,"返回终端总览",() -> send(BestMechLoadoutMenu.ACTION_TOGGLE_RACK)).selected=true;
         } else {
-            button(104,204,21,CONTROL,"战斗设置",()->{ settings=true; hoveredSlot=null; draggingPreview=false; rebuildWidgets(); })
-                    .hint(Component.literal("战斗设置 · 友军伤害与地形破坏"));
+            button(104,204,21,CONTROL,"终端设置",()->{ settings=true; hoveredSlot=null; draggingPreview=false; rebuildWidgets(); })
+                    .hint(Component.literal("终端设置 · 战斗开关、仪表样式与操作指南"));
             var rackBtn = button(7,204,47,CHIP,"扩展槽",() -> send(BestMechLoadoutMenu.ACTION_TOGGLE_RACK));
             rackBtn.hint(Component.literal("展开全部无人机、模块、工程臂与武器挂载槽"));
             rackBtn.selected = menu.rackInstalledCount() > 0;
@@ -266,21 +273,28 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         int x=leftPos,y=topPos;
         g.fill(0,0,width,height,0x99050c15);
         if (settings) {
-            frame(g,font,x+36,y+48,232,140,"BEST   /   战斗设置");
-            boolean unlocked=mech.hasUpgrade(cn.starfall.blueprint.BestMechProgression.TIANPU);
-            boolean access=unlocked && (mech.getControllingPassenger()==null || mech.getControllingPassenger()==minecraft.player);
+            frame(g,font,x+34,y+24,236,188,"BEST   /   终端设置");
+            boolean access=mech.getControllingPassenger()==null || mech.getControllingPassenger()==minecraft.player;
             friendly.active=terrain.active=access;
-            friendly.selected=unlocked && mech.friendlyFireSynced();
-            terrain.selected=unlocked && mech.terrainDamageSynced();
+            friendly.selected=mech.friendlyFireSynced();
+            terrain.selected=mech.terrainDamageSynced();
             friendly.accent=terrain.accent=AMBER;
             friendly.setMessage(Component.literal(friendly.selected?"已开":"已关"));
             terrain.setMessage(Component.literal(terrain.selected?"已开":"已关"));
-            g.drawString(font,"友军伤害",x+48,y+77,WHITE,false);
-            g.drawString(font,"含玩家、宠物和中立生物",x+48,y+90,MUTED,false);
-            StarfallUi.divider(g,x+48,y+106,208);
-            g.drawString(font,"地形破坏",x+48,y+114,WHITE,false);
-            g.drawString(font,"允许爆破弹破坏方块",x+48,y+127,MUTED,false);
-            g.drawString(font,!unlocked?"需安装天瀑":access?"切换后立即生效":"驾驶员正在使用",x+48,y+163,access?CYAN:AMBER,false);
+            hudStyle.accent=CYAN;
+            hudStyle.setMessage(Component.literal(BestPilotBar.styleLabel()));
+            g.drawString(font,"友军伤害",x+46,y+54,WHITE,false);
+            g.drawString(font,"含玩家、宠物和中立生物",x+46,y+65,MUTED,false);
+            StarfallUi.divider(g,x+46,y+79,210);
+            g.drawString(font,"地形破坏",x+46,y+86,WHITE,false);
+            g.drawString(font,"允许爆破弹与重型轨道炮破坏方块",x+46,y+97,MUTED,false);
+            StarfallUi.divider(g,x+46,y+111,210);
+            g.drawString(font,"仪表样式",x+46,y+118,WHITE,false);
+            g.drawString(font,"切换驾驶舱左上角仪表显示",x+46,y+129,MUTED,false);
+            StarfallUi.divider(g,x+46,y+143,210);
+            g.drawString(font,"操作指南",x+46,y+150,WHITE,false);
+            g.drawString(font,"查看全部机甲按键与说明",x+46,y+161,MUTED,false);
+            g.drawString(font,access?"所有设置立即生效":"驾驶员使用中，暂不可修改",x+46,y+192,access?CYAN:AMBER,false);
         } else if (packing) {
             frame(g,font,x+44,y+72,216,100,"BEST");
             g.drawString(font,"收纳机甲",x+54,y+78,WHITE,false);
@@ -293,13 +307,13 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
                 slots[i].selected=i==editing;
                 slots[i].accent=accent;
             }
-            for(int i=0;i<18;i++) {
+            for(int i=0;i<choices.length;i++) {
                 if (choices[i] == null) continue;
                 choices[i].selected=(mask & (1<<i))!=0;
                 choices[i].accent=accent;
                 choices[i].active=i<9 || ((mech.availableGear()|mask)&(1<<i))!=0;
             }
-            g.drawString(font,"功能   /   选择一项替换当前槽（机械手右键可抓取吊运）",x+9,y+54,accent,false);
+            g.drawString(font,"功能   /   选择一项替换当前槽",x+9,y+54,accent,false);
             g.drawString(font,"指定装备   /   同类可多选，再次点击移除",x+9,y+134,accent,false);
             g.drawString(font,"灰色装备需要兼容机型，并装配或放入货舱",x+9,y+194,MUTED,false);
         }

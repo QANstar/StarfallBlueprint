@@ -9,10 +9,43 @@ import net.minecraft.world.phys.Vec3;
 
 /** Additive volumetric cores, spiral rails and expanding impact rings, independent of particle settings. */
 public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
+    private static final class EffectTypes extends RenderStateShard {
+        private EffectTypes() { super("", () -> {}, () -> {}); }
+        /** Additive glow without depth writes (MAIN_TARGET so it renders cleanly in 1st/3rd person and never erases water). */
+        static final RenderType ADDITIVE = RenderType.create(
+                "starfall_additive_energy",
+                DefaultVertexFormat.POSITION_COLOR,
+                VertexFormat.Mode.QUADS,
+                1536,
+                false,
+                true,
+                RenderType.CompositeState.builder()
+                        .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+                        .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setCullState(NO_CULL)
+                        .createCompositeState(false));
+        /** Standard alpha-blended energy without depth writes (preserves colour for rose shields). */
+        static final RenderType ALPHA = RenderType.create(
+                "starfall_alpha_energy",
+                DefaultVertexFormat.POSITION_COLOR,
+                VertexFormat.Mode.QUADS,
+                1536,
+                false,
+                true,
+                RenderType.CompositeState.builder()
+                        .setShaderState(POSITION_COLOR_SHADER)
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setCullState(NO_CULL)
+                        .createCompositeState(false));
+    }
+    public static final RenderType ADDITIVE_ENERGY = EffectTypes.ADDITIVE;
+    public static final RenderType ALPHA_ENERGY = EffectTypes.ALPHA;
     public BlackDogBeamRenderer(EntityRendererProvider.Context context){super(context);}
     public ResourceLocation getTextureLocation(BlackDogBeam entity){return StarfallBlueprint.id("textures/models/armor/blackdog_exosuit.png");}
     @Override public void render(BlackDogBeam beam,float yaw,float partial,PoseStack pose,MultiBufferSource source,int light){
-        var buffer=source.getBuffer(beam.style()==3?BlackDogShieldEffects.RENDER_TYPE:RenderType.lightning());float age=beam.tickCount+partial,alpha=Math.max(0,1-age/beam.lifetime());
+        var buffer=source.getBuffer(beam.style()==3?BlackDogShieldEffects.RENDER_TYPE:ADDITIVE_ENERGY);float age=beam.tickCount+partial,alpha=Math.max(0,1-age/beam.lifetime());
         int style=beam.style();Vec3 end=beam.end();int color=style==1?0x70ddff:style==2?0xffce65:style==3?0xe44d76:style==4?0xff8a45:style==5?0x83e7ff:0xff4868;
         if(style==3){
             var mc=net.minecraft.client.Minecraft.getInstance();if(mc.player!=null&&mc.options.getCameraType().isFirstPerson()&&beam.shieldOwner()==mc.player.getId())return;
@@ -20,6 +53,10 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
             return;
         }
         if(style==4){sphere(buffer,pose,Vec3.ZERO,1+age*.07,color,alpha*.65f);return;}
+        if(style==6){renderBlastExplosion(buffer,pose,age,alpha);return;}
+        if(style==7){renderClusterExplosion(buffer,pose,age,alpha);return;}
+        if(style==8){renderPulseExplosion(buffer,pose,age,alpha);return;}
+        if(style==9||style==10){renderRailgunBeam(buffer,pose,end,age,alpha,style==10);return;}
         double radius=style==5?.6:style==1?.16:style==2?.035:.045;
         tube(buffer,pose,Vec3.ZERO,end,radius*3.4,color,alpha*.16f,8);
         tube(buffer,pose,Vec3.ZERO,end,radius,color,alpha*.75f,8);
@@ -52,5 +89,164 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
     public static void sphere(VertexConsumer b,PoseStack p,Vec3 center,double radius,int color,float alpha){
         for(int i=0;i<7;i++){double angle=(i-3)*Math.PI/8,y=Math.sin(angle)*radius,r=Math.cos(angle)*radius;ring(b,p,center.add(0,y,0),new Vec3(1,0,0),new Vec3(0,0,1),r,.008,color,alpha);}
         for(int i=0;i<6;i++){double a=i*Math.PI/6;ring(b,p,center,new Vec3(Math.cos(a),0,Math.sin(a)),new Vec3(0,1,0),radius,.008,color,alpha);}
+    }
+    public static void filledSphere(VertexConsumer b,PoseStack p,Vec3 center,double radius,int color,float alpha){
+        int rings=7, segs=12;
+        for(int i=0;i<rings;i++){
+            double lat0=Math.PI*(-0.5+(double)i/rings), lat1=Math.PI*(-0.5+(double)(i+1)/rings);
+            double y0=Math.sin(lat0)*radius, r0=Math.cos(lat0)*radius;
+            double y1=Math.sin(lat1)*radius, r1=Math.cos(lat1)*radius;
+            for(int j=0;j<segs;j++){
+                double a0=2*Math.PI*j/segs, a1=2*Math.PI*(j+1)/segs;
+                Vec3 v00=center.add(Math.cos(a0)*r0,y0,Math.sin(a0)*r0);
+                Vec3 v01=center.add(Math.cos(a1)*r0,y0,Math.sin(a1)*r0);
+                Vec3 v11=center.add(Math.cos(a1)*r1,y1,Math.sin(a1)*r1);
+                Vec3 v10=center.add(Math.cos(a0)*r1,y1,Math.sin(a0)*r1);
+                vertex(b,p,v00,color,alpha); vertex(b,p,v01,color,alpha);
+                vertex(b,p,v11,color,alpha); vertex(b,p,v10,color,alpha);
+            }
+        }
+    }
+    /** Heavy HE Blast: incandescent fireball core + crimson shock dome + dual blast rings. */
+    private static void renderBlastExplosion(VertexConsumer b,PoseStack p,float age,float alpha){
+        float t=Math.min(1f,age/16f);
+        double grow=Math.sqrt(t);
+        float coreAlpha=Math.max(0f,1f-t*1.45f);
+        if(coreAlpha>0.02f) filledSphere(b,p,Vec3.ZERO,0.75+grow*2.15,0xfff2b8,coreAlpha*0.92f);
+        filledSphere(b,p,Vec3.ZERO,1.15+grow*3.35,0xff6e1a,alpha*0.62f);
+        filledSphere(b,p,Vec3.ZERO,1.5+grow*4.45,0xd42b10,alpha*0.28f);
+        ring(b,p,Vec3.ZERO,new Vec3(1,0,0),new Vec3(0,0,1),1.2+grow*6.6,0.16*alpha+0.04,0xffb340,alpha*0.92f);
+        Vec3 tiltU=new Vec3(0.866,0.5,0), tiltV=new Vec3(-0.35,0.61,0.71).normalize();
+        ring(b,p,Vec3.ZERO,tiltU,tiltV,0.9+grow*5.1,0.10*alpha+0.03,0xff5a18,alpha*0.68f);
+    }
+    /** Cluster Airburst: central golden flash + 8 radial sub-munition scatter streaks & secondary detonations. */
+    private static void renderClusterExplosion(VertexConsumer b,PoseStack p,float age,float alpha){
+        float t=Math.min(1f,age/20f);
+        double grow=Math.sqrt(t);
+        float coreAlpha=Math.max(0f,1f-t*1.65f);
+        if(coreAlpha>0.02f) filledSphere(b,p,Vec3.ZERO,0.8+grow*2.35,0xfff39e,coreAlpha*0.88f);
+        ring(b,p,Vec3.ZERO,new Vec3(1,0,0),new Vec3(0,0,1),1.4+grow*7.2,0.11*alpha+0.03,0xffcf40,alpha*0.78f);
+        for(int i=0;i<8;i++){
+            double ang=i*(Math.PI/4)+0.32;
+            double elev=((i%3)-1)*0.48;
+            double maxDist=2.6+(i%3)*1.45;
+            Vec3 dir=new Vec3(Math.cos(ang),elev,Math.sin(ang)).normalize();
+            float delay=1.8f+(i%3)*1.7f;
+            float travel=Math.min(1f,age/(delay+2.5f));
+            Vec3 subPos=dir.scale(maxDist*travel);
+            if(t<0.65f){
+                float streakAlpha=Math.max(0f,(0.65f-t)/0.65f)*0.85f;
+                tube(b,p,Vec3.ZERO,subPos,0.055,0xffe46b,streakAlpha,5);
+            }
+            float subAge=age-delay;
+            if(subAge>0f){
+                float subT=Math.min(1f,subAge/11f);
+                float subAlpha=Math.max(0f,1f-subT);
+                double subGrow=Math.sqrt(subT);
+                filledSphere(b,p,subPos,0.35+subGrow*1.45,0xff9426,subAlpha*0.68f);
+                if(subAlpha>0.35f) filledSphere(b,p,subPos,0.22+subGrow*0.75,0xfff7b8,(subAlpha-0.35f)*1.3f);
+                ring(b,p,subPos,new Vec3(1,0,0),new Vec3(0,0,1),0.45+subGrow*2.25,0.06*subAlpha+0.02,0xffd24d,subAlpha*0.85f);
+            }
+        }
+    }
+    /** EMP Pulse Detonation: cyan-violet electromagnetic field dome + triple gyro rings + 8 crackling 3D lightning arcs. */
+    private static void renderPulseExplosion(VertexConsumer b,PoseStack p,float age,float alpha){
+        float t=Math.min(1f,age/18f);
+        double grow=Math.sqrt(t);
+        float coreAlpha=Math.max(0f,1f-t*1.7f);
+        if(coreAlpha>0.02f) filledSphere(b,p,Vec3.ZERO,0.65+grow*1.9,0xdcfdff,coreAlpha*0.92f);
+        filledSphere(b,p,Vec3.ZERO,0.95+grow*4.6,0x2cd4ff,alpha*0.36f);
+        filledSphere(b,p,Vec3.ZERO,1.15+grow*5.5,0x8a52ff,alpha*0.20f);
+        ring(b,p,Vec3.ZERO,new Vec3(1,0,0),new Vec3(0,0,1),1.0+grow*6.2,0.14*alpha+0.03,0x4de8ff,alpha*0.92f);
+        ring(b,p,Vec3.ZERO,new Vec3(0.707,0.707,0),new Vec3(0,0,1),0.9+grow*5.4,0.09*alpha+0.025,0xa46eff,alpha*0.80f);
+        ring(b,p,Vec3.ZERO,new Vec3(0.707,-0.707,0),new Vec3(0,0,1),0.9+grow*5.4,0.09*alpha+0.025,0x58e4ff,alpha*0.80f);
+        int seed=(int)(age*1.5f);
+        double arcReach=1.6+grow*4.8;
+        for(int i=0;i<8;i++){
+            double baseYaw=i*(Math.PI/4)+seed*0.41;
+            double basePitch=((i%3)-1)*0.55+Math.sin(seed+i*1.7)*0.25;
+            Vec3 dir=new Vec3(Math.cos(baseYaw)*Math.cos(basePitch),Math.sin(basePitch),Math.sin(baseYaw)*Math.cos(basePitch)).normalize();
+            Vec3 u=dir.cross(new Vec3(0,1,0)); if(u.lengthSqr()<0.01) u=new Vec3(1,0,0); else u=u.normalize();
+            Vec3 v=u.cross(dir).normalize();
+            Vec3 prev=Vec3.ZERO;
+            for(int seg=1;seg<=4;seg++){
+                double frac=seg/4.0;
+                double j1=Math.sin(seed*3.1+i*5.3+seg*2.7)*0.55*(1.0-Math.abs(frac-0.5));
+                double j2=Math.cos(seed*2.3+i*4.1+seg*3.9)*0.55*(1.0-Math.abs(frac-0.5));
+                Vec3 next=dir.scale(arcReach*frac).add(u.scale(j1)).add(v.scale(j2));
+                tube(b,p,prev,next,0.052*alpha+0.018,seg%2==0?0xffffff:0x5ceeff,alpha*0.95f,4);
+                prev=next;
+            }
+        }
+    }
+    /** Heavy Shoulder Railgun: brutal golden-white kinetic-EM blast with Mach shockwave cones & colossal impact dome. */
+    private static void renderRailgunBeam(VertexConsumer b,PoseStack p,Vec3 end,float age,float alpha,boolean overcharge){
+        double len=end.length();
+        if(len<0.05)return;
+        Vec3 axis=end.scale(1.0/len);
+        Vec3 right=axis.cross(new Vec3(0,1,0));
+        if(right.lengthSqr()<0.01) right=new Vec3(1,0,0); else right=right.normalize();
+        Vec3 up=right.cross(axis).normalize();
+
+        float life=overcharge?34f:26f;
+        float t=Math.min(1f,age/life);
+        double grow=Math.sqrt(t);
+        // Distinct solar-gold & fiery-amber kinetic palette (unmistakably heavier than the cyan laser).
+        int outerColor=overcharge?0xff5418:0xff8c24;
+        int midColor=overcharge?0xffd054:0xffe07a;
+        int coreColor=0xfffbe8;
+        double baseR=overcharge?1.05:0.62;
+        double shrink=Math.max(0.18,1.0-t*0.58);
+
+        // Colossal kinetic plasma wake, fiery sheath, and blinding white-gold tungsten core.
+        tube(b,p,Vec3.ZERO,end,baseR*2.9*shrink,outerColor,alpha*0.22f,12);
+        tube(b,p,Vec3.ZERO,end,baseR*1.15*shrink,midColor,alpha*0.84f,10);
+        tube(b,p,Vec3.ZERO,end,baseR*0.44*shrink,coreColor,Math.min(1f,alpha*1.25f),8);
+
+        // Dense expanding Mach shockwave rings breaking the sound barrier along the entire 160m shot.
+        double step=overcharge?3.4:4.2;
+        double maxRenderDist=Math.min(len,160.0);
+        for(double d=1.8;d<maxRenderDist-1.0;d+=step){
+            double ringR=(overcharge?1.45:0.95)+grow*(overcharge?3.6:2.3);
+            double thick=(overcharge?0.14:0.095)*alpha+0.025;
+            int ringColor=((int)(d/step)%2==0)?midColor:outerColor;
+            ring(b,p,axis.scale(d),right,up,ringR,thick,ringColor,alpha*0.85f);
+        }
+
+        // Twin high-voltage golden-white helical plasma shock trails.
+        double spiralLen=Math.min(len,110.0);
+        int steps=Math.max(10,(int)(spiralLen*1.8));
+        double coilR=(overcharge?1.35:0.85)*(1.0+t*0.55);
+        for(int rail=0;rail<2;rail++){
+            Vec3 last=null;
+            for(int i=0;i<=steps;i++){
+                double dist=spiralLen*i/steps;
+                double ang=dist*0.65+age*0.6+rail*Math.PI;
+                Vec3 pt=axis.scale(dist).add(right.scale(Math.cos(ang)*coilR)).add(up.scale(Math.sin(ang)*coilR));
+                if(last!=null) tube(b,p,last,pt,overcharge?0.095:0.058,rail==0?coreColor:outerColor,alpha*0.88f,4);
+                last=pt;
+            }
+        }
+
+        // Violent muzzle blast rings & incandescent breech flash.
+        ring(b,p,Vec3.ZERO,right,up,(overcharge?1.4:0.9)+grow*(overcharge?3.8:2.4),overcharge?0.16:0.11,midColor,alpha*0.95f);
+        ring(b,p,axis.scale(1.6),right,up,(overcharge?1.0:0.65)+grow*(overcharge?2.9:1.8),overcharge?0.12:0.08,outerColor,alpha*0.85f);
+        if(t<0.5f) {
+            float mAlpha=(1f-t/0.5f);
+            filledSphere(b,p,Vec3.ZERO,(overcharge?2.2:1.4)*(0.4+0.6*mAlpha),midColor,mAlpha*0.72f);
+            filledSphere(b,p,Vec3.ZERO,(overcharge?1.15:0.75)*mAlpha,coreColor,mAlpha*0.95f);
+        }
+
+        // Earth-shattering terminal kinetic impact dome, vertical plasma pillar, and ground shockwaves.
+        double domeR=(overcharge?1.8:1.1)+grow*(overcharge?6.8:4.0);
+        filledSphere(b,p,end,domeR,outerColor,alpha*0.42f);
+        filledSphere(b,p,end,domeR*0.65,midColor,alpha*0.68f);
+        if(t<0.65f) filledSphere(b,p,end,domeR*0.38,coreColor,(1f-t/0.65f)*0.95f);
+        ring(b,p,end,new Vec3(1,0,0),new Vec3(0,0,1),(overcharge?2.0:1.2)+grow*(overcharge?10.5:6.2),overcharge?0.24:0.15,midColor,alpha*0.95f);
+        ring(b,p,end,right,up,(overcharge?1.8:1.1)+grow*(overcharge?8.2:4.8),overcharge?0.18:0.12,outerColor,alpha*0.88f);
+        // Towering vertical shock pillar erupting from impact.
+        double pillarH=(overcharge?22.0:12.0)*Math.min(1.0,grow*1.3);
+        tube(b,p,end,end.add(0,pillarH,0),(overcharge?1.4:0.75)*shrink,outerColor,alpha*0.32f,10);
+        tube(b,p,end,end.add(0,pillarH*0.85,0),(overcharge?0.55:0.30)*shrink,coreColor,alpha*0.75f,8);
     }
 }

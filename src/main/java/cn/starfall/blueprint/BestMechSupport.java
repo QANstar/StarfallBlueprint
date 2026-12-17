@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 public final class BestMechSupport {
     public static final String REPAIR = "best_mech_repair_module";
     public static final String FRIENDLY_REPAIR = "best_mech_friendly_repair_module";
+    public static final String REPAIR_BEAM = "best_mech_repair_beam";
     private static final String LAST_PILOT = "BestSupportPilot";
     public static final String MAINTENANCE_DRONE = "best_mech_maintenance_drone";
     public static final String HEALING_DRONE = "best_mech_healing_drone";
@@ -52,9 +53,7 @@ public final class BestMechSupport {
         if (target == source || target == pilot) return true;
         if (target instanceof BestMechEntity other) {
             if (other.getControllingPassenger() instanceof Player driver) return allied(pilot, driver);
-            return other.getPassengers().isEmpty() && other.onGround()
-                    && other.getPersistentData().hasUUID(LAST_PILOT)
-                    && pilot.getUUID().equals(other.getPersistentData().getUUID(LAST_PILOT));
+            return other.getPassengers().isEmpty();
         }
         if (target instanceof Player player) return allied(pilot, player);
         if (target instanceof TamableAnimal pet)
@@ -86,12 +85,6 @@ public final class BestMechSupport {
         int healCount = mech.droneCountOf(BestMechDrones.Kind.HEALING);
         boolean hasRepair = mech.hasRepairModule();
         boolean hasFriendly = mech.hasFriendlyRepairModule();
-        boolean hasAnyDrone = maintCount > 0 || healCount > 0;
-        if (hasAnyDrone && mech.tickCount % 5 == 0) {
-            double phase = mech.tickCount * .12;
-            level.sendParticles(ParticleTypes.END_ROD, mech.getX() + Math.cos(phase) * 1.8,
-                    mech.getY() + 2.4, mech.getZ() + Math.sin(phase) * 1.8, 1, 0, 0, 0, 0);
-        }
         // Run medical drone pulse independently when healing drones are installed
         if (healCount > 0 && mech.tickCount % Math.ceilDiv(40, healCount) == 0) {
             runSupportPulse(level, mech, 10, true, false, false, true);
@@ -125,10 +118,123 @@ public final class BestMechSupport {
             ItemStack stack = mech.cargo().getItem(slot);
             stack.shrink(1); mech.cargo().setChanged();
             target.heal(isDrone ? 4 : 2);
-            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, target.getX(), target.getY() + 1,
-                    target.getZ(), 5, .4, .4, .4, 0);
+            if (target instanceof BestMechEntity repairedMech) {
+                repairedMech.repairFromBeam(0, isDrone ? 80 : 40, isDrone ? 80 : 40, 0);
+            }
+            if (isDrone) {
+                boolean ownTarget = target == mech || target == mech.getControllingPassenger();
+                net.minecraft.world.phys.Vec3 hoverPos;
+                if (ownTarget) {
+                    float yawRad = mech.yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD;
+                    double sideSign = medical ? -1.0 : 1.0;
+                    hoverPos = mech.position().add(
+                            Math.sin(yawRad) * 1.55 - Math.cos(yawRad) * (1.75 * sideSign),
+                            Math.max(1.2, mech.getBbHeight() * 0.55),
+                            -Math.cos(yawRad) * 1.55 - Math.sin(yawRad) * (1.75 * sideSign));
+                } else {
+                    hoverPos = target.position().add(0, target.getBbHeight() + 0.65, 0);
+                }
+                BestMechDrones.dispatch(mech, medical ? BestMechDrones.Kind.HEALING : BestMechDrones.Kind.MAINTENANCE, hoverPos, 30);
+            }
+            if (target == mech || target == mech.getControllingPassenger()) {
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, mech.getX(), mech.getY() + 0.65,
+                        mech.getZ(), 2, .65, .25, .65, 0);
+            } else {
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, target.getX(), target.getY() + 1,
+                        target.getZ(), 4, .4, .4, .4, 0);
+            }
             return;
         }
+    }
+
+    /** Active Engineering Mech repair welder: left-hold repairs aimed allied mech, right-hold self-repairs. */
+    static boolean sustainRepairBeam(BestMechEntity mech, Player pilot, boolean selfMode) {
+        if (!(mech.level() instanceof ServerLevel level) || !mech.engineeringCapable() || !mech.isAlive()) return false;
+        boolean creative = pilot.isCreative();
+        int pulseCost = creative ? 0 : 1500;
+        if (!creative && !mech.ready(pulseCost)) return false;
+
+        boolean boosted = mech.hasRepairModule() || mech.hasFriendlyRepairModule();
+        if (selfMode) {
+            if (mech.getHealth() >= mech.getMaxHealth() && mech.wear() == 0 && mech.heat() == 0) return false;
+            mech.setRepairBeam(true, mech.position().add(0, mech.getBbHeight() * 0.55, 0));
+            if (mech.tickCount % 5 == 0) {
+                if (!creative) mech.spendSystems(pulseCost, 0, 0);
+                mech.repairFromBeam(boosted ? 5f : 3f, boosted ? 55 : 35, boosted ? 75 : 50, 0);
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, mech.getX(), mech.getY() + 0.65, mech.getZ(), 2, .7, .25, .7, 0);
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, mech.getX(), mech.getY() + 0.75, mech.getZ(), 4, .65, .25, .65, .05);
+                level.playSound(null, mech.blockPosition(), net.minecraft.sounds.SoundEvents.GRINDSTONE_USE,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.35f, 1.45f);
+            }
+            return true;
+        }
+
+        net.minecraft.world.phys.Vec3 eye = pilot.getEyePosition();
+        double reach = 14.0;
+        net.minecraft.world.phys.Vec3 end = eye.add(pilot.getLookAngle().scale(reach));
+        var block = level.clip(new net.minecraft.world.level.ClipContext(eye, end,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, pilot));
+        if (block.getType() != net.minecraft.world.phys.HitResult.Type.MISS) end = block.getLocation();
+
+        LivingEntity bestTarget = null;
+        double nearest = eye.distanceToSqr(end);
+        net.minecraft.world.phys.Vec3 hitPos = end;
+        for (var e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(eye, end).inflate(1.2),
+                c -> c != mech && c != pilot && c.isAlive() && isFriendly(mech, c))) {
+            var clip = e.getBoundingBox().inflate(0.55).clip(eye, end);
+            if (clip.isPresent() && eye.distanceToSqr(clip.get()) < nearest) {
+                nearest = eye.distanceToSqr(clip.get());
+                bestTarget = e;
+                hitPos = clip.get();
+            }
+        }
+        // Fallback: prefer nearest friendly damaged mech in front cone within 14 blocks.
+        if (bestTarget == null) {
+            net.minecraft.world.phys.Vec3 look = pilot.getLookAngle().normalize();
+            double bestDist = reach * reach;
+            for (var other : level.getEntitiesOfClass(BestMechEntity.class, mech.getBoundingBox().inflate(reach),
+                    m -> m != mech && m.isAlive() && isFriendly(mech, m))) {
+                net.minecraft.world.phys.Vec3 center = other.getBoundingBox().getCenter();
+                net.minecraft.world.phys.Vec3 to = center.subtract(eye);
+                double d2 = to.lengthSqr();
+                if (d2 < bestDist && d2 > 1e-4 && to.normalize().dot(look) > 0.78) {
+                    bestDist = d2;
+                    bestTarget = other;
+                    hitPos = center;
+                }
+            }
+        }
+        if (bestTarget == null) return false;
+
+        mech.setRepairBeam(true, hitPos);
+        if (mech.tickCount % 4 == 0) {
+            boolean applied = false;
+            if (bestTarget instanceof BestMechEntity allyMech) {
+                boolean hasSteel = findSupply(mech, "steel") >= 0;
+                int energyShare = (!creative && mech.energy() > mech.capacity() / 5 && allyMech.energy() < allyMech.capacity())
+                        ? Math.min(20_000, allyMech.capacity() - allyMech.energy()) : (creative && allyMech.energy() < allyMech.capacity() ? 20_000 : 0);
+                float hpGain = (boosted ? 6f : 4f) * (hasSteel ? 1.5f : 1f);
+                applied = allyMech.repairFromBeam(hpGain, boosted ? 65 : 45, boosted ? 80 : 60, energyShare);
+                if (applied && !creative) {
+                    mech.spendSystems(pulseCost + energyShare, 2, 0);
+                    if (hasSteel && mech.tickCount % 24 == 0) {
+                        int sSlot = findSupply(mech, "steel");
+                        if (sSlot >= 0) { mech.cargo().getItem(sSlot).shrink(1); mech.cargo().setChanged(); }
+                    }
+                }
+            } else if (bestTarget.getHealth() < bestTarget.getMaxHealth()) {
+                bestTarget.heal(boosted ? 3f : 2f);
+                applied = true;
+                if (!creative) mech.spendSystems(pulseCost, 2, 0);
+            }
+            if (applied) {
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, hitPos.x, hitPos.y, hitPos.z, 4, .45, .45, .45, 0);
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, hitPos.x, hitPos.y, hitPos.z, 8, .35, .35, .35, .09);
+                level.playSound(null, bestTarget.blockPosition(), net.minecraft.sounds.SoundEvents.GRINDSTONE_USE,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.35f, 1.55f);
+            }
+        }
+        return true;
     }
     private static void changchuanPulse(ServerLevel level, BestMechEntity mech, Player pilot) {
         var targets = level.getEntitiesOfClass(LivingEntity.class, mech.getBoundingBox().inflate(CHANGCHUAN_RADIUS),
@@ -146,8 +252,13 @@ public final class BestMechSupport {
             target.addEffect(new MobEffectInstance(MobEffects.REGENERATION, CHANGCHUAN_DURATION, 0));
             target.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, CHANGCHUAN_DURATION, 0));
             target.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, CHANGCHUAN_DURATION, 0));
-            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, target.getX(), target.getY() + 1,
-                    target.getZ(), 5, .4, .4, .4, 0);
+            if (target != mech && target != pilot) {
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, target.getX(), target.getY() + 0.85,
+                        target.getZ(), 3, .4, .35, .4, 0);
+            } else if (target == mech) {
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, mech.getX(), mech.getY() + 0.55,
+                        mech.getZ(), 2, .75, .2, .75, 0);
+            }
         }
     }
     private static int findSupply(BestMechEntity mech, String key) {

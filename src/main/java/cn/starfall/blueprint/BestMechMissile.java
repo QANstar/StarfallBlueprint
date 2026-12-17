@@ -4,6 +4,8 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,14 +22,21 @@ import net.minecraft.world.phys.Vec3;
 
 /** Each projectile keeps its own launch-time settings, even when the pilot switches gear. */
 public final class BestMechMissile extends Entity {
+    static final double GRAVITY = 0.045;
+    static final double CRUISE_GRAVITY = 0.030;
+    private static final EntityDataAccessor<Integer> ROUND_SYNC = SynchedEntityData.defineId(BestMechMissile.class, EntityDataSerializers.INT);
     private BestMissileMode mode=BestMissileMode.decode(0);
-    void setMode(BestMissileMode mode, LivingEntity lock) { this.mode=mode; focus=lock; }
+    void setMode(BestMissileMode mode, LivingEntity lock) {
+        this.mode=mode;
+        focus=lock;
+        entityData.set(ROUND_SYNC, mode.round().ordinal());
+    }
     private LivingEntity focus;
     private UUID pilotId, mechId;
     private boolean tianpu, friendlyFire, terrainDamage, fireControl;
     private double remaining;
     public BestMechMissile(EntityType<? extends BestMechMissile> type, Level level) { super(type, level); noPhysics=true; }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { builder.define(ROUND_SYNC, 0); }
     @Override protected void addAdditionalSaveData(CompoundTag tag) {}
     @Override protected void readAdditionalSaveData(CompoundTag tag) {}
     public void configure(ServerPlayer pilot, BestMechEntity mech, double range, boolean finalWeapon,
@@ -39,28 +48,53 @@ public final class BestMechMissile extends Entity {
         super.tick();
         Vec3 velocity=getDeltaMovement();
         if (level().isClientSide) {
-            for (int i=0;i<3;i++) { Vec3 p=position().subtract(velocity.scale(i*.2)); level().addParticle(ParticleTypes.FLAME,p.x,p.y,p.z,0,0,0); }
-            level().addParticle(ParticleTypes.SMOKE,getX(),getY(),getZ(),0,.01,0);
+            int roundIdx = entityData.get(ROUND_SYNC);
+            for (int i=0;i<3;i++) {
+                Vec3 p=position().subtract(velocity.scale(i*.22));
+                if (roundIdx == 1) {
+                    level().addParticle(ParticleTypes.FIREWORK, p.x, p.y, p.z, 0, 0, 0);
+                    if (i == 0) level().addParticle(ParticleTypes.CRIT, p.x, p.y, p.z, 0, .02, 0);
+                } else if (roundIdx == 2) {
+                    level().addParticle(ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y, p.z, 0, 0, 0);
+                    if (i == 0) level().addParticle(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 0, 0, 0);
+                } else {
+                    level().addParticle(ParticleTypes.FLAME, p.x, p.y, p.z, 0, 0, 0);
+                }
+            }
+            if (roundIdx == 0) level().addParticle(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 0, .02, 0);
+            else if (roundIdx == 1) level().addParticle(ParticleTypes.END_ROD, getX(), getY(), getZ(), 0, 0, 0);
+            else level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 0, .01, 0);
             return;
         }
         var world=(ServerLevel)level();
         var pilotEntity=pilotId==null?null:world.getPlayerByUUID(pilotId);
         var entity=mechId==null?null:world.getEntity(mechId);
         if (!(entity instanceof BestMechEntity mech) || !(pilotEntity instanceof ServerPlayer pilot) || !pilot.isAlive() || pilot.isSpectator()
-                || !mech.isAlive() || !mech.qualifiedFor(pilot) || tickCount>100 || remaining<=0
+                || !mech.isAlive() || !mech.qualifiedFor(pilot) || tickCount>140 || remaining<=0
                 || !world.hasChunkAt(blockPosition()) || !world.getWorldBorder().isWithinBounds(blockPosition())
                 || !world.mayInteract(pilot,blockPosition())) { discard(); return; }
         if (mode.cruise()) {
+            velocity = velocity.add(0, -CRUISE_GRAVITY, 0);
             if (focus!=null && !trackable(world,pilot,mech,focus)) focus=null;
             if (focus==null && tickCount%4==1) {
-                focus=world.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(16),
+                focus=world.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(18),
                         mob -> trackable(world,pilot,mech,mob)).stream()
                         .min(java.util.Comparator.comparingDouble(mob -> mob.distanceToSqr(this))).orElse(null);
             }
             if (focus!=null) {
-                velocity=focus.getBoundingBox().getCenter().subtract(position()).normalize().scale(velocity.length());
-                setDeltaMovement(velocity);
+                Vec3 toTarget = focus.getBoundingBox().getCenter().subtract(position());
+                double dist = toTarget.length();
+                if (dist > 1e-4) {
+                    double speed = Math.max(1.55, velocity.length());
+                    double turn = dist < 10.0 ? 0.62 : dist < 20.0 ? 0.36 : 0.22;
+                    Vec3 desired = toTarget.scale(1.0 / dist);
+                    velocity = velocity.normalize().lerp(desired, turn).normalize().scale(speed);
+                }
             }
+            setDeltaMovement(velocity);
+        } else {
+            velocity = velocity.add(0, -GRAVITY, 0);
+            setDeltaMovement(velocity);
         }
         if (tickCount%2==0 && (mode.cruise() || mode.round()!=BestMissileMode.Round.BLAST))
             world.sendParticles(switch(mode.round()) {
@@ -105,7 +139,7 @@ public final class BestMechMissile extends Entity {
                 && clear(world,position(),mob.getBoundingBox().getCenter(),pilot,mech,mob,null);
     }
     private boolean allowed(ServerLevel world, ServerPlayer pilot, BestMechEntity mech, LivingEntity target) {
-        return mech.combatSystems().damageAllowed(pilot,target,tianpu && friendlyFire);
+        return mech.combatSystems().damageAllowed(pilot,target,friendlyFire);
     }
     static boolean chunksLoaded(net.minecraft.world.level.Level world, Vec3 from, Vec3 to) {
         BlockPos a=BlockPos.containing(from), b=BlockPos.containing(to);
@@ -148,13 +182,58 @@ public final class BestMechMissile extends Entity {
             }
             applyRound(world,pilot,target,false);
         }
-        if (mode.round()==BestMissileMode.Round.BLAST && tianpu && terrainDamage && mech.combatSystems().terrainDamage()) breakTerrain(world,pilot,origin);
-        if (mode.round()==BestMissileMode.Round.PULSE) world.sendParticles(ParticleTypes.ELECTRIC_SPARK,origin.x,origin.y,origin.z,55,1,.6,1,.2);
-        if (cluster) world.sendParticles(ParticleTypes.FIREWORK,origin.x,origin.y,origin.z,32,.4,.4,.4,.25);
-        world.sendParticles(ParticleTypes.EXPLOSION,origin.x,origin.y,origin.z,1,0,0,0,0);
-        world.sendParticles(ParticleTypes.FLASH,origin.x,origin.y,origin.z,1,0,0,0,0);
-        world.sendParticles(ParticleTypes.SMOKE,origin.x,origin.y,origin.z,12,.35,.35,.35,.04);
-        world.playSound(null,impactPos,SoundEvents.GENERIC_EXPLODE.value(),SoundSource.PLAYERS,1,.9f);
+        if (mode.round()==BestMissileMode.Round.BLAST && terrainDamage && mech.combatSystems().terrainDamage()) breakTerrain(world,pilot,origin);
+        spawnExplosionEffects(world, impactPos, origin, mode.round());
+    }
+    private static void spawnExplosionEffects(ServerLevel world, BlockPos impactPos, Vec3 origin, BestMissileMode.Round round) {
+        int beamStyle = switch (round) {
+            case BLAST -> 6;
+            case CLUSTER -> 7;
+            case PULSE -> 8;
+        };
+        BlackDogWeapons.beam(world, origin, origin.add(0, 0.1, 0), beamStyle);
+        switch (round) {
+            case BLAST -> {
+                world.sendParticles(ParticleTypes.EXPLOSION_EMITTER, origin.x, origin.y, origin.z, 2, .8, .5, .8, 0);
+                world.sendParticles(ParticleTypes.EXPLOSION, origin.x, origin.y, origin.z, 10, 1.8, 1.2, 1.8, 0);
+                world.sendParticles(ParticleTypes.FLASH, origin.x, origin.y, origin.z, 2, .2, .2, .2, 0);
+                world.sendParticles(ParticleTypes.FLAME, origin.x, origin.y + .2, origin.z, 48, 1.4, 1.0, 1.4, .28);
+                world.sendParticles(ParticleTypes.LAVA, origin.x, origin.y + .3, origin.z, 24, 1.1, .8, 1.1, .18);
+                world.sendParticles(ParticleTypes.LARGE_SMOKE, origin.x, origin.y + .6, origin.z, 28, 1.5, 1.2, 1.5, .08);
+                world.playSound(null, impactPos, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 2.2f, .72f);
+                world.playSound(null, impactPos, SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.PLAYERS, 1.2f, .85f);
+            }
+            case CLUSTER -> {
+                world.sendParticles(ParticleTypes.FLASH, origin.x, origin.y, origin.z, 2, .3, .3, .3, 0);
+                world.sendParticles(ParticleTypes.EXPLOSION, origin.x, origin.y, origin.z, 4, .8, .5, .8, 0);
+                for (int i = 0; i < 8; i++) {
+                    double ang = i * (Math.PI / 4) + 0.32;
+                    double r = 2.6 + (i % 3) * 1.3;
+                    double sx = origin.x + Math.cos(ang) * r;
+                    double sy = origin.y + ((i % 3) - 1) * 0.7;
+                    double sz = origin.z + Math.sin(ang) * r;
+                    world.sendParticles(ParticleTypes.EXPLOSION, sx, sy, sz, 2, .35, .35, .35, 0);
+                    world.sendParticles(ParticleTypes.FLAME, sx, sy, sz, 6, .4, .4, .4, .12);
+                }
+                world.sendParticles(ParticleTypes.FIREWORK, origin.x, origin.y, origin.z, 75, 2.2, 1.4, 2.2, .38);
+                world.sendParticles(ParticleTypes.CRIT, origin.x, origin.y, origin.z, 40, 2.4, 1.4, 2.4, .35);
+                world.sendParticles(ParticleTypes.SMOKE, origin.x, origin.y + .4, origin.z, 20, 2.2, 1.0, 2.2, .06);
+                world.playSound(null, impactPos, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.7f, 1.12f);
+                world.playSound(null, impactPos, SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS, 1.3f, .88f);
+                world.playSound(null, impactPos, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS, 1.1f, 1.45f);
+                world.playSound(null, impactPos, SoundEvents.IRON_GOLEM_DAMAGE, SoundSource.PLAYERS, .9f, 1.35f);
+            }
+            case PULSE -> {
+                world.sendParticles(ParticleTypes.SONIC_BOOM, origin.x, origin.y, origin.z, 1, 0, 0, 0, 0);
+                world.sendParticles(ParticleTypes.FLASH, origin.x, origin.y, origin.z, 2, .15, .15, .15, 0);
+                world.sendParticles(ParticleTypes.ELECTRIC_SPARK, origin.x, origin.y, origin.z, 110, 2.6, 1.8, 2.6, .35);
+                world.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, origin.x, origin.y, origin.z, 42, 2.0, 1.4, 2.0, .24);
+                world.sendParticles(ParticleTypes.END_ROD, origin.x, origin.y, origin.z, 36, 2.2, 1.4, 2.2, .22);
+                world.playSound(null, impactPos, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 1.25f, 1.38f);
+                world.playSound(null, impactPos, SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.8f, .65f);
+                world.playSound(null, impactPos, SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 0.9f, 1.45f);
+            }
+        }
     }
     private void applyRound(ServerLevel world, ServerPlayer pilot, LivingEntity mob, boolean direct) {
         int points=switch(mode.round()) {

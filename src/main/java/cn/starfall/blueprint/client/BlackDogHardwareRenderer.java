@@ -19,7 +19,9 @@ public final class BlackDogHardwareRenderer<T extends Entity> extends EntityRend
     public BlackDogHardwareRenderer(EntityRendererProvider.Context context,boolean missile){super(context);model=context.bakeLayer(missile?MISSILE_LAYER:DRONE_LAYER);shadowRadius=missile?0:.25f;}
     public ResourceLocation getTextureLocation(T entity){return TEXTURE;}
     @Override public net.minecraft.world.phys.Vec3 getRenderOffset(T entity,float partial){
-        return entity instanceof BlackDogDrone drone?drone.renderPosition(partial).subtract(entity.getPosition(partial)):super.getRenderOffset(entity,partial);
+        if(entity instanceof BlackDogDrone drone) return drone.renderPosition(partial).subtract(entity.getPosition(partial));
+        if(entity instanceof BestMechDrone drone) return drone.renderPosition(partial).subtract(entity.getPosition(partial));
+        return super.getRenderOffset(entity,partial);
     }
     private static void box(PartDefinition root,String name,int uv,float x,float y,float z,float w,float h,float d){root.addOrReplaceChild(name,CubeListBuilder.create().texOffs(uv,0).addBox(x,y,z,w,h,d),PartPose.ZERO);}
     public static LayerDefinition droneLayer(){
@@ -40,11 +42,20 @@ public final class BlackDogHardwareRenderer<T extends Entity> extends EntityRend
         return LayerDefinition.create(mesh,128,128);
     }
     @Override public void render(T entity,float yaw,float partial,PoseStack pose,MultiBufferSource source,int light){
+        if (entity instanceof BestMechDrone mechDrone) {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc.options.getCameraType().isFirstPerson()
+                    && mechDrone.renderPosition(partial).distanceToSqr(mc.gameRenderer.getMainCamera().getPosition()) < 3.24) {
+                return;
+            }
+        }
         pose.pushPose();
         if(entity instanceof BlackDogDrone drone){
             float heading=drone.aimYaw(partial),pitch=drone.aimPitch(partial);
             pose.mulPose(Axis.YP.rotationDegrees(180-heading));model.getChild("gimbal").xRot=(float)Math.toRadians(-pitch);
             pose.scale(.95f,.95f,.95f);
+        }else if(entity instanceof BestMechDrone mechDrone){
+            pose.mulPose(Axis.YP.rotationDegrees(180-mechDrone.renderYaw(partial)));
         }else if(entity instanceof FurnaceTurret){
             pose.translate(0,.74,0);
             pose.mulPose(Axis.YP.rotationDegrees(180-yaw));

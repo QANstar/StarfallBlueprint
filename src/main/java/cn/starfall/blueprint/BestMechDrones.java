@@ -40,6 +40,30 @@ public final class BestMechDrones {
         return mech.droneCountOf(kind) > 0;
     }
 
+    /** Sends an available drone of the given role to fly out to a task position, then return to escort formation. */
+    static BestMechDrone dispatch(BestMechEntity mech, Kind kind, net.minecraft.world.phys.Vec3 taskPos, int durationTicks) {
+        if (mech.level().isClientSide || taskPos == null) return null;
+        BestMechDrone[] drones = DRONES.get(mech);
+        if (drones == null) return null;
+        int base = kind.ordinal() * (LIMIT + 1);
+        int total = count(mech, kind);
+        BestMechDrone chosen = null;
+        for (int i = 0; i < total; i++) {
+            BestMechDrone candidate = drones[base + i];
+            if (candidate == null || candidate.isRemoved()) continue;
+            if (!candidate.isBusy()) { chosen = candidate; break; }
+            if (chosen == null) chosen = candidate;
+        }
+        if (chosen != null) {
+            var delta = taskPos.subtract(mech.position());
+            float faceYaw = delta.horizontalDistanceSqr() > 1e-4
+                    ? (float) Math.toDegrees(Math.atan2(-delta.x, delta.z))
+                    : mech.yBodyRot;
+            chosen.assignTask(taskPos, durationTicks, faceYaw);
+        }
+        return chosen;
+    }
+
     @SubscribeEvent public static void onTick(EntityTickEvent.Post event) {
         if (event.getEntity() instanceof BestMechEntity mech && !mech.level().isClientSide) reconcile(mech);
     }

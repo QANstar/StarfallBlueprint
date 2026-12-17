@@ -14,7 +14,7 @@ final class BestGearWheel extends Screen {
         super(Component.literal("装备轮盘"));
         this.mech = mech;
         this.mask = mask;
-        ids = java.util.stream.IntStream.range(9,18).filter(i -> (mask & (1 << i)) != 0).toArray();
+        ids = java.util.stream.IntStream.range(9,20).filter(i -> (mask & (1 << i)) != 0).toArray();
     }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void tick() {

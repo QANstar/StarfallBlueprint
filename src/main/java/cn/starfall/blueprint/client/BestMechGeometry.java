@@ -35,12 +35,13 @@ final class BestMechGeometry {
         SERVO, FLIGHT, REINFORCED, GENERATOR, FUSION, WIRELESS, RADIATOR, DRIVE, REPAIR, FRIENDLY_REPAIR,
         MAINTENANCE_DRONE, HEALING_DRONE, ATTACK_DRONE, DEFENSE_DRONE,
         TOOL_EMPTY, DRILL, EXCAVATOR, HEAVY_DRILL, HEAVY_EXCAVATOR, ARMORED_DRILL,
-        LASER, MELEE, MACHINE_GUN, SNIPER, EXPLOSIVE
+        LASER, MELEE, MACHINE_GUN, SNIPER, EXPLOSIVE, RAILGUN
     }
 
     enum Motion {
         STATIC, FRAME, HULL, LEFT_HIP, RIGHT_HIP, LEFT_KNEE, RIGHT_KNEE, LEFT_ANKLE, RIGHT_ANKLE,
-        LEFT_ARM, RIGHT_ARM, TOOL, WEAPON, CUTTER, FLASH, WHEEL, NOZZLE, EXHAUST, LEFT_VANE, RIGHT_VANE, HAND_SLIDE, WEAPON_SLIDE, PRESS_RAM, CHARGE_RAIL, RELAY_PORT, RELAY_STAR, RELAY_CORE
+        LEFT_ARM, RIGHT_ARM, TOOL, WEAPON, CUTTER, FLASH, WHEEL, NOZZLE, EXHAUST, LEFT_VANE, RIGHT_VANE, HAND_SLIDE, WEAPON_SLIDE, PRESS_RAM, CHARGE_RAIL, RELAY_PORT, RELAY_STAR, RELAY_CORE,
+        RAILGUN_TURRET, RAILGUN_UPPER, RAILGUN_LOWER, RAILGUN_FLASH
     }
 
     static final class Shape {
@@ -230,12 +231,35 @@ final class BestMechGeometry {
                 .box(STEEL, -1.9f, 11.9f, -4.1f, 3.8f, 3.2f, 1.2f)
                 .box(CYAN_LAMP, -1.1f, 12.6f, -4.4f, 2.2f, 1.8f, .5f);
         muzzle(laser, Socket.LASER, CYAN_LAMP, .85f);
+        // Redesigned Melee: full-scale forearm high-frequency thermal greatsword (~2.45 blocks long).
         var melee = arm.child(MELEE);
-        melee.box(GRAPHITE, -2.5f, 11.5f, -5.5f, 5.0f, 5.0f, 5.0f)
-                .box(panel, -3.3f, 11.8f, -6.2f, 6.6f, 3.8f, 1.6f)
-                .box(STEEL, -1.0f, 11.2f, -15.5f, 2.0f, 4.4f, 9.6f)
-                .box(SILVER, -.85f, 10.8f, -14.6f, 1.7f, 1.2f, 8.2f)
-                .box(CYAN_LAMP, -.55f, 12.1f, -17.4f, 1.1f, 2.2f, 2.2f);
+        melee.box(GRAPHITE, -2.4f, 11.0f, -4.2f, 4.8f, 5.2f, 6.0f)
+                .box(panel, -2.9f, 11.5f, -3.6f, 1.0f, 4.2f, 4.6f)
+                .box(panel, 1.9f, 11.5f, -3.6f, 1.0f, 4.2f, 4.6f)
+                .box(STEEL, -1.6f, 11.8f, 1.6f, 3.2f, 3.6f, 1.9f)
+                .box(CYAN_LAMP, -2.55f, 12.9f, -2.8f, 5.1f, 1.4f, 2.4f)
+                // Swept mecha crossguard
+                .box(STEEL, -2.2f, 9.6f, -6.8f, 4.4f, 8.0f, 2.8f)
+                .box(panel, -1.7f, 7.4f, -7.8f, 3.4f, 2.8f, 3.2f)
+                .box(GOLD, -1.35f, 7.0f, -8.4f, 2.7f, .9f, 2.8f)
+                .box(panel, -1.7f, 17.0f, -8.2f, 3.4f, 3.2f, 3.6f)
+                .box(GOLD, -1.35f, 19.8f, -8.8f, 2.7f, .9f, 3.0f)
+                // Reinforced dark spine & thermal ribs
+                .box(GRAPHITE, -.9f, 10.0f, -18.0f, 1.8f, 2.2f, 11.2f)
+                .box(STEEL, -.7f, 10.5f, -28.0f, 1.4f, 1.7f, 10.0f)
+                .box(GOLD, -1.05f, 10.2f, -10.5f, 2.1f, 1.4f, 1.6f)
+                .box(GOLD, -1.05f, 10.2f, -14.5f, 2.1f, 1.4f, 1.6f)
+                .box(GOLD, -1.05f, 10.2f, -18.5f, 2.1f, 1.4f, 1.6f)
+                // Thin tapered alloy blade body
+                .box(SILVER, -.52f, 11.8f, -24.5f, 1.04f, 4.4f, 17.7f)
+                .box(SILVER, -.42f, 11.4f, -30.5f, .84f, 3.8f, 6.0f)
+                .box(SILVER, -.32f, 11.6f, -33.5f, .64f, 2.4f, 3.0f)
+                // Inlaid energy fuller + full-length plasma cutting edge & tapered tip
+                .box(CYAN_LAMP, -.62f, 12.4f, -26.5f, 1.24f, .8f, 19.1f)
+                .box(CYAN_LAMP, -.26f, 16.0f, -25.5f, .52f, 1.3f, 18.7f)
+                .box(CYAN_LAMP, -.24f, 14.9f, -30.8f, .48f, 1.5f, 5.8f)
+                .box(CYAN_LAMP, -.20f, 13.5f, -33.8f, .40f, 1.6f, 3.4f)
+                .box(MINT_LAMP, -.16f, 12.1f, -36.0f, .32f, 1.6f, 2.6f);
         var repeat = arm.child(MACHINE_GUN);
         muzzle(repeat, Socket.REPEATER, AMBER_LAMP, .75f);
         repeat.box(GRAPHITE, -3.1f, 10.9f, -5.8f, 6.2f, 6.2f, 6.4f)

@@ -19,7 +19,7 @@ public record BestMechRig(float width, float height) {
     public static float elbow(float pitch) { return pitch - HALF_PI - upper(pitch); }
 
     public enum Socket {
-        LASER(13.5f, 4.4f), REPEATER(13.75f, 11.4f), LONG(13.35f, 17.6f), POD(13.5f, 8.1f), BLADE(13.2f, 17.4f);
+        LASER(13.5f, 4.4f), REPEATER(13.75f, 11.4f), LONG(13.35f, 17.6f), POD(13.5f, 8.1f), BLADE(13.6f, 34.5f);
         public final float y, reach;
         Socket(float y, float reach) { this.y = y; this.reach = reach; }
         public static Socket of(String key) {
@@ -43,6 +43,33 @@ public record BestMechRig(float width, float height) {
                 .translate(0, 8 * height, 0).rotateX(elbow(pitch))
                 .translate(rail(), carriage(), 0).rotateX(HALF_PI)
                 .transformPosition(new Vector3f(0, socket.y - AXIS, -socket.reach));
+        return new Vec3(p.x, p.y, p.z);
+    }
+
+    /** World-space muzzle offset of the dorsal-left shoulder heavy railgun turret. */
+    public Vec3 railgunOffset(float yawDegrees, float pitchDegrees) {
+        float pitch = pitchDegrees * Mth.DEG_TO_RAD;
+        Vector3f p = new Matrix4f().rotateY(Mth.PI - yawDegrees * Mth.DEG_TO_RAD)
+                .scale(-BestMechSize.PIXEL, -BestMechSize.PIXEL, BestMechSize.PIXEL)
+                .translate(0, 24 - 1.501f * 16 - 33.5f * height, 0).rotateX(HULL)
+                .translate(13.0f * width, -18.2f * height - 3.5f, 1.5f * width)
+                .rotateX(pitch - HULL)
+                .transformPosition(new Vector3f(0, 0, -37.2f));
+        return new Vec3(p.x, p.y, p.z);
+    }
+
+    /** World-space nozzle offset of the right engineering arm (port_arm -> ram -> slide -> coupler tip). */
+    public Vec3 repairOffset(float yawDegrees, float pitchDegrees) {
+        float pitch = pitchDegrees * Mth.DEG_TO_RAD;
+        float armRoll = 8 * Mth.DEG_TO_RAD;
+        float ramRest = -18 * Mth.DEG_TO_RAD;
+        Vector3f p = new Matrix4f().rotateY(Mth.PI - yawDegrees * Mth.DEG_TO_RAD)
+                .scale(-BestMechSize.PIXEL, -BestMechSize.PIXEL, BestMechSize.PIXEL)
+                .translate(0, 24 - 1.501f * 16 - 33.5f * height, 0).rotateX(HULL)
+                .translate(-shoulder(), -10 * height, 0).rotateZ(armRoll).rotateX(HULL - .32f + .32f * pitch)
+                .translate(0, 8 * height, -width).rotateX(ramRest - .52f + .68f * pitch)
+                .translate(-(4 * width + 2.8f), carriage(), 0).rotateX(HALF_PI)
+                .transformPosition(new Vector3f(0, 14.0f - AXIS, -8.8f));
         return new Vec3(p.x, p.y, p.z);
     }
 }

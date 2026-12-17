@@ -46,6 +46,76 @@ public final class BestMechFinalCombatGameTests {
         }
         h.succeed();
     }
+    @GameTest(template="combat_arena", batch="missile_cargo")
+    public static void missileCargo(GameTestHelper h) {
+        var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
+        var state=new CompoundTag(); state.putInt("Energy",100000);
+        var data=new CompoundTag(); data.putString("Weapon",BestMechCombatSystems.EXPLOSIVE);
+        data.putInt("MissileMode",-1); state.put(BestMechCombatSystems.STATE,data); mech.loadState(state);
+        var system=mech.combatSystems();
+        h.assertTrue(system.missiles().code()==0,"Invalid mode restores manual blast");
+        var pos=h.absolutePos(new BlockPos(4,1,2)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
+        h.getLevel().addFreshEntity(mech); var p=pilot(h); p.startRiding(mech,true); mech.positionRider(p);
+        mech.selectGear(p,2,17);
+        system.cycleMissiles(p,true); system.cycleMissiles(p,false);
+        h.assertTrue(system.missiles().cruise() && system.missiles().round()==BestMissileMode.Round.CLUSTER,"Select cruise cluster");
+        var saved=mech.stateTag(); mech.loadState(saved);
+        h.assertTrue(system.missiles().code()==4,"Mode survives reload");
+        mech.cargo().setItem(0,Haijia.stack("hj_missile",5));
+        h.assertTrue(system.currentAmmoCount()==0 && !system.fire(p) && mech.energy()==100000,"Wrong cargo cannot pay for launch");
+        mech.cargo().setItem(1,Haijia.stack("hj_cluster_missile",2));
+        h.assertTrue(system.currentAmmoCount()==2 && system.fire(p,true,false),"Partial volley launches");
+        h.assertTrue(system.currentAmmoCount()==0 && mech.cargo().getItem(0).getCount()==5 && mech.energy()==96000,"Only two available rounds charged");
+        p.stopRiding(); mech.discard(); h.succeed();
+    }
+    @GameTest(template="combat_arena", batch="missile_pulse")
+    public static void pulseCruise(GameTestHelper h) {
+        var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
+        var state=new CompoundTag(); state.putInt("Energy",100000); state.putInt("UpgradeMask",BestMechProgression.TIANPU);
+        var data=new CompoundTag(); data.putString("Weapon",BestMechCombatSystems.EXPLOSIVE); data.putInt("MissileMode",5);
+        state.put(BestMechCombatSystems.STATE,data); mech.loadState(state);
+        var pos=h.absolutePos(new BlockPos(4,1,2)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
+        h.getLevel().addFreshEntity(mech); mech.setNoGravity(true);
+        var p=pilot(h); p.moveTo(mech.position()); h.getLevel().addNewPlayer(p); p.startRiding(mech,true); mech.positionRider(p);
+        var mob=h.spawn(net.minecraft.world.entity.EntityType.HUSK,new BlockPos(7,1,8)); mob.setNoAi(true);
+        mech.selectGear(p,2,17);
+        h.assertTrue(mech.fireWeapon(p),"Cruise launch");
+        h.runAfterDelay(10,()->{
+            h.assertTrue(mob.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN) && mob.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING),"Off-axis hostile receives pulse");
+            p.stopRiding(); p.discard(); mech.discard(); h.succeed();
+        });
+    }
+    @GameTest(template="combat_arena",batch="blast_area")
+    public static void blastArea(GameTestHelper h) { animalArea(h,3); }
+    @GameTest(template="combat_arena",batch="cluster_area")
+    public static void clusterArea(GameTestHelper h) { animalArea(h,4); }
+    @GameTest(template="combat_arena",batch="pulse_area")
+    public static void pulseArea(GameTestHelper h) { animalArea(h,5); }
+    private static void animalArea(GameTestHelper h,int mode) {
+        var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
+        var state=new CompoundTag(); state.putInt("Energy",100000); state.putInt("UpgradeMask",BestMechProgression.TIANPU);
+        var data=new CompoundTag(); data.putString("Weapon",BestMechCombatSystems.EXPLOSIVE); data.putInt("MissileMode",mode);
+        state.put(BestMechCombatSystems.STATE,data); mech.loadState(state);
+        var pos=h.absolutePos(new BlockPos(4,1,2)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
+        h.getLevel().addFreshEntity(mech); mech.setNoGravity(true);
+        var p=pilot(h); p.moveTo(mech.position()); h.getLevel().addNewPlayer(p); p.startRiding(mech,true); mech.positionRider(p);
+        var cow=h.spawn(net.minecraft.world.entity.EntityType.COW,new BlockPos(4,1,8)); cow.setNoAi(true);
+        var sheep=h.spawn(net.minecraft.world.entity.EntityType.SHEEP,new BlockPos(6,1,8)); sheep.setNoAi(true);
+        var protectedMob=h.spawn(net.minecraft.world.entity.EntityType.SHEEP,new BlockPos(2,1,8)); protectedMob.setNoAi(true);
+        for(int y=1;y<=4;y++) for(int z=6;z<=9;z++) h.setBlock(new BlockPos(3,y,z),net.minecraft.world.level.block.Blocks.STONE);
+        mech.selectGear(p,2,17); p.setYRot(0); p.setXRot(22);
+        var combat=mech.combatSystems();
+        h.assertTrue(!combat.cruiseTargets(p).contains(cow),"Neutral protected by default");
+        combat.setFriendlyFire(true);
+        var locks=combat.cruiseTargets(p);
+        h.assertTrue(locks.contains(cow) && locks.contains(sheep) && !locks.contains(protectedMob),"Locks on visible animals only: "+locks);
+        h.assertTrue(mech.fireWeapon(p),"Launch at animals");
+        h.runAfterDelay(12,()->{
+            h.assertTrue(cow.getHealth()<cow.getMaxHealth() && sheep.getHealth()<sheep.getMaxHealth(),"Direct and area damage on animals "+cow.getHealth()+"/"+sheep.getHealth());
+            h.assertTrue(protectedMob.getHealth()==protectedMob.getMaxHealth(),"Wall blocks splash");
+            p.stopRiding(); p.discard(); mech.discard(); h.succeed();
+        });
+    }
     @GameTest(template="combat_arena", batch="terrain_destruction")
     public static void terrainDestructionRequiresSwitch(GameTestHelper h) {
         var p=pilot(h); var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
@@ -54,6 +124,7 @@ public final class BestMechFinalCombatGameTests {
         var pos=h.absolutePos(new BlockPos(4,1,2)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0); h.getLevel().addFreshEntity(mech);
         p.moveTo(mech.getX(),mech.getY(),mech.getZ(),0,0); h.getLevel().addNewPlayer(p); p.startRiding(mech,true); mech.positionRider(p); p.setYRot(0); p.setXRot(0);
         mech.setNoGravity(true); var block=BlockPos.containing(p.getEyePosition().add(0,0,3)); h.getLevel().setBlockAndUpdate(block,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        mech.selectGear(p,2,17);
         h.assertTrue(mech.fireWeapon(p),"Missile launches with terrain damage disabled");
         h.runAfterDelay(8, () -> {
             h.assertTrue(!h.getLevel().getBlockState(block).isAir(),"Terrain survives missile impact with switch off");

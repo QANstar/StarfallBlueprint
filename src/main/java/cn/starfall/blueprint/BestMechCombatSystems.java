@@ -26,6 +26,14 @@ public final class BestMechCombatSystems {
     private static final List<String> WEAPONS=List.of(MELEE,MACHINE_GUN,SNIPER,LASER,EXPLOSIVE);
     private final BestMechEntity mech;
     private String weapon="", drone="";
+    private BestMissileMode missiles = BestMissileMode.decode(0);
+    public BestMissileMode missiles() { return missiles; }
+    public void cycleMissiles(Player pilot, boolean ammo) {
+        if (!mech.weaponOut() || !EXPLOSIVE.equals(weapon()) || mech.level().isClientSide || !mech.isAlive()
+                || mech.getControllingPassenger()!=pilot || !mech.qualifiedFor(pilot)) return;
+        missiles=missiles.cycle(ammo);
+        pilot.displayClientMessage(Component.literal(missiles.label()+"  /  ").append(missiles.round().item().getDescription()),true);
+    }
     private int cooldown, droneCooldown, droneCount;
     public int droneCount() { return droneCount; }
     private boolean friendlyFire, terrainDamage;
@@ -60,9 +68,18 @@ public final class BestMechCombatSystems {
     }
     public int cooldown() { return cooldown; }
     private boolean universal() { return BestMechProgression.UNIVERSAL.equals(mech.platformType()); }
-    public void save(CompoundTag root) { var t=new CompoundTag(); t.putString("Weapon",weapon); t.putString("Drone",drone); t.putInt("DroneCount",droneCount); t.putInt("Cooldown",cooldown); t.putInt("DroneCooldown",droneCooldown); if(friendlyFire)t.putBoolean("FriendlyFire",true); if(terrainDamage)t.putBoolean("TerrainDamage",true); root.put(STATE,t); }
+    public void save(CompoundTag root) {
+        var t=new CompoundTag();
+        t.putString("Weapon",weapon); t.putString("Drone",drone); t.putInt("DroneCount",droneCount);
+        t.putInt("Cooldown",cooldown); t.putInt("DroneCooldown",droneCooldown);
+        if(missiles.code()!=0) t.putInt("MissileMode",missiles.code());
+        if(friendlyFire)t.putBoolean("FriendlyFire",true);
+        if(terrainDamage)t.putBoolean("TerrainDamage",true);
+        root.put(STATE,t);
+    }
     public void load(CompoundTag root) {
         var state = root.getCompound(STATE);
+        missiles=BestMissileMode.decode(state.getInt("MissileMode"));
         String savedWeapon = state.getString("Weapon");
         String savedDrone = state.getString("Drone");
         weapon = WEAPONS.contains(savedWeapon) ? savedWeapon : "";
@@ -113,26 +130,50 @@ public final class BestMechCombatSystems {
         return true;
     }
     private boolean permitted(Player p, LivingEntity e) { return hostile(p,e) && mech.level().getWorldBorder().isWithinBounds(e.blockPosition()) && mech.level().mayInteract(p,e.blockPosition()); }
-    private boolean damageAllowed(Player p, LivingEntity e, boolean finalWeapon) {
-        return permitted(p,e) || finalWeapon && friendlyFire && e!=mech && e!=p && e.isAlive()
-                && BestMechSupport.isFriendly(mech,e) && mech.level().getWorldBorder().isWithinBounds(e.blockPosition())
+    boolean damageAllowed(Player p, LivingEntity e, boolean unrestricted) {
+        return e.level()==mech.level() && e!=mech && e!=p && !e.isPassengerOfSameVehicle(mech)
+                && e.isAlive() && !e.isSpectator() && !e.isInvulnerable()
+                && (!(e instanceof Player other) || !other.isCreative() && p.canHarmPlayer(other))
+                && (hostile(p,e) || unrestricted && friendlyFire && mech.hasUpgrade(BestMechProgression.TIANPU))
+                && mech.level().hasChunkAt(e.blockPosition()) && mech.level().getWorldBorder().isWithinBounds(e.blockPosition())
                 && mech.level().mayInteract(p,e.blockPosition());
+    }
+    private double rangedReach() {
+        return mech.hasUpgrade(BestMechProgression.FIRE_CONTROL) || mech.hasUpgrade(BestMechProgression.TIANPU) ? 64 : 40;
+    }
+    public java.util.List<LivingEntity> cruiseTargets(Player pilot) {
+        if (pilot==null || !missiles.cruise() || !mech.weaponOut() || !EXPLOSIVE.equals(weapon())) return java.util.List.of();
+        Vec3 eye=pilot.getEyePosition(), look=pilot.getLookAngle();
+        double reach=rangedReach();
+        var targets=mech.level().getEntitiesOfClass(LivingEntity.class,new AABB(eye,eye).inflate(reach),e->{
+            Vec3 center=e.getBoundingBox().getCenter(), delta=center.subtract(eye);
+            return delta.lengthSqr()<=reach*reach && delta.normalize().dot(look)>=.8660254
+                    && !e.isInvisibleTo(pilot) && damageAllowed(pilot,e,true)
+                    && BestMechMissile.chunksLoaded(mech.level(),eye,center) && visible(eye,center);
+        });
+        targets.sort(java.util.Comparator.<LivingEntity>comparingDouble(e -> -e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look))
+                .thenComparingDouble(e -> e.distanceToSqr(eye)).thenComparingInt(LivingEntity::getId));
+        return targets;
     }
     private boolean active(Player p,int cost) { return !mech.level().isClientSide && mech.combatCapable() && mech.getControllingPassenger()==p && mech.qualifiedFor(p) && mech.ready(cost) && mech.level().mayInteract(p,mech.blockPosition()); }
     public static String ammunition(String w) { return MACHINE_GUN.equals(w)?BULLET:SNIPER.equals(w)?SNIPER_ROUND:EXPLOSIVE.equals(w)?EXPLOSIVE_ROUND:""; }
     public int currentAmmoCount() {
         if(!mech.combatCapable() || mech.hasUpgrade(BestMechProgression.TIANPU)) return -1;
-        String ammo = ammunition(weapon());
+        String ammo = selectedAmmo();
         if(ammo.isEmpty()) return -1;
         int total = 0;
         for(int i = 0; i < mech.cargoSlots(); i++) {
             var stack = mech.cargo().getItem(i);
-            if(stack.is(CatalogueContent.item(ammo))) total += stack.getCount();
+            if(stack.is(ammoItem(ammo))) total += stack.getCount();
         }
         return total;
     }
-    private boolean hasAmmo(String ammo) { if(ammo.isEmpty()) return true; for(int i=0;i<mech.cargoSlots();i++) if(mech.cargo().getItem(i).is(CatalogueContent.item(ammo))) return true; return false; }
-    private boolean consume(String ammo) { if(ammo.isEmpty()) return true; for(int i=0;i<mech.cargoSlots();i++) { var stack=mech.cargo().getItem(i); if(stack.is(CatalogueContent.item(ammo))) { stack.shrink(1); mech.cargo().setChanged(); return true; } } return false; }
+    private String selectedAmmo() { return EXPLOSIVE.equals(weapon()) ? missiles.round().key : ammunition(weapon()); }
+    private net.minecraft.world.item.Item ammoItem(String ammo) {
+        return ammo.equals(missiles.round().key) ? missiles.round().item() : CatalogueContent.item(ammo);
+    }
+    private boolean hasAmmo(String ammo) { if(ammo.isEmpty()) return true; for(int i=0;i<mech.cargoSlots();i++) if(mech.cargo().getItem(i).is(ammoItem(ammo))) return true; return false; }
+    private boolean consume(String ammo) { if(ammo.isEmpty()) return true; for(int i=0;i<mech.cargoSlots();i++) { var stack=mech.cargo().getItem(i); if(stack.is(ammoItem(ammo))) { stack.shrink(1); mech.cargo().setChanged(); return true; } } return false; }
     public boolean fire(Player p) { return fire(p, false, false); }
     public boolean fire(Player p, boolean altFire, boolean aimed) {
         String w = weapon();
@@ -177,7 +218,7 @@ public final class BestMechCombatSystems {
         if (MELEE.equals(w) && altFire) {
             int cleaveCost = creative ? 0 : tianpu ? 600 : 3000;
             if (cooldown > 0 || !active(p, cleaveCost)) return false;
-            Vec3 origin = muzzlePosition(p, p.getLookAngle(), MELEE);
+            Vec3 origin = muzzlePosition(p, MELEE);
             Vec3 look = p.getLookAngle().normalize();
             double reach = tianpu ? 8.5 : 7.5;
             if (!creative) mech.spendSystems(cleaveCost, tianpu ? 0 : 18, tianpu ? 0 : 1);
@@ -199,28 +240,31 @@ public final class BestMechCombatSystems {
         Vec3 eye = p.getEyePosition();
         double range = MELEE.equals(w) ? (tianpu ? 8.0 : 7.0)
                 : SNIPER.equals(w) ? (aimed ? 110 : 80)
-                : mech.hasUpgrade(BestMechProgression.FIRE_CONTROL) || tianpu ? 64 : 40;
+                : rangedReach();
         Vec3 end = eye.add(p.getLookAngle().scale(range));
         var block = mech.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
 
         if (EXPLOSIVE.equals(w)) {
-            if (!creative && !tianpu && !hasAmmo(ammunition(w))) { mech.notifyPilot(p, Component.literal("货舱缺少对应弹药")); return false; }
+            String ammo = selectedAmmo();
+            if (!creative && !tianpu && !hasAmmo(ammo)) { mech.notifyPilot(p, Component.literal("货舱缺少").append(missiles.round().item().getDescription())); return false; }
             if (!(p instanceof net.minecraft.server.level.ServerPlayer server)) return false;
-            Vec3 muzzle = muzzlePosition(p, p.getLookAngle(), EXPLOSIVE);
+            Vec3 muzzle = muzzlePosition(p, EXPLOSIVE);
             Vec3 aimDir = end.subtract(muzzle);
             if (aimDir.lengthSqr() < 1e-4) aimDir = p.getLookAngle();
             aimDir = aimDir.normalize();
             int count = altFire ? 3 : 1;
+            var targets=cruiseTargets(p);
             int fired = 0;
             Vec3 rightAxis = aimDir.cross(new Vec3(0, 1, 0));
             if (rightAxis.lengthSqr() > 1e-6) rightAxis = rightAxis.normalize();
             for (int k = 0; k < count; k++) {
-                if (k > 0 && !creative && !tianpu && !hasAmmo(ammunition(w))) break;
-                double spread = count == 1 ? 0 : (k - 1) * 0.085;
+                if (!mech.ready(cost*(fired+1)) || !creative && !tianpu && !hasAmmo(ammo)) break;
+                double spread = k == 0 ? 0 : k == 1 ? -.085 : .085;
                 Vec3 dir = aimDir.add(rightAxis.scale(spread)).normalize();
-                if (BestMechMissiles.launch(server, mech, muzzle, dir, range, tianpu, friendlyFire, terrainDamage, mech.hasUpgrade(BestMechProgression.FIRE_CONTROL))) {
-                    if (!creative && !tianpu) consume(ammunition(w));
+                LivingEntity lock=targets.isEmpty()?null:targets.get(k%targets.size());
+                if (BestMechMissiles.launch(server, mech, muzzle, dir, range, tianpu, friendlyFire, terrainDamage, mech.hasUpgrade(BestMechProgression.FIRE_CONTROL),lock)) {
+                    if (!creative && !tianpu) consume(ammo);
                     fired++;
                 }
             }
@@ -265,24 +309,15 @@ public final class BestMechCombatSystems {
         return true;
     }
 
-    /** Exact world-space barrel muzzle on the mech's LEFT weapon arm (star_arm / claw). */
-    private Vec3 muzzlePosition(Player pilot, Vec3 look, String weapon) {
-        boolean univ = universal();
-        float yawRad = mech.yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD;
-        // Facing forward vector (-sin, 0, cos) and mech's LEFT vector (+cos, 0, +sin)
-        Vec3 leftVec = new Vec3(Math.cos(yawRad), 0, Math.sin(yawRad));
-        double shoulderLeft = univ ? 1.42 : 1.25;
-        double shoulderY = univ ? 3.55 : 3.15;
-        Vec3 shoulder = mech.position().add(leftVec.scale(shoulderLeft)).add(0, shoulderY, 0);
-        double forwardLen = SNIPER.equals(weapon) ? 2.45 : MACHINE_GUN.equals(weapon) ? 2.05 : LASER.equals(weapon) ? 1.55 : 1.75;
-        Vec3 dir = look.lengthSqr() > 1e-6 ? look.normalize() : Vec3.directionFromRotation(0, mech.yBodyRot);
-        return shoulder.add(dir.scale(forwardLen));
+    private Vec3 muzzlePosition(Player pilot, String weapon) {
+        var rig = universal() ? BestMechRig.UNIVERSAL : BestMechRig.COMBAT;
+        return mech.position().add(rig.effectOffset(mech.yBodyRot, pilot.getXRot(), BestMechRig.Socket.of(weapon)));
     }
 
     private void shotEffect(String weapon, Player pilot, Vec3 to, boolean altStyle) {
         if (!(mech.level() instanceof ServerLevel level)) return;
         if (!altStyle || mech.tickCount % 6 == 0) BestMechSounds.weapon(mech, weapon);
-        Vec3 muzzle = muzzlePosition(pilot, to.subtract(pilot.getEyePosition()), weapon);
+        Vec3 muzzle = muzzlePosition(pilot, weapon);
         Vec3 dir = to.subtract(muzzle);
         Vec3 norm = dir.lengthSqr() > 1e-6 ? dir.normalize() : pilot.getLookAngle();
         int tier = mech.hasUpgrade(BestMechProgression.TIANPU) ? 2 :

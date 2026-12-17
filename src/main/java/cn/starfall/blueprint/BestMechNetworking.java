@@ -41,23 +41,16 @@ public final class BestMechNetworking {
                 else if (payload.action == 2) mech.fireWeapon(context.player());
                 else if (payload.action == 7) BestMechLifting.toggle(mech, context.player());
                 else if (payload.action == 9) mech.toggleFlight(context.player());
+                else if (payload.action == 10 || payload.action == 11) mech.combatSystems().cycleMissiles(context.player(),payload.action==11);
                 else if (payload.action == 8) BestMechLoadoutMenu.open(context.player(), mech);
                 else if (payload.action == 3 && mech.toggleCollectionMode(context.player()))
                     context.player().displayClientMessage(Component.translatable(mech.silkCollection()
                             ? "message.starfall_blueprint.mech_mining_silk" : "message.starfall_blueprint.mech_mining_fortune"), true);
-                else if (payload.action >= 4 && payload.action <= 6 && !mech.level().isClientSide
+                else if (payload.action == 6 && !mech.level().isClientSide
                         && mech.isAlive() && mech.getControllingPassenger() == context.player() && mech.qualifiedFor(context.player())) {
                     boolean enabled;
                     String key;
-                    if (payload.action == 4 && mech.hasUpgrade(BestMechProgression.TIANPU)) {
-                        enabled = !mech.combatSystems().friendlyFire();
-                        mech.combatSystems().setFriendlyFire(enabled);
-                        key = "message.starfall_blueprint.mech_friendly_fire";
-                    } else if (payload.action == 5 && mech.hasUpgrade(BestMechProgression.TIANPU)) {
-                        enabled = !mech.combatSystems().terrainDamage();
-                        mech.combatSystems().setTerrainDamage(enabled);
-                        key = "message.starfall_blueprint.mech_terrain_damage";
-                    } else if (payload.action == 6 && mech.hasUpgrade(BestMechProgression.CHANGCHUAN)) {
+                    if (mech.hasUpgrade(BestMechProgression.CHANGCHUAN)) {
                         enabled = !BestMechSupport.isChangchuanEnabled(mech);
                         BestMechSupport.setChangchuanEnabled(mech, enabled);
                         key = "message.starfall_blueprint.mech_changchuan_support";

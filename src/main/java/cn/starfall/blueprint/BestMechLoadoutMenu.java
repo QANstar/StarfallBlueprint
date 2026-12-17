@@ -26,6 +26,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public static final int ACTION_TRANSFER_CARGO = 2;
     public static final int ACTION_PACK_MECH = 3;
     public static final int ACTION_TOGGLE_RACK = 4;
+    public static final int ACTION_FRIENDLY = 5, ACTION_TERRAIN = 6;
     public static final int ACTION_UPGRADE_BASE = 10; // 10..18 toggle install/remove upgrade index 0..8
 
     public static final int[] RACK_X = {
@@ -266,6 +267,15 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         if (!(player instanceof ServerPlayer server) || player instanceof net.neoforged.neoforge.common.util.FakePlayer
                 || player.level().isClientSide || player != owner || player.containerMenu != this || !stillValid(player)) {
             return false;
+        }
+        if (action == ACTION_FRIENDLY || action == ACTION_TERRAIN) {
+            if (rackMode || !getCarried().isEmpty() || !mech.hasUpgrade(BestMechProgression.TIANPU)
+                    || !mech.qualifiedFor(player) || player.isSpectator()
+                    || mech.getControllingPassenger()!=null && mech.getControllingPassenger()!=player) return false;
+            var combat=mech.combatSystems();
+            if (action==ACTION_FRIENDLY) combat.setFriendlyFire(!combat.friendlyFire());
+            else combat.setTerrainDamage(!combat.terrainDamage());
+            return true;
         }
         if (action == ACTION_TOGGLE_RACK) {
             rackMode = !rackMode;

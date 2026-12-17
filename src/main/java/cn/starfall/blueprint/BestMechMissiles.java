@@ -18,7 +18,8 @@ public final class BestMechMissiles {
     public static void register(IEventBus bus) { TYPES.register(bus); }
     /** Returns false without changing ammunition, power or cooldown when spawning fails. */
     public static boolean launch(ServerPlayer pilot, BestMechEntity mech, Vec3 start, Vec3 direction,
-                                 double range, boolean tianpu, boolean friendlyFire, boolean terrainDamage, boolean fireControl) {
+                                 double range, boolean tianpu, boolean friendlyFire, boolean terrainDamage, boolean fireControl,
+                                 net.minecraft.world.entity.LivingEntity lock) {
         if (pilot.level().isClientSide || mech.level() != pilot.level() || !pilot.isAlive() || pilot.isSpectator()
                 || !mech.isAlive() || !mech.qualifiedFor(pilot) || mech.getControllingPassenger() != pilot
                 || !Double.isFinite(range) || range <= 0 || !Double.isFinite(direction.lengthSqr()) || direction.lengthSqr() < 1.0e-8
@@ -29,8 +30,9 @@ public final class BestMechMissiles {
         var missile = TYPE.get().create(pilot.level());
         if (missile == null) return false;
         missile.configure(pilot, mech, Math.min(range, 80), tianpu, friendlyFire, terrainDamage, fireControl);
+        missile.setMode(mech.combatSystems().missiles(),lock);
         missile.setPos(start);
-        Vec3 motion=direction.normalize().scale(1.5);
+        Vec3 motion=(lock==null ? direction : lock.getBoundingBox().getCenter().subtract(start)).normalize().scale(1.5);
         missile.setDeltaMovement(motion);
         missile.setYRot((float)Math.toDegrees(Math.atan2(-motion.x,motion.z)));
         missile.setXRot((float)-Math.toDegrees(Math.atan2(motion.y,motion.horizontalDistance())));

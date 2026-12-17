@@ -1,5 +1,7 @@
 package cn.starfall.blueprint.client;
 
+import cn.starfall.blueprint.BestMechRig.Socket;
+
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -150,7 +152,11 @@ final class BestMechGeometry {
             housing.box(GRAPHITE, -2.65f, -3, -1, 5.3f, 7, 5)
                     .box(shell, -2.4f, -3.3f, 1, 4.8f, 5.4f, 4.4f)
                     .box(trim, -2, -2, 5.2f, 4, 1, .6f);
-            var nozzle = housing.child(null, NOZZLE, 0, 3, 2, 0, 0);
+            for (int i=0; i<3; i++) {
+                housing.child(null,side<0 ? RIGHT_VANE : LEFT_VANE,0,-.55f+i*1.1f,5.32f,0,0)
+                        .box(trim,-2,-.28f,0,4,.56f,1.4f);
+            }
+            var nozzle = housing.child(null, NOZZLE, 0, 3.85f, 1.75f, 0, 0);
             nozzle.box(STEEL, -2, 0, -2, 4, 1.8f, 4).box(BLACK, -1.5f, 1.7f, -1.5f, 3, .45f, 3);
             nozzle.child(FLIGHT, EXHAUST, 0, 2.15f, 0, 0, 0).box(CYAN_LAMP, -1.25f, 0, -1.25f, 2.5f, .65f, 2.5f)
                     .box(CYAN_LAMP, -.57f, .65f, -.57f, 1.14f, 4.4f, 1.14f);
@@ -204,10 +210,10 @@ final class BestMechGeometry {
         float front = -6 - depth;
         scoop.box(STEEL, -3.2f, 10.45f, -7.6f, 6.4f, 6.2f, 5.9f)
                 .box(GRAPHITE, -halfWidth, 13.1f, -8, 2 * halfWidth, 7.2f, 2.2f)
-                .box(STEEL, -halfWidth, 19.2f, front, 2 * halfWidth, 1.7f, depth + .6f)
-                .box(GRAPHITE, -halfWidth, 14.9f, front + .35f, 1.4f, 5, depth - .35f)
-                .box(GRAPHITE, halfWidth - 1.4f, 14.9f, front + .35f, 1.4f, 5, depth - .35f)
-                .box(GOLD, -halfWidth, 13.55f, -8.35f, 2 * halfWidth, 1.2f, 1.05f);
+                .box(STEEL, -halfWidth-.12f, 19.2f, front, 2 * halfWidth+.24f, 1.7f, depth + .6f)
+                .box(GRAPHITE, -halfWidth, 14.9f, front + .35f, 1.4f, 4.3f, depth - 2.35f)
+                .box(GRAPHITE, halfWidth - 1.4f, 14.9f, front + .35f, 1.4f, 4.3f, depth - 2.35f)
+                .box(GOLD, -halfWidth+.15f, 13.55f, -8.35f, 2 * halfWidth-.3f, 1.2f, 1.05f);
         for (int i = 0; i < teeth; i++) {
             float x = -halfWidth + (i + .5f) * 2 * halfWidth / teeth;
             scoop.box(SILVER, x - .75f, 19.3f, front - 2.05f, 1.5f, 1.4f, 2.2f);
@@ -223,10 +229,7 @@ final class BestMechGeometry {
                 .box(panel, 2.1f, 11.8f, -2.6f, 1.0f, 3.4f, 4.0f)
                 .box(STEEL, -1.9f, 11.9f, -4.1f, 3.8f, 3.2f, 1.2f)
                 .box(CYAN_LAMP, -1.1f, 12.6f, -4.4f, 2.2f, 1.8f, .5f);
-        muzzle(laser, 13.5f, -4.6f, CYAN_LAMP, .85f);
-        muzzle(arm.child(MACHINE_GUN), 13.6f, -11.5f, AMBER_LAMP, .75f);
-        muzzle(arm.child(SNIPER), 13.2f, -17.5f, AMBER_LAMP, 1.05f);
-        muzzle(arm.child(EXPLOSIVE), 13.5f, -8.2f, RED_LAMP, 1.2f);
+        muzzle(laser, Socket.LASER, CYAN_LAMP, .85f);
         var melee = arm.child(MELEE);
         melee.box(GRAPHITE, -2.5f, 11.5f, -5.5f, 5.0f, 5.0f, 5.0f)
                 .box(panel, -3.3f, 11.8f, -6.2f, 6.6f, 3.8f, 1.6f)
@@ -234,26 +237,39 @@ final class BestMechGeometry {
                 .box(SILVER, -.85f, 10.8f, -14.6f, 1.7f, 1.2f, 8.2f)
                 .box(CYAN_LAMP, -.55f, 12.1f, -17.4f, 1.1f, 2.2f, 2.2f);
         var repeat = arm.child(MACHINE_GUN);
+        muzzle(repeat, Socket.REPEATER, AMBER_LAMP, .75f);
         repeat.box(GRAPHITE, -3.1f, 10.9f, -5.8f, 6.2f, 6.2f, 6.4f)
                 .box(panel, -3.35f, 10.7f, -6.0f, 6.7f, 1.9f, 6.0f)
                 .box(BLACK, -2.4f, 12.1f, -10.8f, 4.8f, 3.4f, 1.8f);
         for (int x : new int[]{-1, 0, 1}) repeat.box(STEEL, x * 1.4f - .48f, 12.9f, -11.4f, .96f, 1.7f, 6.0f);
-        arm.child(SNIPER).box(GRAPHITE, -2.1f, 10.8f, -7.2f, 4.2f, 5.4f, 7.6f)
+        var focus = arm.child(SNIPER);
+        muzzle(focus, Socket.LONG, AMBER_LAMP, 1.05f);
+        focus.box(GRAPHITE, -2.1f, 10.8f, -7.2f, 4.2f, 5.4f, 7.6f)
                 .box(panel, -2.25f, 10.5f, -8.2f, 4.5f, 1.9f, 8.0f)
                 .box(STEEL, -.85f, 12.4f, -16.8f, 1.7f, 1.9f, 9.8f)
                 .box(BLACK, -1.2f, 12.1f, -17.6f, 2.4f, 2.4f, 2.2f)
                 .box(light, -.55f, 9.5f, -8.4f, 1.1f, 1.0f, 2.8f);
         var pod = arm.child(EXPLOSIVE);
+        muzzle(pod, Socket.POD, RED_LAMP, 1.2f);
         pod.box(GRAPHITE, -3.3f, 9.6f, -6.8f, 6.6f, 7.8f, 7.2f)
                 .box(panel, -3.5f, 9.2f, -7.1f, 7.0f, 2.0f, 7.0f)
                 .box(STEEL, -3.2f, 11.0f, -7.8f, 6.4f, 5.8f, 1.5f);
-        for (int x : new int[]{-2, 1}) for (int y : new int[]{11, 14}) pod.box(BLACK, x, y, -8.1f, 2, 1.9f, .55f);
+        for (int x : new int[]{-2,0,2}) {
+            pod.box(BLACK,x-.87f,12,-8,1.74f,3,.55f)
+                    .box(RED_LAMP,x-.45f,12.85f,-8.1f,.9f,1.3f,.25f)
+                    .box(GOLD,x-.55f,15.4f,-7.95f,1.1f,.45f,.3f);
+        }
     }
 
-    private static void muzzle(Shape host, float y, float z, Material light, float radius) {
-        Shape flare = host.child(null, FLASH, 0, y, z, 0, 0);
-        flare.box(light,-radius,-radius,-5*radius,2*radius,2*radius,5*radius)
-                .box(IVORY,-radius*.4f,-radius*.4f,-8*radius,.8f*radius,.8f*radius,4*radius);
+    private static void muzzle(Shape host, Socket socket, Material light, float radius) {
+        Shape flare = host.child(null, FLASH, 0, socket.y, -socket.reach, 0, 0);
+        float length = socket == Socket.LASER ? 9 : socket == Socket.POD ? 3 : 6;
+        flare.box(light,-radius,-radius,-length,2*radius,2*radius,length)
+                .box(MINT_LAMP,-radius*.4f,-radius*.4f,-length-2,.8f*radius,.8f*radius,2.1f);
+        for (int sign : new int[]{-1,1}) {
+            flare.box(light,sign*1.55f*radius-.7f,-.28f,-2.5f,1.4f,.56f,1.8f)
+                    .box(light,-.28f,sign*1.55f*radius-.7f,-2.5f,.56f,1.4f,1.8f);
+        }
     }
 
     static void wirelessReceiver(Shape frame, float x, float y, float z, Material shell) {
@@ -267,7 +283,7 @@ final class BestMechGeometry {
 
     static void rearGear(Shape frame, float x, float y, float z, Material shell) {
         frame.child(GENERATOR).box(GRAPHITE, x - 3.5f, y - 3, z - 2, 7, 9, 6)
-                .box(GOLD, x - 3.75f, y - 4.2f, z - 2, 7.5f, 2.2f, 6)
+                .box(GOLD, x - 3.75f, y - 4.2f, z - 2.12f, 7.5f, 2.2f, 6.24f)
                 .box(BLACK, x - 3.1f, y - 9, z, 2, 9, 2)
                 .box(BLACK, x + 1.1f, y - 7, z, 2, 7, 2)
                 .box(RED_LAMP, x - 2, y + 1.25f, z + 3.8f, 4, 1.3f, .55f);

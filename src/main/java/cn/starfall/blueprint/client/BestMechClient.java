@@ -44,10 +44,6 @@ public final class BestMechClient {
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_V,"key.categories.starfall_blueprint");
     private static final KeyMapping MINING_MODE = new KeyMapping("key.starfall_blueprint.mech_mining_mode",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_J,"key.categories.starfall_blueprint");
-    private static final KeyMapping FRIENDLY_FIRE = new KeyMapping("key.starfall_blueprint.mech_friendly_fire",MECH_PILOT,
-            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_U,"key.categories.starfall_blueprint");
-    private static final KeyMapping TERRAIN_DAMAGE = new KeyMapping("key.starfall_blueprint.mech_terrain_damage",MECH_PILOT,
-            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_L,"key.categories.starfall_blueprint");
     static final KeyMapping CYCLE = new KeyMapping("key.starfall_blueprint.mech_cycle", MECH_PILOT,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, "key.categories.starfall_blueprint");
     private static final KeyMapping LINGCHUAN_SUPPORT = new KeyMapping("key.starfall_blueprint.mech_lingchuan_support",MECH_PILOT,
@@ -57,15 +53,23 @@ public final class BestMechClient {
     static final KeyMapping DESCEND = new KeyMapping("key.starfall_blueprint.mech_descend", MECH_PILOT,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.starfall_blueprint");
     private static BestMechEntity lastVehicle;
+    static final KeyMapping GUIDANCE = new KeyMapping("key.starfall_blueprint.mech_guidance",MECH_PILOT,
+            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_K,"key.categories.starfall_blueprint");
+    static final KeyMapping PAYLOAD = new KeyMapping("key.starfall_blueprint.mech_payload",MECH_PILOT,
+            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_R,"key.categories.starfall_blueprint");
     private static int lastSentBits = -1, inputHeartbeat;
 
     private BestMechClient() {}
     public static void keys(RegisterKeyMappingsEvent event) {
+        event.register(GUIDANCE); event.register(PAYLOAD);
         event.register(FLIGHT); event.register(DESCEND); event.register(PANEL); event.register(LOADOUT); event.register(DRILL); event.register(FIRE); event.register(LIFT);
-        event.register(CYCLE); event.register(MINING_MODE); event.register(FRIENDLY_FIRE); event.register(TERRAIN_DAMAGE); event.register(LINGCHUAN_SUPPORT);
+        event.register(CYCLE); event.register(MINING_MODE); event.register(LINGCHUAN_SUPPORT);
     }
     public static void layers(RegisterGuiLayersEvent event) {
-        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(StarfallBlueprint.ID,"mech_status"),(graphics,delta)->render(graphics));
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(StarfallBlueprint.ID,"mech_status"),(graphics,delta)->{
+            BestMissileHud.render(graphics);
+            render(graphics);
+        });
     }
     private static boolean piloting() {
         Minecraft mc = Minecraft.getInstance();
@@ -178,11 +182,11 @@ public final class BestMechClient {
         tappedAttack = tappedUse = false;
 
         toggleClicks(FLIGHT, 9, mech, mc);
+        toggleClicks(GUIDANCE, 10, mech, mc);
+        toggleClicks(PAYLOAD, 11, mech, mc);
         toggleClicks(LOADOUT, 8, mech, mc);
         toggleClicks(LIFT, 7, mech, mc);
         toggleClicks(MINING_MODE, 3, mech, mc);
-        toggleClicks(FRIENDLY_FIRE, 4, mech, mc);
-        toggleClicks(TERRAIN_DAMAGE, 5, mech, mc);
         toggleClicks(LINGCHUAN_SUPPORT, 6, mech, mc);
     }
 
@@ -379,7 +383,7 @@ public final class BestMechClient {
             BestHangarTerminal.frame(graphics,font,x,y,panelWidth,218,"CTRL");
             HangarGlyph.GUIDE.draw(graphics,x+7,y+2,false);
             drawFit(graphics, title, x + 28, y + 6, panelWidth - 85, TEXT);
-            KeyMapping[] keys = {CYCLE, FLIGHT, DESCEND, LOADOUT, DRILL, FIRE, LIFT, MINING_MODE, FRIENDLY_FIRE, TERRAIN_DAMAGE, LINGCHUAN_SUPPORT};
+            KeyMapping[] keys = {CYCLE, FLIGHT, DESCEND, LOADOUT, DRILL, FIRE, LIFT, MINING_MODE, GUIDANCE, PAYLOAD, LINGCHUAN_SUPPORT};
             for (int i = 0; i < keys.length; i++) {
                 KeyMapping key = keys[i];
                 if ((i & 1) == 0) graphics.fill(x+4,y+20+i*13,x+panelWidth-4,y+32+i*13,BestHangarTerminal.PANEL);

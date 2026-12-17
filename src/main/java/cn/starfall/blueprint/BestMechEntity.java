@@ -67,9 +67,12 @@ public final class BestMechEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> VISUAL_WIRELESS = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DRILL_COOLDOWN_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> WEAPON_COOLDOWN_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> SHOT_SEQUENCE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> BOOSTING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> AMMO_COUNT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> MISSILE_MODE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<CompoundTag> LOCKS = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Integer> LIFT_TARGET = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> FRIENDLY_FIRE_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> TERRAIN_DAMAGE_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
@@ -119,9 +122,12 @@ public final class BestMechEntity extends PathfinderMob {
         builder.define(VISUAL_WIRELESS, false);
         builder.define(DRILL_COOLDOWN_SYNC, 0);
         builder.define(WEAPON_COOLDOWN_SYNC, 0);
+        builder.define(SHOT_SEQUENCE, 0);
         builder.define(BOOSTING, false);
         builder.define(FLYING, false);
         builder.define(AMMO_COUNT, -1);
+        builder.define(MISSILE_MODE, 0);
+        builder.define(LOCKS,new CompoundTag());
         builder.define(LIFT_TARGET, -1);
         builder.define(FRIENDLY_FIRE_SYNC, false);
         builder.define(TERRAIN_DAMAGE_SYNC, false);
@@ -130,6 +136,7 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public int drillCooldown() { return entityData.get(DRILL_COOLDOWN_SYNC); }
     public int weaponCooldownSynced() { return entityData.get(WEAPON_COOLDOWN_SYNC); }
+    public int shotSequence() { return entityData.get(SHOT_SEQUENCE); }
     public int handSwingSynced() { return entityData.get(HAND_SWING); }
     private void triggerHandSwing() { entityData.set(HAND_SWING, entityData.get(HAND_SWING) + 1); }
     public boolean boosting() { return entityData.get(BOOSTING); }
@@ -170,6 +177,17 @@ public final class BestMechEntity extends PathfinderMob {
     }
 
     public int syncedAmmo() { return entityData.get(AMMO_COUNT); }
+    public BestMissileMode missileMode() { return BestMissileMode.decode(entityData.get(MISSILE_MODE)); }
+    public int[] missileLocks() { return entityData.get(LOCKS).getIntArray("Ids"); }
+    private void syncMissileLocks(Player pilot) {
+        if (pilot==null || !weaponOut() || !combatSystems.missiles().cruise() || !BestMechCombatSystems.EXPLOSIVE.equals(visualWeaponKey())) {
+            if (!entityData.get(LOCKS).isEmpty()) entityData.set(LOCKS,new CompoundTag());
+        } else if ((tickCount&1)==0) {
+            var data=new CompoundTag();
+            data.putIntArray("Ids",combatSystems.cruiseTargets(pilot).stream().mapToInt(e->e.getId()).toArray());
+            entityData.set(LOCKS,data);
+        }
+    }
     public int liftTargetId() { return entityData.get(LIFT_TARGET); }
     public boolean friendlyFireSynced() { return entityData.get(FRIENDLY_FIRE_SYNC); }
     public boolean terrainDamageSynced() { return entityData.get(TERRAIN_DAMAGE_SYNC); }
@@ -331,7 +349,7 @@ public final class BestMechEntity extends PathfinderMob {
         updated.putIntArray("Slots", layout.clone());
         entityData.set(PILOT_LAYOUT, updated);
     }
-    void selectGear(Player player, int slot, int id) {
+    public void selectGear(Player player, int slot, int id) {
         if (getControllingPassenger() != player || !isAlive() || !qualifiedFor(player) || slot < 0 || slot >= 9 || id < 0 || id > 18) return;
         int options = BestPilotLayout.options(pilotMask(slot), BestPilotLayout.available(this));
         if (id != 18 && (options & (1 << id)) == 0) return;
@@ -785,6 +803,8 @@ public final class BestMechEntity extends PathfinderMob {
             entityData.set(DRILL_COOLDOWN_SYNC, drillCooldown);
             entityData.set(WEAPON_COOLDOWN_SYNC, combatSystems.cooldown());
             entityData.set(AMMO_COUNT, combatSystems.currentAmmoCount());
+            entityData.set(MISSILE_MODE, combatSystems.missiles().code());
+            syncMissileLocks(pilot);
             entityData.set(LIFT_TARGET, BestMechLifting.heldEntityId(this));
             entityData.set(FRIENDLY_FIRE_SYNC, combatSystems.friendlyFire());
             entityData.set(TERRAIN_DAMAGE_SYNC, combatSystems.terrainDamage());
@@ -1208,7 +1228,9 @@ public final class BestMechEntity extends PathfinderMob {
         return fireWeapon(player, false, false);
     }
     public boolean fireWeapon(Player player, boolean altFire, boolean aimed) {
-        return weaponOut() && combatSystems.fire(player, altFire, aimed);
+        if (!weaponOut() || !combatSystems.fire(player, altFire, aimed)) return false;
+        entityData.set(SHOT_SEQUENCE, shotSequence() + 1);
+        return true;
     }
     // Area effects may enumerate both occupants of the same space in either order.
     // Pair only opposite routes in the same tick. Repeated hits on one route remain independent.

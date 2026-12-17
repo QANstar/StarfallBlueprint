@@ -1,5 +1,7 @@
 package cn.starfall.blueprint.client;
 
+import cn.starfall.blueprint.BestMechRig;
+
 import cn.starfall.blueprint.BestMechArms;
 import cn.starfall.blueprint.BestMechBodies;
 import cn.starfall.blueprint.BestMechCombatSystems;
@@ -84,17 +86,30 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     @Override
     public void setupAnim(BestMechEntity entity, float limbSwing, float limbSwingAmount, float age, float yaw, float pitch) {
         Platform type = Platform.fromKey(entity.platformType());
-        configure(type, entity.upgradeMask(), entity.workArmKey(), entity.legsKey(), entity.bodyKey(), entity.coreKey(),
-                entity.moduleKey(), entity.visualWeaponKey(), entity.visualDroneKey(), entity.visualWirelessInstalled());
         MotionState state = motion.computeIfAbsent(entity, unused -> new MotionState(entity, age));
         float delta = Mth.clamp(age - state.age, 0, 3);
         float smoothing = 1 - (float) Math.pow(.52, delta);
         state.age = age;
         if (state.grounded != entity.onGround() && entity.onGround()) state.landed = age;
         state.grounded = entity.onGround();
-        int drill = entity.drillCooldown(), weapon = entity.weaponCooldownSynced(), swing = entity.handSwingSynced();
+        int drill = entity.drillCooldown(), weapon = entity.shotSequence(), swing = entity.handSwingSynced();
         if (drill > state.drill) state.worked = age;
-        if (weapon > state.weapon) state.fired = age;
+        // Keep the old module on its carriage until it reaches the parked position.
+        String selected = entity.visualWeaponKey(), tool = entity.workArmKey();
+        boolean fired = weapon != state.weapon && entity.weaponOut();
+        if (!entity.weaponOut() || !selected.equals(state.key)) state.fired = -1000;
+        if (fired) {
+            state.fired = age;
+            state.weaponSlide = 1;
+            state.key = selected;
+        }
+        boolean sameTool = tool.equals(state.tool), sameWeapon = selected.equals(state.key);
+        state.extension = Mth.approach(state.extension, entity.armOut() && sameTool ? 1 : 0, delta / (sameTool ? 7f : 3f));
+        state.weaponSlide = Mth.approach(state.weaponSlide, entity.weaponOut() && sameWeapon ? 1 : 0, delta / (sameWeapon ? 5f : 3f));
+        if (state.extension == 0) state.tool = tool;
+        if (state.weaponSlide == 0) state.key = selected;
+        configure(type, entity.upgradeMask(), state.tool, entity.legsKey(), entity.bodyKey(), entity.coreKey(),
+                entity.moduleKey(), state.key, entity.visualDroneKey(), entity.visualWirelessInstalled());
         if (swing != state.handSwing) state.swung = age;
         state.drill = drill;
         state.weapon = weapon;
@@ -140,13 +155,11 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         if (flying || state.flight > .22f) active.add(Feature.FLIGHT);
         float viewPitch = entity.getControllingPassenger() instanceof net.minecraft.world.entity.LivingEntity pilot
                 ? pilot.getViewXRot(partialTick) : pitch;
-        state.aim = Mth.lerp(smoothing, state.aim, Mth.clamp(viewPitch, -38, 48) * Mth.DEG_TO_RAD);
-        aimPitch = state.aim;
+        aimPitch = viewPitch * Mth.DEG_TO_RAD;
         state.relay = Mth.lerp(smoothing * .45f, state.relay, entity.changchuanSynced() && !entity.isolated() && entity.energy() > 0 ? 1 : 0);
-        state.extension = Mth.approach(state.extension, entity.armOut() ? 1 : 0, delta / 6f);
-        state.weaponSlide = Mth.approach(state.weaponSlide, entity.weaponOut() ? 1 : 0, delta / 6f);
-        weaponExtension = state.weaponSlide * state.weaponSlide * (3 - 2 * state.weaponSlide);
-        handExtension = state.extension * state.extension * (3 - 2 * state.extension);
+        weaponExtension = ease(state.weaponSlide);
+        handExtension = ease(state.extension);
+        flash = Math.max(0, 1 - (age - state.fired) / (active.contains(Feature.LASER) ? 2.1f : 1.55f));
         state.relayPhase += delta * state.relay * .11f;
         relayDeployment = state.relay;
         relayAngle = state.relayPhase;
@@ -173,6 +186,11 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         handStroke = 0;
         flightYaw = flightPitch = aimPitch = relayDeployment = relayAngle = handExtension = weaponExtension = 0;
         powered = true;
+    }
+
+    private static float ease(float value) {
+        float t = Mth.clamp(value, 0, 1);
+        return t * t * (3 - 2 * t);
     }
 
     // Cubic attack and release keep displacement and velocity continuous at each boundary.
@@ -276,7 +294,8 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     }
 
     private static final class MotionState {
-        float age, phase, forward, side, flight, air, vents, travelYaw, flightPitch, aim, relay, relayPhase, extension, weaponSlide;
+        float age, phase, forward, side, flight, air, vents, travelYaw, flightPitch, relay, relayPhase, extension, weaponSlide;
+        String key, tool;
         int walkTick = -1;
         float previousPhase, previousPace, walkPace;
         float landed = -1000, worked = -1000, fired = -1000, swung = -1000;
@@ -290,7 +309,11 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             flight = entity.flying() ? 1 : 0;
             air = grounded || entity.isInWater() ? 0 : 1;
             drill = entity.drillCooldown();
-            weapon = entity.weaponCooldownSynced();
+            weapon = entity.shotSequence();
+            key = entity.visualWeaponKey();
+            tool = entity.workArmKey();
+            extension = entity.armOut() ? 1 : 0;
+            weaponSlide = entity.weaponOut() ? 1 : 0;
             handSwing = entity.handSwingSynced();
         }
     }
@@ -376,21 +399,25 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private void draw(BakedShape baked, PoseStack pose, VertexConsumer vertices, int light, int overlay, int color) {
         Shape shape = baked.shape;
         if (shape.motion == BestMechGeometry.Motion.FLASH && flash <= 0) return;
-        if (shape.motion == BestMechGeometry.Motion.HAND_SLIDE && handExtension <= 0) return;
-        if (shape.motion == BestMechGeometry.Motion.WEAPON_SLIDE && weaponExtension <= 0) return;
         if (shape.feature != null && !active.contains(shape.feature)) return;
         ModelPart pivot = baked.transform;
-        pivot.y = shape.pose.y + (shape.motion == BestMechGeometry.Motion.FRAME ? bodyDrop : 0);
+        // Lift first, then slide the rigid module past the wrist. Keep the frame level while aiming.
+        float free = 1 - weaponExtension;
+        float kick = active.contains(Feature.MELEE) ? recoil : recoil * (1 - ease(flash * 4));
+        pivot.y = shape.pose.y + switch (shape.motion) {
+            case FRAME -> bodyDrop * free;
+            case HAND_SLIDE -> -8 * (1 - ease((handExtension - .22f) / .78f)) + 2 * toolStroke;
+            case WEAPON_SLIDE -> -7 * (1 - ease((weaponExtension - .25f) / .75f)) - 2.5f * kick;
+            default -> 0;
+        };
         pivot.z = shape.pose.z + switch (shape.motion) {
             case PRESS_RAM -> -4.3f * toolStroke;
             case CHARGE_RAIL -> 3.5f * recoil;
-            case WEAPON -> recoil * 4.4f;
-            case TOOL -> -toolStroke * 4.1f;
             default -> 0;
         };
-        pivot.yRot = shape.pose.yRot + (shape.motion == BestMechGeometry.Motion.FRAME ? flightYaw * Mth.DEG_TO_RAD : 0);
+        pivot.yRot = shape.pose.yRot + (shape.motion == BestMechGeometry.Motion.FRAME ? flightYaw * Mth.DEG_TO_RAD * free : 0);
         pivot.xRot = shape.restPitch + switch (shape.motion) {
-            case HULL -> lean - recoil*.09f;
+            case HULL -> lean * free;
             case WHEEL -> wheelAngle;
             case LEFT_HIP -> left.hip;
             case RIGHT_HIP -> right.hip;
@@ -398,10 +425,14 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             case RIGHT_KNEE -> right.knee;
             case LEFT_ANKLE -> left.ankle;
             case RIGHT_ANKLE -> right.ankle;
-            case LEFT_ARM -> -.22f * (left.hip - right.hip) + flight * .18f + weaponExtension * (.95f - aimPitch) - recoil * (active.contains(Feature.MELEE) ? 1.15f : .26f);
-            case RIGHT_ARM -> .18f * (left.hip - right.hip) + flight * .16f - toolStroke * .81f + handStroke * (1.28f - aimPitch * .45f);
+            case LEFT_ARM -> free * (-.22f * (left.hip - right.hip) + flight * .18f)
+                    + weaponExtension * (BestMechRig.upper(aimPitch) - BestMechRig.HULL - shape.restPitch);
+            case WEAPON -> weaponExtension * (BestMechRig.elbow(aimPitch) - shape.restPitch)
+                    - kick * (active.contains(Feature.MELEE) ? .72f : .08f);
+            case RIGHT_ARM -> (1 - handExtension) * (.18f * (left.hip - right.hip) + flight * .16f - handStroke * .94f)
+                    + handExtension * (-.32f + aimPitch * .32f - toolStroke * .18f);
             case NOZZLE -> .34f * flight * forward;
-            case TOOL -> (active.contains(Feature.EXCAVATOR) || active.contains(Feature.HEAVY_EXCAVATOR) ? .65f : .28f) * toolStroke;
+            case TOOL -> handExtension * (-.52f + .68f * aimPitch + (active.contains(Feature.EXCAVATOR) || active.contains(Feature.HEAVY_EXCAVATOR) ? -.58f : .18f) * toolStroke);
             case LEFT_VANE, RIGHT_VANE -> -.29f * vents;
             default -> 0;
         };
@@ -410,8 +441,8 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             case RELAY_PORT -> -.94f * relayDeployment;
             case RELAY_STAR -> .94f * relayDeployment;
             case CUTTER -> cutterAngle;
-            case HULL -> bank + toolStroke * .055f + handStroke * .07f - recoil * .075f;
-            case LEFT_ARM -> active.contains(Feature.MELEE) ? recoil * .72f : 0;
+            case HULL -> free * (bank + toolStroke * .055f + handStroke * .07f);
+            case LEFT_ARM -> -shape.pose.zRot * weaponExtension + (active.contains(Feature.MELEE) ? kick * .56f : 0);
             case RIGHT_ARM -> -handStroke * .26f;
             case LEFT_VANE -> .22f * vents;
             case RIGHT_VANE -> -.22f * vents;
@@ -420,15 +451,14 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         };
         pivot.yScale = shape.motion == BestMechGeometry.Motion.EXHAUST ? exhaust : 1;
         pivot.xScale = pivot.zScale = shape.motion == BestMechGeometry.Motion.FLASH ? flash : 1;
-        if (shape.motion == BestMechGeometry.Motion.HAND_SLIDE) pivot.zScale = handExtension;
-        if (shape.motion == BestMechGeometry.Motion.WEAPON_SLIDE) pivot.zScale = weaponExtension;
+        if (shape.motion == BestMechGeometry.Motion.FLASH) pivot.yScale = flash;
         pose.pushPose();
         pivot.translateAndRotate(pose);
         if (shape.motion == BestMechGeometry.Motion.FRAME && flightPitch != 0) {
             // Pivot the whole frame at the waist so the legs and torso follow the same flight path.
             float waist = -10f / 16;
             pose.translate(0, waist, 0);
-            pose.mulPose(Axis.XP.rotation(flightPitch));
+            pose.mulPose(Axis.XP.rotation(flightPitch * free));
             pose.translate(0, -waist, 0);
         }
         for (Surface surface : baked.surfaces) {

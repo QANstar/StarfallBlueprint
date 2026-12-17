@@ -139,7 +139,10 @@ final class BestPilotBar {
             case 14 -> "机枪  ·  左键连射 / 右键速射压制";
             case 15 -> "狙击炮  ·  左键射击 / 右键开镜瞄准";
             case 16 -> "激光炮  ·  左键脉冲 / 右键持续光束";
-            case 17 -> "爆破发射器  ·  左键单发 / 右键三连齐射";
+            case 17 -> BestMechClient.GUIDANCE.getTranslatedKeyMessage().getString()+" "
+                    +(m.missileMode().cruise()?"巡航":"手动")+" · "+BestMechClient.PAYLOAD.getTranslatedKeyMessage().getString()
+                    +" "+m.missileMode().round().label+" ×"+(m.syncedAmmo()<0 || Minecraft.getInstance().player.isCreative()?"∞":m.syncedAmmo())
+                    +" · 左单发 / 右三联";
             case 18 -> m.pilotMask(slot) == 0 ? "空槽  ·  在终端配置" : "暂无兼容装备";
             default -> gearName(id).getString() + (Integer.bitCount(m.pilotOptions(slot)) > 1
                     ? "  ·  " + BestMechClient.CYCLE.getTranslatedKeyMessage().getString() + " 轮换 / 长按轮盘" : "  ·  左键按住使用");

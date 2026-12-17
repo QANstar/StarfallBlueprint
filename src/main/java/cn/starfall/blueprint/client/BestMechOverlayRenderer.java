@@ -35,6 +35,7 @@ public final class BestMechOverlayRenderer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui) return;
+        BestMissileHud.project(event,mc);
         if (mc.player.getVehicle() instanceof BestMechEntity mech && mech.isAlive() && mech.armOut()) {
             renderExcavationPreview(event.getPoseStack(), mc, mech);
         } else if (!mc.player.isPassenger() && mc.player.getMainHandItem().getItem() instanceof BestMechItem item && !mc.player.isShiftKeyDown()) {

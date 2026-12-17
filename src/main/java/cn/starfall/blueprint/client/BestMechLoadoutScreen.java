@@ -36,7 +36,8 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             WEAPONS, WEAPONS, WEAPONS, WEAPONS, WEAPONS
     };
     private float previewYaw = 32f;
-    private boolean draggingPreview, packing, lastRackMode;
+    private boolean draggingPreview, packing, lastRackMode, settings;
+    private HangarIcon friendly, terrain;
     static boolean renderingPreview;
     private int editing = -1;
     private final HangarIcon[] choices = new HangarIcon[18];
@@ -53,18 +54,23 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         }));
     }
     private void view(int slot,boolean pack) {
+        settings=false;
         editing=slot;
         packing=pack;
         hoveredSlot=null;
         draggingPreview=false;
         rebuildWidgets();
     }
-    private boolean modal() { return editing>=0 || packing; }
+    private boolean modal() { return editing>=0 || packing || settings; }
     @Override protected void init() {
         super.init();
         lastRackMode = menu.rackMode();
         java.util.Arrays.fill(choices, null);
-        if (editing>=0) {
+        if (settings) {
+            friendly=button(198,77,58,TARGET,"友伤",()->send(BestMechLoadoutMenu.ACTION_FRIENDLY));
+            terrain=button(198,114,58,BLAST,"地形",()->send(BestMechLoadoutMenu.ACTION_TERRAIN));
+            button(178,157,78,BACK,"返回终端",()->view(-1,false));
+        } else if (editing>=0) {
             for (int i=0;i<9;i++) {
                 int id=i;
                 slots[i]=button(9+i*32,25,29,EMPTY,"槽位 "+(i+1),() -> editing=id);
@@ -88,10 +94,12 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         } else if (menu.rackMode()) {
             button(8,204,118,BACK,"返回终端总览",() -> send(BestMechLoadoutMenu.ACTION_TOGGLE_RACK)).selected=true;
         } else {
-            var rackBtn = button(8,204,57,CHIP,"扩展槽",() -> send(BestMechLoadoutMenu.ACTION_TOGGLE_RACK));
+            button(104,204,21,CONTROL,"战斗设置",()->{ settings=true; hoveredSlot=null; draggingPreview=false; rebuildWidgets(); })
+                    .hint(Component.literal("战斗设置 · 友军伤害与地形破坏"));
+            var rackBtn = button(7,204,47,CHIP,"扩展槽",() -> send(BestMechLoadoutMenu.ACTION_TOGGLE_RACK));
             rackBtn.hint(Component.literal("展开全部无人机、模块、工程臂与武器挂载槽"));
             rackBtn.selected = menu.rackInstalledCount() > 0;
-            button(67,204,57,BAR,"快捷栏",() -> view(BestPilotBar.slot,false)).hint(Component.literal("自定义驾驶快捷栏与装备轮盘"));
+            button(55,204,48,BAR,"快捷栏",() -> view(BestPilotBar.slot,false)).hint(Component.literal("自定义驾驶快捷栏与装备轮盘"));
             button(134,126,51,SERVICE,"维修",() -> send(BestMechLoadoutMenu.ACTION_QUICK_SERVICE)).hint(Component.literal("维修机体并降温"));
             var pack=button(189,126,51,PACK,"收纳",() -> view(-1,true));
             pack.active=menu.mech()!=null && menu.mech().getPassengers().isEmpty();
@@ -257,7 +265,23 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         var mech=menu.mech();
         int x=leftPos,y=topPos;
         g.fill(0,0,width,height,0x99050c15);
-        if (packing) {
+        if (settings) {
+            frame(g,font,x+36,y+48,232,140,"BEST   /   战斗设置");
+            boolean unlocked=mech.hasUpgrade(cn.starfall.blueprint.BestMechProgression.TIANPU);
+            boolean access=unlocked && (mech.getControllingPassenger()==null || mech.getControllingPassenger()==minecraft.player);
+            friendly.active=terrain.active=access;
+            friendly.selected=unlocked && mech.friendlyFireSynced();
+            terrain.selected=unlocked && mech.terrainDamageSynced();
+            friendly.accent=terrain.accent=AMBER;
+            friendly.setMessage(Component.literal(friendly.selected?"已开":"已关"));
+            terrain.setMessage(Component.literal(terrain.selected?"已开":"已关"));
+            g.drawString(font,"友军伤害",x+48,y+77,WHITE,false);
+            g.drawString(font,"含玩家、宠物和中立生物",x+48,y+90,MUTED,false);
+            StarfallUi.divider(g,x+48,y+106,208);
+            g.drawString(font,"地形破坏",x+48,y+114,WHITE,false);
+            g.drawString(font,"允许爆破弹破坏方块",x+48,y+127,MUTED,false);
+            g.drawString(font,!unlocked?"需安装天瀑":access?"切换后立即生效":"驾驶员正在使用",x+48,y+163,access?CYAN:AMBER,false);
+        } else if (packing) {
             frame(g,font,x+44,y+72,216,100,"BEST");
             g.drawString(font,"收纳机甲",x+54,y+78,WHITE,false);
             g.drawCenteredString(font,"确认将当前机甲收回背包？",x+152,y+108,AMBER);
@@ -280,7 +304,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             g.drawString(font,"灰色装备需要兼容机型，并装配或放入货舱",x+9,y+194,MUTED,false);
         }
         for (var child:children()) if (child instanceof HangarIcon icon) icon.render(g,mx,my,partial);
-        if (packing) return;
+        if (packing || settings) return;
         for (int i=0;i<9;i++) {
             int sx=x+9+i*32;
             g.fill(sx+2,y+27,sx+27,y+48,i==editing?0xff204256:0xff182e42);

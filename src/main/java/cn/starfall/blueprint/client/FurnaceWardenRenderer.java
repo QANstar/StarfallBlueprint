@@ -1,5 +1,6 @@
 package cn.starfall.blueprint.client;
 
+import cn.starfall.blueprint.FurnaceBattle.Move;
 import cn.starfall.blueprint.FurnaceWarden;
 import cn.starfall.blueprint.StarfallBlueprint;
 import com.google.gson.Gson;
@@ -56,20 +57,33 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
     static class Model extends HierarchicalModel<FurnaceWarden> {
         private final ModelPart root, body, hull, bridge, reactor, mount, ram, leftArm, rightArm, leftVent, rightVent;
         private final Leg leftLeg, rightLeg;
+        private final ModelPart portPlate, starPlate, cannon, charge, rack, knuckles, breach;
         Model(ModelPart root) {
             this.root = root;
             body = root.getChild("body"); hull = body.getChild("hull"); bridge = hull.getChild("bridge");
             reactor = hull.getChild("reactor"); mount = hull.getChild("mount");
+            portPlate = hull.getChild("port_cheek"); starPlate = hull.getChild("star_cheek");
+            cannon = mount.getChild("cannon"); charge = cannon.getChild("charge");
+            rack = hull.getChild("rack"); breach = hull.getChild("breach");
             leftArm = hull.getChild("port_arm"); rightArm = hull.getChild("star_arm"); ram = leftArm.getChild("ram");
+            knuckles = ram.getChild("knuckles");
             leftVent = hull.getChild("port_pack").getChild("port_louver");
             rightVent = hull.getChild("star_pack").getChild("star_louver");
             leftLeg = new Leg(body, "port"); rightLeg = new Leg(body, "star");
         }
         @Override public ModelPart root() { return root; }
         @Override public void setupAnim(FurnaceWarden entity, float stride, float speed, float age, float yaw, float pitch) {
+            float partial = Mth.clamp(age - entity.tickCount, 0, 1);
+            pose(entity.action(), entity.actionRemaining(partial), stride, speed, age, yaw, pitch,
+                    1 - entity.getHealth() / entity.getMaxHealth(), entity.hurtTime,
+                    entity.deathTime > 0 ? entity.deathTime + partial : 0);
+        }
+        private void pose(Move move, float remaining, float stride, float speed, float age, float yaw,
+                          float pitch, float heat, int hurt, float death) {
             root.getAllParts().forEach(ModelPart::resetPose);
-            if (entity.deathTime > 0) {
-                float t = entity.deathTime + Mth.clamp(age - entity.tickCount, 0, 1);
+            charge.visible = breach.visible = false;
+            if (death > 0) {
+                float t = death;
                 float fold = (float)Mth.smoothstep(Mth.clamp((t-8)/20f, 0, 1));
                 float slump = (float)Mth.smoothstep(Mth.clamp((t-24)/24f, 0, 1));
                 body.y += 10 * fold;
@@ -79,32 +93,30 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
                 bridge.xRot += .35f * slump;
                 leftArm.xRot -= .65f * fold; rightArm.zRot += .25f * slump;
                 mount.xRot += .62f * slump;
-                leftVent.xRot = rightVent.xRot = -.85f * (1-slump);
+                leftVent.xRot = rightVent.xRot = .85f * (1-slump);
                 reactor.zRot += 1.6f * fold;
                 return;
             }
-            float load = entity.action() == cn.starfall.blueprint.FurnaceBattle.Move.READY ? Math.min(1, speed) : 0, phase = stride * 0.55f;
+            float load = move == Move.READY ? Math.min(1, speed) : 0, phase = stride * 0.55f;
             float gait = Mth.sin(phase) * load;
             float breathe = Mth.sin(age * 0.095f);
-            float heat = 1 - entity.getHealth() / entity.getMaxHealth();
-            float swing = Mth.sin(Mth.sqrt(attackTime) * Mth.PI);
+            float swing = move == Move.READY ? Mth.sin(Mth.sqrt(attackTime) * Mth.PI) : 0;
             body.y += 1.6f + Math.abs(gait) * 0.8f;
             body.zRot += gait * 0.05f;
             hull.yRot += gait * 0.018f - swing * 0.58f;
             hull.xRot += breathe * 0.018f - swing * 0.16f;
             bridge.yRot += Mth.clamp(yaw, -55, 55) * Mth.DEG_TO_RAD;
             bridge.xRot += Mth.clamp(pitch, -25, 25) * Mth.DEG_TO_RAD;
-            mount.yRot += bridge.yRot * 0.68f;
-            mount.xRot += bridge.xRot * 0.75f;
-            leftVent.xRot = rightVent.xRot = -0.12f - (breathe + 1) * 0.12f - heat * 0.45f;
-            reactor.zRot += age * (0.024f + heat * 0.025f);
+            mount.yRot += Mth.clamp(bridge.yRot * .45f, -.38f, .14f);
+            mount.xRot += Mth.clamp(pitch * Mth.DEG_TO_RAD * .5f, -.2f, .16f);
+            leftVent.xRot = rightVent.xRot = .1f + (breathe + 1) * .08f + heat * .28f;
+            reactor.zRot += breathe * .055f;
             leftLeg.step(gait, load); rightLeg.step(-gait, load);
             leftArm.xRot += gait * 0.27f - swing * 1.55f;
             leftArm.zRot += swing * 0.4f;
-            ram.xRot -= Mth.sin(attackTime * Mth.PI) * 0.65f;
+            ram.xRot -= swing * .25f;
             rightArm.xRot -= gait * 0.27f - swing * 0.4f;
-            float remaining = entity.actionRemaining(Mth.clamp(age-entity.tickCount,0,1));
-            switch (entity.action()) {
+            switch (move) {
                 case DROP -> {
                     hull.xRot += .45f; leftLeg.kneel(.72f); rightLeg.kneel(.5f);
                     leftArm.zRot -= .55f; rightArm.zRot += .55f;
@@ -114,24 +126,46 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
                     float cut = (float)Mth.smoothstep(Mth.clamp((7-remaining)/6,0,1));
                     hull.yRot += wind*(1.15f-2.6f*cut);
                     leftArm.xRot -= wind*(1.2f+.6f*cut); leftArm.zRot += wind*(.6f-1.1f*cut);
-                    ram.z -= 9*cut;
+                    knuckles.y += 2.5f * cut;
                 }
                 case CANNON -> {
                     float brace = Mth.clamp((32-remaining)/10,0,1);
                     leftLeg.kneel(.4f*brace); rightLeg.kneel(.4f*brace);
-                    leftVent.xRot -= brace*.8f; rightVent.xRot -= brace*.8f;
-                    float kick = Mth.clamp((5-remaining)/4,0,1);
-                    hull.xRot += brace*(.15f-.6f*kick);
-                    mount.z += brace*(-5+10*kick); mount.xRot -= (.3f+.25f*kick)*brace;
+                    body.y += 2.3f * brace;
+                    leftVent.xRot += brace*.55f; rightVent.xRot += brace*.55f;
+                    float kick = Mth.clamp(1-remaining,0,1);
+                    hull.xRot += brace*(.08f-.12f*kick);
+                    mount.y -= 1.5f * brace;
+                    cannon.z += -3*brace + 4*kick;
+                    charge.visible = remaining < 25;
+                    charge.xScale = charge.yScale = .45f + .75f * Mth.clamp((25-remaining)/23,0,1);
                 }
                 case LEAP, RING -> {
-                    leftLeg.kneel(.95f); rightLeg.kneel(.88f); hull.xRot += .56f;
-                    leftArm.zRot -= .8f; rightArm.zRot += .8f;
+                    float fold = move == Move.LEAP ? Mth.clamp((36-remaining)/12,0,1)
+                            : (float)Mth.smoothstep(Mth.clamp(remaining/20,0,1));
+                    body.y += 7 * fold;
+                    leftLeg.kneel(.95f*fold); rightLeg.kneel(.88f*fold); hull.xRot += .56f*fold;
+                    leftArm.zRot += .65f*fold; rightArm.zRot -= .65f*fold;
                 }
-                case EXPOSED, REPAIR -> { leftVent.xRot -= .8f; rightVent.xRot -= .8f; reactor.zRot += age*.13f; }
+                case EXPOSED -> {
+                    float open = (float)Mth.smoothstep(Mth.clamp(Math.min(60-remaining,remaining)/7,0,1));
+                    portPlate.x -= 2*open; starPlate.x += 2*open;
+                    portPlate.zRot += .38f*open; starPlate.zRot -= .38f*open;
+                    leftArm.zRot += .22f*open; rightArm.zRot -= .22f*open;
+                    reactor.z -= open*(2 + .25f*Mth.sin(age*.55f));
+                    reactor.zRot += (60-remaining)*Mth.TWO_PI/60;
+                    breach.visible = open > .3f;
+                    leftVent.xRot += open*.7f; rightVent.xRot += open*.7f;
+                }
+                case REPAIR -> {
+                    float deploy = Mth.clamp(Math.min(30-remaining,remaining)/6,0,1);
+                    rack.y -= 3*deploy; rack.xRot -= .5f*deploy;
+                    rightArm.xRot -= .65f*deploy;
+                    leftVent.xRot += .6f*deploy; rightVent.xRot += .6f*deploy;
+                }
                 default -> { }
             }
-            hull.zRot += Mth.sin(entity.hurtTime * 1.9f) * entity.hurtTime * 0.009f;
+            hull.zRot += Mth.sin(hurt * 1.9f) * hurt * 0.009f;
         }
         private record Leg(ModelPart thigh, ModelPart shin, ModelPart foot) {
             Leg(ModelPart body, String side) { this(body.getChild(side+"_thigh"), body.getChild(side+"_thigh").getChild(side+"_shin"), body.getChild(side+"_thigh").getChild(side+"_shin").getChild(side+"_foot")); }

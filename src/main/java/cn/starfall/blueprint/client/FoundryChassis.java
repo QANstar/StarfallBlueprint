@@ -14,12 +14,12 @@ import static cn.starfall.blueprint.client.BestMechGeometry.Motion.*;
 
 /** Uses the Warden's load-bearing members and plate joints as a common production chassis. */
 final class FoundryChassis {
-    private static final JsonArray WARDEN = loadRig();
+    private static final JsonArray CHASSIS = loadRig();
     private static JsonArray loadRig() {
         try (var reader = new InputStreamReader(Objects.requireNonNull(FoundryChassis.class.getResourceAsStream(
-                "/assets/starfall_blueprint/rigs/furnace_warden.json")), StandardCharsets.UTF_8)) {
+                "/assets/starfall_blueprint/rigs/player_chassis.json")), StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(reader).getAsJsonArray();
-        } catch (java.io.IOException e) { throw new IllegalStateException("Cannot load Warden frame", e); }
+        } catch (java.io.IOException e) { throw new IllegalStateException("Cannot load player chassis", e); }
     }
     static Shape engineering() { return build(Variant.ENGINEERING); }
     static Shape combat() { return build(Variant.COMBAT); }
@@ -42,7 +42,7 @@ final class FoundryChassis {
         var nodes = new HashMap<String,Shape>();
         nodes.put("root",frame.child(null,STATIC,0,24-21.5f*v.height,0,0,0));
         Material[] palette = {v.armor,v.trim,GRAPHITE,STEEL,GOLD,v.lamp,GLASS,RED_LAMP};
-        for (var element : WARDEN) {
+        for (var element : CHASSIS) {
             var node=element.getAsJsonObject();
             String name=node.get("name").getAsString();
             // The Warden's rigid shoulder rack and twin packs occupy our moving armor and flight housings.

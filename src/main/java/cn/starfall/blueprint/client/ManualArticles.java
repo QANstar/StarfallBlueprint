@@ -25,7 +25,7 @@ final class ManualArticles {
             var icon = new ItemStack(switch (page) {
                 case 0 -> Items.CRAFTING_TABLE;
                 case 5 -> CatalogueContent.stack("cable", 1).getItem();
-                case 8 -> Items.IRON_PICKAXE;
+                case 6 -> Items.IRON_PICKAXE;
                 case 10 -> StarfallBlueprint.CRYSTAL.get();
                 default -> StarfallBlueprint.GUIDE.get();
             });

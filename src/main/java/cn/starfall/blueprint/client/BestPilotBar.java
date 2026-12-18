@@ -105,10 +105,27 @@ final class BestPilotBar {
         rightHeld = options.keyUse.isDown();
     }
 
-    static boolean isSniperAiming(BestMechEntity m) {
+    static int activeRangedId(BestMechEntity m) {
+        if (m == null) return -1;
+        int id = choice(m, slot);
+        return (id >= 14 && id <= 18) ? id : -1;
+    }
+
+    static boolean isRangedAiming(BestMechEntity m) {
         if (m == null) return false;
         var mc = Minecraft.getInstance();
-        return mc.screen == null && !mc.isPaused() && choice(m, slot) == 15 && mc.options.keyUse.isDown();
+        return mc.screen == null && !mc.isPaused() && activeRangedId(m) >= 0 && mc.options.keyUse.isDown();
+    }
+
+    static double aimFovScale(BestMechEntity m) {
+        return switch (activeRangedId(m)) {
+            case 15 -> 0.34; // Sniper: high-power optic
+            case 18 -> 0.42; // Railgun: long-range accelerator optic
+            case 16 -> 0.58; // Laser: precision targeting zoom
+            case 14 -> 0.68; // Machine gun: tight tactical zoom
+            case 17 -> 0.72; // Missile pod: wide lock-on zoom
+            default -> 1.0;
+        };
     }
 
     private static void send(int action) {
@@ -117,7 +134,7 @@ final class BestPilotBar {
 
     static int input(BestMechEntity m, boolean left, boolean right) {
         if (captionTicks > 0) captionTicks--;
-        String switchState = slot + ":" + choice(m, slot) + ":" + m.missileMode().code() + ":" + (m.liftTargetId() > 0) + ":" + m.flying();
+        String switchState = slot + ":" + choice(m, slot) + ":" + m.missileMode().code() + ":" + m.weaponModes() + ":" + (m.liftTargetId() > 0) + ":" + m.flying();
         if (!switchState.equals(lastCaption)) {
             lastCaption = switchState;
             captionTicks = 50;
@@ -172,14 +189,19 @@ final class BestPilotBar {
             case 7 -> "操作指南";
             case 8 -> "仪表样式  /  " + (style == 0 ? "标准" : style == 1 ? "半透明" : "简洁");
             case 13 -> "近战刀刃  ·  左键直斩 / 右键横扫";
-            case 14 -> "机枪  ·  左键连射 / 右键速射压制";
+            case 14 -> "机枪 [" + (m.isWeaponAltMode(cn.starfall.blueprint.BestMechCombatSystems.MACHINE_GUN) ? "速射压制" : "标准连射")
+                    + "]  ·  左键射击 / 右键瞄准 / " + BestMechClient.FIRE_MODE.getTranslatedKeyMessage().getString() + " 切模式";
             case 15 -> "狙击炮  ·  左键射击 / 右键开镜瞄准";
-            case 16 -> "激光炮  ·  左键脉冲 / 右键持续光束";
-            case 17 -> BestMechClient.GUIDANCE.getTranslatedKeyMessage().getString()+" "
-                    +(m.missileMode().cruise()?"巡航":"手动")+" · "+BestMechClient.PAYLOAD.getTranslatedKeyMessage().getString()
-                    +" "+m.missileMode().round().label+" ×"+(m.syncedAmmo()<0 || Minecraft.getInstance().player.isCreative()?"∞":m.syncedAmmo())
-                    +" · 左单发 / 右六联";
-            case 18 -> "重型轨道炮  ·  左键普通 / 右键超载";
+            case 16 -> "激光炮 [" + (m.isWeaponAltMode(cn.starfall.blueprint.BestMechCombatSystems.LASER) ? "持续光束" : "脉冲射击")
+                    + "]  ·  左键射击 / 右键瞄准 / " + BestMechClient.FIRE_MODE.getTranslatedKeyMessage().getString() + " 切模式";
+            case 17 -> BestMechClient.GUIDANCE.getTranslatedKeyMessage().getString() + " "
+                    + (m.missileMode().cruise() ? "巡航" : "手动") + " · "
+                    + BestMechClient.PAYLOAD.getTranslatedKeyMessage().getString() + " "
+                    + m.missileMode().round().label + " ×" + (m.syncedAmmo() < 0 || Minecraft.getInstance().player.isCreative() ? "∞" : m.syncedAmmo())
+                    + " · [" + (m.isWeaponAltMode(cn.starfall.blueprint.BestMechCombatSystems.EXPLOSIVE) ? "六联齐射" : "单发") + "] "
+                    + BestMechClient.FIRE_MODE.getTranslatedKeyMessage().getString() + " 切模式 / 右键瞄准";
+            case 18 -> "重型轨道炮 [" + (m.isWeaponAltMode(cn.starfall.blueprint.BestMechCombatSystems.RAILGUN) ? "过载攻城" : "常规穿透")
+                    + "]  ·  左键蓄力 / 右键瞄准 / " + BestMechClient.FIRE_MODE.getTranslatedKeyMessage().getString() + " 切模式";
             case 19 -> "工程维修仪  ·  左键维修友方机甲 / 右键自身整备";
             case BestPilotLayout.EMPTY_ID -> m.pilotMask(slot) == 0 ? "空槽  ·  在终端配置" : "暂无兼容装备";
             default -> gearName(id).getString() + (Integer.bitCount(m.pilotOptions(slot)) > 1
@@ -211,9 +233,15 @@ final class BestPilotBar {
         int w = g.guiWidth(), h = g.guiHeight(), center = w / 2, color = accent(m);
         int bg = style == 1 ? 0x8a0c1824 : 0xde0c1824;
         int rim = style == 1 ? 0xaa365066 : 0xff365066;
-        String mode = m.flying() ? (vertical > 1 ? "爬升" : vertical < -1 ? "下降" : speed < .6 ? "悬停" : "飞行")
+        boolean creative = mc.player != null && mc.player.isCreative();
+        String mode = !creative && m.thermalLocked() ? "热锁"
+                : !creative && m.wear() >= BestMechEntity.MAX_WEAR ? "磨尽"
+                : !creative && m.energy() < m.movementCost() ? "无电"
+                : m.flying() ? (vertical > 1 ? "爬升" : vertical < -1 ? "下降" : speed < .6 ? "悬停" : "飞行")
                 : !m.onGround() ? "腾空" : speed > .6 ? "行走" : "待机";
         if (m.boosting()) mode = m.flying() ? "推进" + mode : "疾跑";
+        int modeColor = !creative && (m.thermalLocked() || m.wear() >= BestMechEntity.MAX_WEAR || m.energy() < m.movementCost())
+                ? 0xffff8477 : color;
 
         // Top-left compact telemetry card matching StarfallUi styling
         int hudH = style == 2 ? 36 : 65;
@@ -224,7 +252,7 @@ final class BestPilotBar {
         g.fill(5, 5, 7, 21, color);
         (m.flying() ? HangarGlyph.FLIGHT : HangarGlyph.LEGS).draw(g, 9, 5, false);
         BestMechClient.drawFit(g, m.getName(), 27, 9, 68, WHITE);
-        g.drawString(f, mode, 135 - f.width(mode), 9, color, false);
+        g.drawString(f, mode, 135 - f.width(mode), 9, modeColor, false);
         gauge(g, 11, 24, 56, "机体", m.getHealth() / m.getMaxHealth(), m.getHealth() < m.getMaxHealth() * .25 ? 0xffff8477 : color);
         gauge(g, 78, 24, 56, "电量", (double) m.energy() / m.capacity(), m.energy() < m.capacity() / 10 ? GOLD : color);
         if (style != 2) {

@@ -73,7 +73,6 @@ public final class BestMechSupport {
             mech.getPersistentData().putUUID(LAST_PILOT, driver.getUUID());
         if (!mech.engineeringCapable() || !mech.ready(2000)
                 || !(mech.getControllingPassenger() instanceof Player pilot) || !mech.qualifiedFor(pilot)) return;
-        String module = mech.moduleKey();
         boolean builtin = BestMechProgression.UNIVERSAL.equals(mech.platformType());
         boolean finalSupport = builtin && mech.hasUpgrade(BestMechProgression.CHANGCHUAN);
         if (finalSupport) {

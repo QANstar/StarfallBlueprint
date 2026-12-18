@@ -71,6 +71,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private float flightYaw, flightPitch, cutterAngle, wheelAngle, flash, railFlash, aimPitch, animAge;
     private boolean powered;
     private float relayDeployment, relayAngle, handExtension, weaponExtension, railDeploy;
+    private float railRaw, railRise, railSwing, railExtend, railFore, railSplit, railIgnite, railBootFlash;
 
     public BestMechModel(ModelPart root) {
         PLANS.forEach((platform, shape) -> chassis.put(platform, new BakedShape(shape, root.getChild(platform.key))));
@@ -117,11 +118,16 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         boolean sameTool = tool.equals(state.tool), sameWeapon = selected.equals(state.key);
         state.extension = Mth.approach(state.extension, entity.armOut() && sameTool ? 1 : 0, delta / (sameTool ? 7f : 3f));
         state.weaponSlide = Mth.approach(state.weaponSlide, wristWeaponOut && sameWeapon ? 1 : 0, delta / (sameWeapon ? 5f : 3f));
-        state.railSlide = Mth.approach(state.railSlide, railSelected ? 1 : 0, delta / 6f);
+        float prevRail = state.railSlide;
+        state.railSlide = Mth.approach(prevRail, railSelected ? 1 : 0, delta / (railSelected ? 18f : 14f));
+        if (prevRail < 0.999f && state.railSlide >= 0.999f) state.railBooted = age;
+        if (!BestMechLoadoutScreen.renderingPreview && entity.hasUpgrade(BestMechProgression.TIANPU) && prevRail != state.railSlide) {
+            playRailStageSound(entity, prevRail, state.railSlide);
+        }
         if (state.extension == 0) state.tool = tool;
         if (state.weaponSlide == 0) state.key = selected;
         configure(type, entity.upgradeMask(), state.tool, entity.legsKey(), entity.bodyKey(), entity.coreKey(),
-                entity.moduleKey(), state.key, entity.visualDroneKey(), entity.visualWirelessInstalled());
+                state.key, entity.rackMask(), entity.visualWirelessInstalled());
         if (swing != state.handSwing) state.swung = age;
         state.drill = drill;
         state.weapon = weapon;
@@ -171,7 +177,15 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         state.relay = Mth.lerp(smoothing * .45f, state.relay, entity.changchuanSynced() && !entity.isolated() && entity.energy() > 0 ? 1 : 0);
         weaponExtension = ease(state.weaponSlide);
         handExtension = ease(state.extension);
-        railDeploy = ease(state.railSlide);
+        railRaw = state.railSlide;
+        railDeploy = ease(railRaw);
+        railRise = easeOutBack(window(railRaw, 0.00f, 0.32f), 1.15f);
+        railSwing = easeOutBack(window(railRaw, 0.16f, 0.58f), 1.45f);
+        railExtend = easeOutBack(window(railRaw, 0.44f, 0.78f), 1.35f);
+        railFore = easeOutBack(window(railRaw, 0.56f, 0.88f), 1.65f);
+        railSplit = easeOutBack(window(railRaw, 0.70f, 0.96f), 1.35f);
+        railIgnite = window(railRaw, 0.76f, 1.00f);
+        railBootFlash = railRaw >= 0.999f ? Math.max(0f, 1f - (age - state.railBooted) / 8f) : 0f;
         int rawCharge = entity.railgunChargeSynced();
         railCharge = (rawCharge > 100 ? rawCharge - 100 : rawCharge) / 100f;
         animAge = age;
@@ -201,11 +215,48 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
                             String utility, String weapon, String drone, boolean wireless) {
         int mask = BestMechProgression.sanitize(type.key, upgrades);
         String effectiveArm = arm.isEmpty() ? defaultArm(type, mask) : arm;
-        configure(type, mask, effectiveArm, legs, body, core, utility, weapon, drone, wireless);
+        configure(type, mask, effectiveArm, legs, body, core, weapon, previewRackMask(utility, drone), wireless);
         applyMotion(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         handStroke = railRecoil = railFlash = railCharge = 0;
         flightYaw = flightPitch = aimPitch = relayDeployment = relayAngle = handExtension = weaponExtension = railDeploy = 0;
+        railRaw = railRise = railSwing = railExtend = railFore = railSplit = railIgnite = railBootFlash = 0;
         powered = true;
+    }
+
+    private static float window(float value, float start, float end) {
+        return Mth.clamp((value - start) / (end - start), 0f, 1f);
+    }
+
+    private static float easeOutBack(float t, float overshoot) {
+        float u = Mth.clamp(t, 0f, 1f) - 1f;
+        return 1f + (overshoot + 1f) * u * u * u + overshoot * u * u;
+    }
+
+    private static void playRailStageSound(BestMechEntity entity, float prev, float cur) {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null || !entity.isAlive()) return;
+        double x = entity.getX(), y = entity.getY() + entity.getBbHeight() * 0.85, z = entity.getZ();
+        var cat = net.minecraft.sounds.SoundSource.PLAYERS;
+        if (cur > prev) {
+            if (prev < 0.05f && cur >= 0.05f) {
+                level.playLocalSound(x, y, z, net.minecraft.sounds.SoundEvents.PISTON_EXTEND, cat, 0.65f, 0.70f, false);
+            }
+            if (prev < 0.48f && cur >= 0.48f) {
+                level.playLocalSound(x, y, z, net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN, cat, 0.55f, 1.28f, false);
+                level.playLocalSound(x, y, z, net.minecraft.sounds.SoundEvents.PISTON_EXTEND, cat, 0.48f, 1.18f, false);
+            }
+            if (prev < 0.86f && cur >= 0.86f) {
+                level.playLocalSound(x, y, z, net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE, cat, 0.42f, 1.68f, false);
+                level.playLocalSound(x, y, z, net.minecraft.sounds.SoundEvents.ANVIL_PLACE, cat, 0.28f, 1.58f, false);
+            }
+        } else {
+            if (prev > 0.80f && cur <= 0.80f) {
+                level.playLocalSound(x, y, z, net.minecraft.sounds.SoundEvents.PISTON_CONTRACT, cat, 0.55f, 1.12f, false);
+            }
+            if (prev > 0.20f && cur <= 0.20f) {
+                level.playLocalSound(x, y, z, net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE, cat, 0.55f, 0.74f, false);
+            }
+        }
     }
 
     private static float ease(float value) {
@@ -318,7 +369,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         String key, tool;
         int walkTick = -1;
         float previousPhase, previousPace, walkPace;
-        float landed = -1000, worked = -1000, fired = -1000, railFired = -1000, swung = -1000;
+        float landed = -1000, worked = -1000, fired = -1000, railFired = -1000, railBooted = -1000, swung = -1000;
         int drill, weapon, handSwing;
         boolean grounded;
 
@@ -346,8 +397,21 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         return platform == Platform.UNIVERSAL ? BestMechArms.DRILL : "";
     }
 
+    private static int previewRackMask(String utility, String drone) {
+        int mask = 0;
+        if (BestMechModules.RADIATOR.equals(utility)) mask |= 1 << BestMechEntity.RACK_RADIATOR;
+        else if (BestMechModules.DRIVE.equals(utility)) mask |= 1 << BestMechEntity.RACK_DRIVE;
+        else if (BestMechSupport.REPAIR.equals(utility)) mask |= 1 << BestMechEntity.RACK_REPAIR;
+        else if (BestMechSupport.FRIENDLY_REPAIR.equals(utility)) mask |= 1 << BestMechEntity.RACK_FRIENDLY_REPAIR;
+        else if (BestMechSupport.MAINTENANCE_DRONE.equals(utility)) mask |= 1 << BestMechEntity.RACK_MAINT_DRONE;
+        else if (BestMechSupport.HEALING_DRONE.equals(utility)) mask |= 1 << BestMechEntity.RACK_HEAL_DRONE;
+        if (BestMechCombatSystems.ATTACK_DRONE.equals(drone)) mask |= 1 << BestMechEntity.RACK_ATTACK_DRONE;
+        else if (BestMechCombatSystems.DEFENSE_DRONE.equals(drone)) mask |= 1 << BestMechEntity.RACK_DEFENSE_DRONE;
+        return mask;
+    }
+
     private void configure(Platform type, int upgrades, String workArm, String legs, String body, String core,
-                           String utility, String weapon, String drone, boolean wireless) {
+                           String weapon, int rackMask, boolean wireless) {
         platform = type;
         active.clear();
         if (wireless) active.add(Feature.WIRELESS);
@@ -365,15 +429,12 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         if (BestMechBodies.REINFORCED.equals(body)) active.add(Feature.REINFORCED);
         if (BestMechCores.GENERATOR.equals(core)) active.add(Feature.GENERATOR);
         if (BestMechCores.FUSION.equals(core)) active.add(Feature.FUSION);
-        addFeature(switch (utility) {
-            case BestMechModules.RADIATOR -> Feature.RADIATOR;
-            case BestMechModules.DRIVE -> Feature.DRIVE;
-            case BestMechSupport.REPAIR -> Feature.REPAIR;
-            case BestMechSupport.FRIENDLY_REPAIR -> Feature.FRIENDLY_REPAIR;
-            case BestMechSupport.MAINTENANCE_DRONE -> Feature.MAINTENANCE_DRONE;
-            case BestMechSupport.HEALING_DRONE -> Feature.HEALING_DRONE;
-            default -> null;
-        });
+        if ((rackMask & (1 << BestMechEntity.RACK_RADIATOR)) != 0) active.add(Feature.RADIATOR);
+        if ((rackMask & (1 << BestMechEntity.RACK_DRIVE)) != 0) active.add(Feature.DRIVE);
+        if ((rackMask & (1 << BestMechEntity.RACK_REPAIR)) != 0) active.add(Feature.REPAIR);
+        if ((rackMask & (1 << BestMechEntity.RACK_FRIENDLY_REPAIR)) != 0) active.add(Feature.FRIENDLY_REPAIR);
+        if ((rackMask & (1 << BestMechEntity.RACK_MAINT_DRONE)) != 0) active.add(Feature.MAINTENANCE_DRONE);
+        if ((rackMask & (1 << BestMechEntity.RACK_HEAL_DRONE)) != 0) active.add(Feature.HEALING_DRONE);
         if (type != Platform.COMBAT) {
             boolean armored = active.contains(Feature.ZHENYUAN);
             active.add(switch (workArm) {
@@ -393,20 +454,13 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
                 case BestMechCombatSystems.RAILGUN -> Feature.RAILGUN;
                 default -> Feature.LASER;
             });
-            addFeature(switch (drone) {
-                case BestMechCombatSystems.ATTACK_DRONE -> Feature.ATTACK_DRONE;
-                case BestMechCombatSystems.DEFENSE_DRONE -> Feature.DEFENSE_DRONE;
-                default -> null;
-            });
+            if ((rackMask & (1 << BestMechEntity.RACK_ATTACK_DRONE)) != 0) active.add(Feature.ATTACK_DRONE);
+            if ((rackMask & (1 << BestMechEntity.RACK_DEFENSE_DRONE)) != 0) active.add(Feature.DEFENSE_DRONE);
         }
     }
 
     private void addUpgrade(int mask, int bit, Feature feature) {
         if ((mask & bit) != 0) active.add(feature);
-    }
-
-    private void addFeature(Feature feature) {
-        if (feature != null) active.add(feature);
     }
 
     public void render(PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
@@ -421,27 +475,44 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private void draw(BakedShape baked, PoseStack pose, VertexConsumer vertices, int light, int overlay, int color) {
         Shape shape = baked.shape;
         if (shape.motion == BestMechGeometry.Motion.FLASH && flash <= 0) return;
-        if (shape.motion == BestMechGeometry.Motion.RAIL_COIL && railCharge * 6 < 1 + (-shape.pose.z - 6) / 4.7f - .01f) return;
+        if (shape.motion == BestMechGeometry.Motion.RAILGUN_CORE && railSplit < 0.08f) return;
+        if (shape.motion == BestMechGeometry.Motion.RAIL_COIL) {
+            if (railRaw < 0.76f) return;
+            float threshold = 1 + (-shape.pose.z - 6) / 4.7f - .01f;
+            boolean booting = railRaw < 0.999f ? (railIgnite * 6 >= threshold) : (railBootFlash > 0f);
+            boolean charging = railCharge * 6 >= threshold;
+            if (!booting && !charging) return;
+        }
         if (shape.motion == BestMechGeometry.Motion.RAILGUN_FLASH && railFlash <= 0) return;
         if (shape.feature != null && !active.contains(shape.feature)) return;
         ModelPart pivot = baked.transform;
         // Lift first, then slide the rigid module past the wrist. Keep the frame level while aiming.
         float free = 1 - Math.max(weaponExtension, railDeploy);
         float kick = active.contains(Feature.MELEE) ? recoil : recoil * (1 - ease(flash * 4));
+        float railVaneFlare = Math.max(0f, Math.min(1f, railSplit)) * (1f - Math.max(0f, Math.min(1f, railSplit))) * 2.2f
+                + Math.max(0f, railSplit) * 0.16f;
+        pivot.x = shape.pose.x + (shape.motion == BestMechGeometry.Motion.RAILGUN_PYLON ? -2.2f * (1f - railRise) : 0f);
         pivot.y = shape.pose.y + switch (shape.motion) {
             case FRAME -> bodyDrop * free + 1.3f*railCharge + 1.8f*railRecoil;
             case HAND_SLIDE -> -8 * (1 - ease((handExtension - .22f) / .78f)) + 2 * toolStroke;
             case WEAPON_SLIDE -> -7 * (1 - ease((weaponExtension - .25f) / .75f)) - 2.5f * kick;
-            case RAILGUN_UPPER -> -.65f * railDeploy - .85f * railCharge;
-            case RAILGUN_LOWER -> .65f * railDeploy + .85f * railCharge;
+            case RAILGUN_PYLON -> 2.8f * (1f - railRise);
+            case RAILGUN_UPPER -> Mth.lerp(railSplit, 0.38f, -0.65f) - 0.85f * railCharge;
+            case RAILGUN_LOWER -> Mth.lerp(railSplit, -0.38f, 0.65f) + 0.85f * railCharge;
             default -> 0;
         };
         pivot.z = shape.pose.z + switch (shape.motion) {
             case PRESS_RAM -> -4.3f * toolStroke;
-            case CHARGE_RAIL -> 8.8f * railRecoil + 2.2f * recoil + (railCharge > 0 ? Mth.sin(animAge * 5.2f) * .32f * railCharge : 0);
+            case RAILGUN_PYLON -> 2.6f * (1f - railRise);
+            case CHARGE_RAIL -> 16.0f * (1f - railExtend) + 8.8f * railRecoil + 2.2f * recoil + (railCharge > 0 ? Mth.sin(animAge * 5.2f) * .32f * railCharge : 0);
+            case RAILGUN_FORE -> 16.6f * (1f - railFore);
             default -> 0;
         };
-        pivot.yRot = shape.pose.yRot + (shape.motion == BestMechGeometry.Motion.FRAME ? flightYaw * Mth.DEG_TO_RAD * free : 0);
+        pivot.yRot = shape.pose.yRot + switch (shape.motion) {
+            case FRAME -> flightYaw * Mth.DEG_TO_RAD * free;
+            case RAILGUN_TURRET -> -0.18f * (1f - railSwing);
+            default -> 0f;
+        };
         pivot.xRot = shape.restPitch + switch (shape.motion) {
             case HULL -> lean * free - railRecoil * .16f;
             case WHEEL -> wheelAngle;
@@ -455,12 +526,12 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
                     + weaponExtension * (BestMechRig.upper(aimPitch) - BestMechRig.HULL - shape.restPitch);
             case WEAPON -> weaponExtension * (BestMechRig.elbow(aimPitch) - shape.restPitch)
                     - kick * (active.contains(Feature.MELEE) ? 1.15f : .08f);
-            case RAILGUN_TURRET -> Mth.lerp(railDeploy, -0.26f, aimPitch - BestMechRig.HULL) - railRecoil * .22f;
+            case RAILGUN_TURRET -> Mth.lerp(railSwing, -1.78f, aimPitch - BestMechRig.HULL) - railRecoil * .22f;
             case RIGHT_ARM -> (1 - handExtension) * (.18f * (left.hip - right.hip) + flight * .16f - handStroke * .94f)
                     + handExtension * (-.32f + aimPitch * .32f - toolStroke * .18f);
             case NOZZLE -> .34f * flight * forward;
             case TOOL -> handExtension * (-.52f + .68f * aimPitch + (active.contains(Feature.EXCAVATOR) || active.contains(Feature.HEAVY_EXCAVATOR) ? -.58f : .18f) * toolStroke);
-            case LEFT_VANE, RIGHT_VANE -> -.29f * Math.max(vents, railCharge + railRecoil);
+            case LEFT_VANE, RIGHT_VANE -> -.29f * Math.max(vents, railCharge + railRecoil + railVaneFlare);
             default -> 0;
         };
         pivot.zRot = shape.pose.zRot + switch (shape.motion) {
@@ -471,16 +542,34 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             case HULL -> free * (bank + toolStroke * .055f + handStroke * .07f);
             case LEFT_ARM -> -shape.pose.zRot * weaponExtension + (active.contains(Feature.MELEE) ? kick * .78f : 0);
             case RIGHT_ARM -> -handStroke * .26f;
-            case LEFT_VANE -> .42f * Math.max(vents,railCharge+railRecoil);
-            case RIGHT_VANE -> -.42f * Math.max(vents,railCharge+railRecoil);
+            case RAILGUN_TURRET -> -0.10f * (1f - railSwing);
+            case LEFT_VANE -> .42f * Math.max(vents, railCharge + railRecoil + railVaneFlare);
+            case RIGHT_VANE -> -.42f * Math.max(vents, railCharge + railRecoil + railVaneFlare);
             case NOZZLE -> .22f * flight * side;
             default -> 0;
         };
-        pivot.yScale = shape.motion == BestMechGeometry.Motion.EXHAUST ? exhaust : 1;
-        pivot.xScale = pivot.zScale = shape.motion == BestMechGeometry.Motion.FLASH ? flash
-                : shape.motion == BestMechGeometry.Motion.RAILGUN_FLASH ? railFlash * 1.45f : 1;
-        if (shape.motion == BestMechGeometry.Motion.FLASH) pivot.yScale = flash;
-        else if (shape.motion == BestMechGeometry.Motion.RAILGUN_FLASH) pivot.yScale = railFlash * 1.45f;
+        float railRearGirth = Mth.lerp(Mth.clamp(railExtend, 0f, 1f), 0.78f, 1.0f);
+        float railForeGirth = Mth.lerp(Mth.clamp(railFore, 0f, 1f), 0.90f, 1.0f);
+        pivot.yScale = switch (shape.motion) {
+            case EXHAUST -> exhaust;
+            case FLASH -> flash;
+            case RAILGUN_FLASH -> railFlash * 1.45f;
+            case CHARGE_RAIL -> railRearGirth;
+            case RAILGUN_FORE -> railForeGirth;
+            default -> 1f;
+        };
+        pivot.xScale = switch (shape.motion) {
+            case FLASH -> flash;
+            case RAILGUN_FLASH -> railFlash * 1.45f;
+            case CHARGE_RAIL -> railRearGirth;
+            case RAILGUN_FORE -> railForeGirth;
+            default -> 1f;
+        };
+        pivot.zScale = switch (shape.motion) {
+            case FLASH -> flash;
+            case RAILGUN_FLASH -> railFlash * 1.45f;
+            default -> 1f;
+        };
         pose.pushPose();
         pivot.translateAndRotate(pose);
         if (shape.motion == BestMechGeometry.Motion.FRAME && flightPitch != 0) {

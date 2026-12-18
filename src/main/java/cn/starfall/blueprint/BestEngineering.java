@@ -119,7 +119,7 @@ public final class BestEngineering {
 
         if(action==2||action==3||action==6||action==9||action==14||(action>=18&&action<=28)){
             String output=switch(action){case 2->"best_frame";case 3->"best_cutter";case 6->"best_service_kit";case 9->"best_stride_module";case 14->"best_diagnostic_tool";case 19->"best_mech_radiator";case 20->"best_mech_drive";case 21->"best_mech_drill_arm";case 22->"best_mech_excavator_arm";case 23->"best_mech_reinforced_body";case 24->"best_mech_generator_core";case 25->"best_mech_cruise_wheels";case 27->"best_mech_heavy_drill_arm";case 28->"best_mech_heavy_excavator_arm";default->"best_mech";};
-            ItemStack out=CatalogueContent.stack(output,1);
+            ItemStack out=action==18?BestMechItem.starterEngineeringStack():CatalogueContent.stack(output,1);
             if(!insert(plan,out))return rejected(Status.SPACE,"space_output",materials);
         }
         if(action==4){ItemStack repaired=plan.get(inventory.selected);BestEquipment.setWear(repaired,Math.max(0,BestEquipment.wear(repaired)-200));}

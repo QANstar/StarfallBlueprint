@@ -72,11 +72,11 @@ public final class BestMechThreePlatformGameTests {
     public static void engineeringExpansionProvidesConsumedDrill(GameTestHelper h) {
         var p=pilot(h);p.getPersistentData().putInt("BestEngineeringResearch",3);
         for(String key:java.util.List.of("BestMechOperation","BestDiagnostics","BestLightMobility"))p.getPersistentData().putBoolean(key,true);
-        var m=vehicle(h,BestMechs.TYPE.get(),p);var t=m.stateTag();t.putInt("UpgradeMask",1);t.putString(BestMechArms.STATE,"");m.loadState(t);
-        h.assertTrue(m.armKey().isEmpty()&&m.workArmKey().equals(BestMechArms.HEAVY_DRILL),"component provides internal consumed drill without physical arm to duplicate");
+        var m=vehicle(h,BestMechs.TYPE.get(),p);var t=m.stateTag();t.putInt("UpgradeMask",1);m.loadState(t);
+        h.assertTrue(!m.hasRack(BestMechEntity.RACK_HEAVY_DRILL)&&m.workArmKey().equals(BestMechArms.HEAVY_DRILL),"component provides internal consumed drill without physical arm to duplicate");
         var block=new net.minecraft.core.BlockPos(4,2,5);h.setBlock(block,net.minecraft.world.level.block.Blocks.STONE);
         m.selectGear(p,1,Integer.numberOfTrailingZeros(BestPilotLayout.bit(m.workArmKey()))); h.assertTrue(m.work(p)&&h.getBlockState(block).isAir(),"engineering component must perform work without separate arm");
-        h.assertTrue(m.armKey().isEmpty(),"internal arm must not turn into removable inventory arm");p.stopRiding();m.discard();h.succeed();
+        h.assertTrue(!m.hasRack(BestMechEntity.RACK_HEAVY_DRILL),"internal arm must not turn into removable inventory arm");p.stopRiding();m.discard();h.succeed();
     }
     @GameTest(template="combat_arena")
     public static void reinforcedBodyAndEngineeringComponentSurviveDeployment(GameTestHelper h) {
@@ -96,6 +96,7 @@ public final class BestMechThreePlatformGameTests {
     @GameTest(template="combat_arena")
     public static void zhenyuanWorksWithoutParkingAndPersistsCollectionMode(GameTestHelper h) {
         var p=pilot(h);knowledge(p,"confluence");var m=vehicle(h,BestMechs.UNIVERSAL_TYPE.get(),p);
+        m.rack().setItem(BestMechEntity.RACK_DRILL, CatalogueContent.stack(BestMechArms.DRILL, 1));
         int cost=m.workCost(), heat=m.workHeat(), cooldown=m.workCooldown();
         h.assertTrue(!m.toggleCollectionMode(p),"collection selection requires Zhenyuan");
         var tag=m.stateTag();tag.putInt("UpgradeMask",BestMechProgression.ZHENYUAN);tag.putBoolean("SupportDeployed",true);tag.remove("SilkCollection");m.loadState(tag);

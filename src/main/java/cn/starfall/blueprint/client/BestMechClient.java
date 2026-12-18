@@ -46,12 +46,14 @@ public final class BestMechClient {
     static final KeyMapping GUIDANCE = new KeyMapping("key.starfall_blueprint.mech_guidance",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_K,"key.categories.starfall_blueprint");
     static final KeyMapping PAYLOAD = new KeyMapping("key.starfall_blueprint.mech_payload",MECH_PILOT,
+            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_V,"key.categories.starfall_blueprint");
+    static final KeyMapping FIRE_MODE = new KeyMapping("key.starfall_blueprint.mech_fire_mode",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_R,"key.categories.starfall_blueprint");
     private static int lastSentBits = -1, inputHeartbeat;
 
     private BestMechClient() {}
     public static void keys(RegisterKeyMappingsEvent event) {
-        event.register(GUIDANCE); event.register(PAYLOAD);
+        event.register(FIRE_MODE); event.register(GUIDANCE); event.register(PAYLOAD);
         event.register(FLIGHT); event.register(DESCEND); event.register(LOADOUT);
         event.register(CYCLE); event.register(LINGCHUAN_SUPPORT);
     }
@@ -165,6 +167,7 @@ public final class BestMechClient {
         tappedAttack = tappedUse = false;
 
         toggleClicks(FLIGHT, 9, mech, mc);
+        toggleClicks(FIRE_MODE, 12, mech, mc);
         toggleClicks(GUIDANCE, 10, mech, mc);
         toggleClicks(PAYLOAD, 11, mech, mc);
         toggleClicks(LOADOUT, 8, mech, mc);
@@ -243,41 +246,130 @@ public final class BestMechClient {
         if (mech.railgunCharging()) renderRailgunChargeBar(graphics, mc, mech.railgunChargeSynced());
     }
 
+    /** Futuristic dual-rail converging electromagnetic accelerator HUD (replaces the old pixel circle). */
     private static void renderRailgunChargeBar(GuiGraphics g, Minecraft mc, int raw) {
         boolean over = raw > 100;
         float progress = Math.clamp((over ? raw - 100 : raw) / 100f, 0f, 1f);
+        float time = (mc.level != null ? mc.level.getGameTime() : 0) + mc.getTimer().getGameTimeDeltaPartialTick(true);
         int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
-        double radius = over ? 10.5 : 9.5;
-        int trackColor = 0x880a1522;
-        int fillColor = over ? 0xffff6e30 : 0xff69dfff;
-        int coreColor = 0xfffff4cc;
-        int segments = 48;
-        int litSegments = Math.max(1, Math.round(progress * segments));
-        for (int i = 0; i < segments; i++) {
-            double angle = -Math.PI / 2.0 + (i * Math.PI * 2.0 / segments);
-            int px = cx + (int) Math.round(Math.cos(angle) * radius);
-            int py = cy + (int) Math.round(Math.sin(angle) * radius);
-            boolean filled = i < litSegments;
-            if (filled) {
-                int color = i >= litSegments - 2 ? coreColor : fillColor;
-                g.fill(px - 1, py - 1, px + 2, py + 2, color);
+
+        // Palette: cryo-cyan -> ice-white (standard); molten-amber -> crimson -> gold-white (overcharge)
+        int accent = over ? 0xffff6a22 : 0xff4ee6ff;
+        int deep = over ? 0xff7a1d0b : 0xff0d3c52;
+        int hot = over ? 0xfffff0b8 : 0xffe8feff;
+        int glow = over ? 0x55ff4d1a : 0x4442e0ff;
+        int frame = over ? 0xcc9e3e1c : 0xcc2c6c88;
+        int bg = 0xd8050d17;
+        float nearFull = Math.clamp((progress - 0.72f) / 0.28f, 0f, 1f);
+        int pulseAlpha = (int) (Math.clamp(0.45f + 0.55f * Math.sin(time * (over ? 1.1f : 0.75f)), 0f, 1f) * 255);
+        int pulseColor = (pulseAlpha << 24) | (hot & 0x00ffffff);
+
+        // 1. Converging left/right electromagnetic lock-on rail brackets around the crosshair.
+        int span = Math.round(42 - progress * (over ? 24 : 21));
+        int bH = over ? 14 : 11;
+        for (int side : new int[]{-1, 1}) {
+            int bx = cx + side * span;
+            // Outer energy bloom line when nearing peak capacitor charge
+            if (nearFull > 0.05f) {
+                int ga = (int) (nearFull * 130) << 24;
+                g.fill(bx - 1, cy - bH - 1, bx + 2, cy + bH + 2, ga | (accent & 0x00ffffff));
+            }
+            // Main vertical rail bar + inward top/bottom angled lips
+            g.fill(bx, cy - bH, bx + 1, cy + bH + 1, progress > 0.9f ? pulseColor : accent);
+            int lip = side < 0 ? 1 : -1;
+            g.fill(Math.min(bx, bx + lip * 6), cy - bH, Math.max(bx, bx + lip * 6) + 1, cy - bH + 1, accent);
+            g.fill(Math.min(bx, bx + lip * 6), cy + bH, Math.max(bx, bx + lip * 6) + 1, cy + bH + 1, accent);
+            // Secondary converging chevron tick
+            int cx2 = bx + lip * 3;
+            g.fill(cx2, cy - 4, cx2 + 1, cy - 1, deep | 0xff000000);
+            g.fill(cx2, cy + 2, cx2 + 1, cy + 5, deep | 0xff000000);
+            g.fill(bx - lip * 3, cy, bx - lip * 1, cy + 1, hot);
+        }
+        // Subtle vertical alignment ticks above/below center
+        g.fill(cx, cy - 9, cx + 1, cy - 5, (0x99 << 24) | (accent & 0x00ffffff));
+        g.fill(cx, cy + 6, cx + 1, cy + 10, (0x99 << 24) | (accent & 0x00ffffff));
+
+        // 2. Main segmented plasma capacitor bar centered below the crosshair.
+        int segs = over ? 24 : 20;
+        int segW = 5, gap = 1;
+        int innerW = segs * (segW + gap) - gap;
+        int barX = cx - innerW / 2;
+        int barY = cy + 22;
+        int barH = 5;
+
+        // Soft outer halo when charging high
+        if (nearFull > 0.05f) {
+            int ha = (int) (nearFull * 110) << 24;
+            g.fill(barX - 4, barY - 3, barX + innerW + 4, barY + barH + 5, ha | (accent & 0x00ffffff));
+        }
+        // Housing plate + corner L-brackets
+        g.fill(barX - 3, barY - 2, barX + innerW + 3, barY + barH + 4, bg);
+        g.fill(barX - 3, barY - 2, barX + innerW + 3, barY - 1, frame);
+        g.fill(barX - 3, barY + barH + 3, barX + innerW + 3, barY + barH + 4, frame);
+        // Bright corner ticks
+        g.fill(barX - 3, barY - 2, barX + 5, barY - 1, accent);
+        g.fill(barX + innerW - 5, barY - 2, barX + innerW + 3, barY - 1, accent);
+        g.fill(barX - 3, barY - 2, barX - 2, barY + barH + 4, accent);
+        g.fill(barX + innerW + 2, barY - 2, barX + innerW + 3, barY + barH + 4, accent);
+
+        // Segmented cells with glowing leading head
+        float exactLit = progress * segs;
+        int fullLit = (int) exactLit;
+        for (int i = 0; i < segs; i++) {
+            int sx = barX + i * (segW + gap);
+            float frac = (float) i / Math.max(1, segs - 1);
+            if (i < fullLit) {
+                int cellColor;
+                if (i >= fullLit - 2) {
+                    cellColor = hot;
+                } else if (over) {
+                    cellColor = frac > 0.7f ? 0xffff3814 : frac > 0.35f ? 0xffff6a22 : 0xffff9e38;
+                } else {
+                    cellColor = frac > 0.7f ? 0xff9cf5ff : accent;
+                }
+                g.fill(sx, barY, sx + segW, barY + barH, cellColor);
+                g.fill(sx, barY, sx + segW, barY + 1, 0x66ffffff);
+            } else if (i == fullLit && progress > 0f) {
+                int pw = Math.max(1, Math.round((exactLit - fullLit) * segW));
+                g.fill(sx, barY, sx + segW, barY + barH, deep);
+                g.fill(sx, barY, sx + pw, barY + barH, hot);
             } else {
-                g.fill(px - 1, py - 1, px + 1, py + 1, trackColor);
+                g.fill(sx, barY, sx + segW, barY + barH, deep);
             }
         }
-        g.drawCenteredString(mc.font, Math.round(progress * 100) + "%", cx, cy + 15, fillColor);
+        // Continuous smooth sub-pixel hairline directly under the segments + 25/50/75% notches
+        int smoothW = Math.round(progress * innerW);
+        g.fill(barX, barY + barH + 1, barX + innerW, barY + barH + 2, 0x88142636);
+        if (smoothW > 0) g.fill(barX, barY + barH + 1, barX + smoothW, barY + barH + 2, glow | 0xff000000);
+        for (int q = 1; q <= 3; q++) {
+            int qx = barX + innerW * q / 4;
+            g.fill(qx, barY - 3, qx + 1, barY - 2, progress >= q * 0.25f ? hot : frame);
+        }
+
+        // 3. Compact futuristic telemetry readout above/below bar (scaled for crisp sci-fi look).
+        String tag = over ? "OVER // 过载攻城" : "RAIL // 常规穿透";
+        String pct = String.format(java.util.Locale.ROOT, "%03d%%", Math.round(progress * 100));
+        g.pose().pushPose();
+        g.pose().scale(0.75f, 0.75f, 1f);
+        int tx = Math.round((barX - 2) / 0.75f);
+        int ty = Math.round((barY + barH + 6) / 0.75f);
+        int rx = Math.round((barX + innerW + 2) / 0.75f) - mc.font.width(pct);
+        g.drawString(mc.font, tag, tx, ty, progress > 0.9f ? pulseColor : accent, true);
+        g.drawString(mc.font, pct, rx, ty, progress > 0.85f ? hot : TEXT, true);
+        g.pose().popPose();
     }
 
     private static void renderTelemetry(GuiGraphics g, Minecraft mc, BestMechEntity m) {
         int x=g.guiWidth()/2, y=g.guiHeight()/2;
         if (m.thermalLocked()) g.drawString(mc.font,"冷却至 400 后恢复",9,82,0xffff935e);
         if (m.railgunCharging()) return;
-        boolean alt = mc.options.keyUse.isDown();
+        String activeKey = m.railgunOut() ? cn.starfall.blueprint.BestMechCombatSystems.RAILGUN : m.visualWeaponKey();
+        boolean alt = m.isWeaponAltMode(activeKey);
         int cost = m.repairBeamOut() ? 1500 : m.railgunOut() ? (alt ? 6000 : 2500) : 0;
         if (m.weaponOut() && !m.railgunOut()) {
-            boolean laser = m.visualWeaponKey().equals(cn.starfall.blueprint.BestMechCombatSystems.LASER);
+            boolean laser = activeKey.equals(cn.starfall.blueprint.BestMechCombatSystems.LASER);
             boolean upgraded = m.hasUpgrade(cn.starfall.blueprint.BestMechProgression.TIANPU);
-            cost = upgraded ? (laser && alt ? 200 : 500) : laser ? (alt ? 2400 : 10000) : m.visualWeaponKey().equals(cn.starfall.blueprint.BestMechCombatSystems.MELEE) ? 1500 : 2000;
+            cost = upgraded ? (laser && alt ? 200 : 500) : laser ? (alt ? 2400 : 10000) : activeKey.equals(cn.starfall.blueprint.BestMechCombatSystems.MELEE) ? 1500 : 2000;
         }
         if (!mc.player.isCreative() && m.energy()<cost) g.drawCenteredString(mc.font,"缺少 "+(cost-m.energy())+" FE",x,y+32,0xffff955b);
         if (m.repairBeamOut()) {
@@ -306,19 +398,50 @@ public final class BestMechClient {
                 g.fill(a-1,b-1,a+7,b+5,0xc0121c29);
                 g.fill(a,b,a+6,b+4,(spent&(1<<i))!=0?0xff465865:loaded?0xff68f5dc:0xffec694a);
             }
+            drawModeBadge(g, mc, x, y + 29, alt ? "六联" : "单发", alt ? WARNING : 0xff7ae8d8);
+        } else if (m.weaponOut()) {
+            String badge = switch (activeKey) {
+                case cn.starfall.blueprint.BestMechCombatSystems.MACHINE_GUN -> alt ? "速射" : "连射";
+                case cn.starfall.blueprint.BestMechCombatSystems.LASER -> alt ? "光束" : "脉冲";
+                case cn.starfall.blueprint.BestMechCombatSystems.RAILGUN -> alt ? "过载" : "常规";
+                default -> "";
+            };
+            if (!badge.isEmpty()) {
+                int col = activeKey.equals(cn.starfall.blueprint.BestMechCombatSystems.RAILGUN)
+                        ? (alt ? 0xffff7a38 : 0xff5ce6ff)
+                        : (alt ? WARNING : 0xff8ad8f0);
+                drawModeBadge(g, mc, x, y + 16, badge, col);
+            }
         }
+    }
+
+    private static void drawModeBadge(GuiGraphics g, Minecraft mc, int cx, int y, String text, int color) {
+        g.pose().pushPose();
+        g.pose().scale(0.75f, 0.75f, 1f);
+        int w = mc.font.width(text);
+        int sx = Math.round(cx / 0.75f) - w / 2;
+        int sy = Math.round(y / 0.75f);
+        g.fill(sx - 3, sy - 1, sx + w + 3, sy + mc.font.lineHeight, 0x9906111c);
+        g.drawString(mc.font, text, sx, sy, color, false);
+        g.pose().popPose();
     }
 
     private static void renderSniperScope(GuiGraphics g, Minecraft mc, BestMechEntity mech, float zoom) {
         int w = g.guiWidth(), h = g.guiHeight(), cx = w / 2, cy = h / 2;
-        int alpha = (int) (Math.clamp((zoom - 0.25f) / 0.75f, 0f, 1f) * 210);
+        int rangedId = BestPilotBar.activeRangedId(mech);
+        boolean heavyOptic = rangedId == 15 || rangedId == 18;
+        boolean railOver = rangedId == 18 && mech.isWeaponAltMode(cn.starfall.blueprint.BestMechCombatSystems.RAILGUN);
+        int alpha = (int) (Math.clamp((zoom - 0.25f) / 0.75f, 0f, 1f) * (heavyOptic ? 210 : 165));
         int edge = (alpha << 24) | 0x050c14;
-        int cyan = (alpha << 24) | 0x79f2dc;
+        int accentRgb = railOver ? 0xff7a38 : rangedId == 18 ? 0x5ce6ff : 0x79f2dc;
+        int cyan = (alpha << 24) | accentRgb;
         int dim  = ((alpha * 2 / 3) << 24) | 0x456e80;
         int r = Math.min(w, h) * 3 / 8;
-        // Subtle framing bars at edges (unobtrusive tactical scope)
-        g.fill(0, 0, Math.max(0, cx - r - 24), h, edge);
-        g.fill(Math.min(w, cx + r + 24), 0, w, h, edge);
+        // Side framing bars only for high-power optics (sniper & railgun); other ranged weapons keep an open tactical FOV.
+        if (heavyOptic) {
+            g.fill(0, 0, Math.max(0, cx - r - 24), h, edge);
+            g.fill(Math.min(w, cx + r + 24), 0, w, h, edge);
+        }
         // Precision crosshair lines with open center gap
         g.fill(cx - r, cy, cx - 8, cy + 1, dim);
         g.fill(cx + 9, cy, cx + r, cy + 1, dim);
@@ -340,11 +463,12 @@ public final class BestMechClient {
         g.fill(cx, cy, cx + 1, cy + 1, 0xffffc17b);
         // Rangefinder readout
         if (mc.player != null && mc.level != null) {
+            double maxRange = rangedId == 18 ? 160.0 : rangedId == 15 ? 128.0 : 96.0;
             var eye = mc.player.getEyePosition();
-            var end = eye.add(mc.player.getLookAngle().scale(128.0));
+            var end = eye.add(mc.player.getLookAngle().scale(maxRange));
             var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, end,
                     net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
-            double dist = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? 128.0 : eye.distanceTo(hit.getLocation());
+            double dist = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? maxRange : eye.distanceTo(hit.getLocation());
             String rangeTxt = String.format(java.util.Locale.ROOT, "%.1fm", dist);
             g.drawString(mc.font, rangeTxt, cx + b + 6, cy - 4, cyan, false);
             String state = mech.weaponCooldownSynced() > 0 ? "装填中" : "瞄准就绪";
@@ -427,28 +551,28 @@ public final class BestMechClient {
         }
 
         @Override protected void init() {
-            addRenderableWidget(new HangarIcon(width/2-33, (height-218)/2+193,66,HangarGlyph.BACK,
+            addRenderableWidget(new HangarIcon(width/2-33, (height-234)/2+208,66,HangarGlyph.BACK,
                     Component.translatable("gui.back"), b -> onClose()));
         }
 
         @Override public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             super.renderBackground(graphics,mouseX,mouseY,partialTick);
-            int x = Math.max(4, (width - 260) / 2), y = (height - 218) / 2;
+            int x = Math.max(4, (width - 260) / 2), y = (height - 234) / 2;
             int panelWidth = Math.min(260, width - 8);
-            BestHangarTerminal.frame(graphics,font,x,y,panelWidth,218,"CTRL");
+            BestHangarTerminal.frame(graphics,font,x,y,panelWidth,234,"CTRL");
             HangarGlyph.GUIDE.draw(graphics,x+7,y+2,false);
             drawFit(graphics, title, x + 28, y + 6, panelWidth - 85, TEXT);
-            KeyMapping[] keys = {CYCLE, FLIGHT, DESCEND, LOADOUT, GUIDANCE, PAYLOAD, LINGCHUAN_SUPPORT};
+            KeyMapping[] keys = {CYCLE, FLIGHT, DESCEND, LOADOUT, FIRE_MODE, GUIDANCE, PAYLOAD, LINGCHUAN_SUPPORT};
             for (int i = 0; i < keys.length; i++) {
                 KeyMapping key = keys[i];
                 if ((i & 1) == 0) graphics.fill(x+4,y+20+i*14,x+panelWidth-4,y+33+i*14,BestHangarTerminal.PANEL);
                 drawFit(graphics,key.getTranslatedKeyMessage(),x+9,y+23+i*14,64,BestHangarTerminal.CYAN);
                 drawFit(graphics,Component.translatable(key.getName()),x+79,y+23+i*14,panelWidth-87,TEXT);
             }
-            int guideY = y + 126;
+            int guideY = y + 140;
             StarfallUi.divider(graphics, x + 8, guideY - 4, panelWidth - 16);
-            drawFit(graphics, Component.literal("鼠标左键：主攻击 / 挖掘 / 执行当前快捷槽"), x + 9, guideY + 2, panelWidth - 18, TEXT);
-            drawFit(graphics, Component.literal("鼠标右键：机械手抓取 / 持续激光 / 狙击开镜 / 武器副攻击"), x + 9, guideY + 16, panelWidth - 18, TEXT);
+            drawFit(graphics, Component.literal("鼠标左键：主攻击 / 蓄力 / 挖掘 / 执行当前快捷槽"), x + 9, guideY + 2, panelWidth - 18, TEXT);
+            drawFit(graphics, Component.literal("鼠标右键：远程武器瞄准 / 机械手抓取 / 近战横扫 / 维修仪自修"), x + 9, guideY + 16, panelWidth - 18, TEXT);
             drawFit(graphics, Component.literal("滚轮或数字键选槽 · 双击跳跃飞行 · 背包键打开终端"), x + 9, guideY + 32, panelWidth - 18, MUTED);
         }
     }

@@ -42,7 +42,7 @@ public final class BestCockpitCamera {
             aimZoom = 0.0f;
             restoreView();
         } else if (activeVehicle == mech) {
-            boolean aiming = BestPilotBar.isSniperAiming(mech);
+            boolean aiming = BestPilotBar.isRangedAiming(mech);
             aimZoom = Mth.lerp(0.32f, aimZoom, aiming ? 1.0f : 0.0f);
             if (aimZoom < 0.005f) aimZoom = 0.0f;
             float pull = (float) Math.min(1.2, mech.getDeltaMovement().horizontalDistance());
@@ -73,15 +73,18 @@ public final class BestCockpitCamera {
         var mc = Minecraft.getInstance();
         var mech = cockpit(mc.player);
         if (mech == null) return;
-        event.setDistance(Mth.lerp(aimZoom, detachedDistance, 1.35f));
+        int rangedId = BestPilotBar.activeRangedId(mech);
+        float targetDist = (rangedId == 15 || rangedId == 18) ? 1.35f : 2.25f;
+        event.setDistance(Mth.lerp(aimZoom, detachedDistance, targetDist));
     }
 
     @SubscribeEvent
     public static void computeFov(ViewportEvent.ComputeFov event) {
         if (aimZoom <= 0.005f) return;
         var mc = Minecraft.getInstance();
-        if (cockpit(mc.player) == null) return;
-        event.setFOV(Mth.lerp(aimZoom, event.getFOV(), event.getFOV() * 0.34));
+        var mech = cockpit(mc.player);
+        if (mech == null) return;
+        event.setFOV(Mth.lerp(aimZoom, event.getFOV(), event.getFOV() * BestPilotBar.aimFovScale(mech)));
     }
 
     private static void restoreView() {

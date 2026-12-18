@@ -42,6 +42,7 @@ public final class BestMechNetworking {
                 else if (payload.action == 7) BestMechLifting.toggle(mech, context.player());
                 else if (payload.action == 9) mech.toggleFlight(context.player());
                 else if (payload.action == 10 || payload.action == 11) mech.combatSystems().cycleMissiles(context.player(),payload.action==11);
+                else if (payload.action == 12) mech.toggleWeaponMode(context.player());
                 else if (payload.action == 8) BestMechLoadoutMenu.open(context.player(), mech);
                 else if (payload.action == 3 && mech.toggleCollectionMode(context.player()))
                     context.player().displayClientMessage(Component.translatable(mech.silkCollection()

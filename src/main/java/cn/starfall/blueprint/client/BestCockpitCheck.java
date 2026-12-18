@@ -243,14 +243,16 @@ public final class BestCockpitCheck {
                 var vehicle = menu.mech();
                 var saved=vehicle.stateTag();
                 if (Integer.bitCount(saved.getCompound("PilotLayout").getIntArray("Slots")[4])!=2) throw new IllegalStateException("Pilot layout save failed");
+                menu.clickMenuButton(pilot, BestMechLoadoutMenu.ACTION_TOGGLE_RACK);
                 if (vehicle.engineeringCapable()) {
-                    checkDroneStack(menu,pilot,BestMechLoadoutMenu.SLOT_UTILITY,BestMechSupport.MAINTENANCE_DRONE,BestMechDrones.Kind.MAINTENANCE);
-                    checkDroneStack(menu,pilot,BestMechLoadoutMenu.SLOT_UTILITY,BestMechSupport.HEALING_DRONE,BestMechDrones.Kind.HEALING);
+                    checkDroneStack(menu,pilot,menu.rackStart()+BestMechEntity.RACK_MAINT_DRONE,BestMechSupport.MAINTENANCE_DRONE,BestMechDrones.Kind.MAINTENANCE);
+                    checkDroneStack(menu,pilot,menu.rackStart()+BestMechEntity.RACK_HEAL_DRONE,BestMechSupport.HEALING_DRONE,BestMechDrones.Kind.HEALING);
                 }
                 if (vehicle.combatCapable()) {
-                    checkDroneStack(menu,pilot,BestMechLoadoutMenu.SLOT_DRONE,BestMechCombatSystems.ATTACK_DRONE,BestMechDrones.Kind.ATTACK);
-                    checkDroneStack(menu,pilot,BestMechLoadoutMenu.SLOT_DRONE,BestMechCombatSystems.DEFENSE_DRONE,BestMechDrones.Kind.DEFENSE);
+                    checkDroneStack(menu,pilot,menu.rackStart()+BestMechEntity.RACK_ATTACK_DRONE,BestMechCombatSystems.ATTACK_DRONE,BestMechDrones.Kind.ATTACK);
+                    checkDroneStack(menu,pilot,menu.rackStart()+BestMechEntity.RACK_DEFENSE_DRONE,BestMechCombatSystems.DEFENSE_DRONE,BestMechDrones.Kind.DEFENSE);
                 }
+                menu.clickMenuButton(pilot, BestMechLoadoutMenu.ACTION_TOGGLE_RACK);
                 int slot=BestMechLoadoutMenu.SLOT_FIRST_UPGRADE;
                 while (slot < BestMechLoadoutMenu.HARDWARE_SLOTS && !menu.getSlot(slot).mayPickup(pilot)) slot++;
                 if (slot == BestMechLoadoutMenu.HARDWARE_SLOTS) throw new IllegalStateException("No removable module");
@@ -343,7 +345,7 @@ public final class BestCockpitCheck {
         if (menu.getCarried().getCount() != 2 || menu.getSlot(slot).getItem().getCount() != 8) throw new IllegalStateException("Drone slot limit: " + key);
         mech.loadState(mech.stateTag());
         BestMechDrones.reconcile(mech);
-        int builtin = index == 2 && slot == BestMechLoadoutMenu.SLOT_DRONE ? 1 : 0;
+        int builtin = index == 2 && (kind == BestMechDrones.Kind.ATTACK || kind == BestMechDrones.Kind.DEFENSE) ? 1 : 0;
         var formation = mech.level().getEntitiesOfClass(BestMechDrone.class, mech.getBoundingBox().inflate(10), d -> d.ownerId() == mech.getId() && d.kind() == kind);
         if (formation.stream().map(d -> d.position()).distinct().count() != 8 + builtin) throw new IllegalStateException("Drone formation: " + key);
         menu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);

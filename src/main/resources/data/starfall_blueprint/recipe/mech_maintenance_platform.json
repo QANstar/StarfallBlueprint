@@ -1,19 +1,22 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "SSS",
-    "CEC",
-    "SSS"
+    "IPI",
+    "CBC",
+    "IPI"
   ],
   "key": {
-    "S": {
-      "item": "starfall_blueprint:ordinary_steel"
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "minecraft:copper_ingot"
     },
     "C": {
       "item": "starfall_blueprint:control_board"
     },
-    "E": {
-      "item": "starfall_blueprint:best_frame"
+    "B": {
+      "item": "minecraft:iron_block"
     }
   },
   "result": {

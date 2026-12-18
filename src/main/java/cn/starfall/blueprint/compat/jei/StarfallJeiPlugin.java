@@ -232,9 +232,9 @@ public final class StarfallJeiPlugin implements IModPlugin {
             var plain = CatalogueContent.stack(mech,1);
             var upgraded = plain.copy(); var state = BestMechItem.state(upgraded); state.putInt("UpgradeMask",1<<index); BestMechItem.setState(upgraded,state);
             add(displays,"best_workbench","install/"+module,List.of(Slot.item(plain,INPUT),Slot.item(CatalogueContent.stack(module,1),INPUT)),
-                    List.of(Slot.item(upgraded,OUTPUT)),0,0,"主手持隔离、存活的收纳机甲，在工务装配台安装对应组件；组件须完好且未储能。保留其他已装组件。可在工位拆回；先清空超出拆卸后容量的货舱，并降低超额储能。");
+                    List.of(Slot.item(upgraded,OUTPUT)),0,0,"主手持存活的收纳机甲，在工务装配台安装对应组件；组件须完好且未储能。保留其他已装组件。可在工位拆回；先清空超出拆卸后容量的货舱，并降低超额储能。");
             add(displays,"best_workbench","remove/"+module,List.of(Slot.item(upgraded,INPUT)),List.of(Slot.item(plain,OUTPUT),Slot.item(CatalogueContent.stack(module,1),OUTPUT)),0,0,
-                    "主手持已安装该组件的隔离机甲，在工务装配台拆回。保留其他组件；超出容量的货舱与储能须先处理。机体生命按实际规则调整。");
+                    "主手持已安装该组件的收纳机甲，在工务装配台拆回。保留其他组件；超出容量的货舱与储能须先处理。机体生命按实际规则调整。");
         }
         for (var r : OrbitalMenu.RECIPES) add(displays, "hj_assembly", r.output(), costs(r.inputs()), List.of(Slot.item(Haijia.stack(r.output(), 1), OUTPUT)), r.energy(), 0, "完整织星装配台；材料从玩家背包扣除，电力由装配台提供。");
         for (var m : Lingchuan.MODULES) add(displays, "lc_parts_fabricator", m.key(), costs(Map.of("laminar_alloy", m.alloy(), "laminar_crystal", m.tier(), "board", m.tier())),

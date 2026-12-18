@@ -38,9 +38,9 @@ public final class MechMaintenancePlatformGameTests {
         mech.moveTo(p.getX()+.5,p.getY()+1,p.getZ()+.5,0,0);
         mech.setOnGround(true);
         h.getLevel().addFreshEntity(mech);
-        h.assertTrue(be.containsMech(mech),"2.6-wide universal mech fits centered on three tiles");
-        mech.setPos(p.getX()+1,p.getY()+1,p.getZ()+.5);
-        h.assertTrue(!be.containsMech(mech),"A foot over the edge rejects maintenance");
+        h.assertTrue(be.containsMech(mech),"Universal mech centered on the 3x3 platform qualifies for maintenance");
+        mech.setPos(p.getX()+2.2,p.getY()+1,p.getZ()+.5);
+        h.assertTrue(!be.containsMech(mech),"Mech center outside the 3x3 platform rejects maintenance");
         mech.setPos(p.getX()+.5,p.getY()+1,p.getZ()+.5);
         mech.setHealth(0);
         h.assertTrue(!be.containsMech(mech),"Destroyed chassis cannot receive maintenance");

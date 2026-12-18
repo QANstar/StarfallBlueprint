@@ -42,8 +42,8 @@ final class FinalMechModules {
     }
 
     static void capacitor(Shape hull, float width, float height) {
-        // Armored dorsal-left shoulder turret pedestal anchored solidly on the hull.
-        Shape pedestal = hull.child(TIANPU, STATIC, 13.0f * width, -18.2f * height, 1.5f * width, 0, 0);
+        // Armored dorsal-left shoulder turret pedestal anchored on an elevating pylon.
+        Shape pedestal = hull.child(TIANPU, RAILGUN_PYLON, 13.0f * width, -18.2f * height, 1.5f * width, 0, 0);
         pedestal.box(GRAPHITE, -4.4f, -1.6f, -4.8f, 8.8f, 4.2f, 10.6f)
                 .box(RUST, -4.8f, -2.4f, -4.2f, 9.6f, 1.6f, 9.4f)
                 .box(STEEL, -3.6f, -4.6f, -2.4f, 1.4f, 3.2f, 4.8f)
@@ -51,9 +51,9 @@ final class FinalMechModules {
                 .box(IVORY, -4.1f, -4.2f, -1.8f, 1.0f, 2.6f, 3.6f)
                 .box(IVORY, 3.1f, -4.2f, -1.8f, 1.0f, 2.6f, 3.6f);
 
-        // Articulated heavy railgun turret pitching toward the crosshair.
+        // Articulated heavy railgun turret: folds back over the shoulder when stowed, swings forward on deploy.
         Shape turret = pedestal.child(null, RAILGUN_TURRET, 0, -3.5f, 0, 0, 0);
-        // Counterbalanced heavy breech & twin capacitor drums.
+        // Counterbalanced heavy breech & twin capacitor drums (z = -4.5..+14.4 houses nested barrel when stowed).
         turret.box(GRAPHITE, -3.2f, -3.2f, -4.5f, 6.4f, 6.4f, 17.5f)
                 .box(RUST, -3.5f, -3.8f, -3.5f, 7.0f, 1.6f, 14.5f)
                 .box(IVORY, -3.7f, -2.6f, -2.5f, 1.2f, 4.8f, 13.5f)
@@ -66,37 +66,33 @@ final class FinalMechModules {
                     .box(GOLD, side * 4.0f - 1.0f, -2.1f, 7.5f, 2.0f, 4.2f, 1.5f)
                     .box(CYAN_LAMP, side * 4.85f - .25f, -.65f, 1.5f, .5f, 1.3f, 8.5f);
         }
+        for (int side : new int[]{-1, 1}) {
+            Shape vent = turret.child(null, side < 0 ? LEFT_VANE : RIGHT_VANE, side * 4.9f, -1.9f, 2, 0, 0);
+            for (int i = 0; i < 4; i++) vent.box(STEEL, -.22f, 0, 2 * i, .44f, 3.8f, 1.15f);
+        }
 
-        // Recoiling twin-rail electromagnetic accelerator barrel.
+        // Stage-1 telescoping rear accelerator barrel (z = -20.5..-4.0; retracts cleanly inside breech when stowed).
         Shape barrel = turret.child(null, CHARGE_RAIL, 0, 0, 0, 0, 0);
-        for (int i=0;i<6;i++) {
-            Shape coil = barrel.child(null, RAIL_COIL, 0, 0, -6-i*4.7f, 0, 0);
-            for (int side : new int[]{-1,1}) coil.box(CYAN_LAMP,side*1.82f-.24f,-1.32f,-.5f,.48f,2.64f,1);
+        for (int i = 0; i < 3; i++) {
+            Shape coil = barrel.child(null, RAIL_COIL, 0, 0, -6 - i * 4.7f, 0, 0);
+            for (int side : new int[]{-1, 1}) coil.box(CYAN_LAMP, side * 1.82f - .24f, -1.32f, -.5f, .48f, 2.64f, 1);
         }
-        for (int side : new int[]{-1,1}) {
-            Shape vent = turret.child(null,side<0?LEFT_VANE:RIGHT_VANE,side*4.9f,-1.9f,2,0,0);
-            for (int i=0;i<4;i++) vent.box(STEEL,-.22f,0,2*i,.44f,3.8f,1.15f);
-        }
-        // Inner dark accelerator spine + glowing plasma acceleration channel.
-        barrel.box(BLACK, -1.5f, -1.35f, -34.5f, 3.0f, 2.7f, 30.5f)
-                .box(CYAN_LAMP, -.85f, -.75f, -35.8f, 1.7f, 1.5f, 31.8f)
-                .box(AMBER_LAMP, -1.65f, -.35f, -33.5f, 3.3f, .7f, 28.5f);
+        barrel.box(BLACK, -1.5f, -1.35f, -20.5f, 3.0f, 2.7f, 16.5f);
+        Shape rearCore = barrel.child(null, RAILGUN_CORE, 0, 0, 0, 0, 0);
+        rearCore.box(CYAN_LAMP, -.85f, -.75f, -20.5f, 1.7f, 1.5f, 16.5f)
+                .box(AMBER_LAMP, -1.65f, -.35f, -20.5f, 3.3f, .7f, 15.5f);
 
-        // Split upper & lower armored accelerator rails (mechanically separate when active).
-        Shape upper = barrel.child(null, RAILGUN_UPPER, 0, 0, 0, 0, 0);
-        upper.box(STEEL, -2.1f, -3.1f, -35.2f, 4.2f, 1.75f, 31.2f)
-                .box(IVORY, -2.4f, -3.95f, -31.5f, 4.8f, 1.3f, 27.5f)
-                .box(RUST, -1.3f, -4.25f, -22.0f, 2.6f, .7f, 16.5f)
-                .box(GOLD, -2.25f, -3.55f, -36.8f, 4.5f, 1.9f, 3.0f);
+        Shape rearUpper = barrel.child(null, RAILGUN_UPPER, 0, 0, 0, 0, 0);
+        rearUpper.box(STEEL, -2.1f, -3.1f, -20.5f, 4.2f, 1.75f, 16.5f)
+                .box(IVORY, -2.4f, -3.95f, -20.5f, 4.8f, 1.3f, 16.5f)
+                .box(RUST, -1.3f, -4.25f, -20.5f, 2.6f, .7f, 15.0f);
 
-        Shape lower = barrel.child(null, RAILGUN_LOWER, 0, 0, 0, 0, 0);
-        lower.box(STEEL, -2.1f, 1.35f, -35.2f, 4.2f, 1.75f, 31.2f)
-                .box(IVORY, -2.4f, 2.65f, -31.5f, 4.8f, 1.3f, 27.5f)
-                .box(GRAPHITE, -1.5f, 3.4f, -20.0f, 3.0f, .8f, 15.0f)
-                .box(GOLD, -2.25f, 1.65f, -36.8f, 4.5f, 1.9f, 3.0f);
+        Shape rearLower = barrel.child(null, RAILGUN_LOWER, 0, 0, 0, 0, 0);
+        rearLower.box(STEEL, -2.1f, 1.35f, -20.5f, 4.2f, 1.75f, 16.5f)
+                .box(IVORY, -2.4f, 2.65f, -20.5f, 4.8f, 1.3f, 16.5f)
+                .box(GRAPHITE, -1.5f, 3.4f, -20.0f, 3.0f, .8f, 15.0f);
 
-        // 5 induction coil rings wrapping the split twin rails.
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 2; i++) {
             float cz = -8.5f - i * 5.6f;
             for (int side : new int[]{-1, 1}) {
                 barrel.box(GRAPHITE, side * 2.55f - .65f, -3.3f, cz, 1.3f, 6.6f, 2.1f)
@@ -104,8 +100,38 @@ final class FinalMechModules {
             }
         }
 
+        // Stage-2 telescoping fore-barrel & muzzle assembly (z = -36.8..-19.5; nests inside rear barrel & breech).
+        Shape fore = barrel.child(null, RAILGUN_FORE, 0, 0, 0, 0, 0);
+        for (int i = 3; i < 6; i++) {
+            Shape coil = fore.child(null, RAIL_COIL, 0, 0, -6 - i * 4.7f, 0, 0);
+            for (int side : new int[]{-1, 1}) coil.box(CYAN_LAMP, side * 1.82f - .24f, -1.32f, -.5f, .48f, 2.64f, 1);
+        }
+        fore.box(BLACK, -1.5f, -1.35f, -34.5f, 3.0f, 2.7f, 14.5f);
+        Shape foreCore = fore.child(null, RAILGUN_CORE, 0, 0, 0, 0, 0);
+        foreCore.box(CYAN_LAMP, -.85f, -.75f, -35.8f, 1.7f, 1.5f, 15.8f)
+                .box(AMBER_LAMP, -1.65f, -.35f, -33.5f, 3.3f, .7f, 13.5f);
+
+        Shape foreUpper = fore.child(null, RAILGUN_UPPER, 0, 0, 0, 0, 0);
+        foreUpper.box(STEEL, -2.1f, -3.1f, -35.2f, 4.2f, 1.75f, 15.0f)
+                .box(IVORY, -2.4f, -3.95f, -31.5f, 4.8f, 1.3f, 11.3f)
+                .box(RUST, -1.3f, -4.25f, -22.0f, 2.6f, .7f, 1.8f)
+                .box(GOLD, -2.25f, -3.55f, -36.8f, 4.5f, 1.9f, 3.0f);
+
+        Shape foreLower = fore.child(null, RAILGUN_LOWER, 0, 0, 0, 0, 0);
+        foreLower.box(STEEL, -2.1f, 1.35f, -35.2f, 4.2f, 1.75f, 15.0f)
+                .box(IVORY, -2.4f, 2.65f, -31.5f, 4.8f, 1.3f, 11.3f)
+                .box(GOLD, -2.25f, 1.65f, -36.8f, 4.5f, 1.9f, 3.0f);
+
+        for (int i = 2; i < 5; i++) {
+            float cz = -8.5f - i * 5.6f;
+            for (int side : new int[]{-1, 1}) {
+                fore.box(GRAPHITE, side * 2.55f - .65f, -3.3f, cz, 1.3f, 6.6f, 2.1f)
+                        .box(GOLD, side * 2.85f - .45f, -2.6f, cz + .35f, .9f, 5.2f, 1.4f);
+            }
+        }
+
         // Muzzle electromagnetic flare crown.
-        Shape iris = barrel.child(null, RAILGUN_FLASH, 0, 0, -37.2f, 0, 0);
+        Shape iris = fore.child(null, RAILGUN_FLASH, 0, 0, -37.2f, 0, 0);
         iris.box(CYAN_LAMP, -1.6f, -1.6f, -9.5f, 3.2f, 3.2f, 9.5f)
                 .box(MINT_LAMP, -.7f, -.7f, -13.5f, 1.4f, 1.4f, 4.5f);
         for (int i = 0; i < 4; i++) {

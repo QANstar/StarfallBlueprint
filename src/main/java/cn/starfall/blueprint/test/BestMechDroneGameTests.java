@@ -16,12 +16,19 @@ public final class BestMechDroneGameTests {
         return h.getLevel().getEntitiesOfClass(BestMechDrone.class, mech.getBoundingBox().inflate(8),
                 drone -> drone.ownerId() == mech.getId() && !drone.isRemoved());
     }
-    private static CompoundTag state(String combat, String module) {
+    private static CompoundTag state(GameTestHelper h, String combat, String module) {
         var root = new CompoundTag();
-        var systems = new CompoundTag();
-        systems.putString("Drone", combat);
-        root.put(BestMechCombatSystems.STATE, systems);
-        root.putString(BestMechModules.STATE, module);
+        var rack = new net.minecraft.nbt.ListTag();
+        var reg = h.getLevel().registryAccess();
+        if (!combat.isEmpty()) {
+            int slot = BestMechCombatSystems.ATTACK_DRONE.equals(combat) ? BestMechEntity.RACK_ATTACK_DRONE : BestMechEntity.RACK_DEFENSE_DRONE;
+            var e = new CompoundTag(); e.putInt("Slot", slot); e.put("Item", CatalogueContent.stack(combat, 1).save(reg)); rack.add(e);
+        }
+        if (!module.isEmpty()) {
+            int slot = BestMechSupport.MAINTENANCE_DRONE.equals(module) ? BestMechEntity.RACK_MAINT_DRONE : BestMechEntity.RACK_HEAL_DRONE;
+            var e = new CompoundTag(); e.putInt("Slot", slot); e.put("Item", CatalogueContent.stack(module, 1).save(reg)); rack.add(e);
+        }
+        root.put("Rack", rack);
         return root;
     }
     @GameTest(template = "combat_arena")
@@ -31,7 +38,7 @@ public final class BestMechDroneGameTests {
         var mech = BestMechs.COMBAT_TYPE.get().create(h.getLevel());
         var pos = h.absolutePos(new BlockPos(4, 1, 4));
         mech.moveTo(pos.getX()+.5, pos.getY(), pos.getZ()+.5, 0, 0);
-        mech.loadState(state(BestMechCombatSystems.ATTACK_DRONE, ""));
+        mech.loadState(state(h, BestMechCombatSystems.ATTACK_DRONE, ""));
         h.getLevel().addFreshEntity(mech);
         BestMechDrones.reconcile(mech);
         var initial = drones(h, mech);
@@ -42,7 +49,7 @@ public final class BestMechDroneGameTests {
         h.assertTrue(drones(h, mech).size() == 1 && drones(h, mech).getFirst() == drone,
                 "Repeated reconciliation does not duplicate attachments");
         h.assertTrue(!drone.save(new CompoundTag()), "Attachments never serialize or drop as independent entities");
-        mech.loadState(state(BestMechCombatSystems.DEFENSE_DRONE, ""));
+        mech.loadState(state(h, BestMechCombatSystems.DEFENSE_DRONE, ""));
         BestMechDrones.reconcile(mech);
         h.assertTrue(drone.isRemoved() && drones(h, mech).size() == 1 && drones(h, mech).getFirst().kind() == BestMechDrones.Kind.DEFENSE,
                 "Replacing a component removes the old attachment");
@@ -56,7 +63,7 @@ public final class BestMechDroneGameTests {
         BestMechDrones.reconcile(restored);
         h.assertTrue(drones(h, restored).size() == 1 && drones(h, restored).getFirst().kind() == BestMechDrones.Kind.DEFENSE,
                 "Saved component state recreates exactly one attachment");
-        restored.loadState(state("", "")); BestMechDrones.reconcile(restored);
+        restored.loadState(state(h, "", "")); BestMechDrones.reconcile(restored);
         h.assertTrue(drones(h, restored).isEmpty(), "Uninstall removes the attachment");
         restored.discard(); h.succeed();
     }
@@ -65,7 +72,7 @@ public final class BestMechDroneGameTests {
         var mech = BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
         var pos = h.absolutePos(new BlockPos(4, 1, 4));
         mech.moveTo(pos.getX()+.5, pos.getY(), pos.getZ()+.5, 0, 0);
-        mech.loadState(state("", BestMechSupport.HEALING_DRONE));
+        mech.loadState(state(h, "", BestMechSupport.HEALING_DRONE));
         h.getLevel().addFreshEntity(mech);
         h.runAfterDelay(3, () -> {
             var attached = drones(h, mech);

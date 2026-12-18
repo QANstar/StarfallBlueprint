@@ -61,8 +61,8 @@ public final class MechMaintenancePlatformBlockEntity extends BlockEntity implem
         AABB b=mech.getBoundingBox();
         return mech.isAlive() && mech.onGround() && Math.abs(b.minY-(center.getY()+1))<0.06
                 && mech.getDeltaMovement().horizontalDistanceSqr()<0.0025 && Math.abs(mech.getDeltaMovement().y)<0.1
-                && b.minX>=center.getX()-1 && b.maxX<=center.getX()+2
-                && b.minZ>=center.getZ()-1 && b.maxZ<=center.getZ()+2;
+                && Math.abs(mech.getX()-(center.getX()+0.5))<=1.5
+                && Math.abs(mech.getZ()-(center.getZ()+0.5))<=1.5;
     }
     public static void tick(Level level,BlockPos p,BlockState s,MechMaintenancePlatformBlockEntity be) {
         if(!be.complete()) return;

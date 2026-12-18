@@ -84,7 +84,7 @@ public final class BestMechOverlayRenderer {
                 Vec3 muzzle = mech.getPosition(partial).add(rig.effectOffset(bodyYaw, viewPitch, BestMechRig.Socket.LASER));
                 Vec3 impact = mech.laserEnd();
                 if (impact.distanceToSqr(muzzle) >= 0.04) {
-                    if (!detailed) BlackDogBeamRenderer.tube(buffer, pose, muzzle, impact, .075, 0xff7856, .88f, distance < 64 ? 6 : 3);
+                    if (!detailed) BlackDogBeamRenderer.tube(buffer, pose, muzzle, impact, .075, 0x30cfff, .88f, distance < 64 ? 6 : 3);
                     else renderLaserBeam(buffer, pose, mech, muzzle, impact, time);
                 }
             }
@@ -138,29 +138,13 @@ public final class BestMechOverlayRenderer {
         for (double d = phase; d < len - 0.6; d += 4.5) {
             BlackDogBeamRenderer.ring(buffer, pose, muzzle.add(axis.scale(d)), right, up, 0.20 * pulse, 0.022, coreTint, 0.50f);
         }
-        // Smooth volumetric emitter glow (no wireframe sphere!).
-        BlackDogBeamRenderer.filledSphere(buffer, pose, muzzle, 0.18 * pulse, coreTint, 0.55f);
-        BlackDogBeamRenderer.filledSphere(buffer, pose, muzzle, 0.09, 0xffffff, 0.92f);
+        // Crisp lens-flare emitter disc (no sphere!).
+        BlackDogBeamRenderer.disc(buffer, pose, muzzle, right, up, 0.24 * pulse, 10, coreTint, 0.72f, outerColor, 0f);
+        BlackDogBeamRenderer.flareSpike(buffer, pose, muzzle, right, up, 0.34 * pulse, 0.04, 0xffffff, 0.90f);
+        BlackDogBeamRenderer.flareSpike(buffer, pose, muzzle, up, right, 0.34 * pulse, 0.04, 0xffffff, 0.90f);
 
-        // Smooth incandescent thermal burn bloom + expanding surface plasma ripples at impact.
-        Vec3 burnSpot = impact.subtract(axis.scale(0.06));
-        BlackDogBeamRenderer.filledSphere(buffer, pose, burnSpot, 0.46 * pulse, outerColor, 0.30f);
-        BlackDogBeamRenderer.filledSphere(buffer, pose, burnSpot, 0.24 * pulse, coreTint, 0.72f);
-        BlackDogBeamRenderer.filledSphere(buffer, pose, burnSpot, 0.12, 0xffffff, 0.96f);
-        for (int k = 0; k < 2; k++) {
-            double rip = ((time * 0.14) + k * 0.5) % 1.0;
-            float ripAlpha = (float) ((1.0 - rip) * 0.78);
-            double ripR = 0.14 + rip * 0.88;
-            BlackDogBeamRenderer.ring(buffer, pose, burnSpot, right, up, ripR, 0.036 * (1.0 - rip * 0.5), outerColor, ripAlpha);
-        }
-        // Dynamic plasma spray streaks flicking back from the burn spot.
-        int seed = (int) (time * 1.4);
-        for (int i = 0; i < 5; i++) {
-            double ang = i * (Math.PI * 2 / 5) + seed * 0.9 + Math.sin(time * 0.6 + i) * 0.4;
-            double spread = 0.35 + ((i * 7 + seed) % 5) * 0.09;
-            Vec3 flareDir = right.scale(Math.cos(ang)).add(up.scale(Math.sin(ang))).scale(spread).subtract(axis.scale(0.28));
-            BlackDogBeamRenderer.tube(buffer, pose, burnSpot, burnSpot.add(flareDir), 0.022, coreTint, 0.72f, 4);
-        }
+        // Crisp non-spherical plasma impact flare, hexagonal shockwave & ricochet streaks.
+        BlackDogBeamRenderer.laserImpact(buffer, pose, impact, axis, right, up, (float) time, 1.0f, outerColor, coreTint, true);
     }
 
     private static void renderRepairBeam(VertexConsumer buffer, PoseStack pose, Vec3 muzzle, Vec3 targetPos, double time) {

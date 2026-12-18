@@ -27126,19 +27126,6 @@
       "quality": "",
       "inherited": false,
       "balance": false,
-      "layout": [
-        "SIS",
-        "FBJ",
-        "PIP"
-      ],
-      "layout_key": {
-        "S": "steel",
-        "I": "iron_plate",
-        "F": "machine_frame",
-        "B": "board",
-        "J": "steel_fix",
-        "P": "plank"
-      },
       "craft": {
         "mode": "无序九宫格",
         "tools": [],

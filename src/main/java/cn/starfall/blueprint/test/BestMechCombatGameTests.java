@@ -14,17 +14,20 @@ public final class BestMechCombatGameTests {
         var mech=BestMechs.COMBAT_TYPE.get().create(h.getLevel());
         var systems=mech.combatSystems();
         var root=new CompoundTag(); var state=new CompoundTag();
-        state.putString("Weapon",BestMechCombatSystems.SNIPER); state.putString("Drone",BestMechCombatSystems.ATTACK_DRONE);
-        state.putInt("DroneCount",1); state.putInt("Cooldown",40); state.putInt("DroneCooldown",30); root.put(BestMechCombatSystems.STATE,state);
-        systems.load(root); var saved=new CompoundTag(); systems.save(saved);
-        h.assertTrue(saved.equals(root),"Packing preserves physical components and cooldowns");
+        state.putInt("Cooldown",40); state.putInt("DroneCooldown",30); root.put(BestMechCombatSystems.STATE,state);
+        systems.load(root);
+        mech.rack().setItem(BestMechEntity.RACK_SNIPER, CatalogueContent.stack(BestMechCombatSystems.SNIPER, 1));
+        mech.rack().setItem(BestMechEntity.RACK_ATTACK_DRONE, CatalogueContent.stack(BestMechCombatSystems.ATTACK_DRONE, 1));
+        var saved=new CompoundTag(); systems.save(saved);
+        h.assertTrue(saved.equals(root),"Packing preserves cooldowns");
         h.assertTrue(mech.visualWeaponKey().equals(BestMechCombatSystems.SNIPER)
-                && mech.visualDroneKey().equals(BestMechCombatSystems.ATTACK_DRONE), "Synced visual keys match the installed equipment");
-        state.putString("Weapon","forged_weapon"); state.putString("Drone","forged_drone"); state.putInt("Cooldown",Integer.MAX_VALUE);
-        systems.load(root); saved=new CompoundTag(); systems.save(saved);
-        h.assertTrue(systems.weapon().equals(BestMechCombatSystems.LASER) && systems.drone().isEmpty(),"Unknown component IDs cannot grant abilities");
-        h.assertTrue(mech.visualWeaponKey().equals(BestMechCombatSystems.LASER)
-                && mech.visualDroneKey().isEmpty(), "Unknown equipment restores the default chassis appearance");
+                && mech.droneCountOf(BestMechDrones.Kind.ATTACK) == 1, "Rack equipment updates visual weapon and drone count");
+        state.putInt("Cooldown",Integer.MAX_VALUE);
+        systems.load(root);
+        mech.rack().clearContent();
+        saved=new CompoundTag(); systems.save(saved);
+        h.assertTrue(systems.weapon().equals(BestMechCombatSystems.LASER) && mech.droneCountOf(BestMechDrones.Kind.ATTACK) == 0,"Empty rack restores defaults");
+        h.assertTrue(mech.visualWeaponKey().equals(BestMechCombatSystems.LASER), "Empty rack restores default chassis appearance");
         h.assertTrue(saved.getCompound(BestMechCombatSystems.STATE).getInt("Cooldown")==100,"Cooldown bounded");
         h.assertTrue(BestMechCombatSystems.ammunition(BestMechCombatSystems.SNIPER).equals(BestMechCombatSystems.SNIPER_ROUND),"Sniper uses distinct real cargo ammunition");
         h.assertTrue(BestMechCombatSystems.ammunition(BestMechCombatSystems.LASER).isEmpty(),"Laser consumes energy instead of ammunition");
@@ -39,8 +42,8 @@ public final class BestMechCombatGameTests {
         p.connection=new net.minecraft.server.network.ServerGamePacketListenerImpl(h.getLevel().getServer(),connection,p,net.minecraft.server.network.CommonListenerCookie.createInitial(profile,false));
         // Use an engineering-qualified universal pilot, whose knowledge is set through progression below.
         var mech=BestMechs.COMBAT_TYPE.get().create(h.getLevel());
-        var root=new CompoundTag(); root.putInt("Energy",100000); root.putFloat("Health",100);
-        var state=new CompoundTag(); state.putString("Weapon",BestMechCombatSystems.MACHINE_GUN); root.put(BestMechCombatSystems.STATE,state); mech.loadState(root);
+        var root=new CompoundTag(); root.putInt("Energy",100000); root.putFloat("Health",100); mech.loadState(root);
+        mech.rack().setItem(BestMechEntity.RACK_MACHINE_GUN, CatalogueContent.stack(BestMechCombatSystems.MACHINE_GUN, 1));
         var knowledge=new CompoundTag(); knowledge.putBoolean("combat_operation",true); p.getPersistentData().put("BestModuleKnowledge",knowledge);
         var pos=h.absolutePos(new net.minecraft.core.BlockPos(3,1,3)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0); h.getLevel().addFreshEntity(mech);
         p.moveTo(mech.getX(),mech.getY()+2,mech.getZ(),0,0); p.startRiding(mech,true); mech.positionRider(p); p.setYRot(0); p.setXRot(0);

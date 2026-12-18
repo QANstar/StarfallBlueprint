@@ -25,7 +25,6 @@ public final class BestMechCombatSystems {
     public static final String BULLET="best_mech_bullet", SNIPER_ROUND="best_mech_sniper_round", EXPLOSIVE_ROUND="best_mech_explosive_round";
     private static final List<String> WEAPONS=List.of(MELEE,MACHINE_GUN,SNIPER,LASER,EXPLOSIVE,RAILGUN);
     private final BestMechEntity mech;
-    private String weapon="", drone="";
     private BestMissileMode missiles = BestMissileMode.decode(0);
     public BestMissileMode missiles() { return missiles; }
     public void cycleMissiles(Player pilot, boolean ammo) {
@@ -33,48 +32,59 @@ public final class BestMechCombatSystems {
                 || mech.getControllingPassenger()!=pilot || !mech.qualifiedFor(pilot)) return;
         missiles=missiles.cycle(ammo);
     }
-    private int cooldown, droneCooldown, droneCount, railChargeTicks;
+    public static final int MODE_MG = 1, MODE_LASER = 2, MODE_MISSILE = 4, MODE_RAILGUN = 8;
+    private int weaponModes;
+    public static int modeBit(String key) {
+        if (MACHINE_GUN.equals(key)) return MODE_MG;
+        if (LASER.equals(key)) return MODE_LASER;
+        if (EXPLOSIVE.equals(key)) return MODE_MISSILE;
+        if (RAILGUN.equals(key)) return MODE_RAILGUN;
+        return 0;
+    }
+    public int weaponModes() { return weaponModes; }
+    public boolean isAltMode(String key) { int b = modeBit(key); return b != 0 && (weaponModes & b) != 0; }
+    public boolean toggleWeaponMode(Player pilot) {
+        if (mech.level().isClientSide || !mech.isAlive() || !mech.weaponOut()
+                || mech.getControllingPassenger() != pilot || !mech.qualifiedFor(pilot)) return false;
+        String key = weapon();
+        int bit = modeBit(key);
+        if (bit == 0) return false;
+        weaponModes ^= bit;
+        boolean alt = (weaponModes & bit) != 0;
+        if (RAILGUN.equals(key)) resetRailgunCharge();
+        String msg = switch (key) {
+            case MACHINE_GUN -> alt ? "机枪模式：速射压制" : "机枪模式：标准连射";
+            case LASER -> alt ? "激光模式：持续光束" : "激光模式：脉冲射击";
+            case EXPLOSIVE -> alt ? "导弹模式：六联齐射" : "导弹模式：单发发射";
+            case RAILGUN -> alt ? "轨道炮模式：过载攻城" : "轨道炮模式：常规穿透";
+            default -> "";
+        };
+        if (!msg.isEmpty()) mech.notifyPilot(pilot, Component.literal(msg));
+        return true;
+    }
+    private int cooldown, droneCooldown, railChargeTicks;
     private boolean railChargeOver;
     private int laserInterval;
     private static final int RAIL_CHARGE_NORMAL = 16, RAIL_CHARGE_OVER = 32;
-    public int droneCount() { return droneCount; }
     private boolean friendlyFire, terrainDamage;
     public boolean friendlyFire() { return friendlyFire; }
     public boolean terrainDamage() { return terrainDamage; }
     public void setFriendlyFire(boolean enabled) { friendlyFire=enabled; }
     public void setTerrainDamage(boolean enabled) { terrainDamage=enabled; }
     public BestMechCombatSystems(BestMechEntity mech) { this.mech=mech; }
-    public String weapon() { return mech.weaponOut() ? mech.visualWeaponKey() : weapon.isEmpty()?LASER:weapon; }
-    public String drone() { return drone; }
-    public String installedWeaponRaw() { return weapon; }
-    public String installedDroneRaw() { return drone; }
+    public String weapon() { return mech.weaponOut() ? mech.visualWeaponKey() : mech.baseWeapon(); }
     public static String weaponKey(ItemStack stack) {
         if (stack.isEmpty()) return "";
         for (String key : WEAPONS) if (stack.is(CatalogueContent.item(key))) return key;
         return "";
     }
-    public static String droneKey(ItemStack stack) {
-        if (stack.isEmpty()) return "";
-        if (stack.is(CatalogueContent.item(ATTACK_DRONE))) return ATTACK_DRONE;
-        if (stack.is(CatalogueContent.item(DEFENSE_DRONE))) return DEFENSE_DRONE;
-        return "";
-    }
-    void setWeaponDirect(String key) {
-        weapon = WEAPONS.contains(key) ? key : "";
-        mech.syncCombatAppearance(weapon, drone);
-    }
-    void setDroneDirect(String key, int count) {
-        drone = ATTACK_DRONE.equals(key) || DEFENSE_DRONE.equals(key) ? key : "";
-        droneCount = drone.isEmpty() ? 0 : Math.clamp(count, 1, BestMechDrones.LIMIT);
-        mech.syncCombatAppearance(weapon, drone);
-    }
     public int cooldown() { return cooldown; }
     private boolean universal() { return BestMechProgression.UNIVERSAL.equals(mech.platformType()); }
     public void save(CompoundTag root) {
         var t=new CompoundTag();
-        t.putString("Weapon",weapon); t.putString("Drone",drone); t.putInt("DroneCount",droneCount);
         t.putInt("Cooldown",cooldown); t.putInt("DroneCooldown",droneCooldown);
         if(missiles.code()!=0) t.putInt("MissileMode",missiles.code());
+        if(weaponModes!=0) t.putInt("WeaponModes",weaponModes);
         if(friendlyFire)t.putBoolean("FriendlyFire",true);
         if(terrainDamage)t.putBoolean("TerrainDamage",true);
         root.put(STATE,t);
@@ -82,40 +92,11 @@ public final class BestMechCombatSystems {
     public void load(CompoundTag root) {
         var state = root.getCompound(STATE);
         missiles=BestMissileMode.decode(state.getInt("MissileMode"));
-        String savedWeapon = state.getString("Weapon");
-        String savedDrone = state.getString("Drone");
-        weapon = WEAPONS.contains(savedWeapon) ? savedWeapon : "";
-        setDroneDirect(savedDrone, state.getInt("DroneCount"));
+        weaponModes=state.getInt("WeaponModes") & (MODE_MG | MODE_LASER | MODE_MISSILE | MODE_RAILGUN);
         cooldown = Math.clamp(root.contains("WeaponCooldown") ? root.getInt("WeaponCooldown") : state.getInt("Cooldown"), 0, 100);
         droneCooldown = Math.clamp(state.getInt("DroneCooldown"), 0, 100);
         friendlyFire = state.getBoolean("FriendlyFire");
         terrainDamage = state.getBoolean("TerrainDamage");
-        mech.syncCombatAppearance(weapon, drone);
-    }
-    private boolean service(Player p) { return mech.combatCapable() && mech.canEditHardware(p); }
-    public boolean install(Player p, InteractionHand hand) {
-        ItemStack held=p.getItemInHand(hand);
-        // Sneak with a wrench (shears): main hand removes weapon, off hand removes drone.
-        if(p.isShiftKeyDown() && held.is(Items.SHEARS)) return remove(p,hand==InteractionHand.OFF_HAND);
-        for(String key:List.of(MELEE,MACHINE_GUN,SNIPER,LASER,EXPLOSIVE,ATTACK_DRONE,DEFENSE_DRONE)) {
-            if(!held.is(CatalogueContent.item(key))) continue;
-            if(!service(p)) { p.displayClientMessage(Component.literal("需要有权限的驾驶员，在机甲附近安装"),true); return true; }
-            boolean isDrone=key.equals(ATTACK_DRONE)||key.equals(DEFENSE_DRONE);
-            if(isDrone ? !drone.isEmpty() && (!drone.equals(key) || droneCount >= BestMechDrones.LIMIT) : !weapon.isEmpty()) { p.displayClientMessage(Component.literal("对应战斗槽已占用"),true); return true; }
-            if(isDrone) setDroneDirect(key,droneCount + 1); else weapon=key;
-            mech.syncCombatAppearance(weapon, drone);
-            held.shrink(1); p.getInventory().setChanged(); p.displayClientMessage(Component.literal("战斗组件已安装"),true); return true;
-        }
-        return false;
-    }
-    public boolean remove(Player p, boolean removeDrone) {
-        if(!service(p)) return false; String key=removeDrone?drone:weapon;
-        if(key.isEmpty()) return false;
-        int slot=p.getInventory().getFreeSlot(); if(slot<0) { p.displayClientMessage(Component.literal("背包需要一个空位"),true); return true; }
-        p.getInventory().setItem(slot,CatalogueContent.stack(key,removeDrone ? droneCount : 1)); p.getInventory().setChanged();
-        if(removeDrone) setDroneDirect("",0); else weapon="";
-        mech.syncCombatAppearance(weapon, drone);
-        p.displayClientMessage(Component.literal("战斗组件已卸载"),true); return true;
     }
     /** Conservative faction rule: no player, pet, passenger, team ally or neutral creature is ever a target. */
     public boolean hostile(Player p, LivingEntity e) {

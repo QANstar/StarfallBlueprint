@@ -63,8 +63,7 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
         tube(buffer,pose,Vec3.ZERO,end,radius*.28,0xffffff,alpha,6);
         Vec3 axis=end.normalize(),right=axis.cross(new Vec3(0,1,0)).normalize();if(right.lengthSqr()<.01)right=new Vec3(1,0,0);Vec3 up=right.cross(axis).normalize();
         if(style==5){
-            ring(buffer,pose,end,right,up,.7+age*.12,.09,color,alpha);
-            sphere(buffer,pose,end,.45+age*.025,0xd5faff,alpha*.8f);
+            laserImpact(buffer,pose,end,axis,right,up,age,alpha,color,0xd5faff,false);
         }
         if(style==1){
             for(double distance=1;distance<end.length();distance+=2.5)ring(buffer,pose,axis.scale(distance),right,up,.45+age*.018,.025,color,alpha*.6f);
@@ -73,7 +72,7 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
                 for(int i=0;i<=steps;i++){double t=i/4d,angle=t*2+age*.35+rail*Math.PI;Vec3 point=axis.scale(t).add(right.scale(Math.cos(angle)*.34)).add(up.scale(Math.sin(angle)*.34));if(last!=null)tube(buffer,pose,last,point,.015,0xddf9ff,alpha*.8f,4);last=point;}
             }
             ring(buffer,pose,end,right,up,1.1+age*.08,.06,color,alpha*.8f);
-        }else {ring(buffer,pose,Vec3.ZERO,right,up,.18+age*.01,.02,color,alpha);ring(buffer,pose,end,right,up,.2+age*.07,.04,color,alpha);}
+        }else if(style!=5){ring(buffer,pose,Vec3.ZERO,right,up,.18+age*.01,.02,color,alpha);ring(buffer,pose,end,right,up,.2+age*.07,.04,color,alpha);}
     }
     private static void vertex(VertexConsumer b,PoseStack p,Vec3 v,int color,float alpha){b.addVertex(p.last().pose(),(float)v.x,(float)v.y,(float)v.z).setColor((color>>16&255)/255f,(color>>8&255)/255f,(color&255)/255f,alpha);}
     public static void tube(VertexConsumer b,PoseStack p,Vec3 from,Vec3 to,double radius,int color,float alpha,int sides){
@@ -82,6 +81,79 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
     }
     public static void ring(VertexConsumer b,PoseStack p,Vec3 center,Vec3 right,Vec3 up,double radius,double thickness,int color,float alpha){
         for(int i=0;i<32;i++){double a=i*Math.PI/16,c=(i+1)*Math.PI/16;Vec3 from=center.add(right.scale(Math.cos(a)*radius)).add(up.scale(Math.sin(a)*radius)),to=center.add(right.scale(Math.cos(c)*radius)).add(up.scale(Math.sin(c)*radius));tube(b,p,from,to,thickness,color,alpha,4);}
+    }
+    /** Sharp flat quad spike (diamond ray) used for futuristic non-spherical laser impact flares. */
+    public static void flareSpike(VertexConsumer b,PoseStack p,Vec3 center,Vec3 dir,Vec3 perp,double length,double halfWidth,int color,float alpha){
+        Vec3 tipA=center.add(dir.scale(length)), tipB=center.subtract(dir.scale(length));
+        Vec3 sideA=center.add(perp.scale(halfWidth)), sideB=center.subtract(perp.scale(halfWidth));
+        vertex(b,p,tipA,color,0f); vertex(b,p,sideA,color,alpha);
+        vertex(b,p,tipB,color,0f); vertex(b,p,sideB,color,alpha);
+    }
+    /** Flat polygonal plasma disc perpendicular to the beam axis (sharp sci-fi bloom without sphere wireframe/facets). */
+    public static void disc(VertexConsumer b,PoseStack p,Vec3 center,Vec3 right,Vec3 up,double radius,int sides,int centerColor,float centerAlpha,int edgeColor,float edgeAlpha){
+        for(int i=0;i<sides;i++){
+            double a0=i*Math.PI*2/sides, a1=(i+1)*Math.PI*2/sides;
+            Vec3 v0=center.add(right.scale(Math.cos(a0)*radius)).add(up.scale(Math.sin(a0)*radius));
+            Vec3 v1=center.add(right.scale(Math.cos(a1)*radius)).add(up.scale(Math.sin(a1)*radius));
+            vertex(b,p,center,centerColor,centerAlpha); vertex(b,p,v0,edgeColor,edgeAlpha);
+            vertex(b,p,v1,edgeColor,edgeAlpha); vertex(b,p,center,centerColor,centerAlpha);
+        }
+    }
+    /** Crisp non-spherical laser impact: plasma flash disc, rotating 4-point cross flare, hexagonal pulse ring & ricochet streaks. */
+    public static void laserImpact(VertexConsumer b,PoseStack p,Vec3 impact,Vec3 axis,Vec3 right,Vec3 up,float age,float alpha,int outerColor,int coreColor,boolean continuous){
+        Vec3 spot=impact.subtract(axis.scale(0.05));
+        double pulse=continuous ? (0.94 + 0.10 * Math.sin(age * 1.15)) : Math.max(0.25, 1.15 - age * 0.08);
+        // 1. Flat additive surface scorch glow disc (no low-poly sphere!).
+        disc(b,p,spot,right,up,(continuous?0.68:0.95)*pulse,12,coreColor,alpha*0.55f,outerColor,0f);
+        disc(b,p,spot,right,up,(continuous?0.26:0.38)*pulse,10,0xffffff,Math.min(1f,alpha*0.95f),coreColor,0f);
+        // 2. Razor-sharp rotating 4-point cross star flare + anamorphic streak.
+        double rot=continuous ? age * 0.18 : age * 0.12 + 0.35;
+        Vec3 r1=right.scale(Math.cos(rot)).add(up.scale(Math.sin(rot)));
+        Vec3 u1=right.scale(-Math.sin(rot)).add(up.scale(Math.cos(rot)));
+        double starLen=(continuous ? 0.95 : 1.55) * pulse;
+        flareSpike(b,p,spot,r1,u1,starLen,continuous?0.09:0.13,coreColor,alpha*0.92f);
+        flareSpike(b,p,spot,u1,r1,starLen*0.85,continuous?0.09:0.13,coreColor,alpha*0.92f);
+        flareSpike(b,p,spot,right,up,starLen*1.25,continuous?0.05:0.075,0xffffff,Math.min(1f,alpha*0.95f));
+        // Secondary diagonal micro-cross.
+        double rot2=rot + Math.PI / 4.0;
+        Vec3 r2=right.scale(Math.cos(rot2)).add(up.scale(Math.sin(rot2)));
+        Vec3 u2=right.scale(-Math.sin(rot2)).add(up.scale(Math.cos(rot2)));
+        flareSpike(b,p,spot,r2,u2,starLen*0.55,0.045,outerColor,alpha*0.75f);
+        flareSpike(b,p,spot,u2,r2,starLen*0.55,0.045,outerColor,alpha*0.75f);
+        // 3. Expanding sharp shockwave rings (hexagonal tech ripple + outer shock ring).
+        int ripples=continuous ? 2 : 2;
+        for(int k=0;k<ripples;k++){
+            double rip=continuous ? ((age * 0.16) + k * 0.5) % 1.0 : Math.min(1.0, (age + k * 2.2) / 10.0);
+            float ra=(float)((1.0 - rip) * alpha * (k == 0 ? 0.90 : 0.65));
+            if(ra <= 0.03f) continue;
+            double rr=(continuous ? 0.18 : 0.28) + rip * (continuous ? 0.85 : 1.35);
+            double thick=(continuous ? 0.028 : 0.045) * (1.0 - rip * 0.55);
+            int sides=k == 0 ? 6 : 16;
+            double ringRot=k == 0 ? rot * 0.7 : 0;
+            for(int i=0;i<sides;i++){
+                double a0=ringRot + i * Math.PI * 2 / sides, a1=ringRot + (i + 1) * Math.PI * 2 / sides;
+                Vec3 v0=spot.add(right.scale(Math.cos(a0)*rr)).add(up.scale(Math.sin(a0)*rr));
+                Vec3 v1=spot.add(right.scale(Math.cos(a1)*rr)).add(up.scale(Math.sin(a1)*rr));
+                tube(b,p,v0,v1,thick,k == 0 ? coreColor : outerColor,ra,3);
+            }
+        }
+        // 4. Conical outward-flying plasma spark streaks bouncing off the impact plane.
+        int sparks=continuous ? 6 : 8;
+        for(int i=0;i<sparks;i++){
+            double phase=continuous ? ((age * 0.22) + i * 0.37) % 1.0 : Math.min(1.0, age / 7.5);
+            float sa=(float)((1.0 - phase) * alpha * 0.90);
+            if(sa <= 0.04f) continue;
+            int cycle=continuous ? (int)((age * 0.22) + i * 0.37) : 0;
+            double ang=i * (Math.PI * 2 / sparks) + cycle * 1.618 + Math.sin(i * 3.7) * 0.28;
+            double spread=0.55 + ((i * 5 + cycle * 3) % 4) * 0.18;
+            double back=0.32 + ((i * 3 + cycle) % 3) * 0.22;
+            Vec3 dir=right.scale(Math.cos(ang)*spread).add(up.scale(Math.sin(ang)*spread)).subtract(axis.scale(back)).normalize();
+            double travel=(continuous ? 1.15 : 1.75) * Math.sqrt(phase);
+            double tailLen=(continuous ? 0.28 : 0.42) * (1.0 - phase * 0.45);
+            Vec3 head=spot.add(dir.scale(travel));
+            Vec3 tail=spot.add(dir.scale(Math.max(0.0, travel - tailLen)));
+            tube(b,p,tail,head,0.018 * (1.0 - phase * 0.3),i % 2 == 0 ? 0xffffff : coreColor,sa,3);
+        }
     }
     public static void arc(VertexConsumer b,PoseStack p,Vec3 center,double radius,double start,double length,int color,float alpha){
         for(int i=0;i<10;i++){double a=start+length*i/10,c=start+length*(i+1)/10;tube(b,p,center.add(Math.cos(a)*radius,0,Math.sin(a)*radius),center.add(Math.cos(c)*radius,0,Math.sin(c)*radius),.006,color,alpha,3);}

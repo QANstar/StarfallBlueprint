@@ -27,7 +27,9 @@ public final class IndustryEnergy {
             default->{}
         }
         if(generated>0){be.setPower(be.getPower()+generated);be.status=1;}else if(be.generator())be.status=room==0?5:2;
-        if(be.stock.get(18).is(CatalogueContent.item("s01"))&&be.getPower()>0){var target=CatalogueEquipment.energy(be.stock.get(18));int accepted=target.receiveEnergy((int)Math.min(512,be.getPower()),false);be.setPower(be.getPower()-accepted);}
+        var chargeSlot=be.stock.get(18);
+        if(chargeSlot.is(CatalogueContent.item("s01"))&&be.getPower()>0){var target=CatalogueEquipment.energy(chargeSlot);int accepted=target.receiveEnergy((int)Math.min(512,be.getPower()),false);be.setPower(be.getPower()-accepted);}
+        else if(chargeSlot.getItem() instanceof BestMechItem&&(be.generator()||be.kind().equals("s02"))&&be.getPower()>0){var target=BestMechItem.energy(chargeSlot);int accepted=target.receiveEnergy((int)Math.min(50_000,be.getPower()),false);if(accepted>0)be.setPower(be.getPower()-accepted);}
     }
     private static BlockPos waterOrigin(Level level,BlockPos start){
         BlockPos current=start;Set<BlockPos>seen=new HashSet<>();

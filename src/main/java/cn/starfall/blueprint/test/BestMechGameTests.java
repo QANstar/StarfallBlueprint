@@ -209,8 +209,9 @@ public final class BestMechGameTests {
             for(var e : costs.entrySet()) h.assertTrue(count(p, e.getKey()) == e.getValue(), "Exact assembly cost: " + e.getKey());
             var packed = p.getInventory().getItem(35); var port = packed.getCapability(Capabilities.EnergyStorage.ITEM);
             h.assertTrue(packed.getItem() instanceof BestMechItem && packed.getMaxStackSize() == 1 && port != null
-                    && port.getEnergyStored() == 0 && port.getMaxEnergyStored() == 20_000_000 && !port.canExtract(),
-                    "The actual catalogue factory yields a single-stack 20MXH empty battery chassis");
+                    && port.getEnergyStored() == BestMechItem.STARTER_ENERGY && port.getMaxEnergyStored() == 20_000_000 && !port.canExtract()
+                    && !BestMechItem.state(packed).getList("Rack", 10).isEmpty(),
+                    "The actual catalogue factory yields a single-stack 20MXH chassis with starter energy and drill arm");
         } finally { clear(p); }
         h.succeed();
     }
@@ -325,12 +326,12 @@ public final class BestMechGameTests {
             p.setItemInHand(InteractionHand.MAIN_HAND, cell); p.setShiftKeyDown(true); var sourceBefore = cell.copy();
             m.interact(p, InteractionHand.MAIN_HAND); h.assertTrue(ItemStack.matches(sourceBefore, cell), "An isolated cell interaction never drains its source");
             m.setIsolated(false); t = m.stateTag(); t.putLong("ChargeTick", h.getLevel().getGameTime() - 1); t.putInt("ChargeUsed", 0); m.loadState(t);
-            int energy = m.energy(); m.interact(p, InteractionHand.MAIN_HAND); m.interact(p, InteractionHand.MAIN_HAND);
-            h.assertTrue(m.energy() == energy + 512 && CatalogueEquipment.getData(cell).getInt("Energy") == 7488,
-                    "Repeated cell interactions respect the cell's own 512 discharge cap with equal source loss and receiver gain");
+            int energy = m.energy(); m.interact(p, InteractionHand.MAIN_HAND);
+            h.assertTrue(m.energy() == energy + 8000 && CatalogueEquipment.getData(cell).getInt("Energy") == 0,
+                    "Cell interaction transfers up to 20k per click through energyPort with equal source loss and receiver gain");
             m.setIsolated(true); m.setDeltaMovement(Vec3.ZERO); p.getInventory().clearContent(); h.assertTrue(m.pack(p), "Budget test packs the same physical entity");
             packed = p.getMainHandItem(); t = BestMechItem.state(packed); t.putBoolean("Isolated", false); BestMechItem.setState(packed, t);
-            h.assertTrue(BestMechItem.energy(packed).receiveEnergy(90000, false) == 49488, "Entity-to-item conversion retains the spent 512 and leaves exactly 49488 of the packed 50k allowance");
+            h.assertTrue(BestMechItem.energy(packed).receiveEnergy(90000, false) == 42000, "Entity-to-item conversion retains the spent 8000 and leaves exactly 42000 of the packed 50k allowance");
             baseChargingRespectsProtection(h, p);
         } finally { clear(p); if(!m.isRemoved()) m.discard(); }
         h.succeed();
@@ -373,8 +374,8 @@ public final class BestMechGameTests {
             var eyeBase = h.absolutePos(new BlockPos(5, 2, 3)); p.moveTo(eyeBase.getX() + .5, eyeBase.getY(), eyeBase.getZ() + .5, 0, 0);
             BlockPos target = BlockPos.containing(p.getEyePosition().add(0, 0, 2));
             h.getLevel().setBlockAndUpdate(target, Blocks.STONE.defaultBlockState()); var beforeHeld = held.copy();
-            h.assertTrue(m.drill(p) && h.getLevel().getBlockState(target).isAir() && m.energy() == 968000 && m.heat() == 120 && m.wear() == 1
-                    && p.getMainHandItem() == held && ItemStack.matches(beforeHeld, held), "A real iron-tier vanilla break spends 32000/120/1 and restores the exact held object");
+            h.assertTrue(m.drill(p) && h.getLevel().getBlockState(target).isAir() && m.energy() == 996000 && m.heat() == 20 && m.wear() == 1
+                    && p.getMainHandItem() == held && ItemStack.matches(beforeHeld, held), "A real iron-tier vanilla break spends 4000/20/1 and restores the exact held object");
             h.assertTrue(m.cargo().countItem(Items.COBBLESTONE) == 1,
                     "Vanilla survival destruction stores ordinary iron-pickaxe cobblestone drops in cargo");
             h.getLevel().setBlockAndUpdate(target, Blocks.STONE.defaultBlockState()); int energy = m.energy();
@@ -674,13 +675,11 @@ public final class BestMechGameTests {
             h.assertTrue(m.interact(p, InteractionHand.MAIN_HAND).consumesAction() && p.containerMenu instanceof BestMechLoadoutMenu,
                     "Sneak empty-hand right click opens the unified mech terminal");
             var menu = (BestMechLoadoutMenu) p.containerMenu;
-            h.assertTrue(!menu.hardwareEditable(), "Hardware slots stay locked while mech is connected");
-            h.assertTrue(menu.clickMenuButton(p, BestMechLoadoutMenu.ACTION_TOGGLE_ISOLATION) && m.isolated() && menu.hardwareEditable(),
-                    "Terminal toggle button isolates mech and unlocks hardware slots");
+            h.assertTrue(menu.hardwareEditable(), "Hardware slots are editable directly in the unified mech terminal");
             p.getInventory().setItem(0, CatalogueContent.stack(BestMechModules.RADIATOR, 1));
             menu.quickMoveStack(p, BestMechLoadoutMenu.HARDWARE_SLOTS + menu.cargoSlots() + 27);
-            h.assertTrue(BestMechModules.RADIATOR.equals(m.moduleKey()) && p.getInventory().getItem(0).isEmpty(),
-                    "Shift-clicking radiator in terminal installs it into utility hardware slot");
+            h.assertTrue(m.radiatorCount() == 1 && p.getInventory().getItem(0).isEmpty(),
+                    "Shift-clicking radiator in terminal installs it into unified rack slot");
             m.cargo().setItem(0, new ItemStack(Items.COBBLESTONE, 16));
             h.assertTrue(menu.clickMenuButton(p, BestMechLoadoutMenu.ACTION_TRANSFER_CARGO)
                     && m.cargo().getItem(0).isEmpty() && p.getInventory().countItem(Items.COBBLESTONE) == 16,

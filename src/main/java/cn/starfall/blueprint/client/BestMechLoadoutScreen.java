@@ -18,8 +18,8 @@ import static cn.starfall.blueprint.client.BestHangarTerminal.*;
 import static cn.starfall.blueprint.client.HangarGlyph.*;
 
 public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMechLoadoutMenu> {
-    private static final String[] SLOTS = {"通用模块", "工程臂", "机身", "动力核心", "行走部件", "武器", "僚机", "无线充电"};
-    private static final HangarGlyph[] SOCKETS = {CHIP, TOOLS, BODY, CORE, LEGS, WEAPONS, DRONE, RADIO};
+    private static final String[] SLOTS = {"机身", "动力核心", "行走部件", "无线充电"};
+    private static final HangarGlyph[] SOCKETS = {BODY, CORE, LEGS, RADIO};
     private static final int[] ACTION_IDS = {0, 1, 2, 4, 5, 6};
     private static final String[] ACTION_NAMES = {"机械手", "全部工具", "全部武器", "采集模式", "飞行", "终端"};
     private static final String[] GEAR = {"钻切", "挖掘", "重钻", "重铲", "近战", "机枪", "狙击", "激光", "爆破", "轨道炮", "维修仪"};
@@ -104,7 +104,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             button(104,204,21,CONTROL,"终端设置",()->{ settings=true; hoveredSlot=null; draggingPreview=false; rebuildWidgets(); })
                     .hint(Component.literal("终端设置 · 战斗开关、仪表样式与操作指南"));
             var rackBtn = button(7,204,47,CHIP,"扩展槽",() -> send(BestMechLoadoutMenu.ACTION_TOGGLE_RACK));
-            rackBtn.hint(Component.literal("展开全部无人机、模块、工程臂与武器挂载槽"));
+            rackBtn.hint(Component.literal("统一管理无人机、功能模块、工程臂与武器挂载"));
             rackBtn.selected = menu.rackInstalledCount() > 0;
             button(55,204,48,BAR,"快捷栏",() -> view(BestPilotBar.slot,false)).hint(Component.literal("自定义驾驶快捷栏与装备轮盘"));
             button(134,126,51,SERVICE,"维修",() -> send(BestMechLoadoutMenu.ACTION_QUICK_SERVICE)).hint(Component.literal("维修机体并降温"));
@@ -213,7 +213,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             well(g,sx,sy);
             if (slot.index>=BestMechLoadoutMenu.HARDWARE_SLOTS || mech==null) continue;
             if (!slot.hasItem()) {
-                var glyph=slot.index<8?SOCKETS[slot.index]:upgrade(menu.upgradeIndex(slot.index));
+                var glyph=slot.index<BestMechLoadoutMenu.SLOT_FIRST_UPGRADE?SOCKETS[slot.index]:upgrade(menu.upgradeIndex(slot.index));
                 glyph.draw(g,sx,sy,true);
                 if (!menu.getCarried().isEmpty() && slot.mayPlace(menu.getCarried())) g.renderOutline(sx-1,sy-1,18,18,CYAN);
             }
@@ -253,7 +253,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             g.drawString(font,"驱动×2  臂武全接入",14,184,MUTED,false);
             return;
         }
-        g.drawString(font,"配装",8,22,CYAN,false);
+        g.drawString(font,"底盘",8,22,CYAN,false);
         g.drawString(font,"拖动旋转",48,22,MUTED,false);
         g.drawString(font,"升级",10,130,MUTED,false);
         int used=0;
@@ -333,7 +333,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         if (menu.getCarried().isEmpty() && hoveredSlot!=null && !hoveredSlot.hasItem() && menu.mech()!=null) {
             if (!menu.rackMode() && hoveredSlot.index<BestMechLoadoutMenu.HARDWARE_SLOTS) {
                 int slot=hoveredSlot.index;
-                String label=slot<8?SLOTS[slot]:BestMechAssembly.RECIPES.get(menu.upgradeIndex(slot)).title();
+                String label=slot<BestMechLoadoutMenu.SLOT_FIRST_UPGRADE?SLOTS[slot]:BestMechAssembly.RECIPES.get(menu.upgradeIndex(slot)).title();
                 g.renderTooltip(font,Component.literal("配装槽  /  "+label),mx,my);
             } else if (menu.rackMode() && hoveredSlot.index>=menu.rackStart()) {
                 int r=hoveredSlot.index-menu.rackStart();

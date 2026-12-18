@@ -23,6 +23,17 @@ public final class BestMechFinalCombatGameTests {
         var knowledge=new CompoundTag(); knowledge.putBoolean("confluence",true); p.getPersistentData().put("BestModuleKnowledge",knowledge);
         return p;
     }
+    private static void equipWeapon(BestMechEntity m, String key) {
+        int slot = switch (key) {
+            case BestMechCombatSystems.MELEE -> BestMechEntity.RACK_MELEE;
+            case BestMechCombatSystems.MACHINE_GUN -> BestMechEntity.RACK_MACHINE_GUN;
+            case BestMechCombatSystems.SNIPER -> BestMechEntity.RACK_SNIPER;
+            case BestMechCombatSystems.LASER -> BestMechEntity.RACK_LASER;
+            case BestMechCombatSystems.EXPLOSIVE -> BestMechEntity.RACK_EXPLOSIVE;
+            default -> -1;
+        };
+        if (slot >= 0) m.rack().setItem(slot, CatalogueContent.stack(key, 1));
+    }
     @GameTest(template="combat_arena")
     public static void finalWeaponsPayRealCosts(GameTestHelper h) {
         String[] weapons={BestMechCombatSystems.MELEE,BestMechCombatSystems.MACHINE_GUN,BestMechCombatSystems.SNIPER,BestMechCombatSystems.LASER,BestMechCombatSystems.EXPLOSIVE};
@@ -33,7 +44,7 @@ public final class BestMechFinalCombatGameTests {
         for(int i=0;i<weapons.length;i++) {
             var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
             var state=new CompoundTag(); state.putInt("Energy",100000); state.putFloat("Health",100); state.putInt("UpgradeMask",BestMechProgression.TIANPU);
-            var combat=new CompoundTag(); combat.putString("Weapon",weapons[i]); state.put(BestMechCombatSystems.STATE,combat); mech.loadState(state);
+            mech.loadState(state); equipWeapon(mech, weapons[i]);
             var pos=h.absolutePos(new BlockPos(3,1,3)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0); h.getLevel().addFreshEntity(mech);
             p.moveTo(mech.getX(),mech.getY()+2,mech.getZ(),0,0); p.startRiding(mech,true); mech.positionRider(p); p.setYRot(0); p.setXRot(0);
             String ammo=BestMechCombatSystems.ammunition(weapons[i]);
@@ -51,8 +62,7 @@ public final class BestMechFinalCombatGameTests {
         for (int count : new int[]{6,2}) {
             var p=pilot(h); var m=BestMechs.COMBAT_TYPE.get().create(h.getLevel());
             var state=new CompoundTag(); state.putInt("Energy",100000);
-            var data=new CompoundTag(); data.putString("Weapon",BestMechCombatSystems.EXPLOSIVE);
-            state.put(BestMechCombatSystems.STATE,data);m.loadState(state);
+            m.loadState(state); equipWeapon(m, BestMechCombatSystems.EXPLOSIVE);
             var pos=h.absolutePos(new BlockPos(4,1,2)); m.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
             h.getLevel().addFreshEntity(m);p.startRiding(m,true);m.positionRider(p);m.selectGear(p,2,17);
             m.cargo().setItem(0,CatalogueContent.stack(BestMechCombatSystems.EXPLOSIVE_ROUND,6));
@@ -110,8 +120,8 @@ public final class BestMechFinalCombatGameTests {
     public static void missileCargo(GameTestHelper h) {
         var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
         var state=new CompoundTag(); state.putInt("Energy",100000);
-        var data=new CompoundTag(); data.putString("Weapon",BestMechCombatSystems.EXPLOSIVE);
-        data.putInt("MissileMode",-1); state.put(BestMechCombatSystems.STATE,data); mech.loadState(state);
+        var data=new CompoundTag();
+        data.putInt("MissileMode",-1); state.put(BestMechCombatSystems.STATE,data); mech.loadState(state); equipWeapon(mech, BestMechCombatSystems.EXPLOSIVE);
         var system=mech.combatSystems();
         h.assertTrue(system.missiles().code()==0,"Invalid mode restores manual blast");
         var pos=h.absolutePos(new BlockPos(4,1,2)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
@@ -134,8 +144,8 @@ public final class BestMechFinalCombatGameTests {
     public static void pulseCruise(GameTestHelper h) {
         var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
         var state=new CompoundTag(); state.putInt("Energy",100000); state.putInt("UpgradeMask",BestMechProgression.TIANPU);
-        var data=new CompoundTag(); data.putString("Weapon",BestMechCombatSystems.EXPLOSIVE); data.putInt("MissileMode",5);
-        state.put(BestMechCombatSystems.STATE,data); mech.loadState(state);
+        var data=new CompoundTag(); data.putInt("MissileMode",5);
+        state.put(BestMechCombatSystems.STATE,data); mech.loadState(state); equipWeapon(mech, BestMechCombatSystems.EXPLOSIVE);
         var pos=h.absolutePos(new BlockPos(4,1,2)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
         h.getLevel().addFreshEntity(mech); mech.setNoGravity(true);
         var p=pilot(h); p.moveTo(mech.position()); h.getLevel().addNewPlayer(p); p.startRiding(mech,true); mech.positionRider(p);
@@ -156,8 +166,8 @@ public final class BestMechFinalCombatGameTests {
     private static void animalArea(GameTestHelper h,int mode) {
         var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
         var state=new CompoundTag(); state.putInt("Energy",100000); state.putInt("UpgradeMask",BestMechProgression.TIANPU);
-        var data=new CompoundTag(); data.putString("Weapon",BestMechCombatSystems.EXPLOSIVE); data.putInt("MissileMode",mode);
-        state.put(BestMechCombatSystems.STATE,data); mech.loadState(state);
+        var data=new CompoundTag(); data.putInt("MissileMode",mode);
+        state.put(BestMechCombatSystems.STATE,data); mech.loadState(state); equipWeapon(mech, BestMechCombatSystems.EXPLOSIVE);
         var pos=h.absolutePos(new BlockPos(4,1,2)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
         h.getLevel().addFreshEntity(mech); mech.setNoGravity(true);
         var p=pilot(h); p.moveTo(mech.position()); h.getLevel().addNewPlayer(p); p.startRiding(mech,true); mech.positionRider(p);
@@ -182,7 +192,7 @@ public final class BestMechFinalCombatGameTests {
     public static void terrainDestructionRequiresSwitch(GameTestHelper h) {
         var p=pilot(h); var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
         var state=new CompoundTag(); state.putInt("Energy",100000); state.putInt("UpgradeMask",BestMechProgression.TIANPU);
-        var combat=new CompoundTag(); combat.putString("Weapon",BestMechCombatSystems.EXPLOSIVE); state.put(BestMechCombatSystems.STATE,combat); mech.loadState(state);
+        mech.loadState(state); equipWeapon(mech, BestMechCombatSystems.EXPLOSIVE);
         var pos=h.absolutePos(new BlockPos(4,1,2)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0); h.getLevel().addFreshEntity(mech);
         p.moveTo(mech.getX(),mech.getY(),mech.getZ(),0,0); h.getLevel().addNewPlayer(p); p.startRiding(mech,true); mech.positionRider(p); p.setYRot(0); p.setXRot(0);
         mech.setNoGravity(true); var block=BlockPos.containing(p.getEyePosition().add(0,0,3)); h.getLevel().setBlockAndUpdate(block,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
@@ -203,7 +213,7 @@ public final class BestMechFinalCombatGameTests {
     public static void friendlyBodyStopsShotWithoutCharge(GameTestHelper h) {
         var p=pilot(h); var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
         var state=new CompoundTag(); state.putInt("Energy",100000); state.putFloat("Health",100); state.putInt("UpgradeMask",BestMechProgression.TIANPU);
-        var combat=new CompoundTag(); combat.putString("Weapon",BestMechCombatSystems.MACHINE_GUN); state.put(BestMechCombatSystems.STATE,combat); mech.loadState(state);
+        mech.loadState(state); equipWeapon(mech, BestMechCombatSystems.MACHINE_GUN);
         var pos=h.absolutePos(new BlockPos(3,1,3)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0); h.getLevel().addFreshEntity(mech);
         p.moveTo(mech.getX(),mech.getY()+2,mech.getZ(),0,0); p.startRiding(mech,true); mech.positionRider(p); p.setYRot(0); p.setXRot(0);
         var friend=net.minecraft.world.entity.EntityType.WOLF.create(h.getLevel()); friend.setTame(true,true); friend.setOwnerUUID(p.getUUID());

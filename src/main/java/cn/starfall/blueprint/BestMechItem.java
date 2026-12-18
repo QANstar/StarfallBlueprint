@@ -3,8 +3,13 @@ package cn.starfall.blueprint;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,36 +33,110 @@ public final class BestMechItem extends Item {
     public static void setState(ItemStack stack, CompoundTag state) {
         CompoundTag data = CatalogueEquipment.getData(stack); data.put(STATE, state.copy()); CatalogueEquipment.setData(stack, data);
     }
+    public static final int STARTER_ENERGY = 4_000_000;
+    public static ItemStack starterEngineeringStack() {
+        var registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+        ItemStack stack = CatalogueContent.stack("best_mech", 1);
+        CompoundTag tag = new CompoundTag();
+        ListTag rack = new ListTag();
+        putSlot(rack, BestMechEntity.RACK_DRILL, CatalogueContent.stack(BestMechArms.DRILL, 1), registries);
+        tag.put("Rack", rack);
+        tag.putInt("Energy", STARTER_ENERGY);
+        tag.putFloat("Health", BestMechBodies.maxHealth(""));
+        setState(stack, tag);
+        return stack;
+    }
     public static ItemStack creativeStack(String type) {
+        return creativeStack(type, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+    }
+    public static ItemStack creativeStack(String type, HolderLookup.Provider registries) {
         if(!java.util.Set.of(BestMechProgression.ENGINEERING, BestMechProgression.COMBAT, BestMechProgression.UNIVERSAL).contains(type))
             throw new IllegalArgumentException("Unknown mech type: " + type);
+        boolean eng = BestMechProgression.ENGINEERING.equals(type);
+        boolean combat = BestMechProgression.COMBAT.equals(type);
+        boolean univ = BestMechProgression.UNIVERSAL.equals(type);
         ItemStack stack = CatalogueContent.stack(BestMechProgression.itemKey(type), 1);
         CompoundTag tag = new CompoundTag();
         int upgrades = BestMechProgression.sanitize(type, 511);
         tag.putInt(BestMechProgression.STATE, upgrades);
-        tag.putString(BestMechModules.STATE, BestMechModules.RADIATOR);
         tag.putString(BestMechLegs.STATE, BestMechLegs.CRUISE);
         tag.putBoolean(BestMechPowerSystems.WIRELESS_STATE, true);
-        if(BestMechProgression.ENGINEERING.equals(type)) tag.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED);
-        tag.putString(BestMechArms.STATE, BestMechProgression.COMBAT.equals(type) ? "" : BestMechArms.HEAVY_DRILL);
-        if(BestMechProgression.UNIVERSAL.equals(type)) {
+        if(eng) tag.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED);
+        if(univ) {
             tag.putString(BestMechCores.STATE, BestMechCores.FUSION);
             tag.putInt("FusionFuelTicks", BestMechPowerSystems.FUEL_TICKS);
         } else {
             tag.putString(BestMechCores.STATE, BestMechCores.GENERATOR);
             tag.putInt("CoreFuelTicks", BestMechCores.MAX_FUEL_TICKS);
         }
-        if(!BestMechProgression.ENGINEERING.equals(type)) {
-            CompoundTag combat = new CompoundTag();
-            combat.putString("Weapon", BestMechCombatSystems.LASER);
-            combat.putString("Drone", BestMechCombatSystems.ATTACK_DRONE);
-            tag.put(BestMechCombatSystems.STATE, combat);
+
+        // Populate every compatible slot in the 17-slot unified rack to maximum tier/count.
+        ListTag rack = new ListTag();
+        putSlot(rack, BestMechEntity.RACK_RADIATOR, CatalogueContent.stack(BestMechModules.RADIATOR, 4), registries);
+        putSlot(rack, BestMechEntity.RACK_DRIVE, CatalogueContent.stack(BestMechModules.DRIVE, 2), registries);
+        if(!combat) {
+            putSlot(rack, BestMechEntity.RACK_MAINT_DRONE, CatalogueContent.stack(BestMechSupport.MAINTENANCE_DRONE, BestMechDrones.LIMIT), registries);
+            putSlot(rack, BestMechEntity.RACK_HEAL_DRONE, CatalogueContent.stack(BestMechSupport.HEALING_DRONE, BestMechDrones.LIMIT), registries);
+            putSlot(rack, BestMechEntity.RACK_REPAIR, CatalogueContent.stack(BestMechSupport.REPAIR, 1), registries);
+            putSlot(rack, BestMechEntity.RACK_FRIENDLY_REPAIR, CatalogueContent.stack(BestMechSupport.FRIENDLY_REPAIR, 1), registries);
+            for(int i = BestMechEntity.RACK_DRILL; i <= BestMechEntity.RACK_HEAVY_EXCAVATOR; i++) {
+                ItemStack arm = CatalogueContent.stack(BestMechLoadoutMenu.RACK_KEYS[i], 1);
+                ToolTierUpgrades.applyTier(arm, ToolTierUpgrades.NETHERITE);
+                putSlot(rack, i, arm, registries);
+            }
         }
+        if(!eng) {
+            putSlot(rack, BestMechEntity.RACK_ATTACK_DRONE, CatalogueContent.stack(BestMechCombatSystems.ATTACK_DRONE, BestMechDrones.LIMIT), registries);
+            putSlot(rack, BestMechEntity.RACK_DEFENSE_DRONE, CatalogueContent.stack(BestMechCombatSystems.DEFENSE_DRONE, BestMechDrones.LIMIT), registries);
+            for(int i = BestMechEntity.RACK_MELEE; i <= BestMechEntity.RACK_EXPLOSIVE; i++) {
+                putSlot(rack, i, CatalogueContent.stack(BestMechLoadoutMenu.RACK_KEYS[i], 1), registries);
+            }
+        }
+        tag.put("Rack", rack);
+
+        // Preload practical maintenance supplies, fuel and ammunition into cargo.
+        ListTag cargo = new ListTag();
+        int c = 0;
+        if(!combat) {
+            c = putFull(cargo, c, CatalogueContent.item("steel"), registries);
+            c = putFull(cargo, c, CatalogueContent.item("best_mech_medical_supply"), registries);
+        } else {
+            c = putFull(cargo, c, CatalogueContent.item("steel"), registries);
+        }
+        if(!eng) {
+            c = putFull(cargo, c, CatalogueContent.item(BestMechCombatSystems.BULLET), registries);
+            c = putFull(cargo, c, CatalogueContent.item(BestMechCombatSystems.SNIPER_ROUND), registries);
+            c = putFull(cargo, c, CatalogueContent.item(BestMechCombatSystems.EXPLOSIVE_ROUND), registries);
+            c = putFull(cargo, c, Haijia.item("hj_cluster_missile"), registries);
+            c = putFull(cargo, c, Haijia.item("hj_missile"), registries);
+        }
+        if(univ) {
+            putFull(cargo, c, CatalogueContent.item("best_mech_heavy_fusion_fuel"), registries);
+        } else {
+            putFull(cargo, c, Items.COAL_BLOCK, registries);
+        }
+        tag.put("Cargo", cargo);
+
         tag.putInt("Energy", BestMechProgression.capacity(type, tag));
         tag.putFloat("Health", BestMechProgression.maxHealth(type, tag));
         setState(stack, tag);
         stack.set(DataComponents.ITEM_NAME, Component.translatable("item.starfall_blueprint.creative_mech", stack.getHoverName()));
         return stack;
+    }
+    private static void putSlot(ListTag list, int slot, ItemStack stack, HolderLookup.Provider registries) {
+        if(stack.isEmpty()) return;
+        int count = Math.min(stack.getCount(), stack.getMaxStackSize());
+        if(count <= 0) return;
+        ItemStack copy = stack.copyWithCount(count);
+        CompoundTag entry = new CompoundTag();
+        entry.putInt("Slot", slot);
+        entry.put("Item", copy.save(registries));
+        list.add(entry);
+    }
+    private static int putFull(ListTag list, int slot, Item item, HolderLookup.Provider registries) {
+        if(item == null || item == Items.AIR) return slot;
+        putSlot(list, slot, new ItemStack(item, item.getDefaultMaxStackSize()), registries);
+        return slot + 1;
     }
     public static IEnergyStorage energy(ItemStack stack) { return new IEnergyStorage() {
         private long tick() { var server = ServerLifecycleHooks.getCurrentServer(); return server == null ? 0 : server.overworld().getGameTime(); }
@@ -153,6 +232,8 @@ public final class BestMechItem extends Item {
         var tag = state(stack);
         lines.add(Component.literal("右键地面部署 · " + energy(stack).getEnergyStored() + "/" + energy(stack).getMaxEnergyStored() + " XH")
                 .withStyle(net.minecraft.ChatFormatting.AQUA));
+        lines.add(Component.literal("充能：潜行按住右键瞄准发电机/储能块，或放入发电机充能槽")
+                .withStyle(net.minecraft.ChatFormatting.DARK_AQUA));
         if (!ItemTooltips.shiftDown()) {
             ItemTooltips.hintShift(lines);
             return;
@@ -161,14 +242,16 @@ public final class BestMechItem extends Item {
         float hp = tag.contains("Health") ? tag.getFloat("Health") : maxHealth;
         lines.add(Component.literal(String.format(java.util.Locale.ROOT, "结构 %.0f/%.0f · 热 %d · 磨损 %d",
                 hp, maxHealth, tag.getInt("Heat"), tag.getInt("Wear"))).withStyle(net.minecraft.ChatFormatting.GRAY));
-        lines.add(BestMechModules.installed(tag.getString(BestMechModules.STATE)).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
-        lines.add(BestMechArms.installed(BestMechArms.read(tag)).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
         if (BestMechProgression.ENGINEERING.equals(platformType))
             lines.add(BestMechBodies.installed(BestMechBodies.read(tag)).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
         lines.add(BestMechCores.installed(BestMechCores.read(tag)).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
         lines.add(BestMechLegs.installed(BestMechLegs.read(tag)).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
         if (tag.getBoolean(BestMechPowerSystems.WIRELESS_STATE))
             lines.add(Component.literal("无线充能：已安装").withStyle(net.minecraft.ChatFormatting.AQUA));
-        lines.add(Component.literal("潜行空手右键或驾驶按 I 打开机甲终端").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        int rackUsed = tag.getList("Rack", Tag.TAG_COMPOUND).size();
+        int cargoUsed = tag.getList("Cargo", Tag.TAG_COMPOUND).size();
+        lines.add(Component.literal("扩展槽：已挂载 " + rackUsed + "/" + BestMechEntity.RACK_SIZE + " · 货舱：" + cargoUsed + " 格")
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(Component.literal("潜行空手右键或驾驶按 E/I 打开机甲终端").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
     }
 }

@@ -54,7 +54,7 @@ public final class BestMechAssembly {
         List<BestEngineering.MaterialRequirement> materials=new ArrayList<>();
         if(action>=100){
             int index=action>=120?action-120:action-100;boolean remove=action>=120;ItemStack held=inv.get(p.getInventory().selected);
-            if(!ready(held))return reject("主手须持已隔离、存活的收纳机甲",materials);
+            if(!ready(held))return reject("主手须持存活的收纳机甲",materials);
             String type=BestMechProgression.type(held);var state=BestMechItem.state(held);int bit=1<<index,mask=BestMechProgression.mask(state);
             if(!BestMechProgression.compatible(type,bit))return reject("组件与机体不兼容",materials);
             if(remove?(mask&bit)==0:(mask&bit)!=0)return reject(remove?"尚未安装":"已经安装",materials);

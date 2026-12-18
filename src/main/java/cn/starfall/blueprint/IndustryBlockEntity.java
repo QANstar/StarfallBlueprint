@@ -166,6 +166,7 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
     public boolean stillValid(Player p){return Container.stillValidBlockEntity(this,p);}
     public void clearContent(){stock=NonNullList.withSize(27,ItemStack.EMPTY);extraCraftingInputs=NonNullList.withSize(45,ItemStack.EMPTY);upgrades.clearContent();setChanged();}
     public static boolean nested(ItemStack s){return s.has(DataComponents.CONTAINER)||s.has(DataComponents.BUNDLE_CONTENTS)||s.getItem()instanceof BlockItem b&&b.getBlock()instanceof EntityBlock||s.is(CatalogueContent.item("sample_case"));}
+    private boolean acceptsChargeItem(ItemStack s){return s.is(CatalogueContent.item("s01"))||s.getItem() instanceof BestMechItem&&(generator()||kind().equals("s02"));}
     public boolean canPlaceItem(int i,ItemStack s){
         return workCanPlace(i,s);
     }
@@ -183,14 +184,14 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
         if(kind().equals("autocrafter")&&i==CRAFTING_SAMPLE)return true;
         if(ConduitBlock.isConduit(kind())||kind().equals("damper"))return false;
         if(kind().equals("plant_cultivator"))return switch(i){case 0->idle()&&PlantCultivation.isEnvironment(s);case 1->idle()&&PlantCultivation.isSample(s);case 2->s.is(Items.WATER_BUCKET);case 18->s.is(CatalogueContent.item("s01"));default->false;};
-        if(kind().equals("g01"))return i==13?GeneratorFuel.isFuel(s):i==18&&s.is(CatalogueContent.item("s01"));
-        if(kind().equals("g06")||kind().equals("g07"))return i==18&&s.is(CatalogueContent.item("s01"));
+        if(kind().equals("g01"))return i==13?GeneratorFuel.isFuel(s):i==18&&acceptsChargeItem(s);
+        if(kind().equals("g06")||kind().equals("g07"))return i==18&&acceptsChargeItem(s);
         if(kind().equals("supply_crate"))return !nested(s)&&acceptsFilter(s);
         if(i==13)return PreparationBlockEntity.isFuel(s);
         if(i==14||i==15)return idle()&&CatalogueContent.TOOLS.stream().anyMatch(k->s.is(CatalogueContent.item(k)));
         if(i==16)return idle()&&(s.is(CatalogueContent.item("speed_1"))||s.is(CatalogueContent.item("speed_2")));
         if(i==17)return idle()&&(s.is(CatalogueContent.item("bulk_1"))||s.is(CatalogueContent.item("bulk_2")));
-        if(i==18)return s.is(CatalogueContent.item("s01"));
+        if(i==18)return acceptsChargeItem(s);
         if(kind().equals("autocrafter"))return i>=0&&i<9||i>=27&&i<72;
         return i>=0&&i<9&&!nested(s);
     }

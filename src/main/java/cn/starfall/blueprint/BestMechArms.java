@@ -22,9 +22,9 @@ public final class BestMechArms {
         return "";
     }
     public static boolean areaWork(String key) { return HEAVY_DRILL.equals(key) || HEAVY_EXCAVATOR.equals(key); }
-    public static int workCost(String key) { return DRILL.equals(key) ? 32000 : EXCAVATOR.equals(key) ? 12000 : HEAVY_DRILL.equals(key) ? 48000 : HEAVY_EXCAVATOR.equals(key) ? 18000 : 0; }
-    public static int workHeat(String key) { return DRILL.equals(key) ? 120 : EXCAVATOR.equals(key) ? 45 : HEAVY_DRILL.equals(key) ? 35 : HEAVY_EXCAVATOR.equals(key) ? 18 : 0; }
-    public static int cooldown(String key) { return areaWork(key) ? 40 : sanitize(key).isEmpty() ? 0 : 20; }
+    public static int workCost(String key) { return DRILL.equals(key) ? 4000 : EXCAVATOR.equals(key) ? 2000 : HEAVY_DRILL.equals(key) ? 6000 : HEAVY_EXCAVATOR.equals(key) ? 3000 : 0; }
+    public static int workHeat(String key) { return DRILL.equals(key) ? 20 : EXCAVATOR.equals(key) ? 12 : HEAVY_DRILL.equals(key) ? 15 : HEAVY_EXCAVATOR.equals(key) ? 10 : 0; }
+    public static int cooldown(String key) { return areaWork(key) ? 16 : sanitize(key).isEmpty() ? 0 : 10; }
     public static Component name(String key) {
         String safe = sanitize(key);
         return Component.translatable(safe.isEmpty() ? "mech.starfall_blueprint.arm.none" : "item.starfall_blueprint." + safe);

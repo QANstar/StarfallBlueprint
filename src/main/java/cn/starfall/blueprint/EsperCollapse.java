@@ -73,7 +73,7 @@ final class EsperCollapse {
             BlockPos pos = work.cells.get(work.cursor++);
             budget.scans--;
             if (!world.isInWorldBounds(pos) || !world.hasChunkAt(pos) || !world.getWorldBorder().isWithinBounds(pos)
-                    || !world.mayInteract(player, pos) || !EsperDomain.allows(world, player, Vec3.atCenterOf(pos))) continue;
+                    || !Outpost.allows(world,pos) || !world.mayInteract(player, pos) || !EsperDomain.allows(world, player, Vec3.atCenterOf(pos))) continue;
             var state = world.getBlockState(pos);
             if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()
                     || state.getDestroySpeed(world, pos) < 0) continue;

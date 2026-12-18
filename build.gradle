@@ -7,22 +7,70 @@ group = 'cn.starfall.blueprint'
 base { archivesName = 'starfall_blueprint' }
 repositories {
     mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
     maven { url = 'https://maven.blamejared.com' }
 }
 def jeiVersion = '19.27.0.340'
+configurations { createBundle; aeroMods }
+def extractCreateLibraries = tasks.register('extractCreateLibraries', Sync) {
+    from { configurations.createBundle.collect { zipTree(it) } }
+    include 'META-INF/jarjar/*.jar'
+    into layout.buildDirectory.dir('createLibraries')
+}
 dependencies {
+    def createMod = findProperty('createJar') ? files(property('createJar')) : 'maven.modrinth:create:UjX6dr61'
+    createBundle createMod
+    compileOnly createMod
+    compileOnly fileTree(layout.buildDirectory.dir('createLibraries')) { include '**/*.jar' }.builtBy(extractCreateLibraries)
+    if (project.hasProperty('testAero')) {
+        def sable = findProperty('sableJar') ? files(property('sableJar')) : 'maven.modrinth:sable:fg9dTRz9'
+        createBundle sable
+        compileOnly sable
+        aeroMods createMod
+        aeroMods sable
+        aeroMods (findProperty('aeroJar') ? files(property('aeroJar')) : 'maven.modrinth:create-aeronautics:demX2roU')
+    }
     compileOnly "mezz.jei:jei-1.21.1-common-api:${jeiVersion}"
     compileOnly "mezz.jei:jei-1.21.1-neoforge-api:${jeiVersion}"
     runtimeOnly "mezz.jei:jei-1.21.1-neoforge:${jeiVersion}"
 }
+if (hasProperty('testAero')) {
+    sourceSets.main.java.srcDir('src/aeroTest/java')
+    def installAero = tasks.register('installAeroTestMods', Sync) {
+        from configurations.aeroMods
+        into layout.buildDirectory.dir('aero-test/mods')
+    }
+    if (project.hasProperty('fieldPreview')) {
+        def previewMods = tasks.register('installPreviewMods', Sync) {
+            from configurations.aeroMods
+            into layout.buildDirectory.dir('field-preview/mods')
+        }
+        tasks.matching { it.name == 'runClient' }.configureEach { dependsOn previewMods }
+    }
+    tasks.matching { it.name == 'runGameTestServer' }.configureEach { dependsOn installAero }
+}
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge {
-    version = '21.1.228'
+    version = project.hasProperty('testAero') ? '21.1.262' : '21.1.228'
     runs {
-        client { client() }
+        client {
+            client()
+            if (project.hasProperty('fieldPreview')) {
+                gameDirectory = project.file('build/field-preview')
+                systemProperty 'starfall.fieldPreview', 'true'
+                programArguments.addAll '--width','1280','--height','800'
+            }
+        }
         server { server(); programArgument '--nogui' }
         gameTestServer {
             type = 'gameTestServer'
+            if (project.hasProperty('testAero')) {
+                systemProperty 'starfall.testAero', 'true'
+                gameDirectory = project.file('build/aero-test')
+            }
             systemProperty 'neoforge.enabledGameTestNamespaces', providers.gradleProperty('gameTestNamespaces')
                 .getOrElse('starfall_blueprint,starfall_blueprint_servicing,starfall_blueprint_mobility,starfall_blueprint_diagnostics,starfall_blueprint_lingchuan,starfall_blueprint_mech,starfall_blueprint_mech_body,starfall_blueprint_mech_core,starfall_blueprint_mech_legs,starfall_blueprint_progression,starfall_blueprint_mech_loot,starfall_blueprint_mech_assembly,starfall_blueprint_mech_three,starfall_blueprint_mech_combat,starfall_blueprint_mech_support,starfall_blueprint_mech_power,starfall_blueprint_platform,starfall_blueprint_haijia,starfall_blueprint_ammunition,starfall_blueprint_fusion')
         }

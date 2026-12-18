@@ -184,7 +184,7 @@ public final class BestMechItem extends Item {
         for(BlockPos cell : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX - 1e-6, box.maxY - 1e-6, box.maxZ - 1e-6))) {
             if(!level.hasChunkAt(cell) || !level.getFluidState(cell).isEmpty()) return rejectDeploy(player, "部署空间存在流体或未加载区块");
             var state = level.getBlockState(cell);
-            if(!state.isAir() && state.canBeReplaced() && state.getCollisionShape(level, cell).isEmpty() && level.mayInteract(player, cell)) {
+            if(!state.isAir() && state.canBeReplaced() && state.getCollisionShape(level, cell).isEmpty() && Outpost.allows(level,cell) && level.mayInteract(player, cell)) {
                 replaceable.add(cell.immutable());
             }
         }

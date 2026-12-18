@@ -107,6 +107,6 @@ final class SpatialStrata {
     private static boolean allowed(ServerPlayer p,BlockPos pos) {
         var w=p.serverLevel();
         return w.hasChunkAt(pos) && w.isInWorldBounds(pos) && w.getWorldBorder().isWithinBounds(pos)
-                && w.mayInteract(p,pos) && EsperDomain.allows(w,p,Vec3.atCenterOf(pos));
+                && Outpost.allows(w,pos) && w.mayInteract(p,pos) && EsperDomain.allows(w,p,Vec3.atCenterOf(pos));
     }
 }

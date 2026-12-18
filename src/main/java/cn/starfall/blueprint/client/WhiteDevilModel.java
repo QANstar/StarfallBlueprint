@@ -71,12 +71,31 @@ final class WhiteDevilModel extends HierarchicalModel<WhiteDevil> implements Arm
                 .texOffs(0, row(LIGHT)).addBox(-2.36F, -3.66F, -2.92F, 1.65F, 0.43F, 0.27F)
                 .texOffs(0, row(LIGHT)).addBox(0.71F, -3.66F, -2.92F, 1.65F, 0.43F, 0.27F),
                 PartPose.offset(0, -11.1F, 0));
+        head.addOrReplaceChild("hood_crown",cubes()
+                .texOffs(0,row(IVORY)).addBox(-3.94F,-7.68F,-4.05F,7.88F,1.95F,8.1F)
+                .texOffs(0,row(IVORY)).addBox(-3.1F,-8.24F,-3.12F,6.2F,0.76F,6.5F)
+                .texOffs(0,row(CLOTH)).addBox(-3.45F,-6.35F,2.7F,6.9F,6.2F,1.69F)
+                .texOffs(0,row(WRAP)).addBox(-2.84F,-5.9F,-2.83F,5.68F,1.81F,0.55F),
+                PartPose.ZERO);
+        part(head,"hood_fold",IVORY,-2.55F,-1,-1.15F,5.1F,4.6F,2.3F,
+                PartPose.offsetAndRotation(0,-6.1F,3.85F,0.46F,0,0));
         for (int sign : new int[]{-1, 1}) {
             String side = sign < 0 ? "right" : "left";
-            part(head, side + "_horn", IVORY, -0.65F, -4.4F, -0.75F, 1.3F, 4.8F, 1.5F,
-                    PartPose.offsetAndRotation(sign * 2.85F, -5.1F, 0.8F, -0.36F, sign * 0.13F, sign * 0.43F));
-            part(head, side + "_cheek", SILVER, -0.54F, -0.25F, -0.6F, 1.08F, 3.8F, 1.5F,
-                    PartPose.offsetAndRotation(sign * 2.5F, -4.4F, -2.04F, 0.15F, 0, sign * 0.2F));
+            head.addOrReplaceChild(side + "_hood", cubes()
+                    .texOffs(0,row(IVORY)).addBox(-0.85F,-1,-3.7F,1.7F,6.8F,7.45F)
+                    .texOffs(0,row(CLOTH)).addBox(-1.07F,0,-4.05F,2.14F,6.6F,1.6F)
+                    .texOffs(0,row(IVORY)).addBox(-0.94F,-0.7F,-4.16F,1.88F,5.85F,0.32F)
+                    .texOffs(0,row(SILVER)).addBox(-sign*0.77F-0.11F,-0.72F,-4.24F,0.22F,5.86F,0.28F)
+                    .texOffs(0,row(LIGHT)).addBox(-0.32F,3.5F,-4.28F,0.64F,1.35F,0.22F),
+                    PartPose.offsetAndRotation(sign*3.2F,-6,0,-0.08F,0,-sign*0.105F));
+            part(head,side+"_brow",IVORY,-2.16F,-0.62F,-1,4.32F,1.24F,2,
+                    PartPose.offsetAndRotation(sign*1.88F,-6.12F,-3.7F,-0.18F,0,sign*0.28F));
+            part(body,side+"_cowl",CLOTH,-2.95F,-1,-1.25F,5.9F,2.1F,2.5F,
+                    PartPose.offsetAndRotation(sign*2.35F,-10.04F,-2.45F,-0.18F,0,-sign*0.36F));
+            part(body,side+"_mantle",IVORY,-1.72F,-0.42F,-2.53F,3.44F,1.05F,5.06F,
+                    PartPose.offsetAndRotation(sign*5.18F,-10.52F,0,0,0,sign*0.32F));
+            part(body,side+"_cord",SILVER,-0.18F,0,-0.18F,0.36F,4.2F,0.36F,
+                    PartPose.offsetAndRotation(sign*2,-9.5F,-3.05F,0.05F,0,-sign*0.14F));
             PartDefinition arm = body.addOrReplaceChild(side + "_arm", cubes()
                     .texOffs(0, row(WRAP)).addBox(-1.48F, -1.1F, -1.45F, 2.96F, 6.5F, 2.9F)
                     .texOffs(0, row(SILVER)).addBox(-1.7F, 2.1F, -1.68F, 3.4F, 2, 3.36F),
@@ -103,6 +122,8 @@ final class WhiteDevilModel extends HierarchicalModel<WhiteDevil> implements Arm
                     .texOffs(0, row(CLOTH)).addBox(-1.9F, 0, -0.18F, 3.8F, 11.1F, 0.55F)
                     .texOffs(0, row(IVORY)).addBox(sign * 1.54F - 0.19F, 0.2F, -0.21F, 0.38F, 10.75F, 0.6F),
                     PartPose.offsetAndRotation(sign * 2.04F, -9.55F, 2.6F, 0.18F, sign * 0.05F, -sign * 0.14F));
+            part(cloak,"edge",IVORY,-1.1F,0,-0.1F,2.2F,12.7F,0.36F,
+                    PartPose.offsetAndRotation(sign*1.5F,1.15F,0.66F,0.09F,0,-sign*0.22F));
             part(cloak, "tail", CLOTH, -1.57F, -0.05F, -0.15F, 3.14F, 7.3F, 0.47F,
                     PartPose.offsetAndRotation(-sign * 0.13F, 10.9F, 0, 0.09F, 0, sign * 0.07F));
         }
@@ -133,7 +154,18 @@ final class WhiteDevilModel extends HierarchicalModel<WhiteDevil> implements Arm
 
         int cast = entity.castTime();
         float partial = Mth.clamp(age - entity.tickCount, 0, 1);
-        if (cast != 0) {
+        if (entity.dashTime() != 0) {
+            boolean launched = entity.dashTime() < 0;
+            body.xRot -= launched ? 0.83F : 0.41F;
+            body.y += launched ? 0.4F : 1.8F;
+            head.xRot -= body.xRot * 0.8F;
+            rightArm.xRot = launched ? -1.2F : 0.55F;
+            rightArm.zRot = launched ? 1.1F : 0.55F;
+            leftArm.xRot = 1.25F;
+            rightCloak.xRot = leftCloak.xRot = launched ? 2.1F : 0.65F;
+            leftLeg.xRot = -0.94F;
+            rightLeg.xRot = 0.92F;
+        } else if (cast != 0) {
             float draw = cast > 0 ? Mth.clamp((WhiteDevil.CHARGE_TICKS - cast + partial) / 8, 0, 1)
                     : Mth.clamp((-cast - partial) / WhiteDevil.RELEASE_TICKS, 0, 1);
             float snap = cast < 0 ? draw : 0;

@@ -84,7 +84,7 @@ public final class BlackDogWeapons {
                 if(checked.contains(pos))continue;
                 if(!level.hasChunkAt(pos)){if(center)range=Math.max(0,distance-.75);break;}
                 var state=level.getBlockState(pos);if(state.isAir()){checked.add(pos);continue;}
-                boolean blocked=broken>=1536||BlackDogArmor.charge(watch)<100||!level.mayInteract(player,pos)||state.getDestroySpeed(level,pos)<0||state.getDestroySpeed(level,pos)>100||level.getBlockEntity(pos)!=null;
+                boolean blocked=!Outpost.allows(level,pos)||broken>=1536||BlackDogArmor.charge(watch)<100||!level.mayInteract(player,pos)||state.getDestroySpeed(level,pos)<0||state.getDestroySpeed(level,pos)>100||level.getBlockEntity(pos)!=null;
                 if(blocked||!player.gameMode.destroyBlock(pos)){if(center)range=Math.max(0,distance-.75);break;}
                 BlackDogArmor.spend(watch,100);broken++;checked.add(pos);
             }

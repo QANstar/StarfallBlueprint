@@ -38,7 +38,7 @@ public final class WandererWeapons {
                     .lightLevel(state -> state.getValue(SwordPedestal.OCCUPIED) ? 13 : 5)));
     public static final DeferredHolder<EntityType<?>, EntityType<WhiteDevil>> WHITE_DEVIL = TYPES.register(
             "white_devil", () -> EntityType.Builder.of(WhiteDevil::new, MobCategory.MONSTER)
-                    .sized(0.7F, 2.15F).clientTrackingRange(10)
+                    .sized(0.7F, 2.15F).clientTrackingRange(10).updateInterval(1)
                     .build(StarfallBlueprint.id("white_devil").toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<FroststringArrow>> ARROW = TYPES.register(
             "froststring_arrow", () -> EntityType.Builder.<FroststringArrow>of(FroststringArrow::new, MobCategory.MISC)

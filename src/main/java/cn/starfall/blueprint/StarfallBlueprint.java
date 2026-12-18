@@ -92,6 +92,11 @@ public final class StarfallBlueprint {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("industry", () -> CreativeModeTab.builder()
             .title(net.minecraft.network.chat.Component.translatable("itemGroup.starfall_blueprint"))
             .icon(() -> new ItemStack(CRYSTAL.get())).displayItems((parameters, output) -> {
+                output.accept(SalvageBot.SAPPER_EGG.get());
+                output.accept(SalvageBot.SENTRY_EGG.get());
+                output.accept(Outpost.ITEM.get());
+                output.accept(PowerCell.ITEM.get());
+                if (net.neoforged.fml.ModList.get().isLoaded("create")) output.accept(CreateEngine.ITEM.get());
                 output.accept(PlayerManual.ITEM.get()); output.accept(GUIDE.get()); output.accept(Blueprints.BUILDER_ITEM.get());output.accept(Blueprints.PLAN.get());output.accept(Blueprints.SURVEYOR.get()); output.accept(BENCH_ITEM.get()); output.accept(TANK_ITEM.get()); output.accept(RAIN_ITEM.get()); output.accept(SUPPLY_TERMINAL_ITEM.get());
                 for (int grade : new int[]{6,12,24}) {
                     ItemStack ore = new ItemStack(RAW.get()); ore.set(BATCH.get(), MaterialBatch.ore(grade, 40)); output.accept(ore);
@@ -125,6 +130,10 @@ public final class StarfallBlueprint {
         }).build());
 
     public StarfallBlueprint(IEventBus bus) {
+        Outpost.register();
+        SalvageBot.register(bus);
+        PowerCell.register(bus);
+        if (net.neoforged.fml.ModList.get().isLoaded("create")) CreateEngine.register(bus);
         WandererWeapons.register(bus);
         BlackDogArmor.initialize();
         BlackDogWeapons.register(bus);

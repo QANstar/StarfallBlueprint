@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "starfall_blueprint:outpost_terminal",
+    {"id":"starfall_blueprint:electric_engine","required":false},
     "starfall_blueprint:fusion_casing",
     "starfall_blueprint:fusion_coil",
     "starfall_blueprint:fusion_window",

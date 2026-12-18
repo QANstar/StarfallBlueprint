@@ -27,13 +27,18 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public final class WhiteDevil extends Monster implements RangedAttackMob {
-    public static final int CHARGE_TICKS = 18;
+    public static final int CHARGE_TICKS = 10;
     public static final int RELEASE_TICKS = 8;
     private static final EntityDataAccessor<Integer> CAST_TIME =
             SynchedEntityData.defineId(WhiteDevil.class, EntityDataSerializers.INT);
     private final ServerBossEvent bar = new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.WHITE,
             BossEvent.BossBarOverlay.PROGRESS);
-    private int arrowCooldown = 35;
+    private static final EntityDataAccessor<Integer> DASH =
+            SynchedEntityData.defineId(WhiteDevil.class, EntityDataSerializers.INT);
+    private int cooldown = 12, chain;
+    private Vec3 heading = Vec3.ZERO;
+    private boolean struck;
+    public int dashTime() { return entityData.get(DASH); }
 
     WhiteDevil(EntityType<WhiteDevil> type, Level level) {
         super(type, level);
@@ -43,7 +48,7 @@ public final class WhiteDevil extends Monster implements RangedAttackMob {
 
     static AttributeSupplier.Builder attributes() {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 120).add(Attributes.ARMOR, 6)
-                .add(Attributes.ATTACK_DAMAGE, 8).add(Attributes.MOVEMENT_SPEED, 0.35)
+                .add(Attributes.ATTACK_DAMAGE, 8).add(Attributes.MOVEMENT_SPEED, 0.43)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.55).add(Attributes.FOLLOW_RANGE, 38);
     }
 
@@ -51,6 +56,7 @@ public final class WhiteDevil extends Monster implements RangedAttackMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(CAST_TIME, 0);
+        builder.define(DASH, 0);
     }
 
     public int castTime() {
@@ -73,32 +79,76 @@ public final class WhiteDevil extends Monster implements RangedAttackMob {
         ServerLevel level = (ServerLevel) level();
         bar.setName(getDisplayName());
         bar.setProgress(getHealth() / getMaxHealth());
-        if (arrowCooldown > 0) arrowCooldown--;
-        int windup = castTime();
-        if (windup < 0) {
-            entityData.set(CAST_TIME, windup + 1);
+        LivingEntity target = getTarget();
+        if (cooldown > 0) cooldown--;
+        if (target == null || !target.isAlive() || !canAttack(target) || distanceToSqr(target) > 1024 || !hasLineOfSight(target)) {
+            entityData.set(CAST_TIME,0);
+            entityData.set(DASH,0);
+            chain = 0;
             return;
         }
-        var target = getTarget();
-        if (target == null || !target.isAlive() || distanceToSqr(target) > 32 * 32 || !hasLineOfSight(target)) {
-            entityData.set(CAST_TIME, 0);
+        boolean furious = getHealth() <= getMaxHealth()/2;
+        int dash = dashTime(), cast = castTime();
+        if (cast < 0) {
+            entityData.set(CAST_TIME,cast+1);
             return;
         }
-        if (windup == 0) {
-            if (arrowCooldown == 0 && distanceToSqr(target) >= 5 * 5) {
-                entityData.set(CAST_TIME, CHARGE_TICKS);
-                level.playSound(null, blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1, 1.35F);
-            }
-            return;
-        }
+        if (cooldown != 0) return;
         getNavigation().stop();
-        getLookControl().setLookAt(target, 35, 30);
-        entityData.set(CAST_TIME, --windup);
-        if (windup > 0) {
-            if (windup % 3 == 0) level.sendParticles(ParticleTypes.END_ROD, getX(), getEyeY(), getZ(), 6, 0.32, 0.38, 0.32, 0.02);
+        getLookControl().setLookAt(target,70,50);
+        Vec3 toward = target.position().subtract(position()).multiply(1,0,1).normalize();
+        if (cast > 0) {
+            Vec3 side = new Vec3(toward.z,0,-toward.x).scale(0.42);
+            setDeltaMovement(side.x,getDeltaMovement().y,side.z);
+            level.sendParticles(ParticleTypes.END_ROD,getX(),getEyeY(),getZ(),2,0.24,0.24,0.24,0.01);
+            entityData.set(CAST_TIME,cast-1);
+            if (cast == 1) performRangedAttack(target,1);
             return;
         }
-        performRangedAttack(target, 1);
+        if (dash == 0) {
+            if (chain >= (furious ? 3 : 2) || distanceToSqr(target)>15*15 || Math.abs(target.getY()-getY())>2) {
+                chain = 0;
+                entityData.set(CAST_TIME,CHARGE_TICKS);
+                level.playSound(null,blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.HOSTILE,1,1.35F);
+                return;
+            }
+            heading = toward.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0,getYRot()) : toward;
+            struck = false;
+            entityData.set(DASH,furious ? 5 : 8);
+            level.playSound(null,blockPosition(),SoundEvents.TRIDENT_RETURN,SoundSource.HOSTILE,1,1.65F);
+        } else if (dash > 0) {
+            // Commit to a line before launch, leaving time to sidestep.
+            for (int i=1;i<=6;i++) {
+                Vec3 p = position().add(heading.scale(i*1.5));
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK,p.x,p.y+0.18,p.z,1,0.05,0.03,0.05,0);
+            }
+            entityData.set(DASH,dash == 1 ? -5 : dash-1);
+        } else {
+            Vec3 from = position();
+            Vec3 step = heading.scale(furious ? 2.65 : 2.15);
+            if (level.hasChunkAt(net.minecraft.core.BlockPos.containing(from.add(step)))
+                    && level.getWorldBorder().isWithinBounds(getBoundingBox().move(step)))
+                move(net.minecraft.world.entity.MoverType.SELF,step);
+            Vec3 actual = position().subtract(from);
+            Vec3 start = from.add(0,1,0);
+            if (actual.lengthSqr()>0.01) {
+                WandererBurst.show(level,WandererBurst.Kind.DAGGER_DASH,start,actual,0.8F);
+                level.sendParticles(ParticleTypes.SNOWFLAKE,getX(),getY()+0.7,getZ(),5,0.35,0.45,0.35,0.04);
+            }
+            var hitbox = target.getBoundingBox().inflate(0.85);
+            if (!struck && (hitbox.contains(start) || hitbox.clip(start,start.add(actual)).isPresent()) && hasLineOfSight(target)) {
+                struck = true;
+                swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                target.hurt(damageSources().mobAttack(this),furious ? 9 : 7);
+                WandererBurst.show(level,WandererBurst.Kind.DAGGER_CUT,target.getBoundingBox().getCenter(),heading,1);
+                level.playSound(null,blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.HOSTILE,1,1.45F);
+            }
+            if (dash == -1 || horizontalCollision || actual.lengthSqr()<0.1) {
+                entityData.set(DASH,0);
+                cooldown = furious ? 3 : 6;
+                chain++;
+            } else entityData.set(DASH,dash+1);
+        }
     }
 
     @Override
@@ -112,7 +162,7 @@ public final class WhiteDevil extends Monster implements RangedAttackMob {
         level.addFreshEntity(arrow);
         WandererBurst.show(level, WandererBurst.Kind.BOW_RELEASE, arrow.position().add(direction.scale(0.5)), direction, 0.7F);
         level.playSound(null, blockPosition(), SoundEvents.ARROW_SHOOT, SoundSource.HOSTILE, 1, 1.45F);
-        arrowCooldown = enraged ? 25 : 46;
+        cooldown = enraged ? 10 : 17;
         entityData.set(CAST_TIME, -RELEASE_TICKS);
     }
 

@@ -50,7 +50,7 @@ public final class OrbitalStrike extends Entity {
         var block=l.clip(new ClipContext(position(),next,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this));Vec3 collision=block.getType()==HitResult.Type.MISS?null:block.getLocation();double nearest=collision==null?Double.MAX_VALUE:collision.distanceToSqr(position());
         for(var e:l.getEntities(this,getBoundingBox().expandTowards(motion).inflate(.65),e->e!=pilot&&!e.getUUID().equals(source)&&!(e.getVehicle()!=null&&e.getVehicle().getUUID().equals(source))&&e.isAlive()&&e.isPickable())){
             var entry=e.getBoundingBox().inflate(.35).clip(position(),next);if(entry.isPresent()&&entry.get().distanceToSqr(position())<nearest){collision=entry.get();nearest=collision.distanceToSqr(position());}}
-        setDeltaMovement(motion);if(collision!=null){if(style()==5){splitCluster(collision);return;}setPos(collision);if(pilot!=null&&l.mayInteract(pilot,blockPosition()))l.explode(pilot,getX(),getY(),getZ(),style()==6?2.2f:style()==4?5:3,style()==4||style()==6?Level.ExplosionInteraction.BLOCK:Level.ExplosionInteraction.NONE);discard();return;}
+        setDeltaMovement(motion);if(collision!=null){if(style()==5){splitCluster(collision);return;}setPos(collision);if(pilot!=null&&l.mayInteract(pilot,blockPosition()))Outpost.explode(l,pilot,getX(),getY(),getZ(),style()==6?2.2f:style()==4?5:3,style()==4||style()==6?Level.ExplosionInteraction.BLOCK:Level.ExplosionInteraction.NONE);discard();return;}
         if(style()==2||style()==5){
             int steps=Math.max(1,(int)Math.ceil(motion.length()/.4));
             for(int i=0;i<steps;i++){Vec3 trail=position().add(motion.scale((double)i/steps));l.sendParticles(ParticleTypes.FLAME,trail.x,trail.y,trail.z,1,.06,.06,.06,.005);l.sendParticles(ParticleTypes.SMOKE,trail.x,trail.y,trail.z,1,.12,.12,.12,.008);}
@@ -101,7 +101,7 @@ public final class OrbitalStrike extends Entity {
             }
             if(l.isOutsideBuildHeight(pos)||!l.hasChunkAt(pos)||!l.getWorldBorder().isWithinBounds(pos))continue;
             var state=l.getBlockState(pos);if(state.isAir()||!state.getFluidState().isEmpty()||state.getDestroySpeed(l,pos)<0)continue;
-            if(!l.mayInteract(p,pos))continue;
+            if(!Outpost.allows(l,pos)||!l.mayInteract(p,pos))continue;
             budget.blocks--;
             var event=new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(l,pos,state,p);
             // Keep normal block callbacks, physics, lighting and client updates; omit destroyBlock's

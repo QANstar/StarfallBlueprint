@@ -28,7 +28,7 @@ public final class IndustryEnergy {
         }
         if(generated>0){be.setPower(be.getPower()+generated);be.status=1;}else if(be.generator())be.status=room==0?5:2;
         var chargeSlot=be.stock.get(18);
-        if(chargeSlot.is(CatalogueContent.item("s01"))&&be.getPower()>0){var target=CatalogueEquipment.energy(chargeSlot);int accepted=target.receiveEnergy((int)Math.min(512,be.getPower()),false);be.setPower(be.getPower()-accepted);}
+        if(PowerCell.accepts(chargeSlot)&&be.getPower()>0){var target=CatalogueEquipment.energy(chargeSlot);int accepted=target.receiveEnergy((int)Math.min(512,be.getPower()),false);be.setPower(be.getPower()-accepted);}
         else if(chargeSlot.getItem() instanceof BestMechItem&&(be.generator()||be.kind().equals("s02"))&&be.getPower()>0){var target=BestMechItem.energy(chargeSlot);int accepted=target.receiveEnergy((int)Math.min(50_000,be.getPower()),false);if(accepted>0)be.setPower(be.getPower()-accepted);}
     }
     private static BlockPos waterOrigin(Level level,BlockPos start){
@@ -88,7 +88,7 @@ public final class IndustryEnergy {
     private static void pump(IndustryBlockEntity be){
         boolean pump=be.kind().equals("pump");Level level=be.getLevel();BlockPos below=be.getBlockPos().below();
         boolean source=!pump||level.hasChunkAt(below)&&level.getBlockState(below).is(Blocks.WATER)&&level.getFluidState(below).isSource();
-        if(!source){be.status=3;return;}
+        if(!source || pump && !level.getGameRules().getBoolean(GameRules.RULE_WATER_SOURCE_CONVERSION) && !Outpost.allows(level,below)){be.status=3;return;}
         FluidStack output=new FluidStack(Fluids.WATER,1000);
         if(be.tanks[0].fill(output,FluidAction.SIMULATE)<1000){be.status=5;return;}
         int cost=pump?50:200;if(be.getPower()<cost){be.status=4;return;}

@@ -166,7 +166,7 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
     public boolean stillValid(Player p){return Container.stillValidBlockEntity(this,p);}
     public void clearContent(){stock=NonNullList.withSize(27,ItemStack.EMPTY);extraCraftingInputs=NonNullList.withSize(45,ItemStack.EMPTY);upgrades.clearContent();setChanged();}
     public static boolean nested(ItemStack s){return s.has(DataComponents.CONTAINER)||s.has(DataComponents.BUNDLE_CONTENTS)||s.getItem()instanceof BlockItem b&&b.getBlock()instanceof EntityBlock||s.is(CatalogueContent.item("sample_case"));}
-    private boolean acceptsChargeItem(ItemStack s){return s.is(CatalogueContent.item("s01"))||s.getItem() instanceof BestMechItem&&(generator()||kind().equals("s02"));}
+    private boolean acceptsChargeItem(ItemStack s){return PowerCell.accepts(s)||s.getItem() instanceof BestMechItem&&(generator()||kind().equals("s02"));}
     public boolean canPlaceItem(int i,ItemStack s){
         return workCanPlace(i,s);
     }

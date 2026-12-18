@@ -476,7 +476,7 @@ public final class BestMechCombatSystems {
                 for (int dz = -radius; dz <= radius; dz++) {
                     if (dx * dx + dy * dy + dz * dz > r2) continue;
                     var pos = origin.offset(dx, dy, dz);
-                    if (!world.hasChunkAt(pos) || !world.getWorldBorder().isWithinBounds(pos) || !world.mayInteract(pilot, pos)) continue;
+                    if (!world.hasChunkAt(pos) || !world.getWorldBorder().isWithinBounds(pos) || !Outpost.allows(world,pos) || !world.mayInteract(pilot, pos)) continue;
                     var state = world.getBlockState(pos);
                     if (state.isAir() || state.getDestroySpeed(world, pos) < 0 || state.hasBlockEntity()) continue;
                     pilot.gameMode.destroyBlock(pos);

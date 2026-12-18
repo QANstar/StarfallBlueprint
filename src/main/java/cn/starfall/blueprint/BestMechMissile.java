@@ -280,6 +280,6 @@ public final class BestMechMissile extends Entity {
             if (obstruction.getType()!=HitResult.Type.MISS && !obstruction.getBlockPos().equals(pos)) continue;
             breakable.add(pos);
         }
-        for (BlockPos pos:breakable) pilot.gameMode.destroyBlock(pos);
+        for (BlockPos pos:breakable) if (Outpost.allows(world,pos)) pilot.gameMode.destroyBlock(pos);
     }
 }

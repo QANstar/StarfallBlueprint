@@ -116,11 +116,12 @@ public final class CatalogueEquipment {
     public static boolean lowImpact(ItemStack s){return s.is(CatalogueContent.item("sample_pick"))&&getData(s).getBoolean("LowImpact");}
     public static int nativeIntegrity(Level level,BlockPos pos){long n=net.minecraft.util.Mth.getSeed(pos)^((net.minecraft.server.level.ServerLevel)level).getSeed();n^=n>>>33;n*=0xff51afd7ed558ccdL;n^=n>>>33;return 30+Math.floorMod(n,71);}
     public static IEnergyStorage energy(ItemStack s){return new IEnergyStorage(){
+        private final int capacity = s.is(PowerCell.ITEM.get()) ? PowerCell.CAPACITY : 200000;
         private long tick(){var server=net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();return server==null?0:server.overworld().getGameTime();}
-        public int receiveEnergy(int max,boolean simulate){var t=getData(s);int stored=Math.clamp(t.getInt("Energy"),0,200000),used=t.getLong("ChargeTick")==tick()?t.getInt("ChargeUsed"):0,n=Math.max(0,Math.min(Math.min(max,512-used),(200000-stored)*100/90));if(n<=0)return 0;
+        public int receiveEnergy(int max,boolean simulate){var t=getData(s);int stored=Math.clamp(t.getInt("Energy"),0,capacity),used=t.getLong("ChargeTick")==tick()?t.getInt("ChargeUsed"):0,n=Math.max(0,Math.min(Math.min(max,512-used),(capacity-stored)*100/90));if(n<=0)return 0;
             if(!simulate){int budget=n*90+t.getInt("ChargeRemainder");t.putInt("Energy",stored+budget/100);t.putInt("ChargeRemainder",budget%100);t.putLong("ChargeTick",tick());t.putInt("ChargeUsed",used+n);setData(s,t);}return n;}
-        public int extractEnergy(int max,boolean simulate){var t=getData(s);int used=t.getLong("DischargeTick")==tick()?t.getInt("DischargeUsed"):0,n=Math.max(0,Math.min(Math.min(max,512-used),Math.clamp(t.getInt("Energy"),0,200000)));if(!simulate&&n>0){t.putInt("Energy",t.getInt("Energy")-n);t.putLong("DischargeTick",tick());t.putInt("DischargeUsed",used+n);setData(s,t);}return n;}
-        public int getEnergyStored(){return getData(s).getInt("Energy");}public int getMaxEnergyStored(){return 200000;}public boolean canExtract(){return true;}public boolean canReceive(){return true;}
+        public int extractEnergy(int max,boolean simulate){var t=getData(s);int used=t.getLong("DischargeTick")==tick()?t.getInt("DischargeUsed"):0,n=Math.max(0,Math.min(Math.min(max,512-used),Math.clamp(t.getInt("Energy"),0,capacity)));if(!simulate&&n>0){t.putInt("Energy",t.getInt("Energy")-n);t.putLong("DischargeTick",tick());t.putInt("DischargeUsed",used+n);setData(s,t);}return n;}
+        public int getEnergyStored(){return getData(s).getInt("Energy");}public int getMaxEnergyStored(){return capacity;}public boolean canExtract(){return true;}public boolean canReceive(){return true;}
     };}
     public static void breakSpeed(PlayerEvent.BreakSpeed event){
         var p=event.getEntity();if(!lowImpact(p.getMainHandItem()))return;

@@ -1249,7 +1249,7 @@ public final class BestMechEntity extends PathfinderMob {
             return;
         }
         BlockPos pos = block.getBlockPos();
-        if (!pilot.mayBuild() || !level().mayInteract(pilot,pos)) { resetDig(); return; }
+        if (!pilot.mayBuild() || !Outpost.allows(level(),pos) || !level().mayInteract(pilot,pos)) { resetDig(); return; }
         if (!pos.equals(digging)) { resetDig(); digging = pos.immutable(); }
         if (level().getGameTime() >= nextDigSwing) {
             nextDigSwing = level().getGameTime() + 7;
@@ -1364,7 +1364,7 @@ public final class BestMechEntity extends PathfinderMob {
         return super.hurt(source,combatSystems.reduceDamage(source, damage));
     }
     private boolean breakWorkBlock(ServerPlayer player, BlockPos pos, Vec3 eye, double reach, boolean areaWork, boolean creative) {
-        if(!level().hasChunkAt(pos) || !level().getWorldBorder().isWithinBounds(pos) || !level().mayInteract(player, pos)) return false;
+        if(!level().hasChunkAt(pos) || !level().getWorldBorder().isWithinBounds(pos) || !Outpost.allows(level(),pos) || !level().mayInteract(player, pos)) return false;
         if(areaWork) {
             double x = net.minecraft.util.Mth.clamp(eye.x, pos.getX(), pos.getX() + 1.0);
             double y = net.minecraft.util.Mth.clamp(eye.y, pos.getY(), pos.getY() + 1.0);

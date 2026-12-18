@@ -19,10 +19,15 @@ public final class ClientSetup {
     public static void wandererRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(WandererWeapons.ARROW.get(), WandererEffects.ShotRenderer::new);
         event.registerEntityRenderer(WandererWeapons.BURST.get(), WandererEffects.BurstRenderer::new);
+        if (net.neoforged.fml.ModList.get().isLoaded("create")) FieldScreens.Engine.renderers(event);
+        event.registerEntityRenderer(cn.starfall.blueprint.SalvageBot.SAPPER.get(), c -> new SalvageRenderer(c,SalvageRenderer.SAPPER));
+        event.registerEntityRenderer(cn.starfall.blueprint.SalvageBot.SENTRY.get(), c -> new SalvageRenderer(c,SalvageRenderer.SENTRY));
         event.registerEntityRenderer(WandererWeapons.WHITE_DEVIL.get(), WhiteDevilRenderer::new);
     }
     @SubscribeEvent
     public static void wandererLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(SalvageRenderer.SAPPER,SalvageRenderer::sapper);
+        event.registerLayerDefinition(SalvageRenderer.SENTRY,SalvageRenderer::sentry);
         event.registerLayerDefinition(WhiteDevilRenderer.LAYER, WhiteDevilModel::layer);
     }
     @SubscribeEvent
@@ -39,6 +44,8 @@ public final class ClientSetup {
         event.registerLayerDefinition(FurnaceWardenRenderer.LAYER, FurnaceWardenRenderer::layer);
     }
     @SubscribeEvent public static void esperScreens(RegisterMenuScreensEvent event) {
+        event.register(cn.starfall.blueprint.Outpost.MENU.get(),FieldScreens.Terminal::new);
+        if (net.neoforged.fml.ModList.get().isLoaded("create")) FieldScreens.Engine.screens(event);
         event.register(cn.starfall.blueprint.Esper.MENU.get(), EsperScreen::new);
     }
     @SubscribeEvent public static void esperRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
@@ -104,6 +111,7 @@ public final class ClientSetup {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(BlackDogClient::render);
         if(Boolean.getBoolean("starfall.lingchuanVisualCheck"))net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(LingchuanVisualCheck::tick);
         BlueprintScreen.installExamples();
+        if(Boolean.getBoolean("starfall.fieldPreview"))net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FieldPreview::previewTick);
         if(Boolean.getBoolean("starfall.visualCheck"))net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(IndustryVisualCheck::tick);
         cn.starfall.blueprint.CatalogueFluids.ENTRIES.values().forEach(e->{net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(e.source().get(),net.minecraft.client.renderer.RenderType.translucent());net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(e.flowing().get(),net.minecraft.client.renderer.RenderType.translucent());});
         net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(((net.minecraft.world.item.BlockItem)cn.starfall.blueprint.CatalogueContent.item("boroglass")).getBlock(),net.minecraft.client.renderer.RenderType.translucent());

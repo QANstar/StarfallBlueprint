@@ -15,6 +15,12 @@ versionRange="[21.1.228,21.2)"
 ordering="NONE"
 side="BOTH"
 [[dependencies.starfall_blueprint]]
+modId="create"
+type="optional"
+versionRange="[6.0.10,6.1)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.starfall_blueprint]]
 modId="jei"
 type="optional"
 versionRange="[19.27,)"

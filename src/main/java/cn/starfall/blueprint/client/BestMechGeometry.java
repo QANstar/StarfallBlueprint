@@ -41,7 +41,9 @@ final class BestMechGeometry {
     enum Motion {
         STATIC, FRAME, HULL, LEFT_HIP, RIGHT_HIP, LEFT_KNEE, RIGHT_KNEE, LEFT_ANKLE, RIGHT_ANKLE,
         LEFT_ARM, RIGHT_ARM, TOOL, WEAPON, CUTTER, FLASH, WHEEL, NOZZLE, EXHAUST, LEFT_VANE, RIGHT_VANE, HAND_SLIDE, WEAPON_SLIDE, PRESS_RAM, CHARGE_RAIL, RELAY_PORT, RELAY_STAR, RELAY_CORE,
-        RAILGUN_PYLON, RAILGUN_TURRET, RAILGUN_FORE, RAILGUN_UPPER, RAILGUN_LOWER, RAILGUN_CORE, RAILGUN_FLASH, RAIL_COIL
+        RAILGUN_PYLON, RAILGUN_TURRET, RAILGUN_FORE, RAILGUN_UPPER, RAILGUN_LOWER, RAILGUN_CORE, RAILGUN_FLASH, RAIL_COIL,
+        MISSILE_PYLON, MISSILE_POD, MISSILE_DOOR_TOP, MISSILE_DOOR_BOTTOM, MISSILE_TUBES, MISSILE_LAMP,
+        SNIPER_BARREL
     }
 
     static final class Shape {
@@ -266,18 +268,71 @@ final class BestMechGeometry {
                 .box(panel, -3.35f, 10.7f, -6.0f, 6.7f, 1.9f, 6.0f)
                 .box(BLACK, -2.4f, 12.1f, -10.8f, 4.8f, 3.4f, 1.8f);
         for (int x : new int[]{-1, 0, 1}) repeat.box(STEEL, x * 1.4f - .48f, 12.9f, -11.4f, .96f, 1.7f, 6.0f);
+        // Redesigned Sniper: full-scale anti-materiel electromagnetic long rifle (~4.7 blocks total, reach 38.9 px).
         var focus = arm.child(SNIPER);
-        muzzle(focus, Socket.LONG, AMBER_LAMP, 1.05f);
-        focus.box(GRAPHITE, -2.1f, 10.8f, -7.2f, 4.2f, 5.4f, 7.6f)
-                .box(panel, -2.25f, 10.5f, -8.2f, 4.5f, 1.9f, 8.0f)
-                .box(STEEL, -.85f, 12.4f, -16.8f, 1.7f, 1.9f, 9.8f)
-                .box(BLACK, -1.2f, 12.1f, -17.6f, 2.4f, 2.4f, 2.2f)
-                .box(light, -.55f, 9.5f, -8.4f, 1.1f, 1.0f, 2.8f);
+        muzzle(focus, Socket.LONG, AMBER_LAMP, 1.55f);
+        // Heavy receiver, counterweight stock & side armor shrouds
+        focus.box(GRAPHITE, -2.5f, 10.6f, -11.5f, 5.0f, 5.8f, 16.5f)
+                .box(GRAPHITE, -2.0f, 11.4f, 4.2f, 4.0f, 4.4f, 3.8f)
+                .box(STEEL, -2.3f, 10.8f, 7.6f, 4.6f, 5.6f, 1.2f)
+                .box(GOLD, -2.8f, 12.2f, 5.2f, 5.6f, 1.2f, 1.4f)
+                .box(panel, -2.75f, 10.0f, -12.5f, 5.5f, 1.8f, 14.8f)
+                .box(panel, -3.1f, 11.4f, -10.5f, 1.0f, 4.0f, 12.5f)
+                .box(panel, 2.1f, 11.4f, -10.5f, 1.0f, 4.0f, 12.5f)
+                .box(light, -3.2f, 12.5f, -8.5f, .35f, .75f, 5.8f)
+                .box(light, 2.85f, 12.5f, -8.5f, .35f, .75f, 5.8f)
+                .box(STEEL, 2.6f, 11.9f, -1.5f, 1.3f, 1.1f, 1.8f);
+        for (float rz : new float[]{-2.0f, -6.5f, -10.5f}) {
+            focus.box(GOLD, -2.9f, 9.8f, rz, 5.8f, 1.0f, 1.1f);
+        }
+        // Oversized anti-materiel box magazine & under-receiver stabilizer frame
+        focus.box(GRAPHITE, -1.65f, 16.2f, -6.8f, 3.3f, 4.6f, 5.2f)
+                .box(STEEL, -1.85f, 20.4f, -7.1f, 3.7f, 1.0f, 5.8f)
+                .box(GOLD, -1.75f, 17.8f, -6.9f, 3.5f, .7f, 2.2f)
+                .box(GRAPHITE, -1.3f, 16.2f, -13.5f, 2.6f, 2.0f, 7.2f);
+        // Elevated long-range dual-optic scope & side ballistic rangefinder
+        focus.box(BLACK, -1.1f, 9.3f, -13.5f, 2.2f, .8f, 13.0f)
+                .box(STEEL, -1.2f, 7.6f, -9.8f, 2.4f, 1.8f, 1.4f)
+                .box(STEEL, -1.2f, 7.6f, -4.0f, 2.4f, 1.8f, 1.4f)
+                .box(GRAPHITE, -1.05f, 6.8f, -11.5f, 2.1f, 2.1f, 9.2f)
+                .box(BLACK, -1.55f, 6.2f, -15.2f, 3.1f, 3.1f, 4.2f)
+                .box(panel, -1.65f, 5.9f, -16.8f, 3.3f, .8f, 3.2f)
+                .box(GRAPHITE, -1.25f, 6.6f, -2.6f, 2.5f, 2.5f, 2.0f)
+                .box(light, -1.1f, 6.65f, -15.45f, 2.2f, 2.2f, .35f)
+                .box(STEEL, -2.45f, 7.2f, -12.8f, 1.2f, 1.2f, 3.4f)
+                .box(CYAN_LAMP, -2.2f, 7.45f, -13.05f, .7f, .7f, .3f);
+        // Ventilated forend shroud, cooling ribs & folded twin bipod legs
+        focus.box(panel, -2.1f, 10.8f, -22.5f, 4.2f, 2.0f, 11.2f)
+                .box(GRAPHITE, -1.6f, 14.8f, -23.5f, 3.2f, 1.8f, 12.2f);
+        for (float fz : new float[]{-14.0f, -17.0f, -20.0f, -23.0f}) {
+            focus.box(STEEL, -2.25f, 10.6f, fz, 4.5f, 6.1f, .85f)
+                    .box(GOLD, -2.35f, 12.5f, fz + .1f, 4.7f, 1.6f, .65f);
+        }
+        for (int side : new int[]{-1, 1}) {
+            focus.box(STEEL, side * 2.05f - .45f, 15.6f, -22.6f, .9f, 1.0f, 9.2f)
+                    .box(SILVER, side * 2.05f - .6f, 15.3f, -13.6f, 1.2f, 1.6f, 1.3f);
+        }
+        // Telescoping free-floating fluted barrel, accelerator rails & dual-baffle muzzle brake
+        var sniperBarrel = focus.child(null, SNIPER_BARREL, 0, 0, 0, 0, 0);
+        sniperBarrel.box(STEEL, -1.15f, 12.15f, -34.5f, 2.3f, 2.3f, 22.5f)
+                .box(SILVER, -.55f, 11.55f, -33.2f, 1.1f, .65f, 19.5f)
+                .box(SILVER, -.55f, 14.4f, -33.2f, 1.1f, .65f, 19.5f)
+                .box(light, -1.28f, 12.95f, -31.8f, 2.56f, .6f, 17.5f)
+                .box(GRAPHITE, -1.6f, 11.7f, -29.2f, 3.2f, 3.2f, 2.4f)
+                .box(GOLD, -1.7f, 12.4f, -28.6f, 3.4f, 1.8f, 1.2f)
+                // Heavy dual-baffle anti-materiel muzzle brake
+                .box(BLACK, -1.6f, 11.6f, -34.8f, 3.2f, 3.4f, 1.6f)
+                .box(BLACK, -2.35f, 11.35f, -38.6f, 4.7f, .9f, 4.2f)
+                .box(BLACK, -2.35f, 14.35f, -38.6f, 4.7f, .9f, 4.2f)
+                .box(BLACK, -2.5f, 11.2f, -35.6f, 5.0f, 4.2f, .75f)
+                .box(BLACK, -2.5f, 11.2f, -37.0f, 5.0f, 4.2f, .75f)
+                .box(BLACK, -2.5f, 11.2f, -38.4f, 5.0f, 4.2f, .75f)
+                .box(BLACK, -.95f, 12.35f, -38.9f, 1.9f, 1.9f, .5f);
     }
 
     private static void muzzle(Shape host, Socket socket, Material light, float radius) {
         Shape flare = host.child(null, FLASH, 0, socket.y, -socket.reach, 0, 0);
-        float length = socket == Socket.LASER ? 9 : socket == Socket.POD ? 3 : 6;
+        float length = socket == Socket.LONG ? 11 : socket == Socket.LASER ? 9 : socket == Socket.POD ? 3 : 6;
         flare.box(light,-radius,-radius,-length,2*radius,2*radius,length)
                 .box(MINT_LAMP,-radius*.4f,-radius*.4f,-length-2,.8f*radius,.8f*radius,2.1f);
         for (int sign : new int[]{-1,1}) {

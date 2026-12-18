@@ -240,7 +240,7 @@ public final class BestMechClient {
         BestPilotBar.draw(graphics, mech);
         var alert = status(sample);
         if (!alert.key().equals("ready")) drawFit(graphics, label(alert.key()), 9, 71, 130, alert.color());
-        if (BestCockpitCamera.aimZoom() > 0.25f) renderSniperScope(graphics, mc, mech, BestCockpitCamera.aimZoom());
+        if (BestCockpitCamera.aimZoom() > 0.25f && mc.options.getCameraType() != net.minecraft.client.CameraType.THIRD_PERSON_FRONT) renderSniperScope(graphics, mc, mech, BestCockpitCamera.aimZoom());
         else if (mech.handToolsOut() && mc.options.getCameraType().isFirstPerson()) renderToolSight(graphics, mech);
         renderTelemetry(graphics, mc, mech);
         if (mech.railgunCharging()) renderRailgunChargeBar(graphics, mc, mech.railgunChargeSynced());

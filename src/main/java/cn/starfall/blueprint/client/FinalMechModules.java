@@ -23,22 +23,36 @@ final class FinalMechModules {
     }
 
     static void launcher(Shape hull, float width, float height) {
-        Shape mount = hull.child(EXPLOSIVE, STATIC, -13 * width, -20 * height, 5 * width, 0, 0);
+        // Elevating dorsal-right pylon; tucks inward/down behind the shoulder when stowed.
+        Shape mount = hull.child(EXPLOSIVE, MISSILE_PYLON, -13 * width, -20 * height, 5 * width, 0, 0);
         mount.box(STEEL,-3,0,-2,6,9,5).box(GOLD,-4,3,-3,8,1,6);
-        Shape pod = mount.child(null, STATIC,0,0,0,BestMechRig.POD_PITCH - BestMechRig.HULL,0);
+        // Articulated 6-tube launcher pod; folds back vertically when stowed, swings forward on deploy.
+        Shape pod = mount.child(null, MISSILE_POD,0,0,0,BestMechRig.POD_PITCH - BestMechRig.HULL,0);
         pod.box(GRAPHITE,-5,-3.5f,-7,10,7,14).box(RUST,-5.3f,-3.9f,-6,10.6f,.8f,11)
                 .box(STEEL,-5.2f,-3.6f,-7.7f,10.4f,7.2f,1.3f);
         for (int side : new int[]{-1,1}) {
             for (int j=0;j<4;j++) pod.box(SILVER,side*5-.25f,-2,1+j*1.3f,.5f,4,.55f);
             pod.box(GOLD,side*5-.35f,-3,-5,.7f,6,1);
         }
+        // Sliding 6-tube rack: tucked flush behind the blast doors when closed, extends on deploy.
+        Shape tubes = pod.child(null, MISSILE_TUBES, 0, 0, 0, 0, 0);
+        Shape lamps = tubes.child(null, MISSILE_LAMP, 0, 0, 0, 0, 0);
         for (int tube=0;tube<6;tube++) {
             float x=BestMechRig.tubeX(tube), y=BestMechRig.tubeY(tube);
-            pod.box(SILVER,x-1.45f,y-1.45f,-8.6f,2.9f,2.9f,1.3f)
-                    .box(BLACK,x-1.2f,y-1.2f,-8.8f,2.4f,2.4f,.3f)
-                    .box(RED_LAMP,x-.65f,y-.65f,-9,1.3f,1.3f,.25f)
-                    .box(BLACK,x-1,y-1,7,2,2,.45f);
+            tubes.box(SILVER,x-1.45f,y-1.45f,-8.6f,2.9f,2.9f,1.3f)
+                    .box(BLACK,x-1.2f,y-1.2f,-8.8f,2.4f,2.4f,.3f);
+            lamps.box(RED_LAMP,x-.65f,y-.65f,-9,1.3f,1.3f,.25f);
+            pod.box(BLACK,x-1,y-1,7,2,2,.45f);
         }
+        // Twin clam-shell armored blast doors sealing the front face (z = -7.8) when stowed.
+        Shape topDoor = pod.child(null, MISSILE_DOOR_TOP, 0, -3.6f, -7.8f, 0, 0);
+        topDoor.box(RUST, -5.0f, 0.0f, -1.25f, 10.0f, 3.65f, 1.25f)
+                .box(STEEL, -5.15f, 2.7f, -1.35f, 10.3f, 0.9f, 0.35f)
+                .box(GOLD, -3.6f, 0.55f, -1.35f, 7.2f, 0.7f, 0.25f);
+        Shape bottomDoor = pod.child(null, MISSILE_DOOR_BOTTOM, 0, 3.6f, -7.8f, 0, 0);
+        bottomDoor.box(GRAPHITE, -5.0f, -3.65f, -1.25f, 10.0f, 3.65f, 1.25f)
+                .box(STEEL, -5.15f, -3.6f, -1.35f, 10.3f, 0.9f, 0.35f)
+                .box(IVORY, -3.6f, -1.25f, -1.35f, 7.2f, 0.7f, 0.25f);
     }
 
     static void capacitor(Shape hull, float width, float height) {

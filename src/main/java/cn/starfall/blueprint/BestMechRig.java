@@ -19,7 +19,7 @@ public record BestMechRig(float width, float height) {
     public static float elbow(float pitch) { return pitch - HALF_PI - upper(pitch); }
 
     public enum Socket {
-        LASER(13.5f, 4.4f), REPEATER(13.75f, 11.4f), LONG(13.35f, 17.6f), POD(13.5f, 8.1f), BLADE(13.6f, 34.5f);
+        LASER(13.5f, 4.4f), REPEATER(13.75f, 11.4f), LONG(13.3f, 38.9f), POD(13.5f, 8.1f), BLADE(13.6f, 34.5f);
         public final float y, reach;
         Socket(float y, float reach) { this.y = y; this.reach = reach; }
         public static Socket of(String key) {

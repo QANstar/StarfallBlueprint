@@ -22,6 +22,8 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 @EventBusSubscriber(modid = StarfallBlueprint.ID, value = Dist.CLIENT)
 public final class BestCockpitCamera {
     private static CameraType previousView;
+    private static CameraType preAimView;
+    private static boolean wasAiming;
     private static BestMechEntity activeVehicle;
     private static float detachedDistance = 7.0f;
     private static float aimZoom = 0.0f;
@@ -39,17 +41,41 @@ public final class BestCockpitCamera {
         var mech = cockpit(mc.player);
         if (mech == null) {
             activeVehicle = null;
+            preAimView = null;
+            wasAiming = false;
             aimZoom = 0.0f;
             restoreView();
         } else if (activeVehicle == mech) {
             boolean aiming = BestPilotBar.isRangedAiming(mech);
-            aimZoom = Mth.lerp(0.32f, aimZoom, aiming ? 1.0f : 0.0f);
+            if (aiming && mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT) {
+                if (!wasAiming) {
+                    preAimView = CameraType.THIRD_PERSON_FRONT;
+                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                } else {
+                    // Skip front view while F5-cycling during ADS so the player can reach first-person cleanly.
+                    preAimView = null;
+                    mc.options.setCameraType(CameraType.FIRST_PERSON);
+                }
+            } else if (!aiming && preAimView != null) {
+                if (mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
+                    mc.options.setCameraType(preAimView);
+                    aimZoom = 0.0f;
+                }
+                preAimView = null;
+            } else if (aiming && preAimView != null && mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
+                preAimView = null;
+            }
+            wasAiming = aiming;
+            boolean validAim = aiming && mc.options.getCameraType() != CameraType.THIRD_PERSON_FRONT;
+            aimZoom = Mth.lerp(0.32f, aimZoom, validAim ? 1.0f : 0.0f);
             if (aimZoom < 0.005f) aimZoom = 0.0f;
             float pull = (float) Math.min(1.2, mech.getDeltaMovement().horizontalDistance());
             float target = baseDistance(mech) + pull + (mech.boosting() ? .75f : 0) + (mech.flying() ? .55f : 0);
             detachedDistance = Mth.lerp(.22f, detachedDistance, target);
         } else {
             activeVehicle = mech;
+            preAimView = null;
+            wasAiming = false;
             aimZoom = 0.0f;
             if (previousView == null) previousView = mc.options.getCameraType();
             detachedDistance = baseDistance(mech);
@@ -73,6 +99,10 @@ public final class BestCockpitCamera {
         var mc = Minecraft.getInstance();
         var mech = cockpit(mc.player);
         if (mech == null) return;
+        if (mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT) {
+            event.setDistance(detachedDistance);
+            return;
+        }
         int rangedId = BestPilotBar.activeRangedId(mech);
         float targetDist = (rangedId == 15 || rangedId == 18) ? 1.35f : 2.25f;
         event.setDistance(Mth.lerp(aimZoom, detachedDistance, targetDist));
@@ -83,7 +113,7 @@ public final class BestCockpitCamera {
         if (aimZoom <= 0.005f) return;
         var mc = Minecraft.getInstance();
         var mech = cockpit(mc.player);
-        if (mech == null) return;
+        if (mech == null || mc.options.getCameraType() == CameraType.THIRD_PERSON_FRONT) return;
         event.setFOV(Mth.lerp(aimZoom, event.getFOV(), event.getFOV() * BestPilotBar.aimFovScale(mech)));
     }
 
@@ -97,6 +127,7 @@ public final class BestCockpitCamera {
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         activeVehicle = null;
+        preAimView = null;
         restoreView();
     }
 

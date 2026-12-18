@@ -60,6 +60,9 @@ public final class BestMechOverlayRenderer {
 
         for (var entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof BestMechEntity mech) || !mech.isAlive()) continue;
+            double distance = cam.distanceTo(mech.position());
+            if (distance > 128) continue;
+            boolean detailed = distance < 32 && mc.options.particles().get() == net.minecraft.client.ParticleStatus.ALL;
             boolean laserOn = mech.laserBeaming();
             boolean repairOn = mech.repairBeaming();
             int railChargeRaw = mech.railgunChargeSynced();
@@ -79,11 +82,10 @@ public final class BestMechOverlayRenderer {
 
             if (laserOn) {
                 Vec3 muzzle = mech.getPosition(partial).add(rig.effectOffset(bodyYaw, viewPitch, BestMechRig.Socket.LASER));
-                Vec3 impact = mc.player.getVehicle() == mech
-                        ? clientLaserImpact(mc, mech, partial)
-                        : mech.laserEnd();
+                Vec3 impact = mech.laserEnd();
                 if (impact.distanceToSqr(muzzle) >= 0.04) {
-                    renderLaserBeam(buffer, pose, mech, muzzle, impact, time);
+                    if (!detailed) BlackDogBeamRenderer.tube(buffer, pose, muzzle, impact, .075, 0xff7856, .88f, distance < 64 ? 6 : 3);
+                    else renderLaserBeam(buffer, pose, mech, muzzle, impact, time);
                 }
             }
 
@@ -93,7 +95,10 @@ public final class BestMechOverlayRenderer {
                 boolean hideFirstPersonSelf = mc.player.getVehicle() == mech && mc.options.getCameraType().isFirstPerson()
                         && targetPos.distanceToSqr(mech.getPosition(partial).add(0, mech.getBbHeight() * 0.55, 0)) < 2.25;
                 if (!hideFirstPersonSelf && targetPos.distanceToSqr(muzzle) >= 0.04) {
-                    renderRepairBeam(buffer, pose, muzzle, targetPos, time);
+                    if (mc.level.getEntity(mech.repairTarget()) instanceof BestMechEntity ally && ally.energy() < ally.capacity())
+                        BlackDogBeamRenderer.tube(buffer, pose, muzzle, targetPos, .125, 0x339aff, .62f, 5);
+                    if (!detailed) BlackDogBeamRenderer.tube(buffer, pose, muzzle, targetPos, .06, 0x72ffd6, .8f, 4);
+                    else renderRepairBeam(buffer, pose, muzzle, targetPos, time);
                 }
             }
 
@@ -102,33 +107,14 @@ public final class BestMechOverlayRenderer {
                 float frac = Math.min(1f, (overcharge ? railChargeRaw - 100 : railChargeRaw) / 100f);
                 Vec3 muzzle = mech.getPosition(partial).add(rig.railgunOffset(bodyYaw, viewPitch));
                 Vec3 forward = Vec3.directionFromRotation(viewPitch, bodyYaw).normalize();
-                renderRailgunCharge(buffer, pose, muzzle, forward, frac, overcharge, time);
+                if (!detailed) BlackDogBeamRenderer.filledSphere(buffer, pose, muzzle, .12 + frac*.35, overcharge ? 0xff6128 : 0x62e4ff, .85f);
+                else renderRailgunCharge(buffer, pose, muzzle, forward, frac, overcharge, time);
             }
         }
         if (buffer != null) {
             pose.popPose();
             buffers.endBatch(BlackDogBeamRenderer.ADDITIVE_ENERGY);
         }
-    }
-
-    private static Vec3 clientLaserImpact(Minecraft mc, BestMechEntity mech, float partial) {
-        Vec3 eye = mc.player.getEyePosition(partial);
-        Vec3 look = mc.player.getViewVector(partial);
-        double range = mech.hasUpgrade(BestMechProgression.FIRE_CONTROL) || mech.hasUpgrade(BestMechProgression.TIANPU) ? 76 : 52;
-        Vec3 end = eye.add(look.scale(range));
-        var block = mc.level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
-        if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
-        double nearest = eye.distanceToSqr(end);
-        Vec3 impact = end;
-        for (var target : mc.level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(.35),
-                e -> e != mech && e != mc.player && e.isAlive())) {
-            var hit = target.getBoundingBox().inflate(.15).clip(eye, end);
-            if (hit.isPresent() && eye.distanceToSqr(hit.get()) < nearest) {
-                nearest = eye.distanceToSqr(hit.get());
-                impact = hit.get();
-            }
-        }
-        return impact;
     }
 
     private static void renderLaserBeam(VertexConsumer buffer, PoseStack pose, BestMechEntity mech, Vec3 muzzle, Vec3 impact, double time) {
@@ -209,8 +195,8 @@ public final class BestMechOverlayRenderer {
         else right = right.normalize();
         Vec3 up = right.cross(forward).normalize();
 
-        int outer = overcharge ? 0xff6a1a : 0xffaa33;
-        int core = overcharge ? 0xffe885 : 0xfff3b8;
+        int outer = overcharge ? 0xff6a1a : 0x53cfff;
+        int core = overcharge ? 0xffe885 : 0xe5fcff;
         double orbR = (overcharge ? 0.22 : 0.16) + frac * (overcharge ? 0.62 : 0.42);
         BlackDogBeamRenderer.filledSphere(buffer, pose, muzzle, orbR * 1.55, outer, 0.25f + 0.30f * frac);
         BlackDogBeamRenderer.filledSphere(buffer, pose, muzzle, orbR, core, 0.65f + 0.30f * frac);

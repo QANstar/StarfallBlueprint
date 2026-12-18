@@ -421,6 +421,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private void draw(BakedShape baked, PoseStack pose, VertexConsumer vertices, int light, int overlay, int color) {
         Shape shape = baked.shape;
         if (shape.motion == BestMechGeometry.Motion.FLASH && flash <= 0) return;
+        if (shape.motion == BestMechGeometry.Motion.RAIL_COIL && railCharge * 6 < 1 + (-shape.pose.z - 6) / 4.7f - .01f) return;
         if (shape.motion == BestMechGeometry.Motion.RAILGUN_FLASH && railFlash <= 0) return;
         if (shape.feature != null && !active.contains(shape.feature)) return;
         ModelPart pivot = baked.transform;
@@ -428,7 +429,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         float free = 1 - Math.max(weaponExtension, railDeploy);
         float kick = active.contains(Feature.MELEE) ? recoil : recoil * (1 - ease(flash * 4));
         pivot.y = shape.pose.y + switch (shape.motion) {
-            case FRAME -> bodyDrop * free;
+            case FRAME -> bodyDrop * free + 1.3f*railCharge + 1.8f*railRecoil;
             case HAND_SLIDE -> -8 * (1 - ease((handExtension - .22f) / .78f)) + 2 * toolStroke;
             case WEAPON_SLIDE -> -7 * (1 - ease((weaponExtension - .25f) / .75f)) - 2.5f * kick;
             case RAILGUN_UPPER -> -.65f * railDeploy - .85f * railCharge;
@@ -459,7 +460,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
                     + handExtension * (-.32f + aimPitch * .32f - toolStroke * .18f);
             case NOZZLE -> .34f * flight * forward;
             case TOOL -> handExtension * (-.52f + .68f * aimPitch + (active.contains(Feature.EXCAVATOR) || active.contains(Feature.HEAVY_EXCAVATOR) ? -.58f : .18f) * toolStroke);
-            case LEFT_VANE, RIGHT_VANE -> -.29f * vents;
+            case LEFT_VANE, RIGHT_VANE -> -.29f * Math.max(vents, railCharge + railRecoil);
             default -> 0;
         };
         pivot.zRot = shape.pose.zRot + switch (shape.motion) {
@@ -470,8 +471,8 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             case HULL -> free * (bank + toolStroke * .055f + handStroke * .07f);
             case LEFT_ARM -> -shape.pose.zRot * weaponExtension + (active.contains(Feature.MELEE) ? kick * .78f : 0);
             case RIGHT_ARM -> -handStroke * .26f;
-            case LEFT_VANE -> .22f * vents;
-            case RIGHT_VANE -> -.22f * vents;
+            case LEFT_VANE -> .42f * Math.max(vents,railCharge+railRecoil);
+            case RIGHT_VANE -> -.42f * Math.max(vents,railCharge+railRecoil);
             case NOZZLE -> .22f * flight * side;
             default -> 0;
         };

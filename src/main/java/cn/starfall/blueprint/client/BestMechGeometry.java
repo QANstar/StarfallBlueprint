@@ -41,7 +41,7 @@ final class BestMechGeometry {
     enum Motion {
         STATIC, FRAME, HULL, LEFT_HIP, RIGHT_HIP, LEFT_KNEE, RIGHT_KNEE, LEFT_ANKLE, RIGHT_ANKLE,
         LEFT_ARM, RIGHT_ARM, TOOL, WEAPON, CUTTER, FLASH, WHEEL, NOZZLE, EXHAUST, LEFT_VANE, RIGHT_VANE, HAND_SLIDE, WEAPON_SLIDE, PRESS_RAM, CHARGE_RAIL, RELAY_PORT, RELAY_STAR, RELAY_CORE,
-        RAILGUN_TURRET, RAILGUN_UPPER, RAILGUN_LOWER, RAILGUN_FLASH
+        RAILGUN_TURRET, RAILGUN_UPPER, RAILGUN_LOWER, RAILGUN_FLASH, RAIL_COIL
     }
 
     static final class Shape {
@@ -273,16 +273,6 @@ final class BestMechGeometry {
                 .box(STEEL, -.85f, 12.4f, -16.8f, 1.7f, 1.9f, 9.8f)
                 .box(BLACK, -1.2f, 12.1f, -17.6f, 2.4f, 2.4f, 2.2f)
                 .box(light, -.55f, 9.5f, -8.4f, 1.1f, 1.0f, 2.8f);
-        var pod = arm.child(EXPLOSIVE);
-        muzzle(pod, Socket.POD, RED_LAMP, 1.2f);
-        pod.box(GRAPHITE, -3.3f, 9.6f, -6.8f, 6.6f, 7.8f, 7.2f)
-                .box(panel, -3.5f, 9.2f, -7.1f, 7.0f, 2.0f, 7.0f)
-                .box(STEEL, -3.2f, 11.0f, -7.8f, 6.4f, 5.8f, 1.5f);
-        for (int x : new int[]{-2,0,2}) {
-            pod.box(BLACK,x-.87f,12,-8,1.74f,3,.55f)
-                    .box(RED_LAMP,x-.45f,12.85f,-8.1f,.9f,1.3f,.25f)
-                    .box(GOLD,x-.55f,15.4f,-7.95f,1.1f,.45f,.3f);
-        }
     }
 
     private static void muzzle(Shape host, Socket socket, Material light, float radius) {

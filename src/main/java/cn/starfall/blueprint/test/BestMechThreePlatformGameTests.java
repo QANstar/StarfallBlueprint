@@ -33,13 +33,13 @@ public final class BestMechThreePlatformGameTests {
     }
     private static void resetWeapon(BestMechEntity m) {var tag=m.stateTag();tag.putInt("WeaponCooldown",0);m.loadState(tag);}
     @GameTest(template="combat_arena")
-    public static void combatRequiresOwnKnowledgeAndPaysForShots(GameTestHelper h) {
+    public static void combatRequiresWeaponAndPaysForShots(GameTestHelper h) {
         var p=pilot(h);var m=vehicle(h,BestMechs.COMBAT_TYPE.get(),p);var enemy=target(h,net.minecraft.world.entity.EntityType.ZOMBIE);float before=enemy.getHealth();
-        h.assertTrue(!m.fireWeapon(p)&&m.energy()==1_000_000,"untrained rider cannot shoot or spend energy");
-        knowledge(p,"combat_operation");h.assertTrue(m.qualifiedFor(p)&&!BestMechEntity.qualified(p),"combat knowledge must not require engineering knowledge");
+        h.assertTrue(!m.fireWeapon(p)&&m.energy()==1_000_000,"unarmed rider cannot shoot or spend energy");
+        h.assertTrue(m.qualifiedFor(p),"combat operation is available under open progression"); m.selectGear(p,2,16);
         boolean fired=m.fireWeapon(p);h.assertTrue(fired&&enemy.getHealth()<before,"actual hostile target must take damage; fired="+fired+" eye="+p.getEyePosition()+" look="+p.getLookAngle()+" target="+enemy.getBoundingBox()+" hit="+h.getLevel().clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(),p.getEyePosition().add(p.getLookAngle().scale(40)),net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p)).getLocation());
-        h.assertTrue(m.energy()==988_000&&m.heat()==65&&m.wear()==1,"shot pays exact energy heat and wear");
-        float hit=enemy.getHealth();h.assertTrue(!m.fireWeapon(p)&&m.energy()==988_000&&enemy.getHealth()==hit,"cooldown rejects second shot without payment");
+        h.assertTrue(m.energy()==990_000&&m.heat()==50&&m.wear()==1,"shot pays exact energy heat and wear");
+        float hit=enemy.getHealth();h.assertTrue(!m.fireWeapon(p)&&m.energy()==990_000&&enemy.getHealth()==hit,"cooldown rejects second shot without payment");
         p.stopRiding();resetWeapon(m);h.assertTrue(!m.fireWeapon(p),"unmounted operator cannot fire");
         m.setIsolated(true);m.setOnGround(true);m.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         h.assertTrue(m.pack(p)&&BestMechProgression.COMBAT.equals(BestMechProgression.type(p.getMainHandItem())),"combat-only knowledge permits normal packing without engineering diagnostic prerequisite");
@@ -48,12 +48,12 @@ public final class BestMechThreePlatformGameTests {
     @GameTest(template="combat_arena")
     public static void combatWallOccludesAndFriendlyTargetsRemainPhysical(GameTestHelper h) {
         var p=pilot(h);knowledge(p,"combat_operation");var m=vehicle(h,BestMechs.COMBAT_TYPE.get(),p);
-        var cow=target(h,net.minecraft.world.entity.EntityType.COW);p.setXRot(8);float before=cow.getHealth();
+        m.selectGear(p,2,16);var cow=target(h,net.minecraft.world.entity.EntityType.COW);p.setXRot(8);float before=cow.getHealth();
         var wall=new net.minecraft.core.BlockPos(4,2,5);h.setBlock(wall,net.minecraft.world.level.block.Blocks.STONE);
         h.assertTrue(m.fireWeapon(p)&&cow.getHealth()==before,"opaque block must prevent damage behind wall");
-        h.assertTrue(m.energy()==988_000,"blocked shot still consumes energy");
-        h.setBlock(wall,net.minecraft.world.level.block.Blocks.AIR);resetWeapon(m);
-        h.assertTrue(!m.fireWeapon(p)&&cow.getHealth()==before&&m.energy()==988_000,"nonhostile animal blocks firing without damage or resource use");
+        h.assertTrue(m.energy()==990_000,"blocked shot still consumes energy");
+        h.setBlock(wall,net.minecraft.world.level.block.Blocks.AIR);resetWeapon(m);m.selectGear(p,2,16);
+        h.assertTrue(!m.fireWeapon(p)&&cow.getHealth()==before&&m.energy()==990_000,"nonhostile animal blocks firing without damage or resource use");
         p.stopRiding();m.discard();cow.discard();h.succeed();
     }
     @GameTest(template="combat_arena")
@@ -62,8 +62,8 @@ public final class BestMechThreePlatformGameTests {
         var t=m.stateTag();t.putString(BestMechArms.STATE,"");m.loadState(t);
         h.assertTrue(m.workArmKey().equals(BestMechArms.DRILL),"empty universal arm retains built in drill");
         var block=new net.minecraft.core.BlockPos(4,2,5);h.setBlock(block,net.minecraft.world.level.block.Blocks.STONE);
-        h.assertTrue(m.work(p)&&h.getBlockState(block).isAir(),"universal engineering action must really mine");
-        var cow=target(h,net.minecraft.world.entity.EntityType.ZOMBIE);p.setXRot(8);float before=cow.getHealth();
+        m.selectGear(p,1,Integer.numberOfTrailingZeros(BestPilotLayout.bit(m.workArmKey()))); h.assertTrue(m.work(p)&&h.getBlockState(block).isAir(),"universal engineering action must really mine");
+        m.selectGear(p,2,16);var cow=target(h,net.minecraft.world.entity.EntityType.ZOMBIE);p.setXRot(8);float before=cow.getHealth();
         h.assertTrue(m.fireWeapon(p)&&cow.getHealth()<before,"separate weapon action remains usable after engineering action");
         h.assertTrue(m.stateTag().getInt("DrillCooldown")>0&&m.stateTag().getInt("WeaponCooldown")>0,"independent work and weapon cooldowns coexist");
         p.stopRiding();m.discard();cow.discard();h.succeed();
@@ -75,7 +75,7 @@ public final class BestMechThreePlatformGameTests {
         var m=vehicle(h,BestMechs.TYPE.get(),p);var t=m.stateTag();t.putInt("UpgradeMask",1);t.putString(BestMechArms.STATE,"");m.loadState(t);
         h.assertTrue(m.armKey().isEmpty()&&m.workArmKey().equals(BestMechArms.HEAVY_DRILL),"component provides internal consumed drill without physical arm to duplicate");
         var block=new net.minecraft.core.BlockPos(4,2,5);h.setBlock(block,net.minecraft.world.level.block.Blocks.STONE);
-        h.assertTrue(m.work(p)&&h.getBlockState(block).isAir(),"engineering component must perform work without separate arm");
+        m.selectGear(p,1,Integer.numberOfTrailingZeros(BestPilotLayout.bit(m.workArmKey()))); h.assertTrue(m.work(p)&&h.getBlockState(block).isAir(),"engineering component must perform work without separate arm");
         h.assertTrue(m.armKey().isEmpty(),"internal arm must not turn into removable inventory arm");p.stopRiding();m.discard();h.succeed();
     }
     @GameTest(template="combat_arena")
@@ -113,7 +113,7 @@ public final class BestMechThreePlatformGameTests {
         try {
             var block=new net.minecraft.core.BlockPos(4,2,5);h.setBlock(block,net.minecraft.world.level.block.Blocks.COAL_ORE);
             int energy=m.energy(), beforeHeat=m.heat();m.setDeltaMovement(.2,0,0);
-            h.assertTrue(m.work(p) && h.getBlockState(block).isAir(),"moving unparked mech mines ore");
+            m.selectGear(p,1,Integer.numberOfTrailingZeros(BestPilotLayout.bit(m.workArmKey()))); h.assertTrue(m.work(p) && h.getBlockState(block).isAir(),"moving unparked mech mines ore");
             h.assertTrue(m.energy()==energy-m.workCost() && m.heat()==beforeHeat+m.workHeat(),"work pays discounted energy and heat");
             h.assertTrue(observed[2]==1 && observed[0]==3 && observed[1]==0,"actual Fortune III tool reaches block drops");
             h.assertTrue(m.toggleCollectionMode(p) && m.silkCollection(),"pilot selects Silk Touch");
@@ -123,7 +123,7 @@ public final class BestMechThreePlatformGameTests {
             restored.discard();
             tag=m.stateTag();tag.putInt("DrillCooldown",0);m.loadState(tag);
             h.setBlock(block,net.minecraft.world.level.block.Blocks.COAL_ORE);
-            h.assertTrue(m.work(p) && h.getBlockState(block).isAir(),"Silk Touch mode mines ore");
+            m.selectGear(p,1,Integer.numberOfTrailingZeros(BestPilotLayout.bit(m.workArmKey()))); h.assertTrue(m.work(p) && h.getBlockState(block).isAir(),"Silk Touch mode mines ore");
             h.assertTrue(observed[2]==2 && observed[0]==0 && observed[1]==1,"actual Silk Touch tool excludes Fortune");
             boolean ore=false;for(int i=0;i<m.cargoSlots();i++) if(m.cargo().getItem(i).is(net.minecraft.world.item.Items.COAL_ORE)) ore=true;
             h.assertTrue(ore,"Silk Touch ore drop reaches cargo");

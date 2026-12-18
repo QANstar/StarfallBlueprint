@@ -239,6 +239,7 @@ public final class BestMechClient {
         if (!alert.key().equals("ready")) drawFit(graphics, label(alert.key()), 9, 71, 130, alert.color());
         if (BestCockpitCamera.aimZoom() > 0.25f) renderSniperScope(graphics, mc, mech, BestCockpitCamera.aimZoom());
         else if (mech.handToolsOut() && mc.options.getCameraType().isFirstPerson()) renderToolSight(graphics, mech);
+        renderTelemetry(graphics, mc, mech);
         if (mech.railgunCharging()) renderRailgunChargeBar(graphics, mc, mech.railgunChargeSynced());
     }
 
@@ -248,7 +249,7 @@ public final class BestMechClient {
         int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
         double radius = over ? 10.5 : 9.5;
         int trackColor = 0x880a1522;
-        int fillColor = over ? 0xffff6e30 : 0xffffca58;
+        int fillColor = over ? 0xffff6e30 : 0xff69dfff;
         int coreColor = 0xfffff4cc;
         int segments = 48;
         int litSegments = Math.max(1, Math.round(progress * segments));
@@ -262,6 +263,48 @@ public final class BestMechClient {
                 g.fill(px - 1, py - 1, px + 2, py + 2, color);
             } else {
                 g.fill(px - 1, py - 1, px + 1, py + 1, trackColor);
+            }
+        }
+        g.drawCenteredString(mc.font, Math.round(progress * 100) + "%", cx, cy + 15, fillColor);
+    }
+
+    private static void renderTelemetry(GuiGraphics g, Minecraft mc, BestMechEntity m) {
+        int x=g.guiWidth()/2, y=g.guiHeight()/2;
+        if (m.thermalLocked()) g.drawString(mc.font,"冷却至 400 后恢复",9,82,0xffff935e);
+        if (m.railgunCharging()) return;
+        boolean alt = mc.options.keyUse.isDown();
+        int cost = m.repairBeamOut() ? 1500 : m.railgunOut() ? (alt ? 6000 : 2500) : 0;
+        if (m.weaponOut() && !m.railgunOut()) {
+            boolean laser = m.visualWeaponKey().equals(cn.starfall.blueprint.BestMechCombatSystems.LASER);
+            boolean upgraded = m.hasUpgrade(cn.starfall.blueprint.BestMechProgression.TIANPU);
+            cost = upgraded ? (laser && alt ? 200 : 500) : laser ? (alt ? 2400 : 10000) : m.visualWeaponKey().equals(cn.starfall.blueprint.BestMechCombatSystems.MELEE) ? 1500 : 2000;
+        }
+        if (!mc.player.isCreative() && m.energy()<cost) g.drawCenteredString(mc.font,"缺少 "+(cost-m.energy())+" FE",x,y+32,0xffff955b);
+        if (m.repairBeamOut()) {
+            g.fill(x-6,y-1,x+7,y+2,0xff6dffc0); g.fill(x-1,y-6,x+2,y+7,0xff6dffc0);
+            g.drawCenteredString(mc.font,"钢材 ×"+m.syncedAmmo(),x,y+15,0xff92fbd4);
+            if (m.repairBeaming() && mc.level.getEntity(m.repairTarget()) instanceof BestMechEntity target) {
+                int left=g.guiWidth()-118;
+                g.fill(left-4,7,left+112,74,0xc00b2029);
+                drawFit(g,target.getName(),left,11,108,0xff80ffdb);
+                String[] labels={"结构","磨损","热量","能量"};
+                float[] values={target.getHealth()/target.getMaxHealth(),target.wear()/(float)BestMechEntity.MAX_WEAR,
+                        target.heat()/(float)BestMechEntity.MAX_HEAT,target.energy()/(float)target.capacity()};
+                for (int i=0;i<4;i++) {
+                    int row=24+i*12, color=i==0?0xff60ffc1:i==3?0xff74cfff:0xffffaf58;
+                    g.drawString(mc.font,labels[i],left,row,color);
+                    g.fill(left+24,row+2,left+76,row+6,0xff314957);
+                    g.fill(left+24,row+2,left+24+Math.round(52*values[i]),row+6,color);
+                    g.drawString(mc.font,Math.round(values[i]*100)+"%",left+80,row,color);
+                }
+            }
+        } else if (m.weaponOut() && m.visualWeaponKey().equals(cn.starfall.blueprint.BestMechCombatSystems.EXPLOSIVE)) {
+            int ammo=m.syncedAmmo(), spent=m.firedTubes();
+            for (int i=0;i<6;i++) {
+                int a=x-11+8*(i%3), b=y+14+6*(i/3);
+                boolean loaded=mc.player.isCreative() || ammo<0 || ammo>i-Integer.bitCount(spent & ((1<<i)-1));
+                g.fill(a-1,b-1,a+7,b+5,0xc0121c29);
+                g.fill(a,b,a+6,b+4,(spent&(1<<i))!=0?0xff465865:loaded?0xff68f5dc:0xffec694a);
             }
         }
     }

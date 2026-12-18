@@ -27,7 +27,7 @@ public final class BestMechFinalCombatGameTests {
     public static void finalWeaponsPayRealCosts(GameTestHelper h) {
         String[] weapons={BestMechCombatSystems.MELEE,BestMechCombatSystems.MACHINE_GUN,BestMechCombatSystems.SNIPER,BestMechCombatSystems.LASER,BestMechCombatSystems.EXPLOSIVE};
         int[] costs={500,500,500,500,500};
-        int[] cooldowns={15,4,30,8,24};
+        int[] cooldowns={14,4,28,8,24};
         int[] heat={0,0,0,0,0};
         var p=pilot(h);
         for(int i=0;i<weapons.length;i++) {
@@ -46,6 +46,66 @@ public final class BestMechFinalCombatGameTests {
         }
         h.succeed();
     }
+    @GameTest(template="combat_arena",batch="sequential_launch")
+    public static void sixTubesAndPilotExit(GameTestHelper h) {
+        for (int count : new int[]{6,2}) {
+            var p=pilot(h); var m=BestMechs.COMBAT_TYPE.get().create(h.getLevel());
+            var state=new CompoundTag(); state.putInt("Energy",100000);
+            var data=new CompoundTag(); data.putString("Weapon",BestMechCombatSystems.EXPLOSIVE);
+            state.put(BestMechCombatSystems.STATE,data);m.loadState(state);
+            var pos=h.absolutePos(new BlockPos(4,1,2)); m.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
+            h.getLevel().addFreshEntity(m);p.startRiding(m,true);m.positionRider(p);m.selectGear(p,2,17);
+            m.cargo().setItem(0,CatalogueContent.stack(BestMechCombatSystems.EXPLOSIVE_ROUND,6));
+            h.assertTrue(m.fireWeapon(p,true,false),"salvo starts");
+            for (int i=1;i<=11;i++) {
+                if(i==count*2) p.stopRiding();
+                m.combatSystems().tick();
+                int n=Math.min(count,1+i/2);
+                h.assertTrue(m.firedTubes()==(1<<n)-1 && m.energy()==100000-2000*n && m.cargo().getItem(0).getCount()==6-n,"exact tube payment at tick "+i);
+            }
+            p.stopRiding();m.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="combat_arena",batch="rail_area")
+    public static void railSplashAndChargeSwitch(GameTestHelper h) {
+        for (boolean over : new boolean[]{false,true}) {
+            var p=pilot(h);var m=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
+            var state=new CompoundTag();state.putInt("Energy",100000);state.putInt("UpgradeMask",BestMechProgression.TIANPU);m.loadState(state);
+            var pos=h.absolutePos(new BlockPos(4,1,2));m.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
+            h.getLevel().addFreshEntity(m);p.startRiding(m,true);m.positionRider(p);m.selectGear(p,2,18);
+            p.moveTo(m.getX(),m.getY(),m.getZ(),0,0);
+            var direct=h.spawn(net.minecraft.world.entity.EntityType.RAVAGER,new BlockPos(4,1,9));
+            var side=h.spawn(net.minecraft.world.entity.EntityType.HUSK,new BlockPos(6,1,8));
+            var hidden=h.spawn(net.minecraft.world.entity.EntityType.HUSK,new BlockPos(2,1,8));
+            for(int z=5;z<=11;z++) for(int y=1;y<=6;y++) h.setBlock(new BlockPos(3,y,z),net.minecraft.world.level.block.Blocks.STONE);
+            for(int i=0;i<8;i++) m.fireWeapon(p,!over,false);
+            for(int i=1;i<(over?32:16);i++) m.fireWeapon(p,over,false);
+            h.assertTrue(m.energy()==100000 && direct.getHealth()==direct.getMaxHealth(),"changed mode requires fresh charge");
+            m.fireWeapon(p,over,false);
+            h.assertTrue(m.energy()==(over?94000:97500) && m.railDelay()==(over?72:38),"charge cost and cooldown");
+            h.assertTrue(direct.getHealth()<direct.getMaxHealth() && side.getHealth()<side.getMaxHealth() && hidden.getHealth()==hidden.getMaxHealth(),"direct, splash and cover "+over+" hp "+direct.getHealth()+"/"+side.getHealth()+"/"+hidden.getHealth());
+            direct.discard();side.discard();hidden.discard();p.stopRiding();m.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="combat_arena",batch="laser_interval")
+    public static void laserChargeInterval(GameTestHelper h) {
+        var p=pilot(h);var m=BestMechs.COMBAT_TYPE.get().create(h.getLevel());
+        var state=new CompoundTag(); state.putInt("Energy",4800);m.loadState(state);
+        var pos=h.absolutePos(new BlockPos(4,1,2));m.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
+        h.getLevel().addFreshEntity(m);p.startRiding(m,true);m.positionRider(p);m.selectGear(p,2,16);
+        for(int i=0;i<4;i++) {
+            m.fireWeapon(p,true,false);
+            h.assertTrue(m.energy()==(i<3?2400:0),"beam payment tick "+i);
+            m.combatSystems().tick();
+        }
+        h.assertTrue(!m.fireWeapon(p,true,false),"no free beam at zero energy");
+        p.stopRiding();m.discard();h.succeed();
+    }
+
     @GameTest(template="combat_arena", batch="missile_cargo")
     public static void missileCargo(GameTestHelper h) {
         var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
@@ -65,6 +125,8 @@ public final class BestMechFinalCombatGameTests {
         h.assertTrue(system.currentAmmoCount()==0 && !system.fire(p) && mech.energy()==100000,"Wrong cargo cannot pay for launch");
         mech.cargo().setItem(1,Haijia.stack("hj_cluster_missile",2));
         h.assertTrue(system.currentAmmoCount()==2 && system.fire(p,true,false),"Partial volley launches");
+        h.assertTrue(system.currentAmmoCount()==1 && mech.energy()==98000,"Second tube waits for its launch tick");
+        for(int i=0;i<4;i++) system.tick();
         h.assertTrue(system.currentAmmoCount()==0 && mech.cargo().getItem(0).getCount()==5 && mech.energy()==96000,"Only two available rounds charged");
         p.stopRiding(); mech.discard(); h.succeed();
     }
@@ -80,7 +142,7 @@ public final class BestMechFinalCombatGameTests {
         var mob=h.spawn(net.minecraft.world.entity.EntityType.HUSK,new BlockPos(7,1,8)); mob.setNoAi(true);
         mech.selectGear(p,2,17);
         h.assertTrue(mech.fireWeapon(p),"Cruise launch");
-        h.runAfterDelay(10,()->{
+        h.runAfterDelay(24,()->{
             h.assertTrue(mob.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN) && mob.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING),"Off-axis hostile receives pulse");
             p.stopRiding(); p.discard(); mech.discard(); h.succeed();
         });

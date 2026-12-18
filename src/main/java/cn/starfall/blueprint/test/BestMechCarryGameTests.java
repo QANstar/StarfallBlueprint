@@ -49,7 +49,7 @@ public final class BestMechCarryGameTests {
         pilot.setYRot(0);
         pilot.setXRot(0);
         var target = EntityType.ZOMBIE.create(h.getLevel());
-        target.moveTo(mech.getX(), mech.getY(), mech.getZ() + 3, 0, 0);
+        target.moveTo(mech.getX(), mech.getY(), mech.getZ() + 4.5, 0, 0);
         h.getLevel().addFreshEntity(target);
         return new Fixture(mech, pilot, target);
     }
@@ -100,11 +100,12 @@ public final class BestMechCarryGameTests {
         new io.netty.channel.embedded.EmbeddedChannel(connection);
         carried.connection = new ServerGamePacketListenerImpl(h.getLevel().getServer(), connection, carried,
                 CommonListenerCookie.createInitial(profile, false));
-        carried.moveTo(f.mech.getX(), f.mech.getY(), f.mech.getZ() + 3, 0, 0);
+        carried.moveTo(f.mech.getX(), f.mech.getY(), f.mech.getZ() + 4.5, 0, 0);
         h.getLevel().addNewPlayer(carried);
         // The lift checks the block beneath the destination for solid support.
         h.setBlock(new BlockPos(3, 0, 5), net.minecraft.world.level.block.Blocks.STONE);
         h.setBlock(new BlockPos(4, 0, 5), net.minecraft.world.level.block.Blocks.STONE);
+        for(int z=4;z<=8;z++) h.setBlock(new BlockPos(3,0,z),net.minecraft.world.level.block.Blocks.STONE);
         var initial = carried.position();
         BestMechLifting.toggle(f.mech, f.pilot);
         h.assertTrue(carried.position().distanceToSqr(initial) < .0001, "A standing player cannot be picked up");

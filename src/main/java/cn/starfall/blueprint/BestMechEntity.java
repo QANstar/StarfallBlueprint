@@ -83,6 +83,16 @@ public final class BestMechEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> RAILGUN_CHARGE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> REPAIR_BEAMING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<org.joml.Vector3f> REPAIR_END = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Integer> REPAIR_TARGET = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> RAIL_DELAY = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> TUBES = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    public int firedTubes() { return entityData.get(TUBES); }
+    void firedTubes(int mask) { entityData.set(TUBES, mask); }
+    int steelPulses;
+    public int repairTarget() { return entityData.get(REPAIR_TARGET); }
+    void trackRepair(int id) { entityData.set(REPAIR_TARGET, id); }
+    void railDelay(int ticks) { entityData.set(RAIL_DELAY, ticks); }
+    public int railDelay() { return entityData.get(RAIL_DELAY); }
     private int weaponCooldown, pilotInput, lastPilotInputTick = Integer.MIN_VALUE, jumpCooldown, feedbackTick = Integer.MIN_VALUE, stepSoundTicks, armTier;
     private java.util.UUID mechId=java.util.UUID.randomUUID(), engineeringSource, combatSource;
     public String platformType() { return getType()==BestMechs.COMBAT_TYPE.get()?BestMechProgression.COMBAT:getType()==BestMechs.UNIVERSAL_TYPE.get()?BestMechProgression.UNIVERSAL:BestMechProgression.ENGINEERING; }
@@ -141,6 +151,9 @@ public final class BestMechEntity extends PathfinderMob {
         builder.define(LASER_BEAMING, false);
         builder.define(LASER_END, new org.joml.Vector3f());
         builder.define(RAILGUN_CHARGE, 0);
+        builder.define(REPAIR_TARGET, -1);
+        builder.define(TUBES, 0);
+        builder.define(RAIL_DELAY, 38);
         builder.define(REPAIR_BEAMING, false);
         builder.define(REPAIR_END, new org.joml.Vector3f());
     }
@@ -210,7 +223,7 @@ public final class BestMechEntity extends PathfinderMob {
             if (!entityData.get(LOCKS).isEmpty()) entityData.set(LOCKS,new CompoundTag());
         } else if ((tickCount&1)==0) {
             var data=new CompoundTag();
-            data.putIntArray("Ids",combatSystems.cruiseTargets(pilot).stream().mapToInt(e->e.getId()).toArray());
+            data.putIntArray("Ids",combatSystems.cruiseTargets(pilot).stream().limit(6).mapToInt(e->e.getId()).toArray());
             entityData.set(LOCKS,data);
         }
     }
@@ -240,12 +253,12 @@ public final class BestMechEntity extends PathfinderMob {
         String w = visualWeaponKey();
         boolean tianpu = hasUpgrade(BestMechProgression.TIANPU);
         boolean sustained = hasUpgrade(BestMechProgression.SUSTAINED_FIRE);
-        return BestMechCombatSystems.LASER.equals(w) ? (tianpu ? 8 : sustained ? 12 : 20)
+        return BestMechCombatSystems.LASER.equals(w) ? (tianpu ? 8 : sustained ? 10 : 14)
                 : BestMechCombatSystems.MACHINE_GUN.equals(w) ? (tianpu ? 4 : 5)
-                : BestMechCombatSystems.SNIPER.equals(w) ? (tianpu ? 30 : 40)
-                : BestMechCombatSystems.EXPLOSIVE.equals(w) ? (tianpu ? 24 : 30)
-                : BestMechCombatSystems.RAILGUN.equals(w) ? 38
-                : (tianpu ? 15 : 20);
+                : BestMechCombatSystems.SNIPER.equals(w) ? (tianpu ? 28 : 38)
+                : BestMechCombatSystems.EXPLOSIVE.equals(w) ? (firedTubes() > 1 ? (tianpu ? 32 : 42) : (tianpu ? 24 : 30))
+                : BestMechCombatSystems.RAILGUN.equals(w) ? railDelay()
+                : (tianpu ? 14 : 18);
     }
     public boolean visualWirelessInstalled() { return entityData.get(VISUAL_WIRELESS); }
     void syncCombatAppearance(String weapon, String drone) {
@@ -872,7 +885,7 @@ public final class BestMechEntity extends PathfinderMob {
                 }
             }
             if (!beaming && laserBeaming()) setLaserBeam(false, null);
-            if (!repairing && repairBeaming()) setRepairBeam(false, null);
+            if (!repairing && repairBeaming()) { setRepairBeam(false, null); trackRepair(-1); }
             if (!railCharging && railgunCharging()) combatSystems.resetRailgunCharge();
             if(supportDeployed() || pilot == null || (!pilot.isCreative() && !ready(movementCost()))) {
                 stopHorizontal();
@@ -880,7 +893,7 @@ public final class BestMechEntity extends PathfinderMob {
             }
             entityData.set(DRILL_COOLDOWN_SYNC, drillCooldown);
             entityData.set(WEAPON_COOLDOWN_SYNC, combatSystems.cooldown());
-            entityData.set(AMMO_COUNT, combatSystems.currentAmmoCount());
+            entityData.set(AMMO_COUNT, repairBeamOut() ? cargo().countItem(CatalogueContent.item("steel")) : combatSystems.currentAmmoCount());
             entityData.set(MISSILE_MODE, combatSystems.missiles().code());
             syncMissileLocks(pilot);
             entityData.set(LIFT_TARGET, BestMechLifting.heldEntityId(this));
@@ -1136,6 +1149,8 @@ public final class BestMechEntity extends PathfinderMob {
         if(combatSource!=null) tag.putUUID("CombatSource",combatSource);
         if(hasCustomName()) tag.putString("Name", Component.Serializer.toJson(getCustomName(), registryAccess()));
         combatSystems.save(tag);
+        tag.putInt("SteelPulses", steelPulses);
+        tag.putInt("RailDelay", railDelay());
         powerSystems.save(tag);
         if(getControllingPassenger() instanceof Player pilot && qualifiedFor(pilot)) tag.putUUID("BestSupportPilot",pilot.getUUID());
         else if(getPersistentData().hasUUID("BestSupportPilot")) tag.putUUID("BestSupportPilot",getPersistentData().getUUID("BestSupportPilot"));
@@ -1182,6 +1197,8 @@ public final class BestMechEntity extends PathfinderMob {
         chargeUsed = Math.clamp(tag.getInt("ChargeUsed"), 0, 100_000);
         if(tag.hasUUID("BestSupportPilot")) getPersistentData().putUUID("BestSupportPilot",tag.getUUID("BestSupportPilot"));
         combatSystems.load(tag);
+        steelPulses = Math.clamp(tag.getInt("SteelPulses"), 0, 5);
+        railDelay(tag.getInt("RailDelay") == 72 ? 72 : 38);
         powerSystems.load(tag);
         if (!level().isClientSide) entityData.set(VISUAL_WIRELESS, powerSystems.wirelessInstalled());
         setHealth(tag.contains("Health") ? Math.clamp(tag.getFloat("Health"), 0, getMaxHealth()) : getMaxHealth());

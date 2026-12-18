@@ -1,5 +1,6 @@
 package cn.starfall.blueprint.client;
 
+import cn.starfall.blueprint.BestMechRig;
 import static cn.starfall.blueprint.client.BestMechGeometry.*;
 import static cn.starfall.blueprint.client.BestMechGeometry.Feature.*;
 import static cn.starfall.blueprint.client.BestMechGeometry.Material.*;
@@ -19,6 +20,25 @@ final class FinalMechModules {
         }
         // Three stepped contact shoes form the crown around the tool rather than over its bit.
         for (int i=0;i<3;i++) collar.box(CYAN_LAMP,-4.6f+i*3.7f,-3.6f,-3,2,1,5);
+    }
+
+    static void launcher(Shape hull, float width, float height) {
+        Shape mount = hull.child(EXPLOSIVE, STATIC, -13 * width, -20 * height, 5 * width, 0, 0);
+        mount.box(STEEL,-3,0,-2,6,9,5).box(GOLD,-4,3,-3,8,1,6);
+        Shape pod = mount.child(null, STATIC,0,0,0,BestMechRig.POD_PITCH - BestMechRig.HULL,0);
+        pod.box(GRAPHITE,-5,-3.5f,-7,10,7,14).box(RUST,-5.3f,-3.9f,-6,10.6f,.8f,11)
+                .box(STEEL,-5.2f,-3.6f,-7.7f,10.4f,7.2f,1.3f);
+        for (int side : new int[]{-1,1}) {
+            for (int j=0;j<4;j++) pod.box(SILVER,side*5-.25f,-2,1+j*1.3f,.5f,4,.55f);
+            pod.box(GOLD,side*5-.35f,-3,-5,.7f,6,1);
+        }
+        for (int tube=0;tube<6;tube++) {
+            float x=BestMechRig.tubeX(tube), y=BestMechRig.tubeY(tube);
+            pod.box(SILVER,x-1.45f,y-1.45f,-8.6f,2.9f,2.9f,1.3f)
+                    .box(BLACK,x-1.2f,y-1.2f,-8.8f,2.4f,2.4f,.3f)
+                    .box(RED_LAMP,x-.65f,y-.65f,-9,1.3f,1.3f,.25f)
+                    .box(BLACK,x-1,y-1,7,2,2,.45f);
+        }
     }
 
     static void capacitor(Shape hull, float width, float height) {
@@ -49,6 +69,14 @@ final class FinalMechModules {
 
         // Recoiling twin-rail electromagnetic accelerator barrel.
         Shape barrel = turret.child(null, CHARGE_RAIL, 0, 0, 0, 0, 0);
+        for (int i=0;i<6;i++) {
+            Shape coil = barrel.child(null, RAIL_COIL, 0, 0, -6-i*4.7f, 0, 0);
+            for (int side : new int[]{-1,1}) coil.box(CYAN_LAMP,side*1.82f-.24f,-1.32f,-.5f,.48f,2.64f,1);
+        }
+        for (int side : new int[]{-1,1}) {
+            Shape vent = turret.child(null,side<0?LEFT_VANE:RIGHT_VANE,side*4.9f,-1.9f,2,0,0);
+            for (int i=0;i<4;i++) vent.box(STEEL,-.22f,0,2*i,.44f,3.8f,1.15f);
+        }
         // Inner dark accelerator spine + glowing plasma acceleration channel.
         barrel.box(BLACK, -1.5f, -1.35f, -34.5f, 3.0f, 2.7f, 30.5f)
                 .box(CYAN_LAMP, -.85f, -.75f, -35.8f, 1.7f, 1.5f, 31.8f)

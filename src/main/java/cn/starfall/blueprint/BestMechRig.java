@@ -46,6 +46,18 @@ public record BestMechRig(float width, float height) {
         return new Vec3(p.x, p.y, p.z);
     }
 
+    public static final float POD_PITCH = -.52f;
+    public static float tubeX(int index) { return (index % 3 - 1) * 3.1f; }
+    public static float tubeY(int index) { return index < 3 ? -1.55f : 1.55f; }
+    public Vec3 tubeOffset(float yaw, int index) {
+        Vector3f p = new Matrix4f().rotateY(Mth.PI - yaw * Mth.DEG_TO_RAD)
+                .scale(-BestMechSize.PIXEL, -BestMechSize.PIXEL, BestMechSize.PIXEL)
+                .translate(0, 24 - 1.501f * 16 - 33.5f * height, 0).rotateX(HULL)
+                .translate(-13 * width, -20 * height, 5 * width).rotateX(POD_PITCH - HULL)
+                .transformPosition(new Vector3f(tubeX(index), tubeY(index), -9));
+        return new Vec3(p.x, p.y, p.z);
+    }
+
     /** World-space muzzle offset of the dorsal-left shoulder heavy railgun turret. */
     public Vec3 railgunOffset(float yawDegrees, float pitchDegrees) {
         float pitch = pitchDegrees * Mth.DEG_TO_RAD;

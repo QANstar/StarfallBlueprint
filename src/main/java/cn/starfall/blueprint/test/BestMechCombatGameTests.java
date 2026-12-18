@@ -15,7 +15,7 @@ public final class BestMechCombatGameTests {
         var systems=mech.combatSystems();
         var root=new CompoundTag(); var state=new CompoundTag();
         state.putString("Weapon",BestMechCombatSystems.SNIPER); state.putString("Drone",BestMechCombatSystems.ATTACK_DRONE);
-        state.putInt("Cooldown",40); state.putInt("DroneCooldown",30); root.put(BestMechCombatSystems.STATE,state);
+        state.putInt("DroneCount",1); state.putInt("Cooldown",40); state.putInt("DroneCooldown",30); root.put(BestMechCombatSystems.STATE,state);
         systems.load(root); var saved=new CompoundTag(); systems.save(saved);
         h.assertTrue(saved.equals(root),"Packing preserves physical components and cooldowns");
         h.assertTrue(mech.visualWeaponKey().equals(BestMechCombatSystems.SNIPER)

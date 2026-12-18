@@ -66,7 +66,15 @@ public final class BestMechDrone extends Entity {
 
     /** Calm rear-dorsal escort formation hovering behind and above the mech's shoulders. */
     public Vec3 anchor(BestMechEntity owner) {
-        return anchorAt(owner.position(), owner.yBodyRot, owner.getBbHeight(), owner.tickCount, entityData.get(FORMATION));
+        Vec3 normal = anchorAt(owner.position(), owner.yBodyRot, owner.getBbHeight(), owner.tickCount, entityData.get(FORMATION));
+        Vec3 dock = owner.position().add(0,owner.getBbHeight()*.79,0);
+        Vec3 forward = Vec3.directionFromRotation(0, owner.yBodyRot);
+        if (owner.getControllingPassenger() == null || owner.isolated()) return dock.lerp(normal,.32);
+        if (owner.flying()) return normal.subtract(forward.scale(1.2)).add(0,-.85,0);
+        if (owner.getDeltaMovement().horizontalDistance() > .31) return dock.lerp(normal,.61).subtract(forward.scale(1.4));
+        if (owner.weaponOut() && kind() == BestMechDrones.Kind.ATTACK) return normal.add(forward.scale(3.45));
+        if (owner.repairBeaming() && kind() == BestMechDrones.Kind.MAINTENANCE) return normal.lerp(owner.repairEnd(),.7);
+        return normal;
     }
 
     private Vec3 anchorAt(Vec3 basePos, float bodyYawDeg, float height, double timeTicks, int slotIdx) {
@@ -113,9 +121,7 @@ public final class BestMechDrone extends Entity {
             Entity cand = level().getEntity(ownerId());
             BestMechEntity owner = cand instanceof BestMechEntity m && m.isAlive() ? m : null;
             boolean task = entityData.get(TASK_ACTIVE);
-            Vec3 target = (!task && owner != null)
-                    ? anchorAt(owner.position(), owner.yBodyRot, owner.getBbHeight(), owner.tickCount, entityData.get(FORMATION))
-                    : position();
+            Vec3 target = position();
             float targetYaw = (!task && owner != null) ? owner.yBodyRot : getYRot();
             if (smoothPos == null || smoothPos.distanceToSqr(target) > 324.0) {
                 smoothPos = prevSmoothPos = target;
@@ -152,10 +158,23 @@ public final class BestMechDrone extends Entity {
             desiredYaw = owner.yBodyRot;
             lerpRate = 0.22;
         }
+        Vec3 dock = owner.position().add(0,owner.getBbHeight()*.78,0);
+        desired = clearPath(level,dock,desired);
         Vec3 current = position();
         Vec3 next = current.distanceToSqr(desired) > 324.0 ? desired : current.lerp(desired, lerpRate);
-        setPos(next);
+        if (current.distanceToSqr(desired) <= 324 && clearPath(level,current,next).distanceToSqr(next) > .001)
+            next = clearPath(level,current,dock);
+        if (level.noCollision(this,getBoundingBox().move(next.subtract(current)))) setPos(next);
+        else setPos(dock);
         setYRot(net.minecraft.util.Mth.rotLerp(0.25f, getYRot(), desiredYaw));
+    }
+
+    private Vec3 clearPath(ServerLevel level, Vec3 from, Vec3 to) {
+        if (!BestMechMissile.chunksLoaded(level, from, to)) return from;
+        var hit = level.clip(new net.minecraft.world.level.ClipContext(from, to,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return to;
+        return from.add(to.subtract(from).normalize().scale(Math.max(0,from.distanceTo(hit.getLocation()) - .48)));
     }
 
     @Override public boolean isPickable() { return false; }

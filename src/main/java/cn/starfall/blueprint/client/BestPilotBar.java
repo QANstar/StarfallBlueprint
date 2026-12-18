@@ -178,8 +178,8 @@ final class BestPilotBar {
             case 17 -> BestMechClient.GUIDANCE.getTranslatedKeyMessage().getString()+" "
                     +(m.missileMode().cruise()?"巡航":"手动")+" · "+BestMechClient.PAYLOAD.getTranslatedKeyMessage().getString()
                     +" "+m.missileMode().round().label+" ×"+(m.syncedAmmo()<0 || Minecraft.getInstance().player.isCreative()?"∞":m.syncedAmmo())
-                    +" · 左单发 / 右三联";
-            case 18 -> "重型轨道炮  ·  左键蓄力穿甲 / 右键超载重炮";
+                    +" · 左单发 / 右六联";
+            case 18 -> "重型轨道炮  ·  左键普通 / 右键超载";
             case 19 -> "工程维修仪  ·  左键维修友方机甲 / 右键自身整备";
             case BestPilotLayout.EMPTY_ID -> m.pilotMask(slot) == 0 ? "空槽  ·  在终端配置" : "暂无兼容装备";
             default -> gearName(id).getString() + (Integer.bitCount(m.pilotOptions(slot)) > 1

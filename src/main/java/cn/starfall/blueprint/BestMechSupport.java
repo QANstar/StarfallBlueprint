@@ -147,9 +147,16 @@ public final class BestMechSupport {
         }
     }
 
+    private static boolean eligible(BestMechEntity source, Player pilot, LivingEntity target) {
+        return target != source && target != pilot && target.isAlive() && !target.isSpectator()
+                && (target.getHealth() < target.getMaxHealth() || target instanceof BestMechEntity m
+                    && (m.wear() > 0 || m.heat() > 0 || m.energy() < m.capacity()))
+                && isFriendly(source, target) && target.level().mayInteract(pilot, target.blockPosition());
+    }
     /** Active Engineering Mech repair welder: left-hold repairs aimed allied mech, right-hold self-repairs. */
     static boolean sustainRepairBeam(BestMechEntity mech, Player pilot, boolean selfMode) {
-        if (!(mech.level() instanceof ServerLevel level) || !mech.engineeringCapable() || !mech.isAlive()) return false;
+        if (!(mech.level() instanceof ServerLevel level) || !mech.engineeringCapable() || !mech.isAlive()
+                || mech.getControllingPassenger() != pilot || !mech.qualifiedFor(pilot) || !level.mayInteract(pilot, mech.blockPosition())) return false;
         boolean creative = pilot.isCreative();
         int pulseCost = creative ? 0 : 1500;
         if (!creative && !mech.ready(pulseCost)) return false;
@@ -157,6 +164,7 @@ public final class BestMechSupport {
         boolean boosted = mech.hasRepairModule() || mech.hasFriendlyRepairModule();
         if (selfMode) {
             if (mech.getHealth() >= mech.getMaxHealth() && mech.wear() == 0 && mech.heat() == 0) return false;
+            mech.trackRepair(mech.getId());
             mech.setRepairBeam(true, mech.position().add(0, mech.getBbHeight() * 0.55, 0));
             if (mech.tickCount % 5 == 0) {
                 if (!creative) mech.spendSystems(pulseCost, 0, 0);
@@ -180,8 +188,8 @@ public final class BestMechSupport {
         double nearest = eye.distanceToSqr(end);
         net.minecraft.world.phys.Vec3 hitPos = end;
         for (var e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(eye, end).inflate(1.2),
-                c -> c != mech && c != pilot && c.isAlive() && isFriendly(mech, c))) {
-            var clip = e.getBoundingBox().inflate(0.55).clip(eye, end);
+                c -> eligible(mech, pilot, c))) {
+            var clip = e.getBoundingBox().clip(eye, end);
             if (clip.isPresent() && eye.distanceToSqr(clip.get()) < nearest) {
                 nearest = eye.distanceToSqr(clip.get());
                 bestTarget = e;
@@ -191,14 +199,21 @@ public final class BestMechSupport {
         // Fallback: prefer nearest friendly damaged mech in front cone within 14 blocks.
         if (bestTarget == null) {
             net.minecraft.world.phys.Vec3 look = pilot.getLookAngle().normalize();
-            double bestDist = reach * reach;
+            double bestScore = Double.MAX_VALUE;
             for (var other : level.getEntitiesOfClass(BestMechEntity.class, mech.getBoundingBox().inflate(reach),
-                    m -> m != mech && m.isAlive() && isFriendly(mech, m))) {
+                    m -> eligible(mech, pilot, m))) {
                 net.minecraft.world.phys.Vec3 center = other.getBoundingBox().getCenter();
                 net.minecraft.world.phys.Vec3 to = center.subtract(eye);
                 double d2 = to.lengthSqr();
-                if (d2 < bestDist && d2 > 1e-4 && to.normalize().dot(look) > 0.78) {
-                    bestDist = d2;
+                double dot = to.normalize().dot(look);
+                boolean locked = other.getId() == mech.repairTarget();
+                if (d2 > reach * reach || dot < (locked ? .91 : .96)) continue;
+                if (level.clip(new net.minecraft.world.level.ClipContext(eye, center,
+                        net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, pilot))
+                        .getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
+                double score = 1 - dot + d2 * .00005 - (locked ? .025 : 0);
+                if (score < bestScore) {
+                    bestScore = score;
                     bestTarget = other;
                     hitPos = center;
                 }
@@ -206,18 +221,24 @@ public final class BestMechSupport {
         }
         if (bestTarget == null) return false;
 
+        mech.trackRepair(bestTarget.getId());
         mech.setRepairBeam(true, hitPos);
         if (mech.tickCount % 4 == 0) {
             boolean applied = false;
             if (bestTarget instanceof BestMechEntity allyMech) {
-                boolean hasSteel = findSupply(mech, "steel") >= 0;
+                boolean hasSteel = allyMech.getHealth() < allyMech.getMaxHealth() && findSupply(mech, "steel") >= 0;
                 int energyShare = (!creative && mech.energy() > mech.capacity() / 5 && allyMech.energy() < allyMech.capacity())
                         ? Math.min(20_000, allyMech.capacity() - allyMech.energy()) : (creative && allyMech.energy() < allyMech.capacity() ? 20_000 : 0);
+                if (!creative) energyShare = Math.min(energyShare, mech.energy() - pulseCost);
+                boolean cooling = allyMech.heat() > 0;
                 float hpGain = (boosted ? 6f : 4f) * (hasSteel ? 1.5f : 1f);
                 applied = allyMech.repairFromBeam(hpGain, boosted ? 65 : 45, boosted ? 80 : 60, energyShare);
                 if (applied && !creative) {
                     mech.spendSystems(pulseCost + energyShare, 2, 0);
-                    if (hasSteel && mech.tickCount % 24 == 0) {
+                    if (cooling) level.sendParticles(ParticleTypes.CLOUD, hitPos.x, hitPos.y, hitPos.z, 3, .22, .24, .22, .035);
+                    if (hasSteel) level.sendParticles(ParticleTypes.FLAME, hitPos.x, hitPos.y, hitPos.z, 3, .12, .12, .12, .025);
+                    if (hasSteel && ++mech.steelPulses >= 6) {
+                        mech.steelPulses = 0;
                         int sSlot = findSupply(mech, "steel");
                         if (sSlot >= 0) { mech.cargo().getItem(sSlot).shrink(1); mech.cargo().setChanged(); }
                     }

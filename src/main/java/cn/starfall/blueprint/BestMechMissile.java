@@ -34,6 +34,9 @@ public final class BestMechMissile extends Entity {
     private LivingEntity focus;
     private UUID pilotId, mechId;
     private boolean tianpu, friendlyFire, terrainDamage, fireControl;
+    private Vec3 course;
+    private double flightSpeed;
+    void setCourse(Vec3 point, Vec3 launch) { course = point; flightSpeed = launch.horizontalDistance(); }
     private double remaining;
     public BestMechMissile(EntityType<? extends BestMechMissile> type, Level level) { super(type, level); noPhysics=true; }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) { builder.define(ROUND_SYNC, 0); }
@@ -75,18 +78,25 @@ public final class BestMechMissile extends Entity {
                 || !world.mayInteract(pilot,blockPosition())) { discard(); return; }
         if (mode.cruise()) {
             velocity = velocity.add(0, -CRUISE_GRAVITY, 0);
-            if (focus!=null && !trackable(world,pilot,mech,focus)) focus=null;
+            if (tickCount > 4 && focus!=null && !trackable(world,pilot,mech,focus)) focus=null;
             if (focus==null && tickCount%4==1) {
                 focus=world.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(18),
                         mob -> trackable(world,pilot,mech,mob)).stream()
                         .min(java.util.Comparator.comparingDouble(mob -> mob.distanceToSqr(this))).orElse(null);
             }
-            if (focus!=null) {
-                Vec3 toTarget = focus.getBoundingBox().getCenter().subtract(position());
+            if (focus!=null && tickCount > 1) {
+                Vec3 center = focus.getBoundingBox().getCenter();
+                Vec3 lead = focus.getDeltaMovement().scale(Math.min(8, center.distanceTo(position()) / 1.8));
+                if (lead.lengthSqr() > 16) lead = lead.normalize().scale(4);
+                Vec3 toTarget = center.add(lead).subtract(position());
+                if (toTarget.horizontalDistance() > 13) {
+                    double climb = tickCount <= 4 ? .62 : Math.clamp((center.y + 6 - getY()) * .13, -.18, .24);
+                    toTarget = new Vec3(toTarget.x, toTarget.horizontalDistance() * climb, toTarget.z);
+                }
                 double dist = toTarget.length();
                 if (dist > 1e-4) {
                     double speed = Math.max(1.55, velocity.length());
-                    double turn = dist < 10.0 ? 0.62 : dist < 20.0 ? 0.36 : 0.22;
+                    double turn = dist < 10.0 ? 0.88 : dist < 20.0 ? 0.36 : 0.22;
                     Vec3 desired = toTarget.scale(1.0 / dist);
                     velocity = velocity.normalize().lerp(desired, turn).normalize().scale(speed);
                 }
@@ -94,6 +104,12 @@ public final class BestMechMissile extends Entity {
             setDeltaMovement(velocity);
         } else {
             velocity = velocity.add(0, -GRAVITY, 0);
+
+            if (course != null && tickCount == 2 && flightSpeed > .1) {
+                Vec3 delta = course.subtract(position());
+                double ticks = Math.max(1, delta.horizontalDistance() / flightSpeed);
+                velocity = delta.scale(1 / ticks).add(0, GRAVITY * (ticks - 1) * .5, 0);
+            }
             setDeltaMovement(velocity);
         }
         if (tickCount%2==0 && (mode.cruise() || mode.round()!=BestMissileMode.Round.BLAST))
@@ -130,6 +146,8 @@ public final class BestMechMissile extends Entity {
         setPos(to); remaining-=length;
         setYRot((float)Math.toDegrees(Math.atan2(-velocity.x,velocity.z)));
         setXRot((float)-Math.toDegrees(Math.atan2(velocity.y,velocity.horizontalDistance())));
+        if (course != null && mode.round() == BestMissileMode.Round.CLUSTER && velocity.y < 0
+                && to.y >= course.y && to.distanceToSqr(course) < 7) { impact(world,pilot,mech,null,to); discard(); return; }
         if (remaining<=0) { impact(world,pilot,mech,null,to); discard(); }
     }
     private boolean trackable(ServerLevel world, ServerPlayer pilot, BestMechEntity mech, LivingEntity mob) {

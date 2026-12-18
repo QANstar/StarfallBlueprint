@@ -44,10 +44,10 @@ public final class BestMechMissiles {
         Vec3 dest = lock != null ? lock.getBoundingBox().getCenter() : aimPoint;
         Vec3 delta = dest.subtract(start);
         double dist = Math.max(1.0, delta.length());
-        double speed = 1.65;
+        double speed = switch (mode.round()) { case BLAST -> 1.95; case CLUSTER -> 1.32; case PULSE -> 1.65; };
         double flightTicks = dist / speed;
         double grav = mode.cruise() ? BestMechMissile.CRUISE_GRAVITY : BestMechMissile.GRAVITY;
-        double loft = Math.min(0.95, 0.5 * grav * flightTicks + extraLoft);
+        double loft = .5 * grav * (flightTicks + 1) + extraLoft;
         if (mode.cruise() && dist > 10.0) {
             loft = Math.min(0.90, loft + Math.min(0.28, (dist - 10.0) * 0.014));
         }
@@ -55,6 +55,19 @@ public final class BestMechMissiles {
         if (!Double.isFinite(motion.lengthSqr()) || motion.lengthSqr() < 1e-4) {
             motion = direction.normalize().scale(speed);
         }
+        missile.setCourse(dest, motion);
+        // Leave the inclined rack before diving. Limit rise under a low ceiling.
+        Vec3 up = start.add(0,.85,0);
+        var roof = mech.level().clip(new net.minecraft.world.level.ClipContext(start,up,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,mech));
+        double rise = Math.max(.55,motion.y);
+        if (roof.getType() != net.minecraft.world.phys.HitResult.Type.MISS)
+            rise = Math.min(rise,Math.max(0,roof.getLocation().y-start.y-.16));
+        if (mode.cruise() && lock != null && dist < 13) {
+            Vec3 exit = delta.multiply(1,0,1).normalize().scale(Math.min(1.35,delta.horizontalDistance()*.45));
+            Vec3 lateral = Vec3.directionFromRotation(0,mech.yBodyRot-90);
+            motion = exit.add(lateral.scale(Math.clamp(delta.dot(lateral),-1.3,1.3)-exit.dot(lateral))).add(0,rise,0);
+        } else if (!mode.cruise()) motion = new Vec3(motion.x,rise,motion.z);
         missile.setDeltaMovement(motion);
         missile.setYRot((float)Math.toDegrees(Math.atan2(-motion.x,motion.z)));
         missile.setXRot((float)-Math.toDegrees(Math.atan2(motion.y,motion.horizontalDistance())));

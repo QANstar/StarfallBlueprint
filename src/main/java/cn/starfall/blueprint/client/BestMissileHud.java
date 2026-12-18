@@ -13,7 +13,7 @@ import org.joml.Vector4f;
 final class BestMissileHud {
     private record Mark(int x,int y,int rank,int distance) {}
     private static final java.util.List<Mark> marks=new java.util.ArrayList<>();
-    private static int radius;
+    private static int radius, lastLock = -100, lastId = -1;
     private static BestMechEntity vehicle;
     private static final int AQUA=0xff69f5dc, AMBER=0xffffb750, SHADOW=0xc0121c29;
 
@@ -48,13 +48,16 @@ final class BestMissileHud {
             int d=i%9==0?2:0;
             g.fill(x-d,y,x+d+1,y+1,0xaa74efdf);
         }
-        String text=marks.isEmpty()?"搜索中":"锁定  "+marks.size();
+        int count = vehicle.missileLocks().length;
+        if (lastId != vehicle.getId()) { lastId = vehicle.getId(); lastLock = -100; }
+        if (count > 0) lastLock = vehicle.tickCount;
+        String text=count == 0 ? (vehicle.tickCount - lastLock < 18 ? "目标丢失" : "搜索中") : "锁定  "+count;
         int y=9,half=mc.font.width(text)/2+4,labelX=g.guiWidth()-half-7;
         g.fill(labelX-half,y-2,labelX+half,y+10,SHADOW);
         g.drawCenteredString(mc.font,text,labelX,y,marks.isEmpty()?AQUA:AMBER);
         for (int i=marks.size()-1;i>=0;i--) {
             Mark mark=marks.get(i);
-            int x=mark.x,y0=mark.y,r=mark.rank==1?11:8,color=mark.rank<=3?AMBER:AQUA;
+            int x=mark.x,y0=mark.y,r=mark.rank==1?11:8,color=mark.rank<=6?AMBER:AQUA;
             for (int sx=-1;sx<=1;sx+=2) for(int sy=-1;sy<=1;sy+=2) {
                 int a=x+sx*r,b=y0+sy*r;
                 int left=Math.min(a,a-sx*4),top=Math.min(b,b-sy*4);

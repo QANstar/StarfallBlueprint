@@ -66,10 +66,10 @@ public final class BestMechFinalSupportGameTests {
         h.assertTrue(!pet.hasEffect(MobEffects.REGENERATION) && mech.energy()==14000, "shutdown blocks support");
         mech.setIsolated(false); p.stopRiding(); mech.tickCount=280; BestMechSupport.tick(mech);
         h.assertTrue(!pet.hasEffect(MobEffects.REGENERATION) && mech.energy()==14000, "unpiloted support is inactive");
-        p.startRiding(mech, true); knowledge.putBoolean("confluence", false);
+        p.startRiding(mech, true); p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
         mech.tickCount=320; BestMechSupport.tick(mech);
         h.assertTrue(!pet.hasEffect(MobEffects.REGENERATION) && mech.energy()==14000, "unqualified pilot cannot trigger support");
-        knowledge.putBoolean("confluence", true);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); if (!p.isPassenger()) p.startRiding(mech,true);
         state = mech.stateTag(); state.putInt("Energy", BestMechSupport.CHANGCHUAN_COST); mech.loadState(state);
         mech.tickCount=360; BestMechSupport.tick(mech);
         h.assertTrue(pet.hasEffect(MobEffects.REGENERATION) && mech.energy()==0, "exact energy pays for one pulse");

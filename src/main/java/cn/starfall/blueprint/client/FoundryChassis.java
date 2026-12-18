@@ -132,6 +132,7 @@ final class FoundryChassis {
             pod.box(RUST,-3,-3,-4,6,4.2f,10).box(IVORY,-3.5f,-4,-4.8f,7,2.5f,11)
                .box(STEEL,-2.4f,-1,-5,4.8f,3,1).box(MINT_LAMP,-1.8f,0,-5.4f,3.6f,.85f,.6f);
         }
+        if (v == Variant.COMBAT || v == Variant.UNIVERSAL) FinalMechModules.launcher(hull, v.width, v.height);
         if (v == Variant.UNIVERSAL) {
             FinalMechModules.capacitor(hull, v.width, v.height);
             FinalMechModules.relay(hull);

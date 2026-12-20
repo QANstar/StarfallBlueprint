@@ -230,6 +230,19 @@ public final class EnergyExpansionGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void generatorPortsSupportRatedOutput(GameTestHelper h) {
+        String[] machines={"g01","g02","g03","g04","g05","g06","g07"};
+        int[] rates={500,640,500,1200,4000,800,640};
+        for(int i=0;i<machines.length;i++){
+            var be=machine(h,POS,machines[i]);
+            be.setPower(8000);
+            var port=be.energyPort(Direction.NORTH);
+            h.assertTrue(port.extractEnergy(8000,true)==rates[i],"Rated output: "+machines[i]);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="empty")
     public static void geothermalUsesOnlyUnconsumedHeatDirectlyBelowAndHonoursStops(GameTestHelper h) {
         var be = machine(h, POS, "g07");
         List<BlockState> sources = List.of(
@@ -239,7 +252,7 @@ public final class EnergyExpansionGameTests {
             Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, false),
             Blocks.SOUL_CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, false),
             lavaFlow(), Blocks.WATER.defaultBlockState(), Blocks.AIR.defaultBlockState());
-        int[] yields = {40, 60, 80, 160, 0, 0, 0, 0, 0};
+        int[] yields = {120, 180, 320, 640, 0, 0, 0, 0, 0};
         for (int i = 0; i < sources.size(); i++) {
             h.setBlock(POS.below(), sources.get(i));
             be.setPower(0);
@@ -258,26 +271,26 @@ public final class EnergyExpansionGameTests {
         tick(be);
         h.setBlock(POS.below(), Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, false));
         tick(be);
-        h.assertTrue(be.getPower() == 40, "Extinguishing a working campfire stops new generation immediately");
+        h.assertTrue(be.getPower() == 120, "Extinguishing a working campfire stops new generation immediately");
         h.setBlock(POS.below(), Blocks.LAVA);
         tick(be);
         h.setBlock(POS.below(), lavaFlow());
         tick(be);
         h.setBlock(POS.below(), Blocks.AIR);
         tick(be);
-        h.assertTrue(be.getPower() == 200, "Source becoming flowing or disappearing immediately stops heat");
+        h.assertTrue(be.getPower() == 760, "Source becoming flowing or disappearing immediately stops heat");
         h.setBlock(POS.below(), Blocks.MAGMA_BLOCK);
         be.stopped = true;
         tick(be);
-        h.assertTrue(be.getPower() == 200 && be.status == 8, "Outer block-entity tick honours manual stop");
+        h.assertTrue(be.getPower() == 760 && be.status == 8, "Outer block-entity tick honours manual stop");
         be.stopped = false;
         h.setBlock(POS.east(), Blocks.REDSTONE_BLOCK);
         h.assertTrue(be.redstoneStopped(), "Real adjacent redstone block powers the generator");
         tick(be);
-        h.assertTrue(be.getPower() == 200 && be.status == 8, "Outer tick honours redstone stop");
+        h.assertTrue(be.getPower() == 760 && be.status == 8, "Outer tick honours redstone stop");
         h.setBlock(POS.east(), Blocks.AIR);
         tick(be);
-        h.assertTrue(be.getPower() == 280 && h.getBlockState(POS.below()).is(Blocks.MAGMA_BLOCK), "Removing the stop resumes unconsumed heat");
+        h.assertTrue(be.getPower() == 1080 && h.getBlockState(POS.below()).is(Blocks.MAGMA_BLOCK), "Removing the stop resumes unconsumed heat");
         h.succeed();
     }
 
@@ -326,11 +339,11 @@ public final class EnergyExpansionGameTests {
                 IndustryEnergy.tick(second);
                 IndustryEnergy.tick(wheel);
                 IndustryEnergy.tick(wheel);
-                h.assertTrue(left.getPower() + right.getPower() == lavaBefore + 200,
-                    "Distinct flows from the same lava source share exactly one 200/t claim, round=" + round);
-                h.assertTrue(first.getPower() == 200 && second.getPower() == (round == 0 ? 0 : 200),
+                h.assertTrue(left.getPower() + right.getPower() == lavaBefore + 800,
+                    "Distinct flows from the same lava source share exactly one 800/t claim, round=" + round);
+                h.assertTrue(first.getPower() == 800 && second.getPower() == (round == 0 ? 0 : 800),
                     "The next tick releases the claim for the other generator, round=" + round);
-                h.assertTrue(wheel.getPower() == waterBefore + 100, "Water wheel keeps its independent once-per-tick water-source claim");
+                h.assertTrue(wheel.getPower() == waterBefore + 500, "Water wheel keeps its independent once-per-tick water-source claim");
                 for (int x : new int[]{1, 3}) {
                     h.assertTrue(h.getLevel().getFluidState(h.absolutePos(new BlockPos(x, 2, 2))).is(Fluids.FLOWING_LAVA),
                         "Molten flow is not consumed");
@@ -345,9 +358,9 @@ public final class EnergyExpansionGameTests {
             IndustryEnergy.tick(right);
             IndustryEnergy.tick(left);
             IndustryEnergy.tick(right);
-            h.assertTrue(left.getPower() == 400 && right.getPower() == 400,
-                "Independent source positions each generate 200 once even in a tick that already claimed another source");
-            h.assertTrue(wheel.getPower() == 200, "Changing lava claims does not alter water-wheel energy");
+            h.assertTrue(left.getPower() == 1600 && right.getPower() == 1600,
+                "Independent source positions each generate 800 once even in a tick that already claimed another source");
+            h.assertTrue(wheel.getPower() == 1000, "Changing lava claims does not alter water-wheel energy");
         } finally { h.getLevel().getServer().getWorldData().overworldData().setGameTime(time); }
         h.succeed();
     }
@@ -360,7 +373,7 @@ public final class EnergyExpansionGameTests {
             for (String kind : List.of("g06", "g07")) {
                 BlockPos pos = machineIndex++ == 0 ? POS : new BlockPos(3, 2, 3);
                 var be = machine(h, pos, kind);
-                int limit = kind.equals("g06") ? 200 : 160;
+                int limit = kind.equals("g06") ? 800 : 640;
                 be.setPower(5000);
                 var north = h.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, h.absolutePos(pos), Direction.NORTH);
                 var east = h.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, h.absolutePos(pos), Direction.EAST);

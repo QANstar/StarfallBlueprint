@@ -90,7 +90,10 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
     }
     public IEnergyStorage energyPort(Direction side){return new IEnergyStorage(){
         private int receiveLimit(){return MachineUpgrades.receiveLimit(IndustryBlockEntity.this,kind().equals("s02")&&peakCooldown==0&&peakTicks<100?2000:kind().equals("s02")?1000:2048);}
-        private int extractLimit(){return switch(kind()){case "g01"->500;case "g02","g07"->160;case "g03","g04"->100;case "g05"->2000;case "g06"->200;case "s02"->peakCooldown==0&&peakTicks<100?2000:1000;default->0;};}
+        private int extractLimit(){
+            if(kind().equals("s02"))return peakCooldown==0&&peakTicks<100?2000:1000;
+            return IndustryEnergy.outputLimit(kind());
+        }
         public int receiveEnergy(int max,boolean simulate){
             if(!canReceive()||max<=0)return 0;
             long now=level==null?0:level.getGameTime();int used=inputTick==now?inputThisTick:0;

@@ -132,7 +132,7 @@ public final class StarfallJeiPlugin implements IModPlugin {
         displays.forEach((key, recipes) -> registration.addRecipes(TYPES.get(key), recipes));
         registration.addItemStackInfo(CatalogueContent.stack("autocrafter", 1), net.minecraft.network.chat.Component.literal("兼容工作台配方及批量合成。放入产物样品，选择对应配方；每批基础消耗4000 XH、40刻。JEI仅展示配方，机器仍按服务端规则检查材料与品质。"));
         registration.addItemStackInfo(CatalogueContent.stack("g01", 1), net.minecraft.network.chat.Component.literal("使用原版／NeoForge燃烧API认可的燃料；每燃烧刻产生200 XH，以500 XH/t输出。煤／木炭每件320000 XH；岩浆桶4000000 XH并返还空桶。"));
-        registration.addItemStackInfo(CatalogueContent.stack("g05", 1), net.minecraft.network.chat.Component.literal("每1 mB生辉燃料发电1000 XH，最多消耗2 mB/t，输出2000 XH/t。"));
+        registration.addItemStackInfo(CatalogueContent.stack("g05", 1), net.minecraft.network.chat.Component.literal("每1 mB生辉燃料发电2000 XH，最多消耗2 mB/t，输出4000 XH/t。"));
     }
     public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime runtime) {
         if (Boolean.getBoolean("starfall.jeiCheck")) JeiIntegrationCheck.start(runtime, TYPES);

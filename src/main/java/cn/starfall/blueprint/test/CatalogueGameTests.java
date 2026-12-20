@@ -90,7 +90,7 @@ public final class CatalogueGameTests {
     @GameTest(template="empty")
     public static void generationFuelAndBioliquidAreConserved(GameTestHelper h){
         var be=machine(h,"g01");be.stock.set(13,new ItemStack(Items.COAL));for(int i=0;i<640;i++)IndustryEnergy.tick(be);h.assertTrue(be.getPower()==320000&&be.fuelHeat==0&&be.stock.get(13).isEmpty(),"One coal creates exactly 320k XH");
-        be=machine(h,"g05");be.tanks[0].fill(new FluidStack(CatalogueFluids.fluid("bio"),17),FluidAction.EXECUTE);for(int i=0;i<20;i++)IndustryEnergy.tick(be);h.assertTrue(be.getPower()==17000&&be.tanks[0].isEmpty(),"17mB bioliquid creates exactly 17k XH");h.succeed();
+        be=machine(h,"g05");be.tanks[0].fill(new FluidStack(CatalogueFluids.fluid("bio"),17),FluidAction.EXECUTE);for(int i=0;i<20;i++)IndustryEnergy.tick(be);h.assertTrue(be.getPower()==34000&&be.tanks[0].isEmpty(),"17mB bioliquid creates exactly 34k XH");h.succeed();
     }
     @GameTest(template="empty")
     public static void pumpsRespectFiniteWaterAndDewEnergy(GameTestHelper h){

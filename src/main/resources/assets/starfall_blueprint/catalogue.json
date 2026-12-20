@@ -3289,7 +3289,7 @@
       "purpose": {
         "summary": "在合适位置利用风力发电",
         "benefit": "减少对持续运煤的依赖。",
-        "operation": "选可用风场布置，80保底／160额定XH/t。",
+        "operation": "选可用风场布置，低空320／Y≥96时640XH/t。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABIUlEQVR4nGNgwAHExJT+M5ADxMSU/oNwx7QlYBoZY1PPiK65qKEJp+F9DXUo/Fev7jGCDYCZDtJ8Wz8CLHkhzwdFcWhyDJzt4WwBpt1s3RgYQZp3Hd6FYduOvScwxGAam5qnMDy8foPh8eNbDCwwxaeOnUFRXFebg2EASCMIgDTDAAuMcWDLGhTFkxb3M9Qf+8uw3lsBzHfwCWE4smsTg6ysGoo6JgxrGBgYLr1/jKIZHSCHBxM2zfgASPPquUuwGxC49QGc3WjFDDYMWQwEQJqRXcCCLAly8nqoQSAD9ARlSXMBAwHNIICsGcMFDFCArnnfyQPgRIMMQGkAnBJBCQkeNS5ISXUPIkmDFKMDkGYQjZKU8QGQJTBbCanFCnBZAgDvoHsUjVxJJAAAAABJRU5ErkJggg=="
@@ -3341,7 +3341,7 @@
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
       "purpose": {
         "summary": "利用环境水动力发电",
-        "benefit": "提供100XH/t的常规连续供能选择。",
+        "benefit": "提供500XH/t的常规连续供能选择。",
         "operation": "在有效环境水动力位置布置，不能循环同股水无限叠加发电。",
         "targets": []
       },
@@ -3395,7 +3395,7 @@
       "purpose": {
         "summary": "在白天把环境光转化为电力",
         "benefit": "让日间生产减少燃料消耗。",
-        "operation": "晴昼100、雨昼50、夜间0XH/t；接储能跨夜。",
+        "operation": "晴昼1200、雨昼600、夜间0XH/t；接储能跨夜。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABI0lEQVR4nGNgwAHExJT+M5ADxMSU/oNwx7QlYBoZY1PPiK65qKEJp+F9DXUo/Fev7jGCDYCZDtJcfmAeiiKTu2xgOjQ5Bi7m4WwBpt1s3RgYQZp3Hd6FYduOvScwxGAam5qnMDy8foPh8eNbDCwwxaeOnUFRXFebg2EASCMIgDTDAAuMcWDLGhTFa2NEGRjm7WUQ3nULzHfwCWE4smsTg6ysGoo6JgxrGBgY3q7IRNGMDpDDgwmrZjwApHn13CXYDXjrhuS8JGewYShiDAxgzcguYEGWBDt51y2IpiRnBuGI6aS5AATwaQYBZM0YLmCAAnTN+04eACcaZABKA+CUCEpIsKiZ8OMzXEEBBy+KYnQA0gyiUZIyPgCyBGYrIbVYAS5LAE+9ea1PSHFMAAAAAElFTkSuQmCC"
@@ -3804,7 +3804,7 @@
       "purpose": {
         "summary": "消耗生辉液发电",
         "benefit": "提供可再生燃料路线的更高额定供能。",
-        "operation": "输入生辉液，毛输出2000XH/t；辅机消耗单独扣算。",
+        "operation": "输入生辉液，毛输出4000XH/t；辅机消耗单独扣算。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABJUlEQVR4nGNgwAHExJT+M5ADxMSU/oNwx7QlYBoZY1PPiK65qKEJp+F9DXUo/Fev7jGCDYCZDtIc8DcaQ2P0Ak+G0OQYON/D2QJMu9m6MTCCNO86vAtD0469JzDEYBqbmqcwPLx+g+Hx41sMLDDFp46dQVFcV5uDYQBIIwiANMMAC4xxYMsaFMVru/sZbq5hYLCqlQXzHXxCGI7s2sQgK6uGoo4JwxoGBoa31x+jaEYHyOHBhE0zPgDSvHruEuwGHGtGaFYPgRiGLAYCIM04XWBVK8sgrCkLdj4IgNjo3sDrAhAA2QiyHaQZG0DWjBILDEgAXfO+kwfAiQYZgNIAOCWCEhIsapIk2+AK5j2vQlGMDkCaQTRKUsYHQJbAbCWkFivAZQkAHtl5dIPzXj4AAAAASUVORK5CYII="
@@ -4921,7 +4921,7 @@
       "name": "熔流发电机",
       "unit": "件",
       "icon": "machine",
-      "note": "仅利用非源流动岩浆，200XH/t；同一追溯岩浆源每tick共享200XH预算，分流或多机不倍增；源方块保持，不消耗岩浆；最多追溯64个已加载上游位置，找不到真实源或追溯被截断不发电。",
+      "note": "仅利用非源流动岩浆，800XH/t；同一追溯岩浆源每tick共享800XH预算，分流或多机不倍增；源方块保持，不消耗岩浆；最多追溯64个已加载上游位置，找不到真实源或追溯被截断不发电。",
       "external": false,
       "mass": null,
       "implementation_status": "server_verified",
@@ -4964,8 +4964,8 @@
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
       "purpose": {
         "summary": "利用流动岩浆发电",
-        "benefit": "提供200XH/t的环境供能选择，源方块保持。",
-        "operation": "仅非源流动岩浆有效，同一追溯源每tick共享200XH预算；最多追溯64个已加载上游位置，找不到真实源或截断不发电，分流多机不倍增。",
+        "benefit": "提供800XH/t的环境供能选择，源方块保持。",
+        "operation": "仅非源流动岩浆有效，同一追溯源每tick共享800XH预算；最多追溯64个已加载上游位置，找不到真实源或截断不发电，分流多机不倍增。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABG0lEQVR4nGNgwAHExJT+M5ADxMSU/oNwx7QlYBoZY1PPiK65qKEJp+F9DXUo/Fev7jGCDYCZDtJcrt6FVXPnzTI428PZAky72boxMII07zq8C0PDjr0nMMRgGpuapzA8vH6D4fHjWwwsMMWnjp1BUVxXm4NhAEgjCIA0wwALjHFgyxoUxeh8B58QhiO7NjHIyqqhiDNh8+/bVxsY8IHQ5Bj8BoDA27VCDLg0r567BLcBb0EaDycxMNjOw+oakGacLngLVSwc/A5sCIgvLBaA1wUsyJLIikGGvF2bhOEFZM0YBjCgAbBLGBgY9p08AE40yACUBsApEZSQYFFzzPA8XIHVeUMUxegApBlEoyRlfABkCcxWQmqxAlyWAAA7BHegIJJq3wAAAABJRU5ErkJggg=="
@@ -4975,7 +4975,7 @@
       "name": "地热发电机",
       "unit": "件",
       "icon": "machine",
-      "note": "只检测正下方热源：点燃普通篝火40、点燃灵魂篝火60、岩浆块80、岩浆源160XH/t；未点燃篝火与流动岩浆无效。热源不消耗，仅简化热源利用，不模拟温差。",
+      "note": "只检测正下方热源：点燃普通篝火120、点燃灵魂篝火180、岩浆块320、岩浆源640XH/t；未点燃篝火与流动岩浆无效。热源不消耗，仅简化热源利用，不模拟温差。",
       "external": false,
       "mass": null,
       "implementation_status": "server_verified",
@@ -5019,7 +5019,7 @@
       "purpose": {
         "summary": "利用正下方热源发电",
         "benefit": "以不消耗热源的简化方式利用环境热量。",
-        "operation": "正下方点燃篝火40、点燃灵魂篝火60、岩浆块80、岩浆源160XH/t；熄灭或流动岩浆无效，不模拟温差。",
+        "operation": "正下方点燃篝火120、点燃灵魂篝火180、岩浆块320、岩浆源640XH/t；熄灭或流动岩浆无效，不模拟温差。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABCElEQVR4nGNgwAHExJT+M5ADxMSU/oNwx7QlYBoZY1PPiK65qKEJp+F9DXUo/Fev7jGyIDsXpLlcvQu386CGezhbgGk3W7f/jCDNuw7vwlC7Y+8JDDGYxqbmKQwPr99gePz4FgMLTPGpY2dQFNfV5mAYANIIAiDNMMACYxzYsgZFMYj/dq0QmC0c/I7BwSeE4ciuTQyysmoo6phwe5iBgcF2Hlbh0OQYTBcgA5jNuDSvnruEgAtssdsMAiDNOF3wFo/NxLnAFrfNyC5ABizIHGGxACgLld538gAo0aBoBKUBUEoEJyRY1BwzPA9XYHXeEEUxOgBpBtFggpicB7IEZitBf2IDuCwBAMBiak1aEI5FAAAAAElFTkSuQmCC"
@@ -14196,7 +14196,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "可用地点80保底／160额定XH/t；九宫格中标明每格的批量扣量。 实际消耗1份Q0陨相晶料，属于首次陨相后的产能或供能升级。 配方已按钛硼分阶段规则调整，以本投料表完整件数为准。",
+      "note": "可用地点低空320／Y≥96时640XH/t；九宫格中标明每格的批量扣量。 实际消耗1份Q0陨相晶料，属于首次陨相后的产能或供能升级。 配方已按钛硼分阶段规则调整，以本投料表完整件数为准。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -14283,7 +14283,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "环境水动力100 XH/t；不按同股循环水重复增能。 实际消耗1份Q0陨相晶料，属于首次陨相后的产能或供能升级。 配方已按钛硼分阶段规则调整，以本投料表完整件数为准。",
+      "note": "环境水动力500 XH/t；不按同股循环水重复增能。 实际消耗1份Q0陨相晶料，属于首次陨相后的产能或供能升级。 配方已按钛硼分阶段规则调整，以本投料表完整件数为准。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -14374,7 +14374,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "晴昼100／雨昼50／夜0 XH/t；可用储能跨夜。 实际消耗1份Q0陨相晶料，属于首次陨相后的产能或供能升级。 配方已按钛硼分阶段规则调整，以本投料表完整件数为准。",
+      "note": "晴昼1200／雨昼600／夜0 XH/t；可用储能跨夜。 实际消耗1份Q0陨相晶料，属于首次陨相后的产能或供能升级。 配方已按钛硼分阶段规则调整，以本投料表完整件数为准。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -15041,7 +15041,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "生辉液1000XH/mB；毛2000XH/t；普通散热集成在机体内。",
+      "note": "生辉液2000XH/mB；毛4000XH/t；普通散热集成在机体内。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -16926,7 +16926,7 @@
       "seconds": 25,
       "energy": 0,
       "tools": [],
-      "note": "毛2000XH/t；整线净值另扣转化100k、种植80k、补水1k／25秒。",
+      "note": "毛4000XH/t；整线净值另扣转化100k、种植80k、补水1k／25秒。",
       "quality": "",
       "inherited": true,
       "balance": false,
@@ -19093,7 +19093,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "仅利用非源流动岩浆，200XH/t；同一追溯岩浆源每tick共享200XH预算，分流或多机不倍增；源方块保持，不消耗岩浆；最多追溯64个已加载上游位置，找不到真实源或追溯被截断不发电。 普通工作台每格扣1整件；不要求未来预留材料。本轮能源扩展已通过2026-10-23集中服务端验证114/114项（含7项EnergyExpansion），3.179秒，完整构建25秒；378份JSON、130条配方、17条原版映射静态核对通过。客户端、压力测试及全部第三方模组兼容未验收。",
+      "note": "仅利用非源流动岩浆，800XH/t；同一追溯岩浆源每tick共享800XH预算，分流或多机不倍增；源方块保持，不消耗岩浆；最多追溯64个已加载上游位置，找不到真实源或追溯被截断不发电。 普通工作台每格扣1整件；不要求未来预留材料。本轮能源扩展已通过2026-10-23集中服务端验证114/114项（含7项EnergyExpansion），3.179秒，完整构建25秒；378份JSON、130条配方、17条原版映射静态核对通过。客户端、压力测试及全部第三方模组兼容未验收。",
       "quality": "直接消耗1份Q0通用稳相晶料；P≥90%、I≥20、C0，不检查O。",
       "inherited": false,
       "balance": false,
@@ -19189,7 +19189,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "只检测正下方热源：点燃普通篝火40、点燃灵魂篝火60、岩浆块80、岩浆源160XH/t；未点燃篝火与流动岩浆无效。热源不消耗，仅简化热源利用，不模拟温差。 普通工作台每格扣1整件；不要求未来预留材料。本轮能源扩展已通过2026-10-23集中服务端验证114/114项（含7项EnergyExpansion），3.179秒，完整构建25秒；378份JSON、130条配方、17条原版映射静态核对通过。客户端、压力测试及全部第三方模组兼容未验收。",
+      "note": "只检测正下方热源：点燃普通篝火120、点燃灵魂篝火180、岩浆块320、岩浆源640XH/t；未点燃篝火与流动岩浆无效。热源不消耗，仅简化热源利用，不模拟温差。 普通工作台每格扣1整件；不要求未来预留材料。本轮能源扩展已通过2026-10-23集中服务端验证114/114项（含7项EnergyExpansion），3.179秒，完整构建25秒；378份JSON、130条配方、17条原版映射静态核对通过。客户端、压力测试及全部第三方模组兼容未验收。",
       "quality": "直接消耗1份Q0通用稳相晶料；P≥90%、I≥20、C0，不检查O。",
       "inherited": false,
       "balance": false,

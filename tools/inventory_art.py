@@ -1,7 +1,12 @@
-"""Original 16px inventory sprites. Run last after the individual resource generators."""
+"""Original inventory sprites. Run last after the individual resource generators."""
 from pathlib import Path
 import json
 from PIL import Image, ImageDraw
+
+if __package__:
+    from .machine_art import machine_icon
+else:
+    from machine_art import machine_icon
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'src/main/resources/assets/starfall_blueprint'
@@ -448,16 +453,14 @@ def tool(k):
             line(m[1],x+1,y+4,x+3,y+6)
             line(m[4],x+4,y,x+6,y+2)
         if k=='steel_fasteners':shape(steel,2,1,7,4,cut=1);rect(coal[0],4,2,5,3)
-    elif k in ('sample_case','best_service_kit','best_mech_medical_supply','sealed_box','lined_box','coated_box','best_workbench'):
-        m={'sample_case':wood,'best_service_kit':gold,'best_mech_medical_supply':iron,'sealed_box':iron,'lined_box':lilac,'coated_box':mint,'best_workbench':steel}[k]
+    elif k in ('sample_case','best_service_kit','best_mech_medical_supply','sealed_box','lined_box','coated_box'):
+        m={'sample_case':wood,'best_service_kit':gold,'best_mech_medical_supply':iron,'sealed_box':iron,'lined_box':lilac,'coated_box':mint}[k]
         shape(steel,5,2,10,5,cut=1);shape(m,1,5,14,13,cut=2);line(m[0],1,8,14,8);line(m[3],2,9,13,9)
         if k=='best_mech_medical_supply':rect(iron[4],3,5,12,13);sign(red,'plus',8,9)
         elif k=='best_service_kit':shape(coal,3,4,12,13,cut=2);sign(gold,'wrench',8,9)
         elif k=='sample_case':
             shape(wood,3,3,12,7,cut=1);shape(gold,6,7,9,9)
             gem(cyan,5,4,2);gem(lilac,10,3,2)
-        elif k=='best_workbench':
-            shape(wood,1,3,14,5);shape(coal,3,3,12,12,cut=1);sign(gold,'wrench')
         else:
             shape(steel,6,7,9,10);bolt(gold,7,8)
             if k=='lined_box':shape(lilac,2,3,13,5);line(paper[3],2,5,13,5)
@@ -617,154 +620,43 @@ def aerospace(k):
 
 
 CIRCUITS={'s01':(gold,'power'),'clean_module':(mint,'star'),'pressure_module':(red,'wave'),'control_board':(green,'grid'),'ore_indicator':(cyan,'bars'),'circuit_breaker':(red,'cross'),'esper_retuner':(violet,'wave')}
-PANELS={
- 'auto_blast_furnace':(red,'auto_smelt'),'auto_furnace':(flame,'auto_smelt'),'auto_smoker':(copper,'auto_smelt'),'auto_smith':(iron,'wrench'),'auto_stonecutter':(iron,'fan'),'auto_brewer':(violet,'drop'),'autocrafter':(gold,'grid'),
- 'g01':(gold,'power'),'g02':(blue,'power'),'g03':(green,'power'),'g04':(red,'power'),'g05':(violet,'power'),'g06':(flame,'wave'),'g07':(flame,'bars'),
- 's02':(cyan,'capacity'),'crusher':(iron,'speed'),'quarry':(cyan,'fortune'),'refiner':(violet,'fortune'),'bio_processor':(green,'drop'),'plant_cultivator':(green,'energy_saving'),'phase_extractor':(cyan,'star'),'dew':(mint,'drop'),'recycler':(green,'fan'),'press':(iron,'bulk'),'pump':(blue,'up'),'terminal':(green,'menu'),'supply_terminal':(gold,'menu'),'supply_crate':(gold,'plus'),'alloy_furnace':(gold,'auto_smelt'),'preparation_bench':(cyan,'grid'),
- 'pipe':(blue,'ring'),'item_duct':(gold,'ring'),'cable':(copper,'ring'),'energy_junction':(gold,'cross'),'item_router':(gold,'fan'),'item_extractor':(gold,'arrow'),'fluid_valve':(blue,'cross'),'damper':(cyan,'wave'),'busjoint':(copper,'cross'),'water_tank':(blue,'drop'),'rain_collector':(blue,'bulk'),
- 'fusion_window':(cyan,'ring'),'fusion_core':(cyan,'power'),'fusion_casing':(iron,'shield'),'fusion_port':(green,'cross'),'fusion_coil':(copper,'ring'),'fusion_control':(cyan,'menu'),
- 'lc_armor_assembler':(red,'shield'),'lc_armor_charger':(red,'power'),'lc_parts_fabricator':(red,'grid'),'lc_research_station':(red,'menu'),'lc_alloy_forge':(red,'auto_smelt'),
- 'esper_awakener':(violet,'star'),'esper_compute_unit':(violet,'grid'),'esper_launcher':(violet,'up'),'hj_assembler':(blue,'grid'),'hj_console':(blue,'menu'),'hj_launchpad':(blue,'up'),'hj_relay':(blue,'bars'),'hj_cluster_missile':(blue,'aim'),'blueprint_builder':(blue,'wrench'),'mech_maintenance_platform':(gold,'wrench'),
- 'phase_matrix_frame':(iron,'grid'),'phase_matrix_meteor':(cyan,'aim'),'phase_matrix_rutile':(copper,'aim'),'phase_matrix_borate':(green,'aim')}
+MACHINES = """
+auto_blast_furnace auto_furnace auto_smoker auto_smith auto_stonecutter auto_brewer autocrafter
+g01 g02 g03 g04 g05 g06 g07 s02 crusher quarry refiner bio_processor plant_cultivator
+phase_extractor dew recycler press pump terminal supply_terminal supply_crate alloy_furnace
+preparation_bench water_tank rain_collector fusion_window fusion_core fusion_casing fusion_port
+fusion_coil fusion_control lc_armor_assembler lc_armor_charger lc_parts_fabricator
+lc_research_station lc_alloy_forge esper_awakener esper_compute_unit esper_launcher
+hj_assembler hj_console hj_launchpad hj_relay hj_cluster_missile blueprint_builder
+mech_maintenance_platform phase_matrix_frame phase_matrix_meteor phase_matrix_rutile
+phase_matrix_borate electric_engine outpost_terminal hj_lance_laser hj_pulse_laser
+hj_missile_launcher machine_frame best_workbench
+""".split()
+CONDUITS = {
+ 'pipe':(blue,'ring'),'item_duct':(gold,'ring'),'cable':(copper,'ring'),'energy_junction':(gold,'cross'),'item_router':(gold,'fan'),'item_extractor':(gold,'arrow'),'fluid_valve':(blue,'cross'),'damper':(cyan,'wave'),'busjoint':(copper,'cross'),
+}
 
 
-PANELS.update(electric_engine=(gold,'fan'),outpost_terminal=(green,'shield'),
-              hj_lance_laser=(cyan,'star'),hj_pulse_laser=(red,'star'),hj_missile_launcher=(red,'rocket'))
-
-
-def machine(k):
-    a,symbol=PANELS[k]
-    if k in ('g02','g03','g04','hj_relay'):
-        shape(steel,7,5,8,13);shape(iron,3,13,12,14)
-        if k=='g02':
-            for points in [(7,6,3,3,6,1),(8,6,12,2,14,5),(8,7,12,10,9,12),(7,7,3,11,1,8)]:
-                shape(iron,*points)
-            gem(cyan,7,6,2)
-        elif k=='g03':
-            shape(wood,2,2,13,13,cut=4);shape(coal,3,3,12,12,cut=3)
-            for x,y in ((1,8),(3,3),(8,1),(13,3),(14,8),(12,12),(3,12)):
-                line(wood[4],7,7,x,y)
-            gem(gold,7,7,2);stamp(blue,0,12,'.33...33...33.../3223332233322333/2112221122211222')
-        elif k=='g04':
-            for x in (1,6,11):
-                for y in (3,8):shape(blue,x,y,x+3,y+3)
-            gem(gold,3,3,2)
+def conduit(k):
+    a,symbol=CONDUITS[k]
+    if k in ('pipe','item_duct','cable'):
+        shape(a,1,8,10,2,14,4,14,8,6,14,1,12);line(a[4],4,8,11,3)
+        if k=='cable':
+            shape(coal,4,6,8,3,13,8,9,11);line(copper[3],5,6,9,10)
+            for x in (1,3,5):line(gold[3],x,8+x,x+2,6+x)
         else:
-            shape(iron,4,13,7,3,11,13,8,11)
-            for x in (1,4,11,14):line(cyan[3],x,3,x,7)
-            gem(gold,7,5,2)
-        return
-    if k in ('hj_missile_launcher','hj_cluster_missile','hj_lance_laser','hj_pulse_laser'):
-        if 'missile' in k:
-            for x in (1,6,11):
-                y=1 if x==6 else 4
-                shape(iron,x,y+3,x+1,y,x+3,y+3,x+3,12,x,12)
-                rect(red[2],x,y+3,x+3,y+4);rect(flame[3],x+1,13,x+2,14)
-        else:
-            for x in ([2,6] if 'pulse' in k else [4]):
-                shape(steel,x,9,x+6,1,x+8,3,x+2,11)
-                line(a[3],x+2,8,x+7,2)
-        if k!='hj_cluster_missile':
-            shape(blue,3,9,12,12,cut=1);shape(steel,1,12,14,14)
-        return
-    if k in ('water_tank','bio_processor','dew','rain_collector','auto_brewer','g05'):
-        shape(iron,3,3,12,14,cut=2);shape(steel,4,4,11,12)
-        liquid={'auto_brewer':violet,'g05':green}.get(k,a)
-        rect(liquid[2],4,8,11,12);line(liquid[3],4,8,11,8);line(iron[4],5,5,5,10)
-        if k=='rain_collector':shape(blue,1,1,14,1,10,5,5,5);line(cyan[4],2,2,13,2)
-        elif k=='dew':
-            shape(coal,2,1,13,9,cut=2);sign(cyan,'cloud',8,5)
-        elif k=='auto_brewer':
-            shape(copper,6,1,9,4);shape(copper,10,2,14,4);bolt(rose,8,7)
-        elif k=='bio_processor':stamp(green,6,2,'....343/33.3432/23332../..23.../..2....')
-        elif k=='g05':shape(coal,4,3,11,12);sign(gold,'power')
-        else:shape(steel,3,1,12,3)
-        return
-    if k in ('pipe','item_duct','cable','busjoint','damper','item_router','item_extractor','fluid_valve','energy_junction'):
-        if k in ('pipe','item_duct','cable'):
-            shape(a,1,8,10,2,14,4,14,8,6,14,1,12);line(a[4],4,8,11,3)
-            if k=='cable':
-                shape(coal,4,6,8,3,13,8,9,11);line(copper[3],5,6,9,10)
-                for x in (1,3,5):line(gold[3],x,8+x,x+2,6+x)
-            else:
-                shape(iron,1,7,7,13,cut=2 if k=='pipe' else 0)
-                shape(a,2,8,6,12);rect(coal[0],3,9,5,11)
-                if k=='item_duct':rect(wood[3],3,9,5,11)
-        elif k=='damper':
-            for y in (4,7,10):shape(copper,4,y,11,y-2,11,y,4,y+2)
-            for y in (1,12):shape(steel,2,y,13,y+2)
-        else:
-            shape(iron,1,6,14,10)
-            if k in ('item_router','busjoint'):shape(a,6,1,9,14)
-            if k=='fluid_valve':shape(red,3,1,12,3);shape(steel,7,4,8,6)
-            shape(steel,3,4,12,13,cut=2)
-            sign(a,{'energy_junction':'power','item_router':'fan','fluid_valve':'drop'}.get(k,symbol),8,9)
-        return
-    if k in ('fusion_coil','fusion_window','fusion_casing','phase_matrix_frame'):
-        shape(steel,1,1,14,14,cut=2)
-        if k=='fusion_coil':
-            for y in (2,5,8,11):shape(copper,2,y,13,y+2,cut=1)
-        else:
-            rect((0,0,0,0) if k!='fusion_casing' else iron[2],3,3,12,12)
-            if k=='fusion_window':
-                rect(cyan[1],3,3,12,12);line(cyan[4],4,8,8,4);line(cyan[3],6,11,11,6)
-            for x in (2,12):
-                for y in (2,12):bolt(iron,x,y)
-        return
-    if k.startswith('phase_matrix_'):
-        shape(steel,1,9,7,6,14,9,14,12,8,14,1,12);gem(a,7,6,5)
-        line(a[3],2,11,7,13,13,11)
-        return
-    if k=='plant_cultivator':
-        shape(wood,1,9,14,9,12,14,3,14);shape(copper,1,9,14,10)
-        shape(green,7,6,9,2,14,1,13,5,8,7);shape(green,1,3,5,4,7,8,2,7)
-        line(green[3],7,9,7,6,11,4)
-        return
-    if k in ('press','crusher','auto_stonecutter','auto_smith','preparation_bench','mech_maintenance_platform','blueprint_builder','lc_parts_fabricator'):
-        shape(steel,2,7,13,14);shape(gold if k=='mech_maintenance_platform' else wood,1,10,14,12)
-        for x in (3,11):bolt(iron,x,11)
-        if k=='press':
-            for x in (2,12):shape(iron,x,1,x+1,9)
-            shape(gold,1,1,14,3);shape(steel,6,4,9,6);shape(iron,4,6,11,7);line(copper[3],5,9,10,9)
-        elif k=='crusher':
-            shape(iron,1,1,14,1,11,5,4,5)
-            for x in (1,8):
-                shape(steel,x,4,x+6,9,cut=2);gem(iron,x+3,6,2)
-        else:
-            shape(coal,3,1,13,10,cut=2)
-            sign(iron if k in ('auto_smith','auto_stonecutter') else a,{'auto_smith':'anvil','auto_stonecutter':'saw','lc_parts_fabricator':'hammer'}.get(k,symbol),8,6)
-        return
-    if k in ('auto_furnace','auto_blast_furnace','auto_smoker','alloy_furnace','lc_alloy_forge','g01','g06','g07'):
-        m=dict(auto_smoker=wood,alloy_furnace=gold,lc_alloy_forge=lilac,g01=copper,g06=red,g07=coal).get(k,iron)
-        for x in ([2,10] if k in ('auto_furnace','alloy_furnace') else [9]):
-            shape(steel,x,1,x+3,5)
-        shape(m,1,4,14,14,cut=1);shape(coal,3,6,12,13,cut=2)
-        sign(flame,'auto_smelt',8,9)
-        if k=='auto_blast_furnace':
-            for x in (4,7,10):line(iron[2],x,6,x,13)
-        if k=='auto_smoker':sign(paper,'mist',8,5)
-        if k=='g06':shape(red,11,1,14,11);line(flame[3],12,2,12,10)
-        if k=='g01':shape(coal,10,2,13,5,cut=1)
-        if k.startswith('g0'):
-            shape(coal,1,1,8,10);sign(gold,'power',5,6)
-            if k=='g07':line(flame[3],1,13,4,11,7,13,10,11,14,13)
-        return
-    m=coal if k.startswith('lc_') else blue if k.startswith('hj_') else lilac if k.startswith('esper_') else steel
-    symbol={'autocrafter':'grid','recycler':'recycle','electric_engine':'fan','lc_research_station':'book',
-            'hj_console':'screen','terminal':'screen','fusion_control':'wave','esper_launcher':'rocket',
-            'hj_launchpad':'rocket','quarry':'resonance_upgrade','pump':'drop','s02':'capacity',
-            'fusion_core':'coil','fusion_port':'power','hj_assembler':'hammer'}.get(k,symbol)
-    if k in ('supply_crate','autocrafter'):m=wood
-    if k.endswith(('terminal','console','control','station')):
-        shape(iron,6,10,9,14);shape(steel,3,13,12,14)
-        shape(m,1,1,14,11,cut=1);rect(coal[0],2,2,13,10);sign(a,symbol,8,6)
+            shape(iron,1,7,7,13,cut=2 if k=='pipe' else 0)
+            shape(a,2,8,6,12);rect(coal[0],3,9,5,11)
+            if k=='item_duct':rect(wood[3],3,9,5,11)
+    elif k=='damper':
+        for y in (4,7,10):shape(copper,4,y,11,y-2,11,y,4,y+2)
+        for y in (1,12):shape(steel,2,y,13,y+2)
     else:
-        shape(m,1,3,4,1,12,1,14,3,14,14,1,14)
-        line(a[2],4,2,11,2);shape(coal,2,4,13,13,cut=1)
-        rect(coal[0],4,5,12,12);sign(a,symbol,8,9)
-        if k in ('hj_launchpad','esper_launcher'):
-            shape(gold,1,1,3,14);line(gold[3],2,1,8,1)
-        if k=='pump':shape(blue,1,1,7,3);shape(blue,1,3,3,6)
+        shape(iron,1,6,14,10)
+        if k in ('item_router','busjoint'):shape(a,6,1,9,14)
+        if k=='fluid_valve':shape(red,3,1,12,3);shape(steel,7,4,8,6)
+        shape(steel,3,4,12,13,cut=2)
+        sign(a,{'energy_junction':'power','item_router':'fan','fluid_valve':'drop'}.get(k,symbol),8,9)
 
 
 def cube(m):
@@ -776,9 +668,6 @@ def cube(m):
 def block(k):
     if k=='boroglass':
         cube(mint);draw.polygon((2,6,7,8,7,12,2,10),fill=(0,0,0,0));line(mint[4],3,9,5,7);line(mint[3],10,10,13,7);return
-    if k=='machine_frame':
-        for x in (1,13):shape(steel,x,5,x+1,12)
-        cube(iron);draw.polygon((2,6,6,8,6,11,2,10),fill=(0,0,0,0));draw.polygon((10,8,13,6,13,10,10,11),fill=(0,0,0,0));line(steel[1],4,4,7,3,11,4,8,5,4,4);return
     if k.startswith('resonance_base_') or k.endswith('_ore') or 'ore_meteor' in k:
         name=k.removeprefix('resonance_base_');deep=name.startswith('deepslate');name=name.removeprefix('deepslate_').removesuffix('_ore')
         rocks={'stone':iron,'deepslate':coal,'granite':copper,'diorite':paper,'andesite':steel,'calcite':paper,'tuff':mint,'basalt':coal,'blackstone':coal,'end_stone':paper,'netherrack':red,'obsidian':violet,'ancient_debris':wood,'gilded_blackstone':coal,'nether_quartz':red,'nether_gold':red,'glowstone':gold,'amethyst_cluster':violet}
@@ -806,14 +695,16 @@ def block(k):
             shape(steel,1,10,7,12,14,10,14,12,8,14,1,12)
             line(cyan[3],1,11,8,13,14,11);gem(cyan if name!='ore_meteor_phase' else violet,8,12,2)
         return
-    machine(k)
+    raise ValueError(k)
 
 
 def sprite(k):
     global draw
+    if k in MACHINES:return machine_icon(k)
     image=blank();draw=ImageDraw.Draw(image)
     family,_,level=k.rpartition('_')
-    if k in PANELS or k in ('boroglass','machine_frame') or k.startswith('resonance_base_') or k.endswith('_ore') or 'ore_meteor' in k:block(k)
+    if k in CONDUITS:conduit(k)
+    elif k=='boroglass' or k.startswith('resonance_base_') or k.endswith('_ore') or 'ore_meteor' in k:block(k)
     elif k=='power_cell':
         shape(gold,6,1,9,3);shape(iron,3,3,12,14,cut=1);rect(coal[0],4,4,11,13)
         sign(green,'power',8,9)
@@ -838,15 +729,16 @@ def icons():
 
 
 def preview(images):
-    sheet=Image.new('RGB',(20*18,18*((len(images)+19)//20)),'#8b8b8b')
+    sheet=Image.new('RGB',(20*36,36*((len(images)+19)//20)),'#8b8b8b')
     seen={}
     for i,(key,image) in enumerate(images.items()):
-        sheet.paste(image,(i%20*18+1,i//20*18+1),image)
+        tile=image.resize((32,32),Image.Resampling.NEAREST)
+        sheet.paste(tile,(i%20*36+2,i//20*36+2),tile)
         data=image.tobytes()
         if data in seen:raise ValueError((seen[data],key))
         seen[data]=key
     (ROOT/'build').mkdir(exist_ok=True)
-    sheet.resize((sheet.width*3,sheet.height*3),Image.Resampling.NEAREST).save(ROOT/'build/inventory-art.png')
+    sheet.resize((sheet.width*2,sheet.height*2),Image.Resampling.NEAREST).save(ROOT/'build/inventory-art.png')
 
 
 def save_json(path, data):

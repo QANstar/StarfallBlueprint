@@ -1,6 +1,6 @@
 # 星落蓝图 · Starfall Blueprint
 
-**Minecraft 1.21.1 · NeoForge 21.1.228+ · Java 21 · 当前版本：`0.1.3`（开发原型）**
+**Minecraft 1.21.1 · NeoForge 21.1.228+ · Java 21 · 当前版本：`0.1.4`（开发原型）**
 
 一款围绕探索、工业制造、阵营科技与灾后重建展开的 Minecraft 模组。从赤钛与灰硼起步，勘探陨相矿脉，搭建营地与自动化产线，并逐步解锁工程机甲、模块化战甲、轨道航空与超能力体系。
 
@@ -69,7 +69,7 @@
 需要安装 **JDK 21**，首次构建需联网下载依赖：
 
 ```powershell
-# 构建模组 JAR（输出至 build/libs/starfall_blueprint-0.1.3.jar）
+# 构建模组 JAR（输出至 build/libs/starfall_blueprint-0.1.4.jar）
 .\gradlew.bat build
 
 # 启动开发环境客户端 / 服务端

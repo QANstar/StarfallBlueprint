@@ -268,9 +268,9 @@ public final class InteractionGameTests {
                 "Bottom hopper must deliver both batches: 20 crystals and two tailings parcels");
         h.assertTrue(bench.water == 500 && bench.energy == 240000 && bench.progress == 0 && bench.isEmpty(),
                 "Two real 200-tick batches consume two ore, 500mB and 80000XH from one coal");
-        h.assertTrue(count(top, StarfallBlueprint.RAW.get()) == 0 && count(top, Items.COAL) == 1
-                && count(side, Items.COAL) == 0 && count(side, StarfallBlueprint.RAW.get()) == 1
-                && bottom.isEmpty(), "Top accepts ore, side accepts coal, and wrong-port items stay in their source hoppers");
+        h.assertTrue(count(top, StarfallBlueprint.RAW.get()) == 0 && count(top, Items.COAL) == 0
+                && count(side, Items.COAL) == 0 && count(side, StarfallBlueprint.RAW.get()) == 0
+                && bottom.isEmpty(), "Both hoppers can supply materials and fuel");
         for (int slot = 0; slot < chest.getContainerSize(); slot++) {
             ItemStack stack = chest.getItem(slot);
             if (stack.isEmpty()) continue;
@@ -303,10 +303,9 @@ public final class InteractionGameTests {
         Container chest = (Container) h.getBlockEntity(chestPos);
         bench.water = 1000;
         bench.setChanged();
-        top.setItem(0, ore(2));
-        top.setItem(1, new ItemStack(Items.COAL));
-        side.setItem(0, new ItemStack(Items.COAL));
-        side.setItem(1, ore(1));
+        top.setItem(0, ore(1));
+        side.setItem(0, ore(1));
+        side.setItem(1, new ItemStack(Items.COAL));
         // No direct machine inventory insertion, extraction, or manual block-entity tick calls.
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(count(chest, StarfallBlueprint.CRYSTAL.get()) >= 10,

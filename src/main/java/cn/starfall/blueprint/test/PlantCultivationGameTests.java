@@ -359,14 +359,14 @@ public final class PlantCultivationGameTests {
         var top = h.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, h.absolutePos(POS), Direction.UP);
         var bottom = h.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, h.absolutePos(POS), Direction.DOWN);
         var fluid = h.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, h.absolutePos(POS), Direction.NORTH);
-        h.assertTrue(top != null && top.getSlots() == 3 && bottom != null && bottom.getSlots() == 4 && fluid != null,
-            "Actually registered ports expose top inputs 0..2 and bottom products 9..12");
+        h.assertTrue(top != null && top.getSlots() == 7 && bottom != null && bottom.getSlots() == 7 && fluid != null,
+            "Each face exposes inputs and outputs");
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             var side = h.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, h.absolutePos(POS), direction);
-            h.assertTrue(side == null || side.getSlots() == 0, "Horizontal faces expose no item slots: " + direction);
+            h.assertTrue(side != null && side.getSlots() == 7, "Horizontal automation: " + direction);
         }
-        h.assertTrue(Arrays.equals(be.getSlotsForFace(Direction.UP), new int[]{0, 1, 2})
-            && Arrays.equals(be.getSlotsForFace(Direction.DOWN), new int[]{9, 10, 11, 12}), "Sided slot indices retain their exact meaning");
+        h.assertTrue(Arrays.equals(be.getSlotsForFace(Direction.UP), new int[]{0, 1, 2, 9, 10, 11, 12})
+            && Arrays.equals(be.getSlotsForFace(Direction.DOWN), new int[]{0, 1, 2, 9, 10, 11, 12}), "Sided slot indices retain their exact meaning");
         h.assertTrue(fluid.fill(new FluidStack(Fluids.LAVA, 1000), FluidAction.SIMULATE) == 0
             && fluid.fill(new FluidStack(Fluids.LAVA, 1000), FluidAction.EXECUTE) == 0 && be.tanks[0].isEmpty(), "Real fluid capability rejects non-water without mutation");
         h.assertTrue(fluid.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.SIMULATE) == 1000 && be.tanks[0].isEmpty(), "Water fill simulation reserves nothing");

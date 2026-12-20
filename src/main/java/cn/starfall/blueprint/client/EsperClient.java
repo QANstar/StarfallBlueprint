@@ -133,6 +133,14 @@ public final class EsperClient {
             String key = font.plainSubstrByWidth(CAST[i].getTranslatedKeyMessage().getString(), 21);
             g.drawString(font, key, x + (23 - font.width(key)) / 2, y + 22, 0xffc6d7e3, false);
         }
+        int y = top + 51;
+        int goal = hud.goal();
+        String xp = "ESP " + hud.xp() + (goal > 0 ? "/" + goal : "");
+        g.fill(left, y, right, y + 16, 0xd41a2530);
+        g.drawString(font, xp, left + 4, y + 2, 0xffffde82, false);
+        g.fill(left + 3, y + 12, right - 3, y + 15, 0xff455565);
+        int width = goal == 0 ? 98 : 98 * Math.min(goal, hud.xp()) / goal;
+        g.fill(left + 3, y + 12, left + 3 + width, y + 15, 0xffffce56);
     }
 
     private EsperClient() {}

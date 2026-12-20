@@ -2,8 +2,10 @@ package cn.starfall.blueprint;
 
 import java.util.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -13,16 +15,19 @@ final class EsperCollapse {
     private static final class Excavation {
         final UUID owner;
         final int skillLevel;
+        final boolean preserveDurability;
         final List<BlockPos> cells = new ArrayList<>();
         int cursor;
 
-        Excavation(ServerPlayer player, Collection<BlockPos> slice, int level) {
+        Excavation(ServerPlayer player, Collection<BlockPos> slice, int level, boolean preserveDurability) {
+            this.preserveDurability = preserveDurability;
             owner = player.getUUID();
             skillLevel = level;
             cells.addAll(slice);
         }
 
         Excavation(ServerPlayer player, Vec3 center, double radius, int skillLevel) {
+            preserveDurability = false;
             owner = player.getUUID();
             this.skillLevel = skillLevel;
             Vec3 extent = new Vec3(radius, radius, radius);
@@ -34,10 +39,10 @@ final class EsperCollapse {
         }
     }
 
-    static void enqueueSlice(ServerPlayer player, Collection<BlockPos> cells, int level) {
+    static void enqueueSlice(ServerPlayer player, Collection<BlockPos> cells, int level, boolean preserveDurability) {
         if (!PlayerManual.allows(player, PlayerManual.ESPER)) return;
         var queue = PENDING.computeIfAbsent(player.serverLevel(), world -> new ArrayDeque<>());
-        if (queue.size() < 64) queue.addLast(new Excavation(player, cells, level));
+        if (queue.size() < 64) queue.addLast(new Excavation(player, cells, level, preserveDurability));
     }
 
     static void enqueue(ServerPlayer player, Vec3 center, double radius, int skillLevel) {
@@ -77,10 +82,22 @@ final class EsperCollapse {
             var state = world.getBlockState(pos);
             if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()
                     || state.getDestroySpeed(world, pos) < 0) continue;
-            if (player.gameMode.destroyBlock(pos)) {
+            if (destroyBlock(player, pos, work.preserveDurability)) {
                 broken++;
                 budget.blocks--;
             }
+        }
+    }
+
+    private static boolean destroyBlock(ServerPlayer player, BlockPos pos, boolean preserveDurability) {
+        var tool = player.getMainHandItem();
+        if (!preserveDurability || !tool.isDamageableItem()) return player.gameMode.destroyBlock(pos);
+        // Prevent breakage even at one durability while retaining the tool's harvest rules.
+        tool.set(DataComponents.UNBREAKABLE, new Unbreakable(false));
+        try {
+            return player.gameMode.destroyBlock(pos);
+        } finally {
+            tool.remove(DataComponents.UNBREAKABLE);
         }
     }
 

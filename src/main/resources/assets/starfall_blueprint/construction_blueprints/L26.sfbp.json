@@ -771,7 +771,11 @@
         4,
         -7
       ],
-      "block": "starfall_blueprint:item_duct"
+      "block": "starfall_blueprint:item_router",
+      "properties": {
+        "facing": "west",
+        "routing": "2"
+      }
     },
     {
       "pos": [

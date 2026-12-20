@@ -26,7 +26,7 @@ final class EsperWarp {
                 cells.add(BlockPos.containing(point.add(side.scale(offset))));
         }
         if (cells.isEmpty()) return false;
-        EsperCollapse.enqueueSlice(p, cells, level);
+        EsperCollapse.enqueueSlice(p, cells, level, true);
         Vec3 stop = end;
         // Test parallel strips instead of inflating the ray vertically as the ability grows.
         for (var target : world.getEntitiesOfClass(LivingEntity.class, new AABB(from, stop).inflate(half + 1),

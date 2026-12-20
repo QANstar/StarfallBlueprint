@@ -32,6 +32,17 @@ public final class MachineUpgradeGameTests {
         h.assertTrue(be.idle()&&output(be,Items.IRON_BLOCK)==1&&be.getPower()==15254&&be.stock.get(16).getCount()==2&&be.stock.get(21).getCount()==2,"Reload settles once with exact budget and retains every module");h.succeed();
     }
     @GameTest(template="empty")
+    public static void furnaceBaseBatchOnCoal(GameTestHelper h){
+        var be=machine(h,"auto_furnace");
+        be.stock.set(0,new ItemStack(Items.RAW_IRON,5));
+        be.stock.set(13,new ItemStack(Items.COAL));
+        ticks(be,199);
+        h.assertTrue(be.stock.get(0).getCount()==1 && output(be,Items.IRON_INGOT)==0,"Reserve exactly four inputs");
+        ticks(be,1);
+        h.assertTrue(output(be,Items.IRON_INGOT)==4 && be.fuelHeat==160000,"Four ingots in 200 ticks on half a coal");
+        h.succeed();
+    }
+    @GameTest(template="empty")
     public static void furnaceStackedBulkConsumesEveryLaneAndPreservesExperience(GameTestHelper h){
         var be=machine(h,"auto_furnace");be.stock.set(0,new ItemStack(Items.RAW_IRON,6));be.stock.set(20,CatalogueContent.stack("bulk_1",2));be.setPower(320000);ticks(be,400);
         h.assertTrue(be.idle()&&output(be,Items.IRON_INGOT)==6&&be.stock.get(0).isEmpty()&&be.getPower()==56000&&be.experience>0,"Two stacked bulk modules consume six real inputs, 264000 XH and produce six outputs with XP");h.succeed();

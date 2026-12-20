@@ -13,6 +13,24 @@ import net.neoforged.neoforge.gametest.*;
 @GameTestHolder(StarfallBlueprint.ID)
 @PrefixGameTestTemplate(false)
 public final class PressGameTests {
+    @GameTest(template="empty",timeoutTicks=180)
+    public static void pressReceivesIronThroughHorizontalDuct(GameTestHelper h){
+        var be=machine(h);
+        var pos=new BlockPos(1,2,1);
+        var operator=net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(h.getLevel());
+        var menu=(IndustryMenu)be.createMenu(1,operator.getInventory(),operator);
+        h.assertTrue(menu.getSlot(0).mayPlace(new ItemStack(Items.IRON_INGOT)),"Manual insertion accepts iron");
+        h.setBlock(pos.south(),CatalogueContent.BLOCKS.get("item_duct").get());
+        h.setBlock(pos.south(2),CatalogueContent.BLOCKS.get("item_extractor").get());
+        h.setBlock(pos.south(3),Blocks.CHEST);
+        var source=(net.minecraft.world.Container)h.getBlockEntity(pos.south(3));
+        source.setItem(0,new ItemStack(Items.IRON_INGOT));
+        be.setPower(1000);
+        h.runAfterDelay(100,()->{
+            h.assertTrue(source.isEmpty()&&output(be,StarfallBlueprint.structural("iron_plate"))==1,"Duct feeds one ingot from the side");
+            h.succeed();
+        });
+    }
     private static IndustryBlockEntity machine(GameTestHelper h){var pos=new BlockPos(1,2,1);h.setBlock(pos,CatalogueContent.BLOCKS.get("press").get());return (IndustryBlockEntity)h.getBlockEntity(pos);}
     private static int output(IndustryBlockEntity be,Item item){return be.stock.subList(9,13).stream().filter(s->s.is(item)).mapToInt(ItemStack::getCount).sum();}
     @GameTest(template="empty")
@@ -28,15 +46,15 @@ public final class PressGameTests {
     @GameTest(template="empty")
     public static void pressPortsAndPausedSavedBatchNeverConsumeTwice(GameTestHelper h){
         var be=machine(h);var level=h.getLevel();var top=level.getCapability(Capabilities.ItemHandler.BLOCK,be.getBlockPos(),Direction.UP);var bottom=level.getCapability(Capabilities.ItemHandler.BLOCK,be.getBlockPos(),Direction.DOWN);var side=level.getCapability(Capabilities.ItemHandler.BLOCK,be.getBlockPos(),Direction.EAST);
-        h.assertTrue(top!=null&&bottom!=null&&side!=null&&side.getSlots()==0&&top.insertItem(0,new ItemStack(Items.COAL),false).is(Items.COAL),"Fixed ports reject fuel and unsupported input");
-        h.assertTrue(top.insertItem(0,new ItemStack(Items.IRON_INGOT),false).isEmpty(),"Top port feeds iron");be.setPower(1000);
+        h.assertTrue(top!=null&&bottom!=null&&side!=null&&side.getSlots()==13&&top.insertItem(0,new ItemStack(Items.COAL),false).is(Items.COAL),"All faces reject fuel and unsupported input");
+        h.assertTrue(side.insertItem(0,new ItemStack(Items.IRON_INGOT),false).isEmpty(),"Side port feeds iron");be.setPower(1000);
         for(int i=0;i<10;i++)IndustryBlockEntity.tick(level,be.getBlockPos(),be.getBlockState(),be);
         level.setBlock(be.getBlockPos().east(),Blocks.REDSTONE_BLOCK.defaultBlockState(),3);for(int i=0;i<20;i++)IndustryBlockEntity.tick(level,be.getBlockPos(),be.getBlockState(),be);
         h.assertTrue(be.progressTicks==10&&be.getPower()==750&&be.stock.get(0).isEmpty(),"Redstone stops the reserved batch without spending another ingot or energy");
         var tag=be.saveWithFullMetadata(level.registryAccess());be.loadWithComponents(tag,level.registryAccess());level.removeBlock(be.getBlockPos().east(),false);
         for(int i=9;i<13;i++)be.stock.set(i,new ItemStack(Items.COBBLESTONE,64));for(int i=0;i<20;i++)IndustryProcessing.tick(be);
         h.assertTrue(be.progressTicks==10&&be.getPower()==750,"Saved batch pauses under output backpressure");for(int i=9;i<13;i++)be.stock.set(i,ItemStack.EMPTY);for(int i=0;i<30;i++)IndustryProcessing.tick(be);
-        h.assertTrue(output(be,StarfallBlueprint.structural("iron_plate"))==1&&be.getPower()==0&&bottom.extractItem(0,64,false).getCount()==1&&output(be,StarfallBlueprint.structural("iron_plate"))==0,"Resume and extraction settle exactly one plate for 1000 XH");h.succeed();
+        h.assertTrue(output(be,StarfallBlueprint.structural("iron_plate"))==1&&be.getPower()==0&&top.extractItem(9,64,false).getCount()==1&&output(be,StarfallBlueprint.structural("iron_plate"))==0,"Resume and extraction settle exactly one plate for 1000 XH");h.succeed();
     }
     @GameTest(template="empty")
     public static void largeMachineAnimationStateChangesOnlyWithProduction(GameTestHelper h){

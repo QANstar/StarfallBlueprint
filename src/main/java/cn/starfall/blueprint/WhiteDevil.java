@@ -47,7 +47,7 @@ public final class WhiteDevil extends Monster implements RangedAttackMob {
     }
 
     static AttributeSupplier.Builder attributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 120).add(Attributes.ARMOR, 6)
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 200).add(Attributes.ARMOR, 12)
                 .add(Attributes.ATTACK_DAMAGE, 8).add(Attributes.MOVEMENT_SPEED, 0.43)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.55).add(Attributes.FOLLOW_RANGE, 38);
     }

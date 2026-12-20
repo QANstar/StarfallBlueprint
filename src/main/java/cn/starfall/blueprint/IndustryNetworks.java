@@ -55,10 +55,14 @@ public final class IndustryNetworks {
         }
     }
     private static void fluids(List<IndustryBlockEntity>nodes,Level level){
-        var endpoints=ends(nodes);if(endpoints.isEmpty())return;Collections.rotate(endpoints,(int)(level.getGameTime()%endpoints.size()));
+        var inputs=new ArrayList<>(sources(nodes,ports(nodes)));
+        if(inputs.isEmpty())return;
+        Collections.rotate(inputs,(int)(level.getGameTime()%inputs.size()));
+        Set<BlockPos> upstream=new HashSet<>();
+        for(var input:inputs)upstream.add(input.pos);
         int budget=100;FluidStack selected=FluidStack.EMPTY;
         String requested=nodes.stream().map(n->n.fluidFilter).filter(s->!s.isEmpty()).findFirst().orElse("");
-        for(End source:endpoints){
+        for(End source:inputs){
             boolean valve=nodes.stream().anyMatch(n->n.kind().equals("fluid_valve")&&n.getBlockPos().relative(n.facing().getOpposite()).equals(source.pos));
             if(level.getBlockEntity(source.pos)instanceof CampWaterBlockEntity water&&!water.getBlockState().is(StarfallBlueprint.RAIN_COLLECTOR.get())&&!valve)continue;
             var from=level.getCapability(Capabilities.FluidHandler.BLOCK,source.pos,source.side);if(from==null)continue;
@@ -66,9 +70,10 @@ public final class IndustryNetworks {
             if(!selected.isEmpty()&&!FluidStack.isSameFluidSameComponents(selected,offer))continue;
             String key=CatalogueFluids.key(offer.getFluid());if(nodes.stream().anyMatch(n->!n.fluidFilter.isEmpty()&&!n.fluidFilter.equals(key)))continue;
             FluidStack type=offer.copy();
-            for(End target:directedEnds(source,nodes,FLUID)){if(budget==0)return;if(source.pos.equals(target.pos))continue;
+            var targets=route(level,source,ItemStack.EMPTY,upstream,false).targets;
+            if(!targets.isEmpty())Collections.rotate(targets,(int)(level.getGameTime()%targets.size()));
+            for(End target:targets){if(budget==0)return;
                 var to=level.getCapability(Capabilities.FluidHandler.BLOCK,target.pos,target.side);if(to==null)continue;
-                boolean targetIsInputSideOfValve=nodes.stream().anyMatch(n->n.kind().equals("fluid_valve")&&n.getBlockPos().relative(n.facing().getOpposite()).equals(target.pos));if(targetIsInputSideOfValve)continue;
                 offer=from.drain(type.copyWithAmount(budget),IFluidHandler.FluidAction.SIMULATE);if(offer.isEmpty())break;
                 int n=to.fill(offer,IFluidHandler.FluidAction.SIMULATE);if(n<=0)continue;
                 FluidStack drained=from.drain(offer.copyWithAmount(Math.min(n,budget)),IFluidHandler.FluidAction.EXECUTE);
@@ -78,17 +83,22 @@ public final class IndustryNetworks {
         }
     }
     private static void items(List<IndustryBlockEntity>nodes,Level level){
-        List<IndustryBlockEntity>extractors=new ArrayList<>(nodes.stream().filter(n->n.kind().equals("item_extractor")).toList());if(extractors.isEmpty())return;
-        Collections.rotate(extractors,(int)(level.getGameTime()/20%extractors.size()));Set<BlockPos>sourcePositions=new HashSet<>();for(var e:extractors)sourcePositions.add(e.getBlockPos().relative(e.facing().getOpposite()));
+        var inputs=new ArrayList<>(sources(nodes,ports(nodes)));
+        if(inputs.isEmpty())return;
+        Collections.rotate(inputs,(int)(level.getGameTime()/20%inputs.size()));
+        Set<BlockPos> sourcePositions=new HashSet<>();
+        for(var input:inputs)sourcePositions.add(input.pos);
         int networkBudget=8;
-        for(var extractor:extractors){
-            if(networkBudget==0)return;BlockPos source=extractor.getBlockPos().relative(extractor.facing().getOpposite());if(!level.hasChunkAt(source))continue;
-            var from=level.getCapability(Capabilities.ItemHandler.BLOCK,source,extractor.facing());if(from==null)continue;int portBudget=Math.min(4,networkBudget);
+        for(End input:inputs){
+            if(networkBudget==0)return;
+            BlockPos source=input.pos;
+            var extractor=route(level,input,ItemStack.EMPTY,sourcePositions,false).head;
+            var from=level.getCapability(Capabilities.ItemHandler.BLOCK,source,input.side);if(from==null)continue;int portBudget=Math.min(4,networkBudget);
             for(int slot=0;slot<from.getSlots()&&portBudget>0;slot++){
                 ItemStack original=from.getStackInSlot(slot);if(original.isEmpty()||!extractor.acceptsFilter(original))continue;
                 int total=0;for(int i=0;i<from.getSlots();i++)if(ItemStack.isSameItemSameComponents(from.getStackInSlot(i),original))total+=from.getStackInSlot(i).getCount();
                 int allowed=Math.min(portBudget,Math.max(0,total-extractor.retain));if(allowed==0)continue;
-                var targets=itemTargets(extractor,original,sourcePositions);if(!targets.isEmpty())Collections.rotate(targets,extractor.rotationCursor++%targets.size());
+                var targets=route(level,input,original,sourcePositions,false).targets;if(!targets.isEmpty())Collections.rotate(targets,extractor.rotationCursor++%targets.size());
                 for(End target:targets){
                     var to=level.getCapability(Capabilities.ItemHandler.BLOCK,target.pos,target.side);if(to==null)continue;
                     ItemStack offered=from.extractItem(slot,allowed,true);if(offered.isEmpty())break;
@@ -100,31 +110,149 @@ public final class IndustryNetworks {
             }
         }
     }
-    private static List<End>itemTargets(IndustryBlockEntity extractor,ItemStack stack,Set<BlockPos>sources){
-        Level level=extractor.getLevel();ArrayDeque<Step>queue=new ArrayDeque<>();Set<BlockPos>seen=new HashSet<>();seen.add(extractor.getBlockPos());Set<End>targets=new LinkedHashSet<>();queue.add(new Step(extractor.getBlockPos().relative(extractor.facing()),extractor.getBlockPos()));
-        while(!queue.isEmpty()&&seen.size()<4096){var step=queue.removeFirst();BlockPos pos=step.pos;if(!level.hasChunkAt(pos))continue;
-            if(level.getBlockEntity(pos)instanceof IndustryBlockEntity router&&router.kind().equals("item_router")&&!step.from.equals(pos.relative(router.facing().getOpposite())))continue;
-            if(!seen.add(pos))continue;
-            if(!(level.getBlockEntity(pos)instanceof IndustryBlockEntity n)||!ITEM.contains(n.kind())){
-                if(!sources.contains(pos)){for(Direction side:Direction.values())if(step.from.equals(pos.relative(side)))targets.add(new End(pos,side));}continue;
+    private record Route(IndustryBlockEntity head, End source, List<End> targets) {}
+
+    static void redirect(IndustryBlockEntity start, net.minecraft.world.entity.player.Player player){
+        Level level=start.getLevel();
+        Set<String> family=ITEM.contains(start.kind())?ITEM:FLUID;
+        var nodes=new ArrayList<IndustryBlockEntity>();
+        var queue=new ArrayDeque<IndustryBlockEntity>();
+        Set<BlockPos> seen=new HashSet<>();
+        queue.add(start);
+        while(!queue.isEmpty()){
+            var node=queue.removeFirst();
+            if(!seen.add(node.getBlockPos()))continue;
+            if(seen.size()>4096||!level.mayInteract(player,node.getBlockPos()))return;
+            nodes.add(node);
+            for(Direction side:Direction.values()){
+                BlockPos next=node.getBlockPos().relative(side);
+                if(node.connectionOpen(side)&&level.hasChunkAt(next)
+                        &&level.getBlockEntity(next) instanceof IndustryBlockEntity other
+                        &&family.contains(other.kind())&&other.connectionOpen(side.getOpposite()))queue.add(other);
             }
-            if(n.redstoneStopped()||!n.acceptsFilter(stack)||n.kind().equals("item_extractor"))continue;
-            List<Direction>directions=n.kind().equals("item_router")?routerOutputs(n,stack):List.of(Direction.values());
-            for(Direction d:directions)if(n.connectionOpen(d)){BlockPos next=pos.relative(d);if(level.hasChunkAt(next)&&level.getBlockEntity(next)instanceof IndustryBlockEntity other&&ITEM.contains(other.kind())&&!other.connectionOpen(d.getOpposite()))continue;queue.add(new Step(next,pos));}
         }
-        return new ArrayList<>(targets);
+        nodes.sort(Comparator.comparingLong(n->n.getBlockPos().asLong()));
+        var ports=ports(nodes);
+        if(ports.size()<2){
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal("请先连接两端设备"),true);
+            return;
+        }
+        if(player.isShiftKeyDown()){
+            for(var node:nodes){
+                node.selectedInlet=null;
+                node.setChanged();
+                FlowPipe.point(node,null);
+            }
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal("已恢复自动选取管网输入端"),true);
+            return;
+        }
+        var previous=sources(nodes,ports);
+        int index=previous.isEmpty()?-1:ports.indexOf(previous.getFirst());
+        End chosen=ports.get((index+1)%ports.size());
+        for(var node:nodes){
+            node.selectedInlet=node.getBlockPos().equals(chosen.pos.relative(chosen.side))?chosen.side.getOpposite():null;
+            node.setChanged();
+            FlowPipe.point(node,null);
+        }
+        route(level,chosen,ItemStack.EMPTY,Set.of(chosen.pos),true);
+        player.displayClientMessage(net.minecraft.network.chat.Component.literal("管网输入端 "+chosen.pos.toShortString()),true);
+    }
+
+    private static List<End> ports(List<IndustryBlockEntity> nodes){
+        Map<BlockPos,IndustryBlockEntity> inside=new HashMap<>();
+        for(var node:nodes)inside.put(node.getBlockPos(),node);
+        var result=ends(nodes);
+        result.removeIf(e->!FlowPipe.connected(inside.get(e.pos.relative(e.side)),e.side.getOpposite()));
+        return result;
+    }
+
+    private static List<End> sources(List<IndustryBlockEntity> nodes,List<End> ports){
+        Level level=nodes.getFirst().getLevel();
+        List<End> inputs=new ArrayList<>();
+        boolean merge=nodes.stream().anyMatch(n->FlowPipe.mode(n)==2);
+        for(End port:ports){
+            var head=(IndustryBlockEntity)level.getBlockEntity(port.pos.relative(port.side));
+            if(head.selectedInlet==port.side.getOpposite())return List.of(port);
+            if(FlowPipe.mode(head)==2){
+                if(head.facing()!=port.side.getOpposite())inputs.add(port);
+            }else if(head.kind().equals("item_extractor")||head.kind().equals("fluid_valve")||head.kind().equals("item_router")){
+                if(head.facing()==port.side)inputs.add(port);
+            }
+        }
+        if(inputs.isEmpty()&&FLUID.contains(nodes.getFirst().kind())){
+            for(End port:ports){
+                var tank=level.getCapability(Capabilities.FluidHandler.BLOCK,port.pos,port.side);
+                if(tank!=null&&!tank.drain(100,IFluidHandler.FluidAction.SIMULATE).isEmpty()
+                        &&(!(level.getBlockEntity(port.pos) instanceof CampWaterBlockEntity water)
+                        ||water.getBlockState().is(StarfallBlueprint.RAIN_COLLECTOR.get())))inputs.add(port);
+            }
+        }
+        if(!merge&&inputs.size()>1)return List.of(inputs.getFirst());
+        if(!merge&&inputs.size()==1&&FLUID.contains(nodes.getFirst().kind())){
+            End source=inputs.getFirst();
+            var node=(IndustryBlockEntity)level.getBlockEntity(source.pos.relative(source.side));
+            if(node.kind().equals("pipe")&&ports.size()>=2){
+                // Keep an emptied tank from becoming the next tick's destination.
+                node.selectedInlet=source.side.getOpposite();
+                node.setChanged();
+            }
+        }
+        return inputs;
+    }
+
+    // Traverse only forward edges. A visited junction can never feed its own upstream branch.
+    private static Route route(Level level,End source,ItemStack stack,Set<BlockPos> sources,boolean orient){
+        BlockPos first=source.pos.relative(source.side);
+        var head=(IndustryBlockEntity)level.getBlockEntity(first);
+        var family=ITEM.contains(head.kind())?ITEM:FLUID;
+        var queue=new ArrayDeque<Step>();
+        Set<BlockPos> seen=new HashSet<>();
+        Set<End> targets=new LinkedHashSet<>();
+        queue.add(new Step(first,source.pos));
+        while(!queue.isEmpty()&&seen.size()<4096){
+            var step=queue.removeFirst();
+            BlockPos pos=step.pos;
+            if(!level.hasChunkAt(pos)||sources.contains(pos))continue;
+            Direction travel=Direction.fromDelta(pos.getX()-step.from.getX(),pos.getY()-step.from.getY(),pos.getZ()-step.from.getZ());
+            if(!(level.getBlockEntity(pos) instanceof IndustryBlockEntity node)||!family.contains(node.kind())){
+                targets.add(new End(pos,travel.getOpposite()));
+                continue;
+            }
+            if(node.redstoneStopped()||!node.connectionOpen(travel.getOpposite())
+                    ||!stack.isEmpty()&&!node.acceptsFilter(stack))continue;
+            List<Direction> outputs;
+            if(node.getBlockState().hasProperty(FlowPipe.FLOW)){
+                if(!seen.add(pos))continue;
+                outputs=FlowPipe.outlet(node,step.from);
+            }else{
+                int mode=FlowPipe.mode(node);
+                if(orient&&travel.getAxis().isHorizontal()&&mode!=2&&!seen.contains(pos)&&node.facing()!=travel)
+                    level.setBlock(pos,node.getBlockState().setValue(IndustryBlock.FACING,travel),3);
+                if(mode==2?travel==node.facing().getOpposite():travel!=node.facing())continue;
+                if(!seen.add(pos))continue;
+                if(mode!=1)outputs=List.of(node.facing());
+                else if(node.kind().equals("item_router")&&!stack.isEmpty())outputs=routerOutputs(node,stack);
+                else outputs=branches(node);
+            }
+            for(Direction d:outputs)if(FlowPipe.connected(node,d))queue.add(new Step(pos.relative(d),pos));
+        }
+        return new Route(head,source,new ArrayList<>(targets));
+    }
+    private static List<Direction> branches(IndustryBlockEntity node){
+        return Arrays.stream(Direction.values()).filter(d->d!=node.facing().getOpposite()).toList();
     }
     private static List<Direction>routerOutputs(IndustryBlockEntity node,ItemStack stack){
         List<Direction>outs=List.of(node.facing().getCounterClockWise(),node.facing(),node.facing().getClockWise());
         boolean any=false;for(int row=0;row<3;row++){List<Direction>match=new ArrayList<>();for(int col=0;col<3;col++){var f=node.filters.getItem(row*3+col);if(!f.isEmpty()){any=true;if(node.filterMatches(f,stack))match.add(outs.get(col));}}if(!match.isEmpty()){Collections.rotate(match,node.rotationCursor++%match.size());return match;}}
-        return any?List.of():outs;
+        return any?List.of():branches(node);
     }
     private record Step(BlockPos pos,BlockPos from){}
     private static List<End>directedEnds(End source,List<IndustryBlockEntity>nodes,Set<String>family){
         Map<BlockPos,IndustryBlockEntity>inside=new HashMap<>();nodes.forEach(n->inside.put(n.getBlockPos(),n));Set<BlockPos>seen=new HashSet<>();Set<End>ends=new LinkedHashSet<>();ArrayDeque<Step>queue=new ArrayDeque<>();queue.add(new Step(source.pos.relative(source.side),source.pos));
         while(!queue.isEmpty()){var step=queue.removeFirst();var node=inside.get(step.pos);if(node==null)continue;
-            boolean directed=node.kind().equals("fluid_valve")||node.kind().equals("energy_junction");if(directed&&!step.from.equals(node.getBlockPos().relative(node.facing().getOpposite())))continue;if(!seen.add(step.pos))continue;
-            List<Direction>directions=node.kind().equals("fluid_valve")?List.of(node.facing()):node.kind().equals("energy_junction")?List.of(node.facing(),node.facing().getCounterClockWise(),node.facing().getClockWise()):List.of(Direction.values());
+            if(node.kind().equals("energy_junction")&&!step.from.equals(node.getBlockPos().relative(node.facing().getOpposite())))continue;
+            if(!seen.add(step.pos))continue;
+            List<Direction>directions=node.kind().equals("energy_junction")?List.of(node.facing(),node.facing().getCounterClockWise(),node.facing().getClockWise()):List.of(Direction.values());
             for(Direction d:directions){if(!node.connectionOpen(d))continue;BlockPos next=step.pos.relative(d);if(!node.getLevel().hasChunkAt(next))continue;if(inside.containsKey(next)){if(inside.get(next).connectionOpen(d.getOpposite()))queue.add(new Step(next,step.pos));}else ends.add(new End(next,d.getOpposite()));}
         }
         return new ArrayList<>(ends);

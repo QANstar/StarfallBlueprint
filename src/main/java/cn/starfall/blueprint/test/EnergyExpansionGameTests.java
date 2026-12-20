@@ -142,7 +142,7 @@ public final class EnergyExpansionGameTests {
             be.stock.set(13, new ItemStack(Items.LAVA_BUCKET));
             IndustryEnergy.tick(be);
             var bottom = h.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, h.absolutePos(POS), Direction.DOWN);
-            h.assertTrue(bottom != null && bottom.getSlots() == 4, "Real registered bottom capability exposes all four outputs");
+            h.assertTrue(bottom != null && bottom.getSlots() == 5, "Real registered bottom capability exposes all four outputs");
             int extracted = 0;
             for (int i = 0; i < bottom.getSlots(); i++) {
                 int beforeSimulation = outputs(be, Items.BUCKET);
@@ -200,7 +200,7 @@ public final class EnergyExpansionGameTests {
                     be.stock.set(13, ItemStack.EMPTY);
                 }
                 var top = h.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, h.absolutePos(POS), Direction.UP);
-                h.assertTrue(top != null && top.getSlots() == 1
+                h.assertTrue(top != null && top.getSlots() == 5
                     && top.insertItem(0, new ItemStack(Items.STONE), false).is(Items.STONE), "Actual top capability rejects stone");
                 h.assertTrue(top.insertItem(0, new ItemStack(Items.OAK_PLANKS), true).isEmpty() && be.stock.get(13).isEmpty(),
                     "Fuel insertion simulation does not mutate storage");

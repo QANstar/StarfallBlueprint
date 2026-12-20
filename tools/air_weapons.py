@@ -76,8 +76,8 @@ box("dark",4,4,0.5,12,12,1)
 box("lamp",5,5,0.3,11,11,0.5)
 box("trim",6,6,0.2,10,10,0.3)
 box("lamp",7,7,0.1,9,9,0.2)
-finish("hj_lance_laser",["TLT","LBL","CPC"],dict(T="tungsten_rod",L="laser_array",
-       B="bus",C="coil",P="processor"))
+finish("hj_lance_laser",["TLT","GBG","CPC"],dict(T="tungsten_ingot",L="laser_array",
+       B="minecraft:redstone_block",G="minecraft:glass",C="coil",P="processor"))
 
 housing()
 for x in (1,8.5):

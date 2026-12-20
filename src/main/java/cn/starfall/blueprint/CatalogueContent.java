@@ -95,7 +95,7 @@ public final class CatalogueContent {
             String key=e.getKey();if(isExisting(key)||key.equals("power")||FLUID_KEYS.contains(key)||e.getValue().get("vanilla")!=null&&e.getValue().get("vanilla").getAsBoolean()||Set.of("water","water_source","trade_lunar").contains(key))continue;
             if(MACHINE_KEYS.contains(key)) {
                 var block=StarfallBlueprint.BLOCKS.register(key,()->AggregateMachines.large(key)?new LargeMachineBlock(key,BlockBehaviour.Properties.of().strength(4f).requiresCorrectToolForDrops().noOcclusion()):ConduitBlock.isConduit(key)
-                        ?new ConduitBlock(key,BlockBehaviour.Properties.of().strength(1.5f).requiresCorrectToolForDrops().noOcclusion())
+                        ?conduit(key,BlockBehaviour.Properties.of().strength(1.5f).requiresCorrectToolForDrops().noOcclusion())
                         :new IndustryBlock(key,BlockBehaviour.Properties.of().strength(3f).requiresCorrectToolForDrops().noOcclusion()));
                 BLOCKS.put(key,block);
                 ITEMS.put(key,StarfallBlueprint.ITEMS.registerItem(key,p->new BlockItem(block.get(),p)));
@@ -148,6 +148,13 @@ public final class CatalogueContent {
             case "wool" -> net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.tags.ItemTags.WOOL);
             case "coal" -> net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.world.item.Items.COAL, net.minecraft.world.item.Items.CHARCOAL);
             default -> net.minecraft.world.item.crafting.Ingredient.of(item(key));
+        };
+    }
+    private static ConduitBlock conduit(String key,BlockBehaviour.Properties p){
+        return switch(key){
+            case "pipe","item_duct" -> new FlowPipe(key,p);
+            case "item_router","fluid_valve" -> new FlowPipe.Junction(key,p);
+            default -> new ConduitBlock(key,p);
         };
     }
     public static boolean matches(String key,ItemStack stack) {

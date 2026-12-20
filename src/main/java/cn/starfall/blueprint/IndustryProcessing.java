@@ -42,7 +42,7 @@ public final class IndustryProcessing {
             if(grant>0){be.setPower(be.getPower()-grant);be.heatCredit+=grant;}
             if(be.heatCredit<cost) {
                 if(be.fuelHeat==0&&PreparationBlockEntity.isFuel(be.stock.get(13))){be.stock.get(13).shrink(1);be.fuelHeat=320000;}
-                long heat=Math.min(Math.min(500,be.fuelHeat),cost-be.heatCredit);be.fuelHeat-=heat;be.heatCredit+=heat;
+                long heat=Math.min(Math.min(800,be.fuelHeat),cost-be.heatCredit);be.fuelHeat-=heat;be.heatCredit+=heat;
             }
             if(be.heatCredit<cost){be.status=4;be.setChanged();return;}
             be.heatCredit-=cost;
@@ -73,13 +73,16 @@ public final class IndustryProcessing {
     private static boolean fluidsFit(IndustryBlockEntity be){return (be.pendingFluid1.isEmpty()||be.tanks[1].fill(be.pendingFluid1,FluidAction.SIMULATE)==be.pendingFluid1.getAmount())&&(be.pendingFluid2.isEmpty()||be.tanks[2].fill(be.pendingFluid2,FluidAction.SIMULATE)==be.pendingFluid2.getAmount());}
     public static List<JsonObject> available(IndustryBlockEntity be){return CatalogueContent.RECIPES.values().stream().filter(CatalogueContent::isRecipeEnabled).filter(r->r.get("station").getAsString().equals(be.kind())&&!r.get("id").getAsString().equals("PC-R01"))
             .filter(r->!be.kind().equals("quarry")||ResonanceBases.matches(be,r)).toList();}
+    static boolean pressRecipe(IndustryBlockEntity be, JsonObject recipe){
+        String id=recipe.get("id").getAsString();
+        return id.equals(be.template)||(!be.template.startsWith("AP-")&&!id.startsWith("AP-"));
+    }
     private static boolean startProcess(IndustryBlockEntity be){
         be.status=2;
         for(JsonObject r:available(be)) {
             // Ammunition shares metal inputs with rolling. Lock a dedicated line before
             // accepting asynchronous hopper arrivals, so its first ingot is never rolled.
-            if(be.kind().equals("press")&&(be.template.startsWith("AP-")||r.get("id").getAsString().startsWith("AP-"))
-                    &&!r.get("id").getAsString().equals(be.template))continue;
+            if(be.kind().equals("press")&&!pressRecipe(be,r))continue;
             if(!be.kind().equals("prep")&&!be.kind().equals("press")&&!AggregateMachines.large(be.kind())&&!be.template.isEmpty()&&!r.get("id").getAsString().equals(be.template))continue;
             int[]used=new int[9];boolean match=true;ItemStack qualitySource=ItemStack.EMPTY;int fluidNeed=0,reuse=0;
             for(var in:r.getAsJsonArray("inputs")) {
@@ -188,8 +191,8 @@ public final class IndustryProcessing {
         reserve(be,"craft:"+be.template,outputs.get(),40,4000);return true;
     }
     private static boolean startSmelting(IndustryBlockEntity be){
-        long bulk=MachineUpgrades.bulk(be),lanes=2+2*bulk;
-        int duration=400;
+        long bulk=MachineUpgrades.bulk(be),lanes=4+2*bulk;
+        int duration=200;
         long costPer=40000L*(100+5L*bulk)/100;
         List<ItemStack>out=new ArrayList<>();int[]used=new int[9];int count=0;float experience=0;
         for(int i=0;i<9&&count<lanes;i++){

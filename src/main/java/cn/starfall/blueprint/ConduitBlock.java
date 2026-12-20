@@ -12,7 +12,7 @@ import net.minecraft.world.phys.shapes.*;
 import net.neoforged.neoforge.capabilities.Capabilities;
 
 /** The rendered arms, selection box and network use the same physical connections. */
-public final class ConduitBlock extends IndustryBlock {
+public class ConduitBlock extends IndustryBlock {
     public static final Set<String> POWER=Set.of("cable","energy_junction","busjoint");
     public static final Set<String> FLUID=Set.of("pipe","fluid_valve");
     public static final Set<String> ITEM=Set.of("item_duct","item_extractor","item_router");
@@ -37,11 +37,17 @@ public final class ConduitBlock extends IndustryBlock {
         super.createBlockStateDefinition(builder);CONNECTIONS.values().forEach(builder::add);
     }
     private Set<String> family(){return POWER.contains(kind)?POWER:FLUID.contains(kind)?FLUID:ITEM;}
+    boolean open(BlockState state, Direction side){
+        if(state.hasProperty(FlowPipe.Junction.MODE))
+            return state.getValue(FlowPipe.Junction.MODE)!=0||side.getAxis()==state.getValue(FACING).getAxis();
+        return hasPort(kind,state.getValue(FACING),side);
+    }
     public boolean connects(BlockState state,BlockGetter world,BlockPos pos,Direction side){
-        if(!hasPort(kind,state.getValue(FACING),side))return false;
+        if(!open(state,side))return false;
         BlockPos next=pos.relative(side);
+        if(world instanceof Level loaded&&!loaded.hasChunkAt(next))return false;
         if(world.getBlockState(next).getBlock() instanceof ConduitBlock other)
-            return family().contains(other.kind)&&hasPort(other.kind,world.getBlockState(next).getValue(FACING),side.getOpposite());
+            return family().contains(other.kind)&&other.open(world.getBlockState(next),side.getOpposite());
         if(!(world instanceof Level level)||!level.hasChunkAt(next))return false;
         if(POWER.contains(kind)){
             var port=level.getCapability(Capabilities.EnergyStorage.BLOCK,next,side.getOpposite());

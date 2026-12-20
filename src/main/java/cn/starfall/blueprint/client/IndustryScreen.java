@@ -398,7 +398,7 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
             case "auto_stonecutter" -> {
                 lines.add(Component.literal("精裁切石机 · 样品可选"));
                 lines.add(Component.literal("未放样品时按来料自动选第一条配方"));
-                lines.add(Component.literal("顶部进料 · 底部出料 · 红石停机"));
+                lines.add(Component.literal("任意面进出料 · 红石停机"));
             }
             case "auto_brewer" -> {
                 lines.add(Component.literal("回流酿造釜 · 自动酿造"));
@@ -430,7 +430,7 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
             }
             default -> {
                 lines.add(Component.literal("端口与控制说明"));
-                lines.add(Component.literal("普通加工机：顶部进料 · 底部出料 · 侧面水电"));
+                lines.add(Component.literal("普通加工机：任意面进出料和接水电"));
                 lines.add(Component.literal("输入红石信号可暂停运行"));
             }
         }

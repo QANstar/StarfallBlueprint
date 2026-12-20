@@ -51,10 +51,14 @@ public class IndustryBlock extends BaseEntityBlock {
                     if(l.getBlockEntity(target)instanceof IndustryBlockEntity work){found=true;report.append("进度 ").append(work.progressTicks).append('/').append(work.processTicks).append("，状态 ").append(work.status);}
                     if(found){be.setPower(be.getPower()-20);player.displayClientMessage(net.minecraft.network.chat.Component.literal(report.toString()),false);}else player.displayClientMessage(net.minecraft.network.chat.Component.literal("背面没有可读取的许可工位"),false);
                 }}
+            }else if(s.hasProperty(FlowPipe.Junction.MODE)&&player.isShiftKeyDown()){
+                FlowPipe.changeMode(be,player);
+            }else if(s.hasProperty(FlowPipe.FLOW)||kind.equals("fluid_valve")){
+                IndustryNetworks.redirect(be,player);
             }else if(ConduitBlock.isConduit(kind)&&!be.hasItemFilter()){
                 player.displayClientMessage(net.minecraft.network.chat.Component.literal("自动连接相邻设备；箭头表示流向。红石信号关闭输送。"),true);
             }else player.openMenu(be);
         }return InteractionResult.sidedSuccess(l.isClientSide);
     }
-    public List<ItemStack>getDrops(BlockState s,LootParams.Builder p){ItemStack stack=CatalogueContent.stack(kind,1);if(p.getOptionalParameter(LootContextParams.BLOCK_ENTITY)instanceof IndustryBlockEntity be)stack.set(DataComponents.BLOCK_ENTITY_DATA,CustomData.of(be.saveWithFullMetadata(p.getLevel().registryAccess())));return List.of(stack);}
+    public List<ItemStack>getDrops(BlockState s,LootParams.Builder p){ItemStack stack=CatalogueContent.stack(kind,1);if(!ConduitBlock.isConduit(kind)&&p.getOptionalParameter(LootContextParams.BLOCK_ENTITY)instanceof IndustryBlockEntity be)stack.set(DataComponents.BLOCK_ENTITY_DATA,CustomData.of(be.saveWithFullMetadata(p.getLevel().registryAccess())));return List.of(stack);}
 }

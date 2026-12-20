@@ -30,21 +30,22 @@ public final class EsperNetworking {
         @Override public Type<ViewState> type() { return TYPE; }
     }
 
-    public record Hud(boolean enabled, int school, int power, int capacity, int charge, int control, List<Slot> slots)
+    public record Hud(boolean enabled, int school, int power, int capacity, int charge, int control, int xp, int goal, List<Slot> slots)
             implements CustomPacketPayload {
         static final Type<Hud> TYPE = new Type<>(StarfallBlueprint.id("esper_hud"));
         static final StreamCodec<RegistryFriendlyByteBuf, Hud> CODEC = StreamCodec.of((buf, msg) -> {
             buf.writeBoolean(msg.enabled).writeByte(msg.school);
             buf.writeVarInt(msg.power).writeVarInt(msg.capacity).writeVarInt(msg.charge);
             buf.writeByte(msg.control);
+            buf.writeVarInt(msg.xp).writeVarInt(msg.goal);
             for (Slot slot : msg.slots) buf.writeByte(slot.skill).writeByte(slot.rank).writeShort(slot.ticks);
         }, buf -> {
             boolean enabled = buf.readBoolean();
             int school = buf.readByte(), power = buf.readVarInt(), capacity = buf.readVarInt(), charge = buf.readVarInt();
-            int control = buf.readByte();
+            int control = buf.readByte(), xp = buf.readVarInt(), goal = buf.readVarInt();
             List<Slot> slots = new ArrayList<>(Esper.SLOTS);
             for (int i = 0; i < Esper.SLOTS; i++) slots.add(new Slot(buf.readByte(), buf.readUnsignedByte(), buf.readUnsignedShort()));
-            return new Hud(enabled, school, power, capacity, charge, control, List.copyOf(slots));
+            return new Hud(enabled, school, power, capacity, charge, control, xp, goal, List.copyOf(slots));
         });
         @Override public Type<Hud> type() { return TYPE; }
     }
@@ -84,7 +85,7 @@ public final class EsperNetworking {
     }
 
     static void register(RegisterPayloadHandlersEvent event) {
-        var registry = event.registrar("1");
+        var registry = event.registrar("2");
         registry.playToServer(ViewInput.TYPE, ViewInput.CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer p) EsperProjection.input(p, msg);
         }));
@@ -133,7 +134,8 @@ public final class EsperNetworking {
             }
         }
         PacketDistributor.sendToPlayer(p, new Hud(data.getBoolean("Mode"), school == null ? -1 : school.ordinal(),
-                data.getInt("Power"), data.getInt("Max"), data.getInt("Charge"), SpatialControl.mode(p), List.copyOf(slots)));
+                data.getInt("Power"), data.getInt("Max"), data.getInt("Charge"), SpatialControl.mode(p),
+                Esper.xp(data), Esper.rank(data) < Esper.MAX_RANK ? Esper.rankPrice(Esper.rank(data)) : 0, List.copyOf(slots)));
     }
 
     static void fracture(ServerLevel level, Pattern pattern, Vec3 center, Vec3 normal, float size, int life) {

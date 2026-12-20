@@ -153,7 +153,7 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
             int x0 = parent.column * STEP_X + CARD_W, x1 = node.column * STEP_X;
             int y0 = parent.row * STEP_Y + CARD_H / 2, y1 = node.row * STEP_Y + CARD_H / 2;
             int mid = (x0 + x1) / 2;
-            int color = menu.level(parent.ordinal()) > 0 ? accent() : 0xff496167;
+            int color = menu.level(parent.ordinal()) >= (menu.level(node.ordinal()) > 0 ? 1 : node.prerequisiteLevel()) ? accent() : 0xff496167;
             g.hLine(x0, mid, y0, color);
             g.vLine(mid, y0, y1, color);
             g.hLine(mid, x1, y1, color);
@@ -190,7 +190,10 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
         var requirements = Component.empty();
         for (var parent : selected.prerequisites()) {
             if (!requirements.getSiblings().isEmpty()) requirements.append(Component.literal(" + "));
-            requirements.append(parent.title());
+            int required = level == 0 ? selected.prerequisiteLevel() : 1;
+            int actual = menu.level(parent.ordinal());
+            requirements.append(parent.title().copy().append(" " + actual + "/" + required)
+                    .withColor(actual >= required ? accent() & 0xffffff : 0xff997f));
         }
         if (!requirements.getSiblings().isEmpty())
             y = paragraph(g, Esper.label("requires", requirements), x + 8, y, MUTED) + 4;
@@ -199,11 +202,14 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
                 String.format(java.util.Locale.ROOT, "%.1f", selected.cooldownAt(Math.max(1, level)) / 20F)), x + 8, y, MUTED) + 5;
         if (level < Esper.MAX_LEVEL) {
             y = paragraph(g, Esper.label("tree_train", menu.trainCost(index), menu.trainEnergy(index)), x + 8, y, accent());
-            if (level > 0) y = paragraph(g, Esper.label("tree_mastery", menu.mastery(index), menu.practiceCost(index)), x + 8, y, MUTED);
+            if (menu.practiceCost(index) > 0) {
+                boolean ready = menu.mastery(index) >= menu.practiceCost(index);
+                y = paragraph(g, Esper.label(selected.passive() ? "tree_passive_mastery" : "tree_mastery",
+                        menu.mastery(index), menu.practiceCost(index)), x + 8, y, ready ? accent() : 0xffff997f);
+            }
         }
         if (menu.rank() > 0 && menu.rank() < Esper.MAX_RANK) {
             y = paragraph(g, Esper.label("tree_promote", menu.rankCost(), menu.rankEnergy()), x + 8, y + 5, accent());
-            y = paragraph(g, Esper.label("tree_practice", menu.practice(), menu.rankPractice()), x + 8, y, MUTED);
         }
         detailHeight = Math.max(0, y + detailScroll - bottom + 4);
         detailScroll = Math.min(detailScroll, detailHeight);

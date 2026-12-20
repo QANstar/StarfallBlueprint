@@ -318,6 +318,37 @@ def power_conduit_models(key):
     write(f'blockstates/{key}.json',{'multipart':multipart})
     write(f'models/item/{key}.json',{'parent':f'{MOD}:block/{key}_inventory'})
 
+def flow_markers(key, multipart):
+    rotations={'north':{},'east':{'y':90},'south':{'y':180},'west':{'y':270},'up':{'x':270},'down':{'x':90}}
+    if key in ('pipe','item_duct'):
+        # Raised chevrons on four sides, pointing north before blockstate rotation.
+        parts=[]
+        for side in (4.25,11.5):
+            for i in range(4):
+                for x in {7-i,8+i}:
+                    parts.append(element((x,side,4+i),(x+1,side+.25,6+i),'arrow'))
+                    parts.append(element((side,x,4+i),(side+.25,x+1,6+i),'arrow'))
+        write('models/block/flow_arrow.json',{'parent':'minecraft:block/block',
+            'textures':{'arrow':'minecraft:block/gold_block','particle':'minecraft:block/gold_block'},'elements':parts})
+        for face,rot in rotations.items():
+            multipart.append({'when':{'flow':face},'apply':{'model':MOD+':block/flow_arrow',**rot}})
+    if key in ('fluid_valve','item_router'):
+        for mode,color in enumerate(('white','lime','orange')):
+            # Mode bands and a forward arrow on both sides of the housing.
+            parts=[]
+            for x in (3.5,12.25):
+                parts.append(element((x,7.5,5),(x+.25,8.5,12),'arrow'))
+                for i in range(3):
+                    for y in (7-i,8+i):
+                        parts.append(element((x,y,4+i),(x+.25,y+1,6+i),'arrow'))
+            model='junction_'+str(mode)
+            write('models/block/'+model+'.json',{'parent':'minecraft:block/block',
+                'textures':{'arrow':'minecraft:block/'+color+'_concrete','particle':'minecraft:block/iron_block'},'elements':parts})
+            for face in ('north','east','south','west'):
+                multipart.append({'when':{'facing':face,'routing':str(mode)},
+                                  'apply':{'model':MOD+':block/'+model,**rotations[face]}})
+
+
 def conduit_models(key,family):
     if family=='power':
         power_conduit_models(key)
@@ -352,6 +383,7 @@ def conduit_models(key,family):
         multipart=[{'when':{'facing':face},'apply':{'model':f'{MOD}:block/{key}','y':y}}for face,y in [('north',0),('east',90),('south',180),('west',270)]]
     for face,rotation in {'north':{},'east':{'y':90},'south':{'y':180},'west':{'y':270},'up':{'x':270},'down':{'x':90}}.items():
         multipart.append({'when':{face:'true'},'apply':{'model':f'{MOD}:block/{key}_arm',**rotation}})
+    flow_markers(key,multipart)
     write(f'blockstates/{key}.json',{'multipart':multipart})
     write(f'models/item/{key}.json',{'parent':f'{MOD}:block/{key}_inventory'})
 

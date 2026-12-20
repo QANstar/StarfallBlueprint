@@ -2,18 +2,21 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "TLT",
-    "LBL",
+    "GBG",
     "CPC"
   ],
   "key": {
     "T": {
-      "item": "starfall_blueprint:hj_tungsten_rod"
+      "item": "starfall_blueprint:hj_tungsten_ingot"
     },
     "L": {
       "item": "starfall_blueprint:hj_laser_array"
     },
     "B": {
-      "item": "starfall_blueprint:hj_bus"
+      "item": "minecraft:redstone_block"
+    },
+    "G": {
+      "item": "minecraft:glass"
     },
     "C": {
       "item": "starfall_blueprint:hj_coil"

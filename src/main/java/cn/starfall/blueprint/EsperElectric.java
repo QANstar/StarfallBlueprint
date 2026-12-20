@@ -313,7 +313,7 @@ final class EsperElectric {
         ammo.consume(1,p);
         var ordered = new ArrayList<>(cells);
         ordered.sort(Comparator.comparingDouble(pos -> Vec3.atCenterOf(pos).subtract(from).dot(axis)));
-        EsperCollapse.enqueueSlice(p,ordered,level);
+        EsperCollapse.enqueueSlice(p, ordered, level, false);
         EsperNetworking.fracture(world, EsperNetworking.Pattern.RAIL, from, axis, (float)from.distanceTo(end), 16);
         EsperEffects.sound(world, from, Esper.RAIL_LAUNCH.get(), 1F);
         return true;

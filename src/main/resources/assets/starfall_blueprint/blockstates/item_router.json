@@ -88,6 +88,123 @@
         "model": "starfall_blueprint:block/item_router_arm",
         "x": 90
       }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "routing": "0"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/junction_0"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "routing": "0"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/junction_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "routing": "0"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/junction_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "routing": "0"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/junction_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "routing": "1"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/junction_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "routing": "1"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/junction_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "routing": "1"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/junction_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "routing": "1"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/junction_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "routing": "2"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/junction_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "routing": "2"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/junction_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "routing": "2"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/junction_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "routing": "2"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/junction_2",
+        "y": 270
+      }
     }
   ]
 }

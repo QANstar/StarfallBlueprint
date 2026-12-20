@@ -15,10 +15,24 @@ public final class AlloyFurnaceBlockEntity extends BlockEntity implements Worldl
     private NonNullList<ItemStack> items = NonNullList.withSize(4, ItemStack.EMPTY);
     private ItemStack pending = ItemStack.EMPTY;
     public int progress, duration = 200, fuelTicks, state;
+    private static final int PER_TICK = 200, CAPACITY = 320000;
+    private int stored;
+    final net.neoforged.neoforge.energy.IEnergyStorage input = new net.neoforged.neoforge.energy.IEnergyStorage() {
+        public int receiveEnergy(int amount, boolean simulate) {
+            int accepted = Math.clamp(amount, 0, CAPACITY - stored);
+            if (!simulate && accepted > 0) { stored += accepted; setChanged(); }
+            return accepted;
+        }
+        public int extractEnergy(int amount, boolean simulate) { return 0; }
+        public int getEnergyStored() { return stored; }
+        public int getMaxEnergyStored() { return CAPACITY; }
+        public boolean canExtract() { return false; }
+        public boolean canReceive() { return true; }
+    };
     public final ContainerData data = new ContainerData() {
-        public int get(int i) { return switch(i) { case 0 -> progress; case 1 -> duration; case 2 -> fuelTicks; case 3 -> state; default -> 0; }; }
+        public int get(int i) { return switch(i) { case 0 -> progress; case 1 -> duration; case 2 -> fuelTicks; case 3 -> state; case 4 -> stored / PER_TICK; default -> 0; }; }
         public void set(int i, int value) { }
-        public int getCount() { return 4; }
+        public int getCount() { return 5; }
     };
     public AlloyFurnaceBlockEntity(BlockPos pos, BlockState state) { super(StarfallBlueprint.ALLOY_ENTITY.get(), pos, state); }
     public static void tick(Level level, BlockPos pos, BlockState state, AlloyFurnaceBlockEntity be) {
@@ -31,7 +45,7 @@ public final class AlloyFurnaceBlockEntity extends BlockEntity implements Worldl
         return out.getCount() <= out.getMaxStackSize() && (current.isEmpty()
             || ItemStack.isSameItemSameComponents(current, out) && current.getCount() + out.getCount() <= current.getMaxStackSize());
     }
-    private boolean fuelReady() { return fuelTicks > 0 || PreparationBlockEntity.isFuel(items.get(2)); }
+    private boolean fuelReady() { return stored >= PER_TICK || fuelTicks > 0 || PreparationBlockEntity.isFuel(items.get(2)); }
     private void process() {
         if(level.hasNeighborSignal(worldPosition)){state=5;return;}
         if (pending.isEmpty()) {
@@ -47,8 +61,12 @@ public final class AlloyFurnaceBlockEntity extends BlockEntity implements Worldl
         }
         if (!fits(pending)) { state = 4; return; }
         if (!fuelReady()) { state = 3; return; }
-        if (fuelTicks == 0) { items.get(2).shrink(1); fuelTicks = 1600; }
-        fuelTicks--; progress++; state = 1;
+        if (stored >= PER_TICK) stored -= PER_TICK;
+        else {
+            if (fuelTicks == 0) { items.get(2).shrink(1); fuelTicks = 1600; }
+            fuelTicks--;
+        }
+        progress++; state = 1;
         if (progress >= duration) {
             if (items.get(3).isEmpty()) items.set(3, pending); else items.get(3).grow(pending.getCount());
             pending = ItemStack.EMPTY; progress = 0; state = 0;
@@ -58,6 +76,7 @@ public final class AlloyFurnaceBlockEntity extends BlockEntity implements Worldl
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
         super.saveAdditional(tag, provider); ContainerHelper.saveAllItems(tag, items, provider);
         tag.putInt("Progress", progress); tag.putInt("Duration", duration); tag.putInt("FuelTicks", fuelTicks);
+        tag.putInt("StoredXH", stored);
         if (!pending.isEmpty()) tag.put("Pending", pending.save(provider));
     }
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
@@ -66,6 +85,7 @@ public final class AlloyFurnaceBlockEntity extends BlockEntity implements Worldl
         duration = Math.clamp(tag.getInt("Duration"), 1, 12000);
         progress = pending.isEmpty() ? 0 : Math.clamp(tag.getInt("Progress"), 0, duration - 1);
         fuelTicks = Math.clamp(tag.getInt("FuelTicks"), 0, 1600);
+        stored = Math.clamp(tag.getInt("StoredXH"), 0, CAPACITY);
     }
     public Component getDisplayName() { return Component.translatable("block.starfall_blueprint.alloy_furnace"); }
     public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) { return new AlloyFurnaceMenu(id, inv, this, data); }
@@ -82,7 +102,7 @@ public final class AlloyFurnaceBlockEntity extends BlockEntity implements Worldl
         if(slot!=0&&slot!=1)return false;
         return level!=null&&level.getRecipeManager().getAllRecipesFor(StarfallBlueprint.ALLOY_TYPE.get()).stream().anyMatch(r->(slot==0?r.value().base():r.value().additive()).test(s));
     }
-    public int[] getSlotsForFace(Direction side) { return side == Direction.UP ? new int[]{0, 1} : side == Direction.DOWN ? new int[]{3} : new int[]{2}; }
+    public int[] getSlotsForFace(Direction side) { return new int[]{0,1,2,3}; }
     public boolean canPlaceItemThroughFace(int slot, ItemStack s, Direction side) { return canPlaceItem(slot, s); }
-    public boolean canTakeItemThroughFace(int slot, ItemStack s, Direction side) { return side == Direction.DOWN && slot == 3; }
+    public boolean canTakeItemThroughFace(int slot, ItemStack s, Direction side) { return slot == 3; }
 }

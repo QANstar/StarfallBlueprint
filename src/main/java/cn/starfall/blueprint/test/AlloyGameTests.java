@@ -67,11 +67,21 @@ public final class AlloyGameTests {
         IItemHandler top=level.getCapability(Capabilities.ItemHandler.BLOCK,pos,Direction.UP);
         IItemHandler side=level.getCapability(Capabilities.ItemHandler.BLOCK,pos,Direction.EAST);
         IItemHandler bottom=level.getCapability(Capabilities.ItemHandler.BLOCK,pos,Direction.DOWN);
-        h.assertTrue(top!=null && top.getSlots()==2 && side.getSlots()==1 && bottom.getSlots()==1,"Top materials, side fuel, bottom product");
-        h.assertTrue(top.extractItem(0,3,false).isEmpty() && side.extractItem(0,1,false).isEmpty(),"Automation cannot steal ingredients or fuel");
+        h.assertTrue(top!=null && top.getSlots()==4 && side.getSlots()==4 && bottom.getSlots()==4,"All faces expose the same slots");
+        h.assertTrue(top.extractItem(0,3,false).isEmpty() && side.extractItem(2,1,false).isEmpty(),"Automation cannot steal ingredients or fuel");
         ticks(be,200);
-        h.assertTrue(bottom.extractItem(0,64,true).getCount()==3 && be.getItem(3).getCount()==3,"Output simulation never consumes");
-        h.assertTrue(bottom.extractItem(0,64,false).getCount()==3 && be.getItem(3).isEmpty(),"Output extraction settles once");
+        h.assertTrue(side.extractItem(3,64,true).getCount()==3 && be.getItem(3).getCount()==3,"Output simulation never consumes");
+        h.assertTrue(top.extractItem(3,64,false).getCount()==3 && be.getItem(3).isEmpty(),"Output extraction settles once");
+        h.succeed();
+    }
+    @GameTest(template="empty")
+    public static void electricOnlyAlloy(GameTestHelper h) {
+        var be=furnace(h,Items.COAL);
+        be.setItem(2,ItemStack.EMPTY);
+        var power=h.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK,h.absolutePos(POS),Direction.WEST);
+        h.assertTrue(power!=null && power.receiveEnergy(40000,false)==40000,"Accept cable power");
+        ticks(be,200);
+        h.assertTrue(be.getItem(3).getCount()==3 && power.getEnergyStored()==0,"No fuel needed");
         h.succeed();
     }
     @GameTest(template="empty")

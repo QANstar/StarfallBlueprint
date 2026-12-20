@@ -27,6 +27,7 @@ public final class AlloyFurnaceScreen extends AbstractContainerScreen<AlloyFurna
         g.drawString(font, Component.translatable("gui.starfall_blueprint.alloy.material"), x + 36, y + 25, MUTED, false);
         g.drawString(font, Component.translatable("gui.starfall_blueprint.fuel"), x + 48, y + 90, MUTED, false);
 
+        g.drawString(font, (menu.data.get(4) * 200) + " XH", x + 84, y + 90, 0xff85ded2, false);
         boolean burning = menu.data.get(3) == 1;
         g.fill(x + 52, y + 56, x + 64, y + 66, EDGE_SOFT);
         g.fill(x + 53, y + 57, x + 63, y + 65, SLOT_DARK);

@@ -44,7 +44,7 @@ public final class IndustryUsabilityGameTests {
         be.loadWithComponents(saved,h.getLevel().registryAccess());
         h.assertTrue(!be.stopped&&be.faceMask==63&&be.retain==0&&be.filterMode==0&&be.fluidFilter.isEmpty(),"Obsolete switches reset to automatic defaults");
         h.assertTrue(be.getPower()==8000&&be.progressTicks==10&&be.processPaid==200&&be.stock.get(1).is(Items.WHEAT_SEEDS),"Migration preserves inventory, stored energy and reserved work");
-        h.assertTrue(be.workSlots(Direction.UP).length==3&&be.workSlots(Direction.DOWN).length==4&&be.workSlots(Direction.NORTH).length==0,"Cultivator has fixed top input and bottom output");
+        for(Direction face:Direction.values())h.assertTrue(be.workSlots(face).length==7,"Cultivator exposes input and output on "+face);
         var menu=new IndustryMenu(0,new net.minecraft.world.entity.player.Inventory(net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(h.getLevel())),be,be.processData);
         for(int id:new int[]{0,1,2,3,4,5,6,7,10,11,12,13,14,15})h.assertTrue(!menu.clickMenuButton(null,id),"Cultivator rejects removed control packet "+id);
         h.assertTrue(!menu.hasItemFilter()&&menu.visible(0)&&menu.visible(1)&&menu.visible(2)&&!menu.visible(3),"Only actual cultivation slots are shown");

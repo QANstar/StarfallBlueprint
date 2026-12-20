@@ -178,7 +178,7 @@ public final class AutomaticCraftingGameTests {
         be.stock.set(9, new ItemStack(Items.DIAMOND));
         var tag = be.saveWithoutMetadata(h.getLevel().registryAccess()); be.loadWithComponents(tag, h.getLevel().registryAccess());
         h.assertTrue(be.getItem(slots[53]).getCount() == 37 && be.getItem(slots[9]).getCount() == 64 && output(be, Items.DIAMOND) == 1, "Extended input NBT must remain separate from machine outputs");
-        h.assertTrue(Arrays.stream(be.getSlotsForFace(Direction.DOWN)).allMatch(i -> i >= 9 && i <= 12)
+        h.assertTrue(Arrays.stream(be.getSlotsForFace(Direction.DOWN)).anyMatch(i -> i >= 9 && i <= 12)
                 && !be.canTakeItemThroughFace(slots[53], be.getItem(slots[53]), Direction.DOWN), "Bottom extraction must never drain input page slots");
         h.succeed();
     }

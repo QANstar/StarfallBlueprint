@@ -97,6 +97,14 @@ public final class Esper {
                 case SANCTUM -> java.util.List.of(BARRIER, COLLAPSE);
             };
         }
+        public int prerequisiteLevel() {
+            return switch (this) {
+                case PORTAL, SHIFT, LOCK, PROJECTION, STRATA, ARC, PULSE, OVERDRIVE, LANCE -> 2;
+                case DOMAIN, BARRIER, COLLAPSE, STORM, SURGE, SCAN -> 3;
+                case SANCTUM -> 4;
+                default -> 1;
+            };
+        }
         public Component title() { return label("skill." + key); }
     }
     public static final Skill[] SKILLS = Skill.values();
@@ -151,6 +159,17 @@ public final class Esper {
         if (!root.contains(DATA, 10)) root.put(DATA, new CompoundTag());
         CompoundTag data = root.getCompound(DATA);
         migrateLegacy(data);
+        if (!data.contains("AbilityXP")) {
+            int legacy = 0;
+            for (School school : School.values()) {
+                String key = "RankPractice_" + school;
+                legacy += Math.clamp(data.getInt(key), 0, 9999);
+                data.remove(key);
+            }
+            // Rank practice becomes ability XP. Keep each skill's earned mastery.
+            data.remove("RankPractice");
+            data.putInt("AbilityXP", legacy);
+        }
         return data;
     }
     private static void migrateLegacy(CompoundTag data) {
@@ -177,17 +196,30 @@ public final class Esper {
         };
     }
     static int rank(CompoundTag data) { return school(data) == null ? 0 : data.getInt("Rank_" + school(data)); }
-    static int rankProgress(CompoundTag data) { return data.getInt("RankPractice_" + school(data)); }
+    static int xp(CompoundTag d) { return d.getInt("AbilityXP"); }
+    static void award(CompoundTag d, int amount) {
+        d.putInt("AbilityXP", Math.clamp((long)xp(d) + amount, 0, Integer.MAX_VALUE));
+    }
+    private static void onKill(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity() instanceof net.minecraft.world.entity.monster.Enemy
+                && event.getSource().getEntity() instanceof ServerPlayer player && !player.isSpectator())
+            award(data(player), 3);
+    }
     static int level(CompoundTag data, Skill skill) { return data.getInt("Level_" + skill.key); }
-    static int mastery(CompoundTag data, Skill skill) { return data.getInt("Mastery_" + skill.key); }
     static int slot(CompoundTag data, int slot) { return data.getInt("Slot" + slot + "_" + school(data)) - 1; }
+    static int mastery(CompoundTag d, Skill skill) {
+        return Math.clamp(d.getInt("Mastery_" + skill.key), 0, 9999);
+    }
+    public static int practiceNeeded(int level) { return 8 * level * (level + 1); }
+    private static void practice(CompoundTag d, Skill skill) {
+        if (level(d, skill) < MAX_LEVEL)
+            d.putInt("Mastery_" + skill.key, Math.min(9999, mastery(d, skill) + 1));
+    }
     static boolean prerequisites(CompoundTag data, Skill skill) {
         return skill.prerequisites().stream().allMatch(required -> level(data, required) > 0);
     }
-    static int practiceNeeded(int level) { return level == 0 ? 0 : 8 * level * (level + 1); }
-    static int rankPractice(int rank) { return 18 + 12 * rank * rank; }
-    static int price(Skill skill, int level) { return 2 + skill.rank + 2 * level + level * level; }
-    static int rankPrice(int rank) { return 3 + 3 * rank; }
+    static int price(Skill skill, int level) { return 4 + 2 * skill.rank + 4 * level * (level + 1); }
+    static int rankPrice(int rank) { return 18 + 12 * rank * rank; }
     static int trainingEnergy(Skill skill, int level, boolean awakening) {
         return awakening ? 8000 : 12000 * skill.rank + 10000 * level * (level + 1);
     }
@@ -198,11 +230,15 @@ public final class Esper {
         int rank = rank(d), level = level(d, skill);
         boolean awakening = school(d) == null;
         if (awakening ? skill != skill.school.root() : (skill.school != school(d) || skill.rank > rank || level >= MAX_LEVEL
-                || level >= rank || !prerequisites(d, skill) || mastery(d, skill) < practiceNeeded(level))) return false;
+                || level >= rank || !prerequisites(d, skill))) return false;
+        if (level == 0 && skill.prerequisites().stream().anyMatch(parent -> level(d, parent) < skill.prerequisiteLevel()))
+            return false;
+        int practice = player.isCreative() ? 0 : practiceNeeded(level);
+        if (mastery(d, skill) < practice) return false;
         int cost = awakening ? 0 : price(skill, level);
         if (!pay(player, machine, cost, trainingEnergy(skill, level, awakening))) return false;
         d.putInt("Level_" + skill.key, level + 1);
-        d.putInt("Mastery_" + skill.key, mastery(d, skill) - practiceNeeded(level));
+        if (practice > 0) d.putInt("Mastery_" + skill.key, mastery(d, skill) - practice);
         if (awakening) {
             activate(d, skill.school);
             refresh(player, d);
@@ -245,10 +281,9 @@ public final class Esper {
     static boolean promote(ServerPlayer player, EsperFacility.Controller machine) {
         CompoundTag d = data(player);
         int rank = rank(d);
-        if (rank < 1 || rank >= MAX_RANK || rankProgress(d) < rankPractice(rank)
+        if (rank < 1 || rank >= MAX_RANK
                 || !pay(player, machine, rankPrice(rank), promotionEnergy(rank))) return false;
         d.putInt("Rank_" + school(d), rank + 1);
-        d.putInt("RankPractice_" + school(d), rankProgress(d) - rankPractice(rank));
         refresh(player, d);
         return true;
     }
@@ -265,8 +300,9 @@ public final class Esper {
     private static boolean pay(ServerPlayer p, EsperFacility.Controller machine, int xp, int energy) {
         if (machine == null || !EsperFacility.complete(machine)) return false;
         if (p.isCreative()) return true;
-        if (p.experienceLevel < xp || !machine.spend(energy)) return false;
-        if (xp > 0) p.giveExperienceLevels(-xp);
+        CompoundTag d = data(p);
+        if (xp(d) < xp || !machine.spend(energy)) return false;
+        if (xp > 0) d.putInt("AbilityXP", xp(d) - xp);
         return true;
     }
 
@@ -298,6 +334,7 @@ public final class Esper {
         bus.addListener(EsperNetworking::register);
         NeoForge.EVENT_BUS.addListener(Esper::tick);
         NeoForge.EVENT_BUS.addListener(Esper::clonePlayer);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Esper::onKill);
         NeoForge.EVENT_BUS.addListener(Esper::damage);
         NeoForge.EVENT_BUS.addListener(EsperEffects::tickPortals);
         NeoForge.EVENT_BUS.addListener(EsperEffects::tickBinding);
@@ -394,8 +431,10 @@ public final class Esper {
         d.putInt("Power", d.getInt("Power") - skill.cost);
         if (skill.charge > 0) d.putInt("Charge", d.getInt("Charge") - skill.charge);
         d.putLong("Ready_" + skill.key, now + skill.cooldownAt(level));
-        d.putInt("Mastery_" + skill.key, Math.min(9999, mastery(d, skill) + 1));
-        d.putInt("RankPractice_" + skill.school, Math.min(9999, rankProgress(d) + 1));
+        award(d, 1);
+        practice(d, skill);
+        for (Skill passive : SKILLS)
+            if (passive.passive() && passive.school == skill.school && level(d, passive) > 0) practice(d, passive);
     }
 
     static void refresh(ServerPlayer p, CompoundTag d) {
@@ -431,8 +470,6 @@ public final class Esper {
         refresh(p, d);
         if (!d.contains("Shift") && !EsperChannel.active(p) && !EsperProjection.active(p))
             d.putInt("Power", Math.min(d.getInt("Max"), d.getInt("Power") + d.getInt("Regen")));
-        for (Skill skill : school(d).skills()) if (skill.passive() && level(d, skill) > 0)
-            d.putInt("Mastery_" + skill.key, Math.min(9999, mastery(d, skill) + 1));
     }
     private static void clonePlayer(PlayerEvent.Clone event) {
         if (event.getOriginal() instanceof ServerPlayer original) {

@@ -74,7 +74,10 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
     public void refreshUpgradeCapacity(){if(upgrades!=null)for(var tank:tanks)if(tank!=null)tank.setCapacity(fluidCapacity());}
     public boolean generator(){return Set.of("g01","g02","g03","g04","g05","g06","g07").contains(kind());}
     public boolean idle(){return activeRecipe.isEmpty();}
-    public boolean connectionOpen(Direction side){return !ConduitBlock.isConduit(kind())||ConduitBlock.hasPort(kind(),facing(),side);}
+    Direction selectedInlet;
+    public boolean connectionOpen(Direction side){
+        return !(getBlockState().getBlock() instanceof ConduitBlock c)||c.open(getBlockState(),side);
+    }
     public boolean hasItemFilter(){return Set.of("item_extractor","item_router","supply_crate").contains(kind());}
     public boolean hasFluidPort(){return Set.of("phase_extractor","prep","refiner","bio_processor","g05","plant_cultivator","pump","dew").contains(kind());}
     public boolean hasEnergyPort(){return !ConduitBlock.isConduit(kind())&&!Set.of("damper","supply_crate").contains(kind());}
@@ -127,6 +130,7 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
     }
     protected void saveAdditional(CompoundTag tag,HolderLookup.Provider provider){
         super.saveAdditional(tag,provider);CompoundTag inv=new CompoundTag();ContainerHelper.saveAllItems(inv,stock,provider);tag.put("IndustryInventory",inv);
+        if(selectedInlet!=null)tag.putString("SelectedInlet",selectedInlet.getName());
         CompoundTag extra=new CompoundTag();ContainerHelper.saveAllItems(extra,extraCraftingInputs,provider);tag.put("ExtraCraftingInputs",extra);
         CompoundTag output=new CompoundTag();ContainerHelper.saveAllItems(output,pending,provider);tag.put("IndustryPending",output);
         tag.putLong("Power",getPower());tag.putLong("Cost",processCost);tag.putLong("Paid",processPaid);tag.putLong("HeatCredit",heatCredit);tag.putInt("FuelHeat",fuelHeat);tag.putInt("ChargeRemainder",chargeRemainder);
@@ -141,6 +145,7 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
     }
     protected void loadAdditional(CompoundTag tag,HolderLookup.Provider provider){
         super.loadAdditional(tag,provider);stock=NonNullList.withSize(27,ItemStack.EMPTY);pending=NonNullList.withSize(4,ItemStack.EMPTY);
+        selectedInlet=Direction.byName(tag.getString("SelectedInlet"));
         ContainerHelper.loadAllItems(tag.getCompound("IndustryInventory"),stock,provider);ContainerHelper.loadAllItems(tag.getCompound("IndustryPending"),pending,provider);
         extraCraftingInputs=NonNullList.withSize(45,ItemStack.EMPTY);ContainerHelper.loadAllItems(tag.getCompound("ExtraCraftingInputs"),extraCraftingInputs,provider);
         upgrades.load(tag.getList("ExtraMachineUpgrades",10),provider);refreshUpgradeCapacity();
@@ -174,10 +179,9 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
         if(Lingchuan.isStation(kind()))return Lingchuan.accepts(kind(),i,s);
         if(MachineUpgrades.isSlot(kind(),i))return MachineUpgrades.accepts(this,s);
         if(SpecialProcessing.supports(kind()))return i==18?s.is(CatalogueContent.item("s01")):kind().equals("auto_stonecutter")&&i==CRAFTING_SAMPLE||SpecialProcessing.accepts(this,i,s);
-        if(kind().equals("press"))return i>=0&&i<9&&(template.startsWith("AP-")
-                ?IndustryProcessing.available(this).stream().filter(r->r.get("id").getAsString().equals(template))
-                    .flatMap(r->java.util.stream.StreamSupport.stream(r.getAsJsonArray("inputs").spliterator(),false)).anyMatch(in->CatalogueContent.matches(CatalogueContent.key(in),s))
-                :s.is(Items.IRON_INGOT)||s.is(Items.COPPER_INGOT));
+        if(kind().equals("press"))return i>=0&&i<9&&IndustryProcessing.available(this).stream()
+                .filter(r->IndustryProcessing.pressRecipe(this,r))
+                    .flatMap(r->java.util.stream.StreamSupport.stream(r.getAsJsonArray("inputs").spliterator(),false)).anyMatch(in->CatalogueContent.matches(CatalogueContent.key(in),s));
         if(kind().equals("quarry"))return i==18&&idle()&&s.is(CatalogueContent.item("resonance_upgrade"));
         if(kind().equals("phase_extractor"))return false;
         if(AggregateMachines.large(kind()))return kind().equals("crusher")&&i>=0&&i<9&&IndustryProcessing.available(this).stream().flatMap(r->java.util.stream.StreamSupport.stream(r.getAsJsonArray("inputs").spliterator(),false)).anyMatch(in->CatalogueContent.matches(CatalogueContent.key(in),s));
@@ -196,8 +200,23 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
         return i>=0&&i<9&&!nested(s);
     }
     public int[]getSlotsForFace(Direction d){return workSlots(d);}
-    public int[]workSlots(Direction d){if(Lingchuan.isStation(kind()))return new int[]{};if(SpecialProcessing.supports(kind())){if(d==Direction.DOWN)return new int[]{9,10,11,12};return switch(kind()){case "auto_brewer"->d==Direction.UP?new int[]{3,4}:new int[]{0,1,2};case "auto_smith"->d==Direction.UP?new int[]{0}:d==facing().getOpposite()?new int[]{2}:new int[]{1};case "auto_stonecutter"->new int[]{0};default->new int[]{0,1,2,3,4,5,6,7,8};};}if(kind().equals("phase_extractor"))return d==Direction.DOWN?new int[]{9,10,11,12}:new int[]{};if(kind().equals("press"))return d==Direction.DOWN?new int[]{9,10,11,12}:d==Direction.UP?new int[]{0,1,2,3,4,5,6,7,8}:new int[]{};if(AggregateMachines.large(kind()))return d==Direction.DOWN||d==facing().getOpposite()?new int[]{9,10,11,12}:kind().equals("crusher")?new int[]{0,1,2,3,4,5,6,7,8}:new int[]{};if(ConduitBlock.isConduit(kind())||Set.of("damper","terminal").contains(kind()))return new int[]{};if(kind().equals("supply_crate"))return java.util.stream.IntStream.range(0,27).toArray();if(d==Direction.DOWN)return new int[]{9,10,11,12};if(kind().equals("plant_cultivator"))return d==Direction.UP?new int[]{0,1,2}:new int[]{};if(kind().equals("autocrafter"))return craftingInputSlots();if(d==Direction.UP)return generator()?new int[]{13}:new int[]{0,1,2,3,4,5,6,7,8};return new int[]{13};}
+    public int[] workSlots(Direction face){
+        String k=kind();
+        if(Lingchuan.isStation(k)||ConduitBlock.isConduit(k)||Set.of("damper","terminal").contains(k))return new int[0];
+        if(k.equals("supply_crate"))return java.util.stream.IntStream.range(0,27).toArray();
+        int[] output={9,10,11,12};
+        if(k.equals("phase_extractor")||AggregateMachines.large(k)&&!k.equals("crusher"))return output;
+        int[] inputs=switch(k){
+            case "autocrafter" -> craftingInputSlots();
+            case "auto_brewer" -> new int[]{0,1,2,3,4};
+            case "auto_smith","plant_cultivator" -> new int[]{0,1,2};
+            case "auto_stonecutter" -> new int[]{0};
+            case "prep","auto_furnace" -> new int[]{13,0,1,2,3,4,5,6,7,8};
+            default -> generator()?new int[]{13}:new int[]{0,1,2,3,4,5,6,7,8};
+        };
+        return java.util.stream.IntStream.concat(java.util.Arrays.stream(inputs),java.util.Arrays.stream(output)).toArray();
+    }
     public boolean canPlaceItemThroughFace(int i,ItemStack s,Direction d){return !MachineUpgrades.isSlot(kind(),i)&&!redstoneStopped()&&canPlaceItem(i,s);}
-    public boolean canTakeItemThroughFace(int i,ItemStack s,Direction d){return !redstoneStopped()&&(kind().equals("supply_crate")||(d==Direction.DOWN||AggregateMachines.large(kind())&&d==facing().getOpposite())&&i>=9&&i<=12);}
+    public boolean canTakeItemThroughFace(int i,ItemStack s,Direction d){return !redstoneStopped()&&(kind().equals("supply_crate")||i>=9&&i<=12);}
     public void awardExperience(Player player){if(player.level()instanceof net.minecraft.server.level.ServerLevel server&&experience>0){int amount=(int)experience;if(server.random.nextFloat()<experience-amount)amount++;experience=0;setChanged();if(amount>0)net.minecraft.world.entity.ExperienceOrb.award(server,player.position(),amount);}}
 }

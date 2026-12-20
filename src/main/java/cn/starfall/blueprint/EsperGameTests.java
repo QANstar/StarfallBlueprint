@@ -20,6 +20,39 @@ import net.neoforged.neoforge.gametest.*;
 @PrefixGameTestTemplate(false)
 public final class EsperGameTests {
     @GameTest(template = "empty")
+    public static void portal_requires_trained_sling(GameTestHelper h) {
+        var p = player(h);
+        var pos = h.absolutePos(new BlockPos(1, 2, 1));
+        h.getLevel().setBlockAndUpdate(pos, Esper.AWAKENER.get().defaultBlockState());
+        var machine = EsperFacility.controller(h.getLevel(), pos);
+        machine.energy.load(250000);
+        var d = Esper.data(p);
+        Esper.activate(d, Esper.School.SPACE);
+        d.putInt("Rank_SPACE", 3);
+        d.putInt("Level_sling", 1);
+        d.putInt("Level_anchor", 1);
+        Esper.award(d, 100);
+        h.assertTrue(!Esper.train(p, Esper.Skill.PORTAL, machine) && Esper.xp(d) == 100
+                && machine.energy.getEnergyStored() == 250000, "Sling I cannot unlock Portal");
+        Esper.completeCast(d, Esper.Skill.SLING, 1, 0);
+        h.assertTrue(Esper.mastery(d, Esper.Skill.SLING) == 1 && Esper.mastery(d, Esper.Skill.ANCHOR) == 1
+                && Esper.mastery(d, Esper.Skill.BLINK) == 0, "Practice active and learned passive only");
+        d.putInt("Level_sling", 2);
+        h.assertTrue(Esper.train(p, Esper.Skill.PORTAL, machine), "Sling II unlocks Portal");
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void hostile_kill_earns_ability_xp(GameTestHelper h) {
+        var p = player(h);
+        var data = Esper.data(p);
+        int before = Esper.xp(data);
+        var mob = h.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(2, 2, 2));
+        mob.hurt(p.damageSources().playerAttack(p), 1000);
+        h.assertTrue(Esper.xp(data) == before + 3, "Hostile kill grants three ability XP");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void ability_hud_packet_round_trip(GameTestHelper h) {
         var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), h.getLevel().registryAccess());
         try {
@@ -33,7 +66,7 @@ public final class EsperGameTests {
                     new EsperNetworking.Slot(Esper.Skill.STRATA.ordinal(), 4, 255),
                     new EsperNetworking.Slot(Esper.Skill.SANCTUM.ordinal(), 5, 800));
             for (int control = 0; control <= 2; control++) {
-                var hud = new EsperNetworking.Hud(true, Esper.School.SPACE.ordinal(), 129, 256, 0, control, slots);
+                var hud = new EsperNetworking.Hud(true, Esper.School.SPACE.ordinal(), 129, 256, 0, control, 25, 30, slots);
                 EsperNetworking.Hud.CODEC.encode(buf, hud);
                 h.assertTrue(hud.equals(EsperNetworking.Hud.CODEC.decode(buf)) && !buf.isReadable(),
                         "HUD must round-trip all four slots for control mode " + control);
@@ -61,16 +94,19 @@ public final class EsperGameTests {
         h.assertTrue(menu.clickMenuButton(p, slash) && Esper.rank(d) == 1 && Esper.slot(d, 0) == slash,
                 "A starter awakens the player and occupies the first slot");
         p.giveExperienceLevels(20);
-        h.assertTrue(!menu.clickMenuButton(p, slash), "Missing mastery and rank prevent an upgrade");
-        d.putInt("RankPractice_SPACE", Esper.rankPractice(1));
-        d.putInt("Mastery_blink", Esper.practiceNeeded(1));
+        h.assertTrue(!menu.clickMenuButton(p, slash), "Missing ability XP and rank prevent an upgrade");
+        h.assertTrue(!menu.clickMenuButton(p, EsperMenu.PROMOTE), "Vanilla levels cannot pay for promotion");
+        Esper.award(d, Esper.rankPrice(1) + Esper.price(Esper.Skill.BLINK, 1));
         int compute = d.getInt("Power");
-        h.assertTrue(menu.clickMenuButton(p, EsperMenu.PROMOTE) && menu.clickMenuButton(p, slash),
-                "Rank and skill upgrades consume practice and XP");
-        h.assertTrue(p.experienceLevel == 20 - Esper.rankPrice(1) - Esper.price(Esper.Skill.BLINK, 1)
+        h.assertTrue(menu.clickMenuButton(p, EsperMenu.PROMOTE) && !menu.clickMenuButton(p, slash),
+                "Promotion does not bypass the mastery gate");
+        d.putInt("Mastery_blink", Esper.practiceNeeded(1));
+        h.assertTrue(menu.clickMenuButton(p, slash) && Esper.mastery(d, Esper.Skill.BLINK) == 0,
+                "A successful upgrade consumes its required mastery");
+        h.assertTrue(p.experienceLevel == 20
                 && machine.energy.getEnergyStored() == 250000 - Esper.trainingEnergy(Esper.Skill.BLINK, 0, true)
                         - Esper.promotionEnergy(1) - Esper.trainingEnergy(Esper.Skill.BLINK, 1, false)
-                && d.getInt("Power") == compute && Esper.mastery(d, Esper.Skill.BLINK) == 0
+                && d.getInt("Power") == compute && Esper.xp(d) == 0
                 && Esper.level(d, Esper.Skill.BLINK) == 2, "Exact XP and FE costs; player compute untouched");
         h.assertTrue(menu.clickMenuButton(p, EsperMenu.EQUIP + 4 * slash + 3)
                 && Esper.slot(d, 0) == -1 && Esper.slot(d, 3) == slash, "Equipping moves the skill between the four slots");
@@ -579,7 +615,7 @@ public final class EsperGameTests {
         activate(p, Esper.Skill.INDUCTION);
         var d = Esper.data(p);
         d.putInt("Rank_ELECTRIC", 2);
-        p.giveExperienceLevels(5);
+        Esper.award(d, Esper.price(Esper.Skill.SPARK, 0));
         BlockPos machine = p.blockPosition().east();
         h.getLevel().setBlockAndUpdate(machine, Esper.AWAKENER.get().defaultBlockState());
         var controller = EsperFacility.controller(h.getLevel(), machine);
@@ -589,7 +625,7 @@ public final class EsperGameTests {
         int power = d.getInt("Power");
         int charge = d.getInt("Charge");
         h.assertTrue(Esper.cast(p, 0) && d.getInt("Power") < power && d.getInt("Charge") < charge
-                && Esper.mastery(d, Esper.Skill.SPARK) == 1, "Empty shock still completes a cast");
+                && Esper.xp(d) == 1, "Empty shock still completes a cast");
         var storage = new EsperStorage(p, 1);
         storage.setItem(45, new ItemStack(Items.TNT, 2));
         h.assertTrue(storage.store(new ItemStack(Items.QUARTZ, 12)).isEmpty(), "Cargo receives captured items");
@@ -648,8 +684,8 @@ public final class EsperGameTests {
         for (Esper.Skill unlocked : java.util.List.of(Esper.Skill.SPARK, Esper.Skill.BOOST, Esper.Skill.ARC,
                 Esper.Skill.INSULATE, Esper.Skill.PULSE)) d.putInt("Level_" + unlocked.key, 1);
         Esper.equip(caster, Esper.Skill.PULSE.ordinal(), 0);
-        h.assertTrue(Esper.cast(caster, 0) && d.getInt("Charge") == 16 && Esper.mastery(d, Esper.Skill.PULSE) == 1,
-                "Electric blast consumes charge and earns mastery");
+        h.assertTrue(Esper.cast(caster, 0) && d.getInt("Charge") == 16 && Esper.xp(d) == 1,
+                "Electric blast consumes charge and earns ability XP");
         h.runAfterDelay(2, () -> h.assertTrue(victim.getHealth() == 100,
                 "Distant victim is outside early rings; health " + victim.getHealth() + ", distance " + victim.distanceTo(caster)));
         h.runAfterDelay(26, () -> {

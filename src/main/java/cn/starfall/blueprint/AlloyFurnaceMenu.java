@@ -8,10 +8,10 @@ import net.minecraft.world.item.*;
 public final class AlloyFurnaceMenu extends AbstractContainerMenu {
     public final Container container;
     public final ContainerData data;
-    public AlloyFurnaceMenu(int id, Inventory inv) { this(id, inv, new SimpleContainer(4), new SimpleContainerData(4)); }
+    public AlloyFurnaceMenu(int id, Inventory inv) { this(id, inv, new SimpleContainer(4), new SimpleContainerData(5)); }
     public AlloyFurnaceMenu(int id, Inventory inv, Container container, ContainerData data) {
         super(StarfallBlueprint.ALLOY_MENU.get(), id); this.container = container; this.data = data;
-        checkContainerSize(container, 4); checkContainerDataCount(data, 4);
+        checkContainerSize(container, 4); checkContainerDataCount(data, 5);
         addSlot(new Slot(container, 0, 38, 35) { public boolean mayPlace(ItemStack s) { return container.canPlaceItem(0,s); } });
         addSlot(new Slot(container, 1, 62, 35) { public boolean mayPlace(ItemStack s) { return container.canPlaceItem(1,s); } });
         addSlot(new Slot(container, 2, 50, 71) { public boolean mayPlace(ItemStack s) { return PreparationBlockEntity.isFuel(s); } });

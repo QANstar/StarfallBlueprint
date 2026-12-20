@@ -167,7 +167,7 @@ public final class PreparationBlockEntity extends IndustryBlockEntity implements
         return super.workCanPlace(slot,stack);
     }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return switch(slot) { case 0 -> stack.is(StarfallBlueprint.RAW.get()); case 1 -> isFuel(stack); case 4 -> stack.is(StarfallBlueprint.CONNECTOR.get()); default -> false; }; }
-    @Override public int[] getSlotsForFace(Direction direction) { return switch(direction) { case UP -> new int[]{0}; case DOWN -> new int[]{2,3}; default -> new int[]{1}; }; }
+    @Override public int[] getSlotsForFace(Direction direction) { return new int[]{0,1,2,3}; }
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, Direction direction) { return slot!=4&&canPlaceItem(slot, stack); }
-    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction direction) { return direction == Direction.DOWN && (slot == 2 || slot == 3); }
+    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction direction) { return (slot == 2 || slot == 3); }
 }

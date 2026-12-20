@@ -100,7 +100,7 @@ public final class AutocraftingMenuGameTests {
         var b=(IndustryMenu)be.createMenu(2,second.getInventory(),second);
         try{
             h.assertTrue(be.getContainerSize()==72&&be.craftingInputSlots().length==54,"54 logical inputs coexist with the original utility slots");
-            h.assertTrue(be.workSlots(Direction.NORTH).length==54&&be.workSlots(Direction.DOWN).length==4,"Side input exposes every page; bottom exposes outputs only");
+            for(Direction side:Direction.values())h.assertTrue(be.workSlots(side).length==58,"All pages and four outputs on "+side);
             h.assertTrue(a.clickMenuButton(first,17)&&a.craftingPage()==1&&b.craftingPage()==0,"Viewer A changes only their own input page");
             first.getInventory().setItem(9,new ItemStack(Items.IRON_INGOT,12));
             a.clicked(27,0,ClickType.QUICK_MOVE,first);

@@ -57,6 +57,59 @@
         "model": "starfall_blueprint:block/item_duct_arm",
         "x": 90
       }
+    },
+    {
+      "when": {
+        "flow": "north"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/flow_arrow"
+      }
+    },
+    {
+      "when": {
+        "flow": "east"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/flow_arrow",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "flow": "south"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/flow_arrow",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "flow": "west"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/flow_arrow",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "flow": "up"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/flow_arrow",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "flow": "down"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/flow_arrow",
+        "x": 90
+      }
     }
   ]
 }

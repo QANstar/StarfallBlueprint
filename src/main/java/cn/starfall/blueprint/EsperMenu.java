@@ -31,22 +31,21 @@ public final class EsperMenu extends AbstractContainerMenu {
     private void snapshot() {
         if (!(inventory.player instanceof ServerPlayer p)) return;
         var d = Esper.data(p);
-        info[0] = Esper.rank(d); info[1] = Esper.rankProgress(d); info[2] = Math.min(32767, p.experienceLevel);
+        info[0] = Esper.rank(d); info[1] = Esper.xp(d) >>> 16; info[2] = Esper.xp(d) & 65535;
         info[3] = d.getInt("Power"); info[4] = d.getInt("Max"); info[5] = p.isCreative() ? 1 : 0;
         info[6] = d.getInt("Online"); info[7] = d.getInt("Local") + d.getInt("Remote");
         for (int i = 0; i < COUNT; i++) {
             info[8 + i] = Esper.level(d, Esper.SKILLS[i]);
             info[8 + COUNT + i] = Esper.mastery(d, Esper.SKILLS[i]);
         }
-        for (int i = 0; i < Esper.SLOTS; i++) info[8 + COUNT * 2 + i] = Esper.slot(d, i) + 1;
+        for (int i = 0; i < Esper.SLOTS; i++) info[8 + 2 * COUNT + i] = Esper.slot(d, i) + 1;
         info[info.length - 3] = Esper.school(d) == null ? 0 : Esper.school(d).ordinal() + 1;
         info[info.length - 2] = d.getInt("Charge");
         var machine = machine();
         info[info.length - 1] = machine == null ? 0 : machine.energy.getEnergyStored() / 1000;
     }
     public int rank() { return info[0]; }
-    public int practice() { return info[1]; }
-    public int xp() { return info[2]; }
+    public int xp() { return (info[1] << 16) | (info[2] & 65535); }
     public int power() { return info[3]; }
     public int capacity() { return info[4]; }
     public int satellites() { return info[6]; }
@@ -58,27 +57,27 @@ public final class EsperMenu extends AbstractContainerMenu {
     public int charge() { return info[info.length - 2]; }
     public int energy() { return info[info.length - 1]; }
     public int level(int index) { return info[8 + index]; }
+    public int slot(int index) { return info[8 + 2 * COUNT + index] - 1; }
     public int mastery(int index) { return info[8 + COUNT + index]; }
-    public int slot(int index) { return info[8 + COUNT * 2 + index] - 1; }
-    public int practiceCost(int index) { return Esper.practiceNeeded(level(index)); }
+    public int practiceCost(int index) { return info[5] == 1 ? 0 : Esper.practiceNeeded(level(index)); }
     public int trainCost(int index) { return rank() == 0 || info[5] == 1 ? 0 : Esper.price(Esper.SKILLS[index], level(index)); }
     public int trainEnergy(int index) {
         return info[5] == 1 ? 0 : Esper.trainingEnergy(Esper.SKILLS[index], level(index), school() == null) / 1000;
     }
     public int rankEnergy() { return info[5] == 1 ? 0 : Esper.promotionEnergy(rank()) / 1000; }
     public int rankCost() { return info[5] == 1 ? 0 : Esper.rankPrice(rank()); }
-    public int rankPractice() { return Esper.rankPractice(rank()); }
     public boolean canPromote() {
-        return rank() > 0 && rank() < Esper.MAX_RANK && practice() >= rankPractice()
+        return rank() > 0 && rank() < Esper.MAX_RANK
                 && xp() >= rankCost() && energy() >= rankEnergy();
     }
     public boolean canTrain(int index) {
         int level = level(index), rank = rank(), required = Esper.SKILLS[index].rank;
         Esper.Skill skill = Esper.SKILLS[index];
         return energy() >= trainEnergy(index) && (school() == null ? skill.school.root() == skill : skill.school == school()
-                && skill.prerequisites().stream().allMatch(node -> level(node.ordinal()) > 0)
+                && skill.prerequisites().stream().allMatch(node -> level(node.ordinal()) >= (level == 0 ? skill.prerequisiteLevel() : 1))
+                && mastery(index) >= practiceCost(index)
                 && required <= rank && level < Math.min(rank, Esper.MAX_LEVEL)
-                && mastery(index) >= practiceCost(index) && xp() >= trainCost(index));
+                && xp() >= trainCost(index));
     }
     private EsperFacility.Controller machine() { return access.evaluate(EsperFacility::controller, null); }
     @Override public void broadcastChanges() { snapshot(); super.broadcastChanges(); }

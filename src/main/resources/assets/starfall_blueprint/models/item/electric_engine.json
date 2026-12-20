@@ -1,3 +1,15 @@
 {
-  "parent": "starfall_blueprint:block/electric_engine"
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "starfall_blueprint:block/electric_engine"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "starfall_blueprint:inventory/face",
+      "textures": {
+        "layer0": "starfall_blueprint:item/electric_engine"
+      }
+    }
+  }
 }

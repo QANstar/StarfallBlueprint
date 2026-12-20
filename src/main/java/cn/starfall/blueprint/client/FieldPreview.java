@@ -22,6 +22,8 @@ final class FieldPreview extends Screen {
         if (ticks==15 || mc.screen instanceof TitleScreen) mc.setScreen(new FieldPreview());
         if (++ticks==60 && mc.screen instanceof FieldPreview)
             Screenshot.grab(mc.gameDirectory,"field.png",mc.getMainRenderTarget(),ignored->{});
+        if (ticks==82 && mc.screen instanceof FieldPreview)
+            Screenshot.grab(mc.gameDirectory,"air-weapons.png",mc.getMainRenderTarget(),ignored->{});
         if (ticks>=95) mc.stop();
     }
     @Override public void render(GuiGraphics g,int mx,int my,float partial) {
@@ -32,6 +34,25 @@ final class FieldPreview extends Screen {
         pose.translate(width*0.5F,height*0.5F,0);
         pose.scale(scale,scale,scale);
         int x=-100;
+        if (ticks>=70) {
+            for (var kind:cn.starfall.blueprint.AirWeapons.Kind.values()) {
+                var stack=cn.starfall.blueprint.Haijia.stack(kind.id,1);
+                pose.pushPose();
+                pose.translate(x,-8,0);
+                pose.scale(5,5,5);
+                g.renderItem(stack,-8,-8);
+                pose.popPose();
+                pose.pushPose();
+                pose.translate(x,44,0);
+                float labelScale=Math.min(0.85F,88F/font.width(stack.getHoverName()));
+                pose.scale(labelScale,labelScale,1);
+                g.drawCenteredString(font,stack.getHoverName(),0,0,0xffe4f7ff);
+                pose.popPose();
+                x+=100;
+            }
+            pose.popPose();
+            return;
+        }
         for (var layer:new ModelLayerLocation[]{WhiteDevilRenderer.LAYER,SalvageRenderer.SAPPER,SalvageRenderer.SENTRY}) {
             pose.pushPose();
             pose.translate(x,-46,120);

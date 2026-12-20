@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "starfall_blueprint:block/hj_lance_laser",
+      "x": 0,
+      "y": 0
+    },
+    "facing=east": {
+      "model": "starfall_blueprint:block/hj_lance_laser",
+      "x": 0,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "starfall_blueprint:block/hj_lance_laser",
+      "x": 0,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "starfall_blueprint:block/hj_lance_laser",
+      "x": 0,
+      "y": 270
+    },
+    "facing=up": {
+      "model": "starfall_blueprint:block/hj_lance_laser",
+      "x": 270,
+      "y": 0
+    },
+    "facing=down": {
+      "model": "starfall_blueprint:block/hj_lance_laser",
+      "x": 90,
+      "y": 0
+    }
+  }
+}

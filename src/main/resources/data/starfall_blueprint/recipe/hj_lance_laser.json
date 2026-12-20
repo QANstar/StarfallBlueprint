@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TLT",
+    "LBL",
+    "CPC"
+  ],
+  "key": {
+    "T": {
+      "item": "starfall_blueprint:hj_tungsten_rod"
+    },
+    "L": {
+      "item": "starfall_blueprint:hj_laser_array"
+    },
+    "B": {
+      "item": "starfall_blueprint:hj_bus"
+    },
+    "C": {
+      "item": "starfall_blueprint:hj_coil"
+    },
+    "P": {
+      "item": "starfall_blueprint:hj_processor"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:hj_lance_laser"
+  }
+}

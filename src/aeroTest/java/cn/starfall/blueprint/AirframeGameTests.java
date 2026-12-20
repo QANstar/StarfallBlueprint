@@ -13,6 +13,28 @@ import net.neoforged.neoforge.gametest.*;
 @GameTestHolder("starfall_blueprint_fusion")
 @PrefixGameTestTemplate(false)
 public final class AirframeGameTests {
+    @GameTest(template="combat_arena", batch="airframe_weapons")
+    public static void rotatingLauncher(GameTestHelper h) {
+        var l=h.getLevel();
+        var p=h.absolutePos(new BlockPos(5,8,5));
+        l.setBlockAndUpdate(p,AirWeapons.LAUNCHER.get().defaultBlockState().setValue(AirWeapons.Mount.FACING,Direction.EAST));
+        var gun=(AirWeapons.Gun)l.getBlockEntity(p);
+        gun.magazine.setItem(0,Haijia.stack("hj_missile",2));
+        l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,p,null).receiveEnergy(480,false);
+        int x=p.getX(),y=p.getY(),z=p.getZ();
+        var craft=SubLevelAssemblyHelper.assembleBlocks(l,p,java.util.List.of(p),new BoundingBox3i(x,y,z,x,y,z));
+        var center=craft.getPlot().getCenterBlock();
+        var moved=(AirWeapons.Gun)l.getBlockEntity(center);
+        craft.logicalPose().orientation().rotationY(Math.PI/2);
+        h.assertTrue(moved.fire(l) && moved.magazine.getItem(0).getCount()==1,"Assembled gun retains charge and missiles");
+        var shots=l.getEntitiesOfClass(OrbitalStrike.class,new net.minecraft.world.phys.AABB(p).inflate(3));
+        h.assertTrue(shots.size()==1 && shots.getFirst().getDeltaMovement().z<-3,"Rotated world-space missile");
+        h.assertTrue(l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(p).inflate(2),e -> e.getItem().is(Haijia.item("hj_missile"))).isEmpty(),"No duplicate ammo");
+        shots.getFirst().discard();
+        h.succeed();
+    }
+
     @GameTest(template="combat_arena", batch="airframe")
     public static void airframeDrive(GameTestHelper h) {
         var l=h.getLevel();

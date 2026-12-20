@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
+    "starfall_blueprint:hj_pulse_laser",
+    "starfall_blueprint:hj_lance_laser",
+    "starfall_blueprint:hj_missile_launcher",
     "starfall_blueprint:outpost_terminal",
     {"id":"starfall_blueprint:electric_engine","required":false},
     "starfall_blueprint:fusion_casing",

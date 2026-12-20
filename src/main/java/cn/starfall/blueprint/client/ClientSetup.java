@@ -44,6 +44,7 @@ public final class ClientSetup {
         event.registerLayerDefinition(FurnaceWardenRenderer.LAYER, FurnaceWardenRenderer::layer);
     }
     @SubscribeEvent public static void esperScreens(RegisterMenuScreensEvent event) {
+        event.register(cn.starfall.blueprint.AirWeapons.MENU.get(),WeaponScreen::new);
         event.register(cn.starfall.blueprint.Outpost.MENU.get(),FieldScreens.Terminal::new);
         if (net.neoforged.fml.ModList.get().isLoaded("create")) FieldScreens.Engine.screens(event);
         event.register(cn.starfall.blueprint.Esper.MENU.get(), EsperScreen::new);

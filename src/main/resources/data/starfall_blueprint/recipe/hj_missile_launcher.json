@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TDT",
+    "IPI",
+    "CBC"
+  ],
+  "key": {
+    "T": {
+      "item": "starfall_blueprint:hj_tungsten_ingot"
+    },
+    "D": {
+      "item": "minecraft:dispenser"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "starfall_blueprint:hj_coil"
+    },
+    "B": {
+      "item": "starfall_blueprint:hj_bus"
+    },
+    "P": {
+      "item": "starfall_blueprint:hj_processor"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:hj_missile_launcher"
+  }
+}

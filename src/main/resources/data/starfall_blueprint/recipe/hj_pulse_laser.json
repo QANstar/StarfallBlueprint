@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "TGT",
+    "CLC",
+    "IPI"
+  ],
+  "key": {
+    "T": {
+      "item": "starfall_blueprint:hj_tungsten_ingot"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "C": {
+      "item": "starfall_blueprint:hj_coil"
+    },
+    "L": {
+      "item": "starfall_blueprint:hj_laser_array"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "starfall_blueprint:hj_processor"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:hj_pulse_laser"
+  }
+}

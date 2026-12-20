@@ -131,6 +131,7 @@ public final class StarfallBlueprint {
 
     public StarfallBlueprint(IEventBus bus) {
         Outpost.register();
+        AirWeapons.register(bus);
         SalvageBot.register(bus);
         PowerCell.register(bus);
         if (net.neoforged.fml.ModList.get().isLoaded("create")) CreateEngine.register(bus);

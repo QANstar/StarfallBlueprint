@@ -25,10 +25,10 @@ dependencies {
     createBundle createMod
     compileOnly createMod
     compileOnly fileTree(layout.buildDirectory.dir('createLibraries')) { include '**/*.jar' }.builtBy(extractCreateLibraries)
+    def sable = findProperty('sableJar') ? files(property('sableJar')) : 'maven.modrinth:sable:fg9dTRz9'
+    createBundle sable
+    compileOnly sable
     if (project.hasProperty('testAero')) {
-        def sable = findProperty('sableJar') ? files(property('sableJar')) : 'maven.modrinth:sable:fg9dTRz9'
-        createBundle sable
-        compileOnly sable
         aeroMods createMod
         aeroMods sable
         aeroMods (findProperty('aeroJar') ? files(property('aeroJar')) : 'maven.modrinth:create-aeronautics:demX2roU')

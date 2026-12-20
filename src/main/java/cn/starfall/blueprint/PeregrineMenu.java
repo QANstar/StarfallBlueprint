@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Each interaction refreshes from and commits to the live aircraft on the server thread. */
 public final class PeregrineMenu extends AbstractContainerMenu {
+    public static final int BATTERY_SLOT = 38;
     private final PeregrineEntity aircraft;
     private final Player owner;
     private final SimpleContainer ammunition=new SimpleContainer(2);
@@ -28,6 +29,12 @@ public final class PeregrineMenu extends AbstractContainerMenu {
         });
         for(int row=0;row<3;row++)for(int col=0;col<9;col++)addSlot(new Slot(inv,9+row*9+col,34+col*18,156+row*18));
         for(int col=0;col<9;col++)addSlot(new Slot(inv,col,34+col*18,214));
+        var cell = owner.level().isClientSide || aircraft==null ? new SimpleContainer(1) : aircraft.battery;
+        addSlot(new Slot(cell,0,194,46){
+            @Override public boolean mayPlace(ItemStack stack){return PowerCell.accepts(stack);}
+            @Override public boolean mayPickup(Player p){return stillValid(p);}
+            @Override public int getMaxStackSize(){return 1;}
+        });
     }
     public static void open(Player p,PeregrineEntity f){if(p instanceof ServerPlayer server&&f.canAccessTerminal(p))server.openMenu(new SimpleMenuProvider((id,inv,user)->new PeregrineMenu(id,inv,f),Haijia.text("aircraft.title")),b->b.writeVarInt(f.getId()));}
     private void refresh(){if(!owner.level().isClientSide&&aircraft!=null)for(int i=0;i<2;i++)ammunition.setItem(i,aircraft.ammoCount(i+1)==0?ItemStack.EMPTY:Haijia.stack(PeregrineEntity.ammoKey(aircraft.ammoType(i+1)),aircraft.ammoCount(i+1)));}
@@ -41,7 +48,8 @@ public final class PeregrineMenu extends AbstractContainerMenu {
         if(!stillValid(p)||index<0||index>=slots.size())return ItemStack.EMPTY;
         boolean outer=!editing;if(outer)refresh();var slot=slots.get(index);if(!slot.hasItem())return ItemStack.EMPTY;
         var stack=slot.getItem();var original=stack.copy();
-        if(index<2){if(!moveItemStackTo(stack,2,38,true))return ItemStack.EMPTY;}
+        if(index<2 || index==BATTERY_SLOT){if(!moveItemStackTo(stack,2,BATTERY_SLOT,true))return ItemStack.EMPTY;}
+        else if(PowerCell.accepts(stack)){if(!moveItemStackTo(stack,BATTERY_SLOT,BATTERY_SLOT+1,false))return ItemStack.EMPTY;}
         else if(PeregrineEntity.ammoType(stack)==0||!moveItemStackTo(stack,0,2,false))return ItemStack.EMPTY;
         if(stack.isEmpty())slot.set(ItemStack.EMPTY);else slot.setChanged();slot.onTake(p,stack);if(outer)commit();return original;
     }

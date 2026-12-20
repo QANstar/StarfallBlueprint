@@ -181,7 +181,7 @@ public final class HaijiaGameTests {
         var fleet=OrbitalFleet.get(h.getLevel()).fleet(p);fleet.count[0]=2;fleet.energy=10000;
         var frame=p.getInventory().getItem(2).getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);var plane=p.getInventory().getItem(1).getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);
         for(int tick=0;tick<20;tick++){p.tickCount=tick;OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));}
-        h.assertTrue(frame.getEnergyStored()>0&&plane.getEnergyStored()>0,"Both carried devices receive energy");h.assertTrue(fleet.energy<10000&&fleet.energy>=2000,"Shared charging budget is deducted once");
+        h.assertTrue(frame.getEnergyStored()>0&&plane==null,"Packed aircraft cannot charge while other equipment charges");h.assertTrue(fleet.energy<10000&&fleet.energy>=2000,"Shared charging budget is deducted once");
         long before=fleet.energy;fleet.active[0]=false;OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));h.assertTrue(fleet.energy==before,"Disabled satellite supplies no charge");h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=100)
@@ -339,9 +339,24 @@ public final class HaijiaGameTests {
 
     @GameTest(template="empty",timeoutTicks=100)
     public static void upgraded_charging_reaches_equipment_with_real_receiver_limits(GameTestHelper h){
-        var p=player(h);p.getInventory().setItem(0,Haijia.stack("hj_terminal",1));var plane=Haijia.stack("hj_fighter",1);p.getInventory().setItem(1,plane);var f=OrbitalFleet.get(h.getLevel()).fleet(p);f.count[0]=1;f.energy=1000000;
-        p.tickCount=0;OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));int basic=PeregrineItem.energy(plane).getEnergyStored();f.upgrades[0]=8;p.tickCount=1;OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));int extra=PeregrineItem.energy(plane).getEnergyStored()-basic;
-        h.assertTrue(basic==200&&extra>=basic*8,"Enhancement speeds up actual equipment charging");p.setGameMode(GameType.CREATIVE);p.getInventory().setItem(0,Haijia.stack("hj_creative_terminal",1));int before=PeregrineItem.energy(plane).getEnergyStored();p.tickCount=2;OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));h.assertTrue(PeregrineItem.energy(plane).getEnergyStored()-before==8192,"Creative charging reaches the aircraft receiver's full legal per-tick rate");h.succeed();
+        var p=player(h);
+        p.getInventory().setItem(0,Haijia.stack("hj_terminal",1));
+        var f=OrbitalFleet.get(h.getLevel()).fleet(p);
+        f.count[0]=1;
+        f.energy=1000000;
+        for(int step=0;step<3;step++){
+            if(step==1)f.upgrades[0]=8;
+            if(step==2){
+                p.setGameMode(GameType.CREATIVE);
+                p.getInventory().setItem(0,Haijia.stack("hj_creative_terminal",1));
+            }
+            var cell=PowerCell.ITEM.get().getDefaultInstance();
+            p.getInventory().setItem(1,cell);
+            p.tickCount=step;
+            OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+            h.assertTrue(CatalogueEquipment.energy(cell).getEnergyStored()==(step==0?180:460),"Loose battery respects satellite throughput and cell limits");
+        }
+        h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=100)
     public static void capped_upgrade_launch_preserves_payload_and_energy(GameTestHelper h){

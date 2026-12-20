@@ -49,8 +49,6 @@ public final class Haijia {
         TYPES.register(bus);HaijiaSounds.SOUNDS.register(bus);bus.addListener(OrbitalNetworking::register);
         bus.addListener((RegisterCapabilitiesEvent e)->{
             e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,BE.get(),(b,s)->{var owner=OrbitalBlock.controller(b.getLevel(),b.getBlockPos());return owner==null?null:owner.energy;});
-            e.registerItem(Capabilities.EnergyStorage.ITEM,(s,c)->PeregrineItem.energy(s),item("hj_fighter"),item("hj_creative_fighter"));
-            e.registerEntity(Capabilities.EnergyStorage.ENTITY,FIGHTER.get(),(f,c)->f.energyPort());
             e.registerItem(Capabilities.EnergyStorage.ITEM,(s,c)->watchEnergy(s),CatalogueContent.item("blackdog_watch"),BlackDogArmor.ARMED_WATCH.get());
         });
         NeoForge.EVENT_BUS.addListener(OrbitalFleet::playerTick);

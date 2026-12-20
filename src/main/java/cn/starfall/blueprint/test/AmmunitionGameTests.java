@@ -29,6 +29,38 @@ public final class AmmunitionGameTests {
     private static void run(IndustryBlockEntity be,int ticks){for(int i=0;i<ticks;i++)IndustryProcessing.tick(be);}
     private static int output(IndustryBlockEntity be,Item item){return be.stock.subList(9,13).stream().filter(s->s.is(item)).mapToInt(ItemStack::getCount).sum();}
     @GameTest(batch="ammunition",template="empty")
+    public static void aircraftBatterySwapAndPacking(GameTestHelper h){
+        var p=pilot(h);
+        var f=Haijia.FIGHTER.get().create(h.getLevel());
+        f.setPos(h.absoluteVec(new Vec3(3,15,3)));
+        h.getLevel().addFreshEntity(f);
+        p.setPos(f.position());
+        p.setShiftKeyDown(true);
+        f.interact(p,InteractionHand.MAIN_HAND);
+        var menu=(PeregrineMenu)p.containerMenu;
+        var cell=PowerCell.ITEM.get().getDefaultInstance();
+        var data=CatalogueEquipment.getData(cell);
+        data.putInt("Energy",1000);
+        CatalogueEquipment.setData(cell,data);
+        p.getInventory().setItem(9,cell);
+        menu.quickMoveStack(p,2);
+        f.tick();
+        h.assertTrue(f.energy()==512 && p.getInventory().getItem(9).isEmpty(),"Installed battery transfers once");
+        var restored=Haijia.FIGHTER.get().create(h.getLevel());
+        restored.unpack(f.pack());
+        var slot=PeregrineMenu.BATTERY_SLOT;
+        var saved=new PeregrineMenu(2,p.getInventory(),restored);
+        h.assertTrue(restored.energy()==512 && CatalogueEquipment.energy(saved.getSlot(slot).getItem()).getEnergyStored()==488,"Packing preserves both balances");
+        menu.setCarried(CatalogueContent.stack("s01",1));
+        menu.clicked(slot,0,net.minecraft.world.inventory.ClickType.PICKUP,p);
+        h.assertTrue(CatalogueEquipment.energy(menu.getCarried()).getEnergyStored()==488 && menu.getSlot(slot).getItem().is(CatalogueContent.item("s01")),"Swap returns partially discharged battery");
+        menu.quickMoveStack(p,slot);
+        h.assertTrue(!menu.getSlot(slot).hasItem(),"Shift-click unloads battery");
+        f.discard();
+        h.succeed();
+    }
+
+    @GameTest(batch="ammunition",template="empty")
     public static void shiftInteractionOpensStatusAndDragSwapsLiveAmmo(GameTestHelper h){
         var p=pilot(h);var f=Haijia.FIGHTER.get().create(h.getLevel());f.setPos(h.absoluteVec(new Vec3(3,15,3)));h.getLevel().addFreshEntity(f);p.setPos(f.position());
         var t=new CompoundTag();t.putInt("FlightEnergy",1234567);t.putFloat("Hull",80);t.putInt("Missiles",16);t.putInt("Bombs",4);f.unpack(t);

@@ -12,7 +12,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.*;
 import net.minecraft.world.phys.*;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /** Server flight, weapon selection and targeting. Clients send buttons, never hits or velocity. */
 public final class PeregrineEntity extends Entity {
@@ -79,8 +78,18 @@ public final class PeregrineEntity extends Entity {
         if(getPassengers().isEmpty())p.startRiding(this);return InteractionResult.CONSUME;
     }
     public void toggleSeat(ServerPlayer p){if(getFirstPassenger()==p){p.stopRiding();p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING,200));clearLock();}else if(getPassengers().isEmpty()&&p.distanceToSqr(this)<36)p.startRiding(this);}
+    final net.minecraft.world.SimpleContainer battery = new net.minecraft.world.SimpleContainer(1);
+
+    private void chargeFromBattery(){
+        ItemStack cell = battery.getItem(0);
+        if(creativeAircraft || cell.isEmpty() || energy() >= 2_000_000)return;
+        int received = CatalogueEquipment.energy(cell).extractEnergy(2_000_000 - energy(), false);
+        if(received > 0)entityData.set(ENERGY, energy() + received);
+    }
+
     @Override public void tick(){
         super.tick();if(level().isClientSide){interpolateClient();return;}
+        chargeFromBattery();
         if(laserCooldown>0)laserCooldown--;if(missileCooldown>0)missileCooldown--;if(bombCooldown>0)bombCooldown--;
         var pilot=getFirstPassenger() instanceof ServerPlayer p&&operator(p)?p:null;
         if(creativeAircraft&&pilot!=null){entityData.set(ENERGY,2000000);entityData.set(AMMO,64);entityData.set(BOMBS,64);}
@@ -163,9 +172,14 @@ public final class PeregrineEntity extends Entity {
         if(!creativeAircraft){entityData.set(slot==1?AMMO:BOMBS,ammoCount(slot)-1);entityData.set(ENERGY,energy()-cost);}
     }    private void sound(net.minecraft.sounds.SoundEvent event,float volume,float pitch){level().playSound(null,getX(),getY(),getZ(),event,net.minecraft.sounds.SoundSource.PLAYERS,volume,pitch);}
     @Override public boolean hurt(DamageSource source,float amount){if(level().isClientSide||isRemoved()||!Float.isFinite(amount)||amount<=0||source.getEntity()==getFirstPassenger())return false;entityData.set(HEALTH,health()-amount);if(health()<=0){for(Entity p:java.util.List.copyOf(getPassengers())){p.stopRiding();if(p instanceof LivingEntity living)living.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING,200));}discard();level().explode(this,getX(),getY(),getZ(),2,Level.ExplosionInteraction.NONE);}return true;}
-    public IEnergyStorage energyPort(){return new IEnergyStorage(){public int receiveEnergy(int max,boolean simulate){int n=Math.max(0,Math.min(Math.min(8192,max),2000000-energy()));if(!simulate)entityData.set(ENERGY,energy()+n);return n;}public int extractEnergy(int n,boolean sim){return 0;}public int getEnergyStored(){return energy();}public int getMaxEnergyStored(){return 2000000;}public boolean canReceive(){return true;}public boolean canExtract(){return false;}};}
-    public CompoundTag pack(){var t=new CompoundTag();t.putBoolean("CreativeAircraft",creativeAircraft);t.putInt("FlightEnergy",energy());t.putInt("Missiles",ammo());t.putInt("Bombs",bombs());t.putInt("Weapon",weapon());t.putInt("AmmoType1",ammoType(1));t.putInt("AmmoType2",ammoType(2));t.putFloat("Hull",health());t.putInt("LaserCooldown",laserCooldown);t.putInt("MissileCooldown",missileCooldown);t.putInt("BombCooldown",bombCooldown);return t;}
-    public void unpack(CompoundTag t){creativeAircraft=t.getBoolean("CreativeAircraft");entityData.set(TYPE1,t.contains("AmmoType1")?Mth.clamp(t.getInt("AmmoType1"),1,3):1);entityData.set(TYPE2,t.contains("AmmoType2")?Mth.clamp(t.getInt("AmmoType2"),1,3):2);entityData.set(ENERGY,Mth.clamp(t.getInt("FlightEnergy"),0,2000000));entityData.set(AMMO,Mth.clamp(t.getInt("Missiles"),0,64));entityData.set(BOMBS,Mth.clamp(t.getInt("Bombs"),0,64));entityData.set(WEAPON,Mth.clamp(t.getInt("Weapon"),0,2));entityData.set(HEALTH,t.contains("Hull")?Mth.clamp(t.getFloat("Hull"),1,160):160);laserCooldown=Mth.clamp(t.getInt("LaserCooldown"),0,6);missileCooldown=Mth.clamp(t.getInt("MissileCooldown"),0,MISSILE_INTERVAL);bombCooldown=Mth.clamp(t.getInt("BombCooldown"),0,12);}
+    public CompoundTag pack(){var t=new CompoundTag();t.putBoolean("CreativeAircraft",creativeAircraft);t.putInt("FlightEnergy",energy());t.putInt("Missiles",ammo());t.putInt("Bombs",bombs());t.putInt("Weapon",weapon());t.putInt("AmmoType1",ammoType(1));t.putInt("AmmoType2",ammoType(2));t.putFloat("Hull",health());t.putInt("LaserCooldown",laserCooldown);t.putInt("MissileCooldown",missileCooldown);t.putInt("BombCooldown",bombCooldown);
+        if(!battery.isEmpty())t.put("FlightBattery",battery.getItem(0).save(registryAccess()));
+        return t;
+    }
+    public void unpack(CompoundTag t){creativeAircraft=t.getBoolean("CreativeAircraft");entityData.set(TYPE1,t.contains("AmmoType1")?Mth.clamp(t.getInt("AmmoType1"),1,3):1);entityData.set(TYPE2,t.contains("AmmoType2")?Mth.clamp(t.getInt("AmmoType2"),1,3):2);entityData.set(ENERGY,Mth.clamp(t.getInt("FlightEnergy"),0,2000000));entityData.set(AMMO,Mth.clamp(t.getInt("Missiles"),0,64));entityData.set(BOMBS,Mth.clamp(t.getInt("Bombs"),0,64));entityData.set(WEAPON,Mth.clamp(t.getInt("Weapon"),0,2));entityData.set(HEALTH,t.contains("Hull")?Mth.clamp(t.getFloat("Hull"),1,160):160);laserCooldown=Mth.clamp(t.getInt("LaserCooldown"),0,6);missileCooldown=Mth.clamp(t.getInt("MissileCooldown"),0,MISSILE_INTERVAL);bombCooldown=Mth.clamp(t.getInt("BombCooldown"),0,12);
+        var cell = ItemStack.parseOptional(registryAccess(), t.getCompound("FlightBattery"));
+        battery.setItem(0,PowerCell.accepts(cell) && cell.getCount()==1 ? cell : ItemStack.EMPTY);
+    }
     @Override protected void addAdditionalSaveData(CompoundTag t){t.merge(pack());t.putFloat("Roll",roll());}
     @Override protected void readAdditionalSaveData(CompoundTag t){unpack(t);entityData.set(ROLL,Mth.clamp(t.getFloat("Roll"),-75,75));}
 }

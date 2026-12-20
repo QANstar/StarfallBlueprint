@@ -51,8 +51,10 @@ public final class PeregrineScreen extends AbstractContainerScreen<PeregrineMenu
         card(g, x + 10, y + 25, 210, 46);
         g.drawString(font, Haijia.text("aircraft.hull", menu.data.get(2)), x + 16, y + 30, TEXT, false);
         bar(g, x + 108, y + 31, 106, 6, Math.clamp(menu.data.get(2), 0, 160) / 160.0, GREEN);
-        g.drawString(font, Haijia.text("aircraft.energy", menu.energy()), x + 16, y + 44, SKY, false);
-        g.drawString(font, Haijia.text("aircraft.motion", menu.data.get(4) / 10f, menu.data.get(5)), x + 16, y + 57, MUTED, false);
+        drawFit(g, font, Haijia.text("aircraft.energy", menu.energy()).getString(), x + 16, y + 44, 140, SKY);
+        drawFit(g, font, Haijia.text("aircraft.motion", menu.data.get(4) / 10f, menu.data.get(5)).getString(), x + 16, y + 57, 140, MUTED);
+        drawFit(g, font, Haijia.text("aircraft.cell").getString(), x + 158, y + 50, 32, TEXT);
+        well(g, x + 194, y + 46, 0xff2b5c73);
 
         for (int i = 0; i < 2; i++) {
             int cardX = x + 20 + i * 108;
@@ -62,7 +64,7 @@ public final class PeregrineScreen extends AbstractContainerScreen<PeregrineMenu
             g.drawString(font, menu.slots.get(i).getItem().getCount() + "/64", cardX + 44, y + 96, SKY, false);
         }
         divider(g, x + 10, y + 141, 210);
-        for (int i = 2; i < 38; i++) {
+        for (int i = 2; i < PeregrineMenu.BATTERY_SLOT; i++) {
             var slot = menu.slots.get(i);
             well(g, x + slot.x, y + slot.y);
         }
@@ -77,6 +79,8 @@ public final class PeregrineScreen extends AbstractContainerScreen<PeregrineMenu
         syncWeapons();
         super.render(g, mx, my, partial);
         renderTooltip(g, mx, my);
+        if (isHovering(157, 44, 55, 20, mx, my) && !menu.getSlot(PeregrineMenu.BATTERY_SLOT).hasItem())
+            g.renderTooltip(font, Haijia.text("aircraft.cell_hint"), mx, my);
         if (isHovering(20, 76, 190, 38, mx, my) && hoveredSlot == null)
             g.renderTooltip(font, Haijia.text("aircraft.ammo_hint"), mx, my);
     }

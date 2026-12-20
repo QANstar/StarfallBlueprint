@@ -287,7 +287,7 @@ final class EsperElectric {
     private static boolean rail(ServerPlayer p, int level) {
         var ammo = p.getMainHandItem();
         if (!(ammo.is(Items.IRON_INGOT) || ammo.is(Items.IRON_NUGGET) || ammo.is(Items.RAW_IRON)
-                || ammo.is(Items.IRON_BLOCK) || ammo.is(CatalogueContent.item("iron_plate")))) return false;
+                || ammo.is(Items.IRON_BLOCK) || CatalogueContent.matches("iron_plate", ammo))) return false;
         var world = p.serverLevel();
         Vec3 from = p.getEyePosition(), axis = p.getLookAngle().normalize();
         Vec3 right = axis.cross(new Vec3(0,1,0)).normalize();

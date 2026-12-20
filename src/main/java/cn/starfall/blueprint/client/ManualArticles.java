@@ -1,6 +1,7 @@
 package cn.starfall.blueprint.client;
 
 import cn.starfall.blueprint.CatalogueContent;
+import cn.starfall.blueprint.PlayerManual;
 import cn.starfall.blueprint.Progression;
 import cn.starfall.blueprint.StarfallBlueprint;
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ final class ManualArticles {
                 case 5 -> CatalogueContent.stack("cable", 1).getItem();
                 case 6 -> Items.IRON_PICKAXE;
                 case 10 -> StarfallBlueprint.CRYSTAL.get();
-                default -> StarfallBlueprint.GUIDE.get();
+                default -> PlayerManual.ITEM.get();
             });
             var grid = new ArrayList<ItemStack>();
             var materials = new ArrayList<ItemStack>();

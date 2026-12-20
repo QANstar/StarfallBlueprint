@@ -1,0 +1,9 @@
+{
+  "values": [
+    "starfall_blueprint:copper_plate",
+    {
+      "id": "create:copper_sheet",
+      "required": false
+    }
+  ]
+}

@@ -59,7 +59,8 @@ public final class StarfallBlueprint {
     public static final DeferredItem<Item> TOOL_BRACE = ITEMS.registerSimpleItem("tool_brace");
     public static final DeferredItem<Item> SHIELD_LINING = ITEMS.registerSimpleItem("shield_lining");
     public static final DeferredItem<Item> SCANNER = ITEMS.registerItem("ore_indicator", OreIndicatorItem::new);
-    public static final DeferredItem<Item> GUIDE = ITEMS.registerItem("field_manual", FieldManualItem::new);
+    public static final net.minecraft.tags.TagKey<Item> COPPER_PLATES = net.minecraft.tags.ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "plates/copper"));
+    public static final net.minecraft.tags.TagKey<Item> IRON_PLATES = net.minecraft.tags.ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "plates/iron"));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PORTION_MASS = COMPONENTS.register("portion_mass",
             () -> DataComponentType.<Integer>builder().persistent(Codec.intRange(1, 100)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
     public static final java.util.Map<String, DeferredItem<Item>> STRUCTURAL_ITEMS = new java.util.LinkedHashMap<>();
@@ -97,7 +98,7 @@ public final class StarfallBlueprint {
                 output.accept(Outpost.ITEM.get());
                 output.accept(PowerCell.ITEM.get());
                 if (net.neoforged.fml.ModList.get().isLoaded("create")) output.accept(CreateEngine.ITEM.get());
-                output.accept(PlayerManual.ITEM.get()); output.accept(GUIDE.get()); output.accept(Blueprints.BUILDER_ITEM.get());output.accept(Blueprints.PLAN.get());output.accept(Blueprints.SURVEYOR.get()); output.accept(BENCH_ITEM.get()); output.accept(TANK_ITEM.get()); output.accept(RAIN_ITEM.get()); output.accept(SUPPLY_TERMINAL_ITEM.get());
+                output.accept(PlayerManual.ITEM.get()); output.accept(Blueprints.BUILDER_ITEM.get());output.accept(Blueprints.PLAN.get());output.accept(Blueprints.SURVEYOR.get()); output.accept(BENCH_ITEM.get()); output.accept(TANK_ITEM.get()); output.accept(RAIN_ITEM.get()); output.accept(SUPPLY_TERMINAL_ITEM.get());
                 for (int grade : new int[]{6,12,24}) {
                     ItemStack ore = new ItemStack(RAW.get()); ore.set(BATCH.get(), MaterialBatch.ore(grade, 40)); output.accept(ore);
                 }
@@ -113,6 +114,7 @@ public final class StarfallBlueprint {
         .title(net.minecraft.network.chat.Component.translatable("itemGroup.starfall_blueprint.best"))
         .icon(()->new ItemStack(CatalogueContent.item("best_frame"))).displayItems((p,o)->{
             o.accept(BestEngineering.WORKBENCH_ITEM.get());
+            o.accept(FurnaceWarden.EGG.get());
             FusionPlant.items.values().forEach(i->o.accept(i.get()));
             o.accept(MechMaintenancePlatforms.ITEM.get());
             // Keep the three complete mechs together before their optional equipment.

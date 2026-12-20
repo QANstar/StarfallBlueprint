@@ -34,8 +34,8 @@ public final class ManualPlaytest {
             ticks++;
             if(phase==0) {
                 mc.options.pauseOnLostFocus=false; mc.setScreen(null);
-                server(p->{p.closeContainer();p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(StarfallBlueprint.GUIDE.get()));
-                    StarfallBlueprint.GUIDE.get().use(p.level(),p,InteractionHand.MAIN_HAND);});
+                server(p->{p.closeContainer();p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(PlayerManual.ITEM.get()));
+                    PlayerManual.ITEM.get().use(p.level(),p,InteractionHand.MAIN_HAND);});
                 phase=1;ticks=0;
             } else if(phase==1 && ticks>30 && mc.screen instanceof ProgressionScreen screen) {
                 require(ManualArticles.entries().stream().anyMatch(a->a.category().equals("camp")),"Camp articles must remain available");

@@ -135,7 +135,7 @@ public final class Esper {
 
     static {
         StarfallBlueprint.TABS.register("baiwan", () -> CreativeModeTab.builder()
-                .title(label("name")).icon(() -> new ItemStack(AWAKENER.get()))
+                .title(Component.translatable("itemGroup.starfall_blueprint.baiwan")).icon(() -> new ItemStack(AWAKENER.get()))
                 .displayItems((p, out) -> {
                     out.accept(AWAKENER.get()); out.accept(COMPUTE.get()); out.accept(SATELLITE.get());
                     out.accept(Haijia.item("hj_terminal")); out.accept(RETUNER.get()); out.accept(MAXIMIZER.get());

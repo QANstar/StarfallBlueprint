@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "starfall_blueprint:iron_plate"
+            "items": "#c:plates/iron"
           }
         ]
       }

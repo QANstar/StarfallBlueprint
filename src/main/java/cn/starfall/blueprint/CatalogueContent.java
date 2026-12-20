@@ -147,6 +147,8 @@ public final class CatalogueContent {
             case "log" -> net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.tags.ItemTags.LOGS);
             case "wool" -> net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.tags.ItemTags.WOOL);
             case "coal" -> net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.world.item.Items.COAL, net.minecraft.world.item.Items.CHARCOAL);
+            case "copper_plate" -> net.minecraft.world.item.crafting.Ingredient.of(StarfallBlueprint.COPPER_PLATES);
+            case "iron_plate" -> net.minecraft.world.item.crafting.Ingredient.of(StarfallBlueprint.IRON_PLATES);
             default -> net.minecraft.world.item.crafting.Ingredient.of(item(key));
         };
     }
@@ -160,6 +162,8 @@ public final class CatalogueContent {
     public static boolean matches(String key,ItemStack stack) {
         return switch(key){case "coal"->stack.is(net.minecraft.world.item.Items.COAL)||stack.is(net.minecraft.world.item.Items.CHARCOAL);
             case "plank"->stack.is(net.minecraft.tags.ItemTags.PLANKS);case "log"->stack.is(net.minecraft.tags.ItemTags.LOGS);case "wool"->stack.is(net.minecraft.tags.ItemTags.WOOL);
+            case "copper_plate"->(stack.is(item("copper_plate"))&&StructuralMaterialItem.mass(stack)==100)||(!stack.is(item("copper_plate"))&&stack.is(StarfallBlueprint.COPPER_PLATES));
+            case "iron_plate"->(stack.is(item("iron_plate"))&&StructuralMaterialItem.mass(stack)==100)||(!stack.is(item("iron_plate"))&&stack.is(StarfallBlueprint.IRON_PLATES));
             default->stack.is(item(key));};
     }
     public static ItemStack stack(String key,int count){return new ItemStack(item(key),count);}

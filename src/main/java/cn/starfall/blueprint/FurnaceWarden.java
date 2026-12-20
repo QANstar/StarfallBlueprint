@@ -10,7 +10,6 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
@@ -33,9 +32,6 @@ public final class FurnaceWarden extends Monster {
     final FurnaceBattle battle = new FurnaceBattle(this);
     public static final DeferredItem<DeferredSpawnEggItem> EGG = StarfallBlueprint.ITEMS.registerItem("furnace_warden_spawn_egg",
             properties -> new DeferredSpawnEggItem(TYPE, 0x36434a, 0xff9d38, properties));
-    static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = StarfallBlueprint.TABS.register("hostiles",
-            () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.starfall_blueprint.hostiles"))
-                    .icon(EGG::toStack).displayItems((parameters, output) -> { output.accept(EGG.get()); output.accept(CORE.get()); }).build());
 
     public FurnaceWarden(EntityType<? extends FurnaceWarden> type, Level level) {
         super(type, level);

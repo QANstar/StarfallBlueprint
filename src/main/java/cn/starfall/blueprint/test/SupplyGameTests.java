@@ -1,6 +1,7 @@
 package cn.starfall.blueprint.test;
 
 import cn.starfall.blueprint.MaterialBatch;
+import cn.starfall.blueprint.PlayerManual;
 import cn.starfall.blueprint.StarfallBlueprint;
 import cn.starfall.blueprint.SupplyLedger;
 import com.mojang.authlib.GameProfile;
@@ -93,7 +94,7 @@ public final class SupplyGameTests {
             h.setBlock(FIRST, StarfallBlueprint.SUPPLY_TERMINAL.get());
             for (int i = 0; i < 3; i++) use(h, FIRST, player, InteractionHand.MAIN_HAND);
             h.assertTrue(player.getInventory().isEmpty(), "Empty-hand requests only describe stock; they never grant free materials");
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(StarfallBlueprint.GUIDE.get()));
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PlayerManual.ITEM.get()));
             List<ItemStack> before = snapshot(player.getInventory());
             for (int i = 0; i < 3; i++) use(h, FIRST, player, InteractionHand.MAIN_HAND);
             assertUnchanged(h, player.getInventory(), before);

@@ -1,0 +1,9 @@
+{
+  "values": [
+    "starfall_blueprint:iron_plate",
+    {
+      "id": "create:iron_sheet",
+      "required": false
+    }
+  ]
+}

@@ -35,7 +35,6 @@ public final class StructuralGameTests {
     public static void ordinaryMaterialRecipeBudgets(GameTestHelper h) {
         Object[][] cases = {
             {"iron_plate", 2, CraftingInput.of(1, 2, List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT)))},
-            {"copper_plate", 1, input(new ItemStack(Items.COPPER_INGOT))},
             {"iron_fasteners", 3, input(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT))},
             {"insulation", 2, input(new ItemStack(Items.PAPER), CatalogueContent.stack("boron", 1))},
             {"binder", 2, input(new ItemStack(Items.WHEAT), new ItemStack(Items.CLAY_BALL))},
@@ -53,6 +52,7 @@ public final class StructuralGameTests {
             h.assertTrue(out.is(StarfallBlueprint.structural(name)) && out.getCount() == (int)c[1], name + " output budget");
         }
         h.assertTrue(!recipe(h, "iron_plate").matches(input(new ItemStack(Items.IRON_INGOT)), h.getLevel()), "Single ingot remains the vanilla nugget recipe");
+        h.assertTrue(h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input(new ItemStack(Items.COPPER_INGOT)), h.getLevel()).isEmpty(), "Copper plate cannot be hand-crafted on a workbench");
         h.assertTrue(!recipe(h, "control_board").matches(input(new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.REDSTONE), new ItemStack(Items.GLASS), crystal()), h.getLevel()), "Valid Q0 cannot replace paper in a board");
         h.succeed();
     }

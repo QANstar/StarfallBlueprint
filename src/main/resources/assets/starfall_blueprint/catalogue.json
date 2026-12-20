@@ -1562,20 +1562,18 @@
       "category": "材料",
       "subcategory": "常规部件",
       "recipes": [
-        "ST-02",
         "PR-R02"
       ],
       "uses": [
         "ST-09",
         "PM-02",
-        "PR-M01",
         "SP-M01",
         "SP-M02",
         "SP-M03",
         "SP-M04",
         "SP-M05"
       ],
-      "primary_recipe": "ST-02",
+      "primary_recipe": "PR-R02",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
       "purpose": {
         "summary": "制作导相铜复材和隔离基底",
@@ -12913,52 +12911,6 @@
         ],
         "tools": [],
         "note": "按图排列；每个非空格每次消耗1件。"
-      },
-      "automatic": true
-    },
-    {
-      "id": "ST-02",
-      "name": "铜板手工成形",
-      "station": "workbench",
-      "unlock": "PUB-02",
-      "inputs": [
-        {
-          "item": "copper",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "item": "copper_plate",
-          "qty": 1
-        }
-      ],
-      "kind": "部件",
-      "seconds": 0,
-      "energy": 0,
-      "tools": [],
-      "note": "",
-      "quality": "",
-      "inherited": false,
-      "balance": false,
-      "craft": {
-        "mode": "无序九宫格",
-        "cells": [
-          {
-            "item": "copper",
-            "qty": 1
-          },
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-          null
-        ],
-        "tools": [],
-        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
       },
       "automatic": true
     },
@@ -25137,7 +25089,7 @@
           "qty": 1
         },
         {
-          "item": "copper_plate",
+          "item": "copper",
           "qty": 1
         }
       ],
@@ -25151,7 +25103,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "机架、活塞、铁板、钢基材、控制板、固定件和铜板九件装配。先手工做起步板材，再自动化，不锁死制造链。",
+      "note": "机架、活塞、铁板、钢基材、控制板、固定件和铜锭九件装配。使用电动辊压机（或机械动力辊压机）即可压制铜板与铁板，不锁死制造链。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -25191,7 +25143,7 @@
             "qty": 1
           },
           {
-            "item": "copper_plate",
+            "item": "copper",
             "qty": 1
           }
         ],

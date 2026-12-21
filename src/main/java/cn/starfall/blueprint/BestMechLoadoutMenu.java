@@ -25,6 +25,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public static final int ACTION_PACK_MECH = 3;
     public static final int ACTION_TOGGLE_RACK = 4;
     public static final int ACTION_FRIENDLY = 5, ACTION_TERRAIN = 6;
+    public static final int ACTION_DIG_WIDTH = 24, ACTION_DIG_LENGTH = 25;
     public static final int ACTION_UPGRADE_BASE = 10; // 10..18 toggle install/remove upgrade index 0..8
     public static final int ACTION_DRONE_BASE = 20;   // 20..23 toggle ATTACK/DEFENSE/MAINTENANCE/HEALING drones
 
@@ -123,7 +124,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         for (int i = 0; i < BestMechEntity.RACK_SIZE; i++) {
             final int rackIdx = i;
             addSlot(new Slot(rack, i, RACK_X[i], RACK_Y[i]) {
-                @Override public boolean isActive() { return rackMode; }
+                @Override public boolean isActive() { return rackMode && (rackIdx < 7 || rackIdx > 9 || hasItem()); }
                 @Override public int getMaxStackSize() { return RACK_LIMITS[rackIdx]; }
                 @Override public int getMaxStackSize(ItemStack stack) { return Math.min(RACK_LIMITS[rackIdx], stack.getMaxStackSize()); }
                 @Override public boolean mayPlace(ItemStack stack) { return rackMode && canInsertRack(rackIdx, stack); }
@@ -164,8 +165,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             case BestMechEntity.RACK_ATTACK_DRONE, BestMechEntity.RACK_DEFENSE_DRONE -> mech.combatCapable();
             case BestMechEntity.RACK_MAINT_DRONE, BestMechEntity.RACK_HEAL_DRONE -> mech.engineeringCapable();
             case BestMechEntity.RACK_RADIATOR, BestMechEntity.RACK_DRIVE -> true;
-            case BestMechEntity.RACK_DRILL, BestMechEntity.RACK_EXCAVATOR -> mech.engineeringCapable();
-            case BestMechEntity.RACK_HEAVY_DRILL, BestMechEntity.RACK_HEAVY_EXCAVATOR -> mech.engineeringCapable() && mech.supportsAreaTools();
+            case BestMechEntity.RACK_DRILL -> true;
             case BestMechEntity.RACK_MELEE, BestMechEntity.RACK_MACHINE_GUN -> true;
             case BestMechEntity.RACK_SNIPER, BestMechEntity.RACK_LASER, BestMechEntity.RACK_EXPLOSIVE -> mech.combatCapable();
             default -> false;
@@ -180,6 +180,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
 
     private boolean canInsertRack(int rackIdx, ItemStack stack) {
         if (stack.isEmpty() || !canEditRack(owner) || !rackSlotSupported(rackIdx)) return false;
+        if (rackIdx == BestMechEntity.RACK_DRILL) return !BestMechArms.key(stack).isEmpty();
         return stack.is(CatalogueContent.item(RACK_KEYS[rackIdx]));
     }
 
@@ -249,10 +250,18 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                 || player.level().isClientSide || player != owner || player.containerMenu != this || !stillValid(player)) {
             return false;
         }
-        if (action == ACTION_FRIENDLY || action == ACTION_TERRAIN) {
+        if (action == 26 && !rackMode && getCarried().isEmpty()) {
+            HarvestMenu.open(player, mech);
+            return true;
+        }
+        if (action == ACTION_FRIENDLY || action == ACTION_TERRAIN || action == ACTION_DIG_WIDTH || action == ACTION_DIG_LENGTH) {
             if (rackMode || !getCarried().isEmpty()
                     || !mech.qualifiedFor(player) || player.isSpectator()
                     || mech.getControllingPassenger()!=null && mech.getControllingPassenger()!=player) return false;
+            if (action == ACTION_DIG_WIDTH || action == ACTION_DIG_LENGTH) {
+                mech.cycleDigSize(action == ACTION_DIG_WIDTH);
+                return true;
+            }
             var combat=mech.combatSystems();
             if (action==ACTION_FRIENDLY) combat.setFriendlyFire(!combat.friendlyFire());
             else combat.setTerrainDamage(!combat.terrainDamage());

@@ -93,7 +93,7 @@ public final class BestMechClient {
     }
 
     @SubscribeEvent public static void inventory(net.neoforged.neoforge.client.event.ScreenEvent.Opening event) {
-        if (piloting() && (event.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
+        if ((piloting() || Minecraft.getInstance().player != null && Minecraft.getInstance().player.getVehicle() instanceof cn.starfall.blueprint.IndustrialMech) && (event.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
                 || event.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen)) {
             event.setCanceled(true);
             PacketDistributor.sendToServer(new BestMechNetworking.Action(8));
@@ -500,15 +500,13 @@ public final class BestMechClient {
 
     private static void renderToolSight(GuiGraphics g, BestMechEntity mech) {
         int x = g.guiWidth() / 2, y = g.guiHeight() / 2;
-        if (mech.engineeringCapable() && !mech.workArmKey().isEmpty()) {
-            String arm = mech.workArmKey();
-            boolean scoop = arm.equals(BestMechArms.EXCAVATOR) || arm.equals(BestMechArms.HEAVY_EXCAVATOR);
-            int spread = BestMechArms.areaWork(arm) ? 12 : 8;
+        if (mech.armOut()) {
+            int spread = 8;
             int tint = mech.drillCooldown() > 0 ? WARNING : NORMAL;
             for (int side : new int[]{-1, 1}) {
                 int dx = x + side * spread;
-                g.fill(dx, y + 5, dx + 1, y + (scoop ? 10 : 7), tint);
-                g.fill(dx - (side > 0 ? 3 : 0), y + (scoop ? 9 : 5), dx + (side < 0 ? 4 : 1), y + (scoop ? 10 : 6), tint);
+                g.fill(dx, y + 5, dx + 1, y + 7, tint);
+                g.fill(dx - (side > 0 ? 3 : 0), y + 5, dx + (side < 0 ? 4 : 1), y + 6, tint);
             }
         }
         if (mech.shieldSelected()) return;

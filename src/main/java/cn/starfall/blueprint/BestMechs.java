@@ -30,6 +30,8 @@ public final class BestMechs {
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(BestMechCargoMenu::new));
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<BestMechLoadoutMenu>> LOADOUT_MENU = StarfallBlueprint.MENUS.register("best_mech_loadout",
             () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(BestMechLoadoutMenu::new));
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<HarvestMenu>> HARVEST = StarfallBlueprint.MENUS.register("harvest",
+            () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(HarvestMenu::new));
     private static final String LOGOUT_SLOW_FALL = "BestMechLogoutSlowFall";
     public static void initialize() {}
     public static void register(IEventBus bus) {

@@ -22,11 +22,11 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     private static final HangarGlyph[] SOCKETS = {BODY, CORE, LEGS, RADIO};
     private static final int[] ACTION_IDS = {0, 1, 2, 4, 5, 6};
     private static final String[] ACTION_NAMES = {"机械手", "全部工具", "全部武器", "采集模式", "飞行", "终端"};
-    private static final String[] GEAR = {"钻切", "挖掘", "重钻", "重铲", "近战", "机枪", "狙击", "激光", "爆破", "轨道炮", "维修仪", "护盾"};
+    private static final String[] GEAR = {"采集器", "", "", "", "近战", "机枪", "狙击", "激光", "爆破", "轨道炮", "维修仪", "护盾"};
     private static final String[] RACK_LABELS = {
             "攻击", "防御", "维修", "医疗",
             "散热", "驱动",
-            "钻切", "挖掘", "重钻", "重铲",
+            "相位", "", "", "",
             "近战", "机枪", "狙击", "激光", "爆破"
     };
     private static final HangarGlyph[] RACK_GLYPHS = {
@@ -39,7 +39,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     private static final String[] DRONE_SHORT = {"攻击", "防御", "维护", "治疗"};
     private float previewYaw = 32f;
     private boolean draggingPreview, packing, lastRackMode, settings;
-    private HangarIcon friendly, terrain, hudStyle;
+    private HangarIcon friendly, terrain, hudStyle, collector;
     private final HangarIcon[] droneToggles = new HangarIcon[4];
     static boolean renderingPreview;
     private int editing = -1;
@@ -81,6 +81,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
                 droneToggles[i] = button(bx, by, 124, DRONE, DRONE_NAMES[i], () -> send(BestMechLoadoutMenu.ACTION_DRONE_BASE + idx));
                 droneToggles[i].setHeight(18);
             }
+            collector=button(24,198,172,CONTROL,"相位采集设置",()->send(26));
             button(202,198,78,BACK,"返回终端",()->view(-1,false)).selected=true;
         } else if (editing>=0) {
             for (int i=0;i<9;i++) {
@@ -89,9 +90,11 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
                 slots[i].setHeight(25);
             }
             for (int i=0;i<GEAR.length;i++) {
+                if (i >= 1 && i <= 3) continue;
                 int gearId = 9 + i;
-                int row = i < 6 ? 0 : 1, col = i < 6 ? i : i - 6;
-                int w = 46, step = 48;
+                int index = i==0 ? 0 : i-3;
+                int row = index / 5, col = index % 5;
+                int w = 55, step = 57;
                 choices[gearId]=button(9+col*step,146+row*22,w,pilot(gearId),GEAR[i],() -> edit(gearId))
                         .hint(Component.translatable("item.starfall_blueprint."+BestPilotLayout.key(gearId)));
             }
@@ -112,9 +115,9 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             button(8,204,118,BACK,"返回终端总览",() -> send(BestMechLoadoutMenu.ACTION_TOGGLE_RACK)).selected=true;
         } else {
             button(104,204,21,CONTROL,"终端设置",()->{ settings=true; hoveredSlot=null; draggingPreview=false; rebuildWidgets(); })
-                    .hint(Component.literal("终端设置 · 战斗开关、无人机开关与仪表样式"));
+                    .hint(Component.literal("终端设置 · 挖掘范围、战斗开关、无人机与仪表"));
             var rackBtn = button(7,204,47,CHIP,"扩展槽",() -> send(BestMechLoadoutMenu.ACTION_TOGGLE_RACK));
-            rackBtn.hint(Component.literal("统一管理无人机、功能模块、工程臂与武器挂载"));
+            rackBtn.hint(Component.literal("统一管理无人机、功能模块、采集器与武器挂载"));
             rackBtn.selected = menu.rackInstalledCount() > 0;
             button(55,204,48,BAR,"快捷栏",() -> view(BestPilotBar.slot,false)).hint(Component.literal("自定义驾驶快捷栏与装备轮盘"));
             button(134,126,51,SERVICE,"维修",() -> send(BestMechLoadoutMenu.ACTION_QUICK_SERVICE)).hint(Component.literal("维修机体并降温"));
@@ -249,7 +252,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         if (menu.rackMode()) {
             g.drawString(font,"无人机集群  ×8",13,28,CYAN,false);
             g.drawString(font,"功能模块",157,28,CYAN,false);
-            g.drawString(font,"工程臂挂载",13,90,CYAN,false);
+            g.drawString(font,"采集器挂载",13,90,CYAN,false);
             g.drawString(font,"武装挂载",157,90,CYAN,false);
             for (int r = 0; r < BestMechEntity.RACK_SIZE; r++) {
                 boolean supported = menu.rackSlotSupported(r);
@@ -318,7 +321,9 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             StarfallUi.divider(g,x+24,y+134,256);
             g.drawString(font,"无人机开关",x+24,y+140,CYAN,false);
             g.drawString(font,"关闭后对应无人机收回停用",x+96,y+140,MUTED,false);
-            g.drawString(font,access?"所有设置立即生效":"驾驶员使用中，暂不可修改",x+24,y+204,access?CYAN:AMBER,false);
+            collector.active=access;
+            collector.setMessage(Component.literal("相位采集设置  ·  "+mech.digWidth()+"×"+mech.digLength()));
+            collector.hint(Component.literal("相位采集器 · 范围、共振扫描与附魔书"));
         } else if (packing) {
             frame(g,font,x+44,y+72,216,100,"BEST");
             g.drawString(font,"收纳机甲",x+54,y+78,WHITE,false);

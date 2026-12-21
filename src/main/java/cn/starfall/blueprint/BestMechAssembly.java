@@ -14,7 +14,7 @@ public final class BestMechAssembly {
     public record Recipe(String output,String title,String knowledge,Map<String,Integer> cost) {}
     private static Map<String,Integer> cost(Object... pairs){Map<String,Integer> out=new LinkedHashMap<>();for(int i=0;i<pairs.length;i+=2)out.put((String)pairs[i],(Integer)pairs[i+1]);return Collections.unmodifiableMap(out);}
     public static final List<Recipe> RECIPES=List.of(
-        new Recipe(MODULES.get(0),"沧澜·工程扩展",KNOWLEDGE.get(0),cost("best_mech_heavy_drill_arm",1,"steel_fix",8,"board",2,"sheath",4)),
+        new Recipe(MODULES.get(0),"沧澜·工程扩展",KNOWLEDGE.get(0),cost("best_mech_drill_arm",1,"sensor",2,"head",4,"steel_fix",8,"board",2,"sheath",4)),
         new Recipe(MODULES.get(1),"沧澜·机动驱动",KNOWLEDGE.get(1),cost("best_stride_module",2,"load",8,"conductor",4,"steel_fix",8)),
         new Recipe(MODULES.get(2),"沧澜·长时作业",KNOWLEDGE.get(2),cost("best_service_kit",2,"s01",2,"conductor",8,"sheath",8)),
         new Recipe(MODULES.get(3),"怒涛·协同火控",KNOWLEDGE.get(3),cost("best_fire_control",2,"sensor",4,"board",4,"conductor",4)),

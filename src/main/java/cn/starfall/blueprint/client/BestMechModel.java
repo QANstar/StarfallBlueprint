@@ -502,16 +502,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         if ((rackMask & (1 << BestMechEntity.RACK_DRIVE)) != 0) active.add(Feature.DRIVE);
         if ((rackMask & (1 << BestMechEntity.RACK_MAINT_DRONE)) != 0) active.add(Feature.MAINTENANCE_DRONE);
         if ((rackMask & (1 << BestMechEntity.RACK_HEAL_DRONE)) != 0) active.add(Feature.HEALING_DRONE);
-        if (type != Platform.COMBAT) {
-            boolean armored = active.contains(Feature.ZHENYUAN);
-            active.add(switch (workArm) {
-                case BestMechArms.DRILL -> armored ? Feature.ARMORED_DRILL : Feature.DRILL;
-                case BestMechArms.EXCAVATOR -> Feature.EXCAVATOR;
-                case BestMechArms.HEAVY_DRILL -> armored ? Feature.ARMORED_DRILL : Feature.HEAVY_DRILL;
-                case BestMechArms.HEAVY_EXCAVATOR -> Feature.HEAVY_EXCAVATOR;
-                default -> Feature.TOOL_EMPTY;
-            });
-        }
+        active.add(workArm.isEmpty() ? Feature.TOOL_EMPTY : Feature.DRILL);
         if (type != Platform.ENGINEERING || BestMechCombatSystems.MELEE.equals(weapon) || BestMechCombatSystems.MACHINE_GUN.equals(weapon)) {
             active.add(switch (weapon) {
                 case BestMechCombatSystems.MELEE -> Feature.MELEE;
@@ -613,7 +604,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             case RIGHT_ARM -> (1 - handExtension) * (.18f * (left.hip - right.hip) + flight * .16f - handStroke * .94f)
                     + handExtension * (-.32f + aimPitch * .32f - toolStroke * .18f);
             case NOZZLE -> .34f * flight * forward;
-            case TOOL -> handExtension * (-.52f + .68f * aimPitch + (active.contains(Feature.EXCAVATOR) || active.contains(Feature.HEAVY_EXCAVATOR) ? -.58f : .18f) * toolStroke);
+            case TOOL -> handExtension * (-.52f + .68f * aimPitch + .06f * toolStroke);
             case LEFT_VANE, RIGHT_VANE -> -.29f * Math.max(vents, railCharge + railRecoil + railVaneFlare);
             default -> 0;
         };

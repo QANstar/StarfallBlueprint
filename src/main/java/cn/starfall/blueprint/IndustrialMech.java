@@ -1,6 +1,12 @@
 package cn.starfall.blueprint;
 
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.*;
@@ -21,6 +27,10 @@ public final class IndustrialMech extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DRIVER = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STROKE = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
     private int fuel, nextFront, nextRear;
+    int chainMode, span = 1;
+    final SimpleContainer optics = new SimpleContainer(2);
+    int maxSpan() { return ToolTierUpgrades.tier(optics.getItem(0)) >= ToolTierUpgrades.DIAMOND ? 5 : 3; }
+    SimpleContainer cargo() { return hold; }
     private final SimpleContainer hold = new SimpleContainer(18) {
         @Override public boolean stillValid(Player p) {
             return isAlive() && p.distanceToSqr(IndustrialMech.this) < 64 && !p.isPassengerOfSameVehicle(IndustrialMech.this);
@@ -39,17 +49,26 @@ public final class IndustrialMech extends PathfinderMob {
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Fuel", fuel);
+        tag.putInt("ChainMode", chainMode);
+        tag.putInt("Span", span);
+        tag.put("Arm", optics.getItem(0).saveOptional(registryAccess()));
+        tag.put("Book", optics.getItem(1).saveOptional(registryAccess()));
         tag.put("Hold", hold.createTag(registryAccess()));
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         fuel = tag.getInt("Fuel");
+        chainMode = Math.clamp(tag.getInt("ChainMode"),0,2);
+        optics.setItem(0,ItemStack.parseOptional(registryAccess(),tag.getCompound("Arm")));
+        optics.setItem(1,ItemStack.parseOptional(registryAccess(),tag.getCompound("Book")));
+        span = Math.clamp(tag.getInt("Span"),1,maxSpan());
         hold.clearContent();
         hold.fromTag(tag.getList("Hold", 10), registryAccess());
     }
     @Override protected void dropEquipment() {
         super.dropEquipment();
         Containers.dropContents(level(), this, hold);
+        Containers.dropContents(level(), this, optics);
     }
     @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size() < 2; }
     @Override protected void addPassenger(Entity e) {
@@ -94,7 +113,7 @@ public final class IndustrialMech extends PathfinderMob {
             if (fuel <= 14400) { fuel += 1600; stack.consume(1, p); }
             p.displayClientMessage(Component.literal("燃料 " + fuel + "/16000"), true);
         } else if (p.isShiftKeyDown()) {
-            p.openMenu(new SimpleMenuProvider((id, inv, user) -> new ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x2, id, inv, hold, 2), getDisplayName()));
+            HarvestMenu.open(p,this);
         } else if (!p.startRiding(this)) return InteractionResult.FAIL;
         return InteractionResult.CONSUME;
     }
@@ -107,7 +126,7 @@ public final class IndustrialMech extends PathfinderMob {
         if (!attack && (bits & BestMechEntity.INPUT_PRIMARY) == 0) return;
         int next = tickCount + (attack ? 12 : 6);
         if (front) nextFront = next; else nextRear = next;
-        var hit = (BlockHitResult)p.pick(attack ? 3.5 : 5, 1, false);
+        var hit = (BlockHitResult)p.pick(attack ? 3.5 : 9, 1, false);
         if (attack) {
             var eye = p.getEyePosition();
             var target = ProjectileUtil.getEntityHitResult(level(), p, eye, hit.getLocation(), new AABB(eye, hit.getLocation()).inflate(1),
@@ -117,18 +136,36 @@ public final class IndustrialMech extends PathfinderMob {
                     || !target.getEntity().hurt(damageSources().playerAttack(p), 6)) return;
         } else if (!mine(p, hit)) return;
         entityData.set(STROKE, stroke() + 1);
-        if (!p.isCreative()) fuel -= 10;
+        if (attack && !p.isCreative()) fuel -= 10;
     }
     private boolean mine(ServerPlayer p, BlockHitResult hit) {
-        var pos = hit.getBlockPos();
-        if (hit.getType() != HitResult.Type.BLOCK || !level().hasChunkAt(pos) || !level().getWorldBorder().isWithinBounds(pos)
+        if (hit.getType() != HitResult.Type.BLOCK) return false;
+        var center = hit.getBlockPos();
+        if (!level().hasChunkAt(center)) return false;
+        var source = level().getBlockState(center);
+        if (!harvest(p,center)) return false;
+        MechHarvest.pulse(p,hit.getLocation());
+        int size = Math.min(span,maxSpan());
+        if (p.isShiftKeyDown()) return true;
+        if (chainMode == MechHarvest.ON && MechHarvest.chainable(source)) {
+            MechHarvest.chain(level(),center,source,24,() -> p.isCreative() || fuel >= 10,
+                    pos -> harvest(p,pos));
+        } else if (size > 1) {
+            for (var pos : MechHarvest.plane(p,hit,size,size)) {
+                if (!p.isCreative() && fuel < 10) break;
+                if (!pos.equals(center)) harvest(p,pos.immutable());
+            }
+        }
+        return true;
+    }
+    private boolean harvest(ServerPlayer p, BlockPos pos) {
+        double reach = 9;
+        if (!level().hasChunkAt(pos) || !level().getWorldBorder().isWithinBounds(pos)
+                || new AABB(pos).distanceToSqr(p.getEyePosition()) > reach*reach
                 || !Outpost.allows(level(), pos) || !level().mayInteract(p, pos)) return false;
         var state = level().getBlockState(pos);
-        if (state.hasBlockEntity() || state.getDestroySpeed(level(), pos) < 0) return false;
-        Item item = state.is(BlockTags.MINEABLE_WITH_AXE) ? Items.IRON_AXE : state.is(BlockTags.MINEABLE_WITH_SHOVEL)
-                ? Items.IRON_SHOVEL : state.is(BlockTags.MINEABLE_WITH_PICKAXE) ? Items.IRON_PICKAXE : null;
-        if (item == null) return false;
-        var tool = new ItemStack(item);
+        if (state.isAir() || !state.getFluidState().isEmpty() || state.hasBlockEntity() || state.getDestroySpeed(level(), pos) < 0) return false;
+        var tool = MechHarvest.tool(level(),state,ToolTierUpgrades.tier(optics.getItem(0)),optics.getItem(1));
         if (state.requiresCorrectToolForDrops() && !tool.isCorrectToolForDrops(state)) return false;
         ItemStack held = p.getMainHandItem();
         var loot = BestMechLoot.begin(p, pos, tool);
@@ -136,6 +173,7 @@ public final class IndustrialMech extends PathfinderMob {
             p.setItemInHand(InteractionHand.MAIN_HAND, tool);
             if (!p.gameMode.destroyBlock(pos) || level().getBlockState(pos).equals(state)) return false;
         } finally { p.setItemInHand(InteractionHand.MAIN_HAND, held); }
+        if (!p.isCreative()) fuel -= 10;
         loot.collect(hold, hold.getContainerSize());
         return true;
     }
@@ -153,6 +191,9 @@ public final class IndustrialMech extends PathfinderMob {
         }
         @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
             lines.add(Component.translatable("item.starfall_blueprint.best_industrial_mech.guide"));
+            lines.add(Component.translatable("mech.starfall_blueprint.light_arm"));
+            lines.add(Component.translatable("mech.starfall_blueprint.light_book"));
+            lines.add(Component.translatable("mech.starfall_blueprint.chain_guide"));
         }
     }
 }

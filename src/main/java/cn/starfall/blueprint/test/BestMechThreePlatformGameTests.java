@@ -73,7 +73,7 @@ public final class BestMechThreePlatformGameTests {
         var p=pilot(h);p.getPersistentData().putInt("BestEngineeringResearch",3);
         for(String key:java.util.List.of("BestMechOperation","BestDiagnostics","BestLightMobility"))p.getPersistentData().putBoolean(key,true);
         var m=vehicle(h,BestMechs.TYPE.get(),p);var t=m.stateTag();t.putInt("UpgradeMask",1);m.loadState(t);
-        h.assertTrue(!m.hasRack(BestMechEntity.RACK_HEAVY_DRILL)&&m.workArmKey().equals(BestMechArms.HEAVY_DRILL),"component provides internal consumed drill without physical arm to duplicate");
+        h.assertTrue(!m.hasRack(BestMechEntity.RACK_HEAVY_DRILL)&&m.workArmKey().equals(BestMechArms.DRILL) && m.digLimit()==9 && m.effectiveArmTier()>=1,"expansion enhances the single collector without duplicating a tool");
         var block=new net.minecraft.core.BlockPos(4,2,5);h.setBlock(block,net.minecraft.world.level.block.Blocks.STONE);
         m.selectGear(p,1,Integer.numberOfTrailingZeros(BestPilotLayout.bit(m.workArmKey()))); h.assertTrue(m.work(p)&&h.getBlockState(block).isAir(),"engineering component must perform work without separate arm");
         h.assertTrue(!m.hasRack(BestMechEntity.RACK_HEAVY_DRILL),"internal arm must not turn into removable inventory arm");p.stopRiding();m.discard();h.succeed();

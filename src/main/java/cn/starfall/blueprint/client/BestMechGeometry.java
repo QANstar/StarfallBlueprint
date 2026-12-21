@@ -173,57 +173,18 @@ final class BestMechGeometry {
                 .box(GOLD, -3.1f, 12.1f, -6.55f, 6.2f, 3.8f, 1.2f)
                 .box(STEEL, -1.95f, 13.05f, -8.65f, 3.9f, 2, 2.2f)
                 .box(BLACK, -.72f, 13.1f, -8.8f, 1.44f, 1.88f, .35f);
-        var drill = arm.child(DRILL);
-        drill.box(GRAPHITE, -3.8f, 9.8f, -10.15f, 7.6f, 7.6f, 10)
-                .box(GOLD, -4.15f, 10.25f, -9.55f, 8.3f, 6.6f, 2.05f);
-        drillBit(drill, 0, 13.6f, -9.7f, 1);
-        bucket(arm.child(EXCAVATOR), 5.2f, 8.5f, 4);
-        var heavy = arm.child(HEAVY_DRILL);
-        heavy.box(GRAPHITE, -5.1f, 9.15f, -10.5f, 10.2f, 9.5f, 9.4f)
-                .box(YELLOW, -5.45f, 9.7f, -10.9f, 10.9f, 2.15f, 7.3f)
-                .box(BLACK, -5.2f, 12, -11.8f, 10.4f, 5.3f, 2);
-        for (int x : new int[]{-3, 0, 3}) drillBit(heavy, x, 14.6f, -10.8f, .67f);
-        bucket(arm.child(HEAVY_EXCAVATOR), 7.1f, 11, 5);
-        var armored = arm.child(ARMORED_DRILL);
-        armored.box(NAVY, -6.05f, 8.25f, -12.45f, 12.1f, 10.5f, 13.2f)
-                .box(IVORY, -6.5f, 8.1f, -10.7f, 13, 3.1f, 10.7f)
-                .box(BLUE, -6.7f, 11, -11.7f, 2.45f, 6.6f, 10.3f)
-                .box(BLUE, 4.25f, 11, -11.7f, 2.45f, 6.6f, 10.3f)
-                .box(GOLD, -5.65f, 10.8f, -12.7f, 11.3f, 1.5f, 2.4f)
-                .box(BLACK, -5.7f, 12.3f, -13.1f, 11.4f, 5.4f, 1.5f);
-        drillBit(armored, 0, 14.55f, -12.6f, 1.16f);
-        for (int side : new int[]{-1, 1}) {
-            drillBit(armored, side * 3.95f, 14.7f, -11.9f, .54f);
-            armored.box(AMBER_LAMP, side * 4.85f - .62f, 8.7f, -10.95f, 1.24f, 1, .55f);
+        var lens = arm.child(DRILL);
+        lens.box(GRAPHITE,-3.8f,9.8f,-10,7.6f,7.6f,10)
+                .box(GOLD,-4,10,-9,8,7,1)
+                .box(BLACK,-3,10.6f,-11,6,6,2)
+                .box(CYAN_LAMP,-1.7f,11.9f,-12,3.4f,3.4f,1.2f);
+        for (int side : new int[]{-1,1}) {
+            lens.box(IVORY,side*3.3f-1,10.5f,-15,2,6,10)
+                    .box(NAVY,side*3.4f-1.15f,12,-16,2.3f,3,8)
+                    .box(CYAN_LAMP,side*3.4f-.72f,12.5f,-16.2f,1.44f,2,1);
         }
     }
 
-    static void drillBit(Shape shape, float x, float y, float z, float size) {
-        shape = shape.child(null, CUTTER, x, y, z, 0, 0);
-        x = y = z = 0;
-        for (int step = 0; step < 4; step++) {
-            float width = (4.2f - step * .91f) * size;
-            float length = (step == 0 ? 2.8f : 2.4f) * size;
-            shape.box(step % 2 == 0 ? STEEL : SILVER, x - width / 2, y - width / 2,
-                    z - (2.15f * step * size) - length, width, width, length + .2f);
-        }
-    }
-
-    static void bucket(Shape scoop, float halfWidth, float depth, int teeth) {
-        float front = -6 - depth;
-        scoop.box(STEEL, -3.2f, 10.45f, -7.6f, 6.4f, 6.2f, 5.9f)
-                .box(GRAPHITE, -halfWidth, 13.1f, -8, 2 * halfWidth, 7.2f, 2.2f)
-                .box(STEEL, -halfWidth-.12f, 19.2f, front, 2 * halfWidth+.24f, 1.7f, depth + .6f)
-                .box(GRAPHITE, -halfWidth, 14.9f, front + .35f, 1.4f, 4.3f, depth - 2.35f)
-                .box(GRAPHITE, halfWidth - 1.4f, 14.9f, front + .35f, 1.4f, 4.3f, depth - 2.35f)
-                .box(GOLD, -halfWidth+.15f, 13.55f, -8.35f, 2 * halfWidth-.3f, 1.2f, 1.05f);
-        for (int i = 0; i < teeth; i++) {
-            float x = -halfWidth + (i + .5f) * 2 * halfWidth / teeth;
-            scoop.box(SILVER, x - .75f, 19.3f, front - 2.05f, 1.5f, 1.4f, 2.2f);
-        }
-    }
-
-    // Stylized, interchangeable in-game forearm silhouettes (compact mounts flush with the wrist).
     static void weapons(Shape arm, Material panel, Material light) {
         // Redesigned Laser: sleek flush emitter cuff & recessed focus crystal (no protruding block on the hand).
         var laser = arm.child(LASER);

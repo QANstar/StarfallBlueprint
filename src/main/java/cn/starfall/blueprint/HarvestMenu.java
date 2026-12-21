@@ -1,0 +1,115 @@
+package cn.starfall.blueprint;
+
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.*;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.*;
+
+/** Both terminals operate on the machine's actual slots, never copies of the installed parts. */
+public final class HarvestMenu extends AbstractContainerMenu {
+    public final boolean light;
+    private final Entity unit;
+    private final Player owner;
+    private final SimpleContainerData values = new SimpleContainerData(6);
+    private final int start;
+
+    public static void open(Player p, Entity unit) {
+        if (!(p instanceof ServerPlayer server) || !access(p,unit)) return;
+        server.openMenu(new SimpleMenuProvider((id,inv,user) -> new HarvestMenu(id,inv,unit),
+                Component.literal("机甲终端  /  采集设置")), buf -> buf.writeVarInt(unit.getId()));
+    }
+    private static boolean access(Player p, Entity unit) {
+        if (unit == null || !unit.isAlive() || p.isSpectator() || !p.mayBuild() || p.level()!=unit.level()
+                || p.distanceToSqr(unit)>64 || !p.level().mayInteract(p,unit.blockPosition())
+                || unit.isVehicle() && p.getVehicle()!=unit) return false;
+        return unit instanceof IndustrialMech || unit instanceof BestMechEntity m && m.canEditHardware(p);
+    }
+    public HarvestMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
+        this(id,inv,inv.player.level().getEntity(buf.readVarInt()));
+    }
+    public HarvestMenu(int id, Inventory inv, Entity unit) {
+        super(BestMechs.HARVEST.get(),id);
+        this.unit=unit;
+        owner=inv.player;
+        light=unit instanceof IndustrialMech;
+        var small=light ? (IndustrialMech)unit : null;
+        var large=light ? null : (BestMechEntity)unit;
+        boolean client=owner.level().isClientSide;
+        Container tools=client ? new SimpleContainer(15) : light ? small.optics : large.rack();
+        Container books=client ? new SimpleContainer(2) : light ? small.optics : large.optics;
+        addSlot(new Slot(tools,light ? 0 : BestMechEntity.RACK_DRILL,12,30) {
+            public boolean mayPlace(ItemStack stack) { return !BestMechArms.key(stack).isEmpty(); }
+            public int getMaxStackSize() { return 1; }
+        });
+        addSlot(new Slot(books,light ? 1 : 0,116,30) {
+            public boolean mayPlace(ItemStack stack) { return MechHarvest.validBook(owner.level(),stack); }
+            public int getMaxStackSize() { return 1; }
+        });
+        if (light) {
+            Container cargo=client ? new SimpleContainer(18) : small.cargo();
+            for (int i=0;i<18;i++) addSlot(new Slot(cargo,i,30+i%9*18,100+i/9*18));
+        }
+        start=slots.size();
+        int y=light ? 141 : 104;
+        for (int i=0;i<36;i++) addSlot(new Slot(inv,(i+9)%36,30+i%9*18,y+i/9*18+(i>=27?4:0)));
+        sync();
+        addDataSlots(values);
+    }
+    private void sync() {
+        if (owner.level().isClientSide) return;
+        if (unit instanceof IndustrialMech m) {
+            values.set(0,m.chainMode); values.set(1,Math.min(m.span,m.maxSpan())); values.set(2,values.get(1));
+            values.set(3,m.maxSpan()); values.set(4,ToolTierUpgrades.tier(m.optics.getItem(0))); values.set(5,90);
+        } else if (unit instanceof BestMechEntity m) {
+            values.set(0,m.chainMode()); values.set(1,m.digWidth()); values.set(2,m.digLength());
+            values.set(3,m.digLimit()); values.set(4,m.effectiveArmTier()); values.set(5,(int)(10*m.workReach()));
+        }
+    }
+    public int value(int i) { return values.get(i); }
+    @Override public void broadcastChanges() { sync(); super.broadcastChanges(); }
+    @Override public boolean stillValid(Player p) { return owner==p && (p.level().isClientSide || access(p,unit)); }
+    @Override public boolean clickMenuButton(Player p,int action) {
+        if (p.level().isClientSide || p.containerMenu!=this || !stillValid(p) || !getCarried().isEmpty()) return false;
+        sync();
+        if (action==0 || action==1) {
+            if (unit instanceof IndustrialMech m) m.span=value(1)%m.maxSpan()+1;
+            else ((BestMechEntity)unit).cycleDigSize(action==0);
+        } else if (action==2 && value(0)==0 || action==3 && value(0)!=0) {
+            if (action==2 && !p.isCreative()) {
+                Item[] parts={CatalogueContent.item("sensor"),CatalogueContent.item("board"),Items.DIAMOND,Items.AMETHYST_SHARD};
+                int[] costs={2,4,3,8};
+                var inv=p.getInventory();
+                for (int i=0;i<parts.length;i++) {
+                    int count=0;
+                    for (var stack:inv.items) if (stack.is(parts[i])) count+=stack.getCount();
+                    if (count<costs[i]) {
+                        p.displayClientMessage(Component.literal("共振扫描材料不足，未消耗材料"),true);
+                        return false;
+                    }
+                }
+                for (int i=0;i<parts.length;i++) for (var stack:inv.items) if (costs[i]>0 && stack.is(parts[i])) {
+                    int amount=Math.min(stack.getCount(),costs[i]); stack.shrink(amount); costs[i]-=amount;
+                }
+                inv.setChanged();
+            }
+            int next=value(0)==MechHarvest.ON ? 1 : MechHarvest.ON;
+            if (unit instanceof IndustrialMech m) m.chainMode=next;
+            else ((BestMechEntity)unit).chainMode(next);
+        } else if (action==4 && unit instanceof BestMechEntity m) {
+            BestMechLoadoutMenu.open(p,m);
+        } else return false;
+        sync(); return true;
+    }
+    @Override public ItemStack quickMoveStack(Player p,int i) {
+        if (!stillValid(p) || i<0 || i>=slots.size()) return ItemStack.EMPTY;
+        var slot=slots.get(i); var stack=slot.getItem(); var old=stack.copy();
+        if (stack.isEmpty() || !slot.mayPickup(p)) return ItemStack.EMPTY;
+        if (i<start ? !moveItemStackTo(stack,start,slots.size(),true) : !moveItemStackTo(stack,0,start,false)) return ItemStack.EMPTY;
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
+        slot.onTake(p,stack); return old;
+    }
+}

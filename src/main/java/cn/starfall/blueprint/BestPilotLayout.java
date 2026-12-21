@@ -19,6 +19,7 @@ public final class BestPilotLayout {
         int[] result = defaults();
         if (data.length == 9) for (int i = 0; i < 9; i++) {
             int v = data[i];
+            if ((v & (14 << 9)) != 0) v = (v & ~(14 << 9)) | (1 << 9);
             if (v == 8 || v == 128 || v == 256) v = 0; // Lift moved to hand right-click; Guide & HUD style moved to Terminal Settings.
             if (v == 0 || (v & ~TOOLS) == 0 || (v & ~WEAPONS) == 0 || (v > 0 && v <= 64 && Integer.bitCount(v) == 1)) result[i] = v;
         }
@@ -33,11 +34,11 @@ public final class BestPilotLayout {
         int mask = bit(m.baseArm()) | bit(m.baseWeapon());
         for (int i = 0; i < BestMechEntity.RACK_SIZE; i++) {
             var stack = m.rack().getItem(i);
-            if (!stack.isEmpty()) mask |= bit(BestMechArms.key(stack)) | bit(BestMechCombatSystems.weaponKey(stack));
+            if (!stack.isEmpty()) mask |= bit(BestMechCombatSystems.weaponKey(stack));
         }
         for (int i = 0; i < m.cargoSlots(); i++) {
             var stack = m.cargo().getItem(i);
-            if (!stack.isEmpty()) mask |= bit(BestMechArms.key(stack)) | bit(BestMechCombatSystems.weaponKey(stack));
+            if (!stack.isEmpty()) mask |= bit(BestMechCombatSystems.weaponKey(stack));
         }
         if (m.engineeringCapable()) {
             mask |= bit(BestMechSupport.REPAIR_BEAM);
@@ -45,7 +46,7 @@ public final class BestPilotLayout {
         if (BestMechProgression.UNIVERSAL.equals(m.platformType()) && m.hasUpgrade(BestMechProgression.TIANPU)) {
             mask |= bit(BestMechCombatSystems.RAILGUN);
         }
-        if (!m.engineeringCapable()) mask &= ~TOOLS;
+        if (!m.engineeringCapable()) mask &= ~(1 << 19);
         if (!m.combatCapable()) mask &= ~WEAPONS | bit(BestMechCombatSystems.MELEE) | bit(BestMechCombatSystems.MACHINE_GUN);
         mask |= 1 << SHIELD;
         if (!m.supportsAreaTools()) for (int i = 9; i < 13; i++) if (BestMechArms.areaWork(key(i))) mask &= ~(1 << i);

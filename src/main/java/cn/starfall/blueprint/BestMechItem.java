@@ -231,6 +231,11 @@ public final class BestMechItem extends Item {
             ItemTooltips.hintShift(lines);
             return;
         }
+        {
+            lines.add(Component.translatable("mech.starfall_blueprint.chain_guide"));
+            if (tag.getInt("ChainMode") != 0) lines.add(Component.translatable(tag.getInt("ChainMode") == MechHarvest.ON
+                    ? "mech.starfall_blueprint.chain_on" : "mech.starfall_blueprint.chain_off"));
+        }
         float maxHealth = BestMechProgression.maxHealth(platformType, tag);
         float hp = tag.contains("Health") ? tag.getFloat("Health") : maxHealth;
         if (hp <= 0) lines.add(BestMechEntity.repairHint().copy().withStyle(net.minecraft.ChatFormatting.RED));

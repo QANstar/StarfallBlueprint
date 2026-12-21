@@ -34,6 +34,8 @@ public final class BestMechNetworking {
             if (payload.action >= BestPilotLayout.EDIT && context.player().containerMenu instanceof BestMechLoadoutMenu menu) {
                 int edit = payload.action - BestPilotLayout.EDIT;
                 if (menu.stillValid(context.player())) menu.mech().editPilotSlot(context.player(), edit / 32, edit % 32);
+            } else if (payload.action == 8 && context.player().getVehicle() instanceof IndustrialMech light) {
+                HarvestMenu.open(context.player(),light);
             } else if (context.player().getVehicle() instanceof BestMechEntity mech) {
                 if (payload.action >= BestPilotLayout.SELECT) {
                     int selection = payload.action - BestPilotLayout.SELECT;

@@ -2,6 +2,15 @@ package cn.starfall.blueprint.test;
 
 import cn.starfall.blueprint.BestMechEntity;
 import cn.starfall.blueprint.BestPilotLayout;
+import cn.starfall.blueprint.BestMechLoadoutMenu;
+import cn.starfall.blueprint.BestMechArms;
+import cn.starfall.blueprint.BestMechProgression;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.core.registries.Registries;
 import cn.starfall.blueprint.BestEngineering;
 import cn.starfall.blueprint.BestMechCombatSystems;
 import cn.starfall.blueprint.CatalogueContent;
@@ -60,6 +69,129 @@ public final class BestMechCarryGameTests {
         target.moveTo(mech.getX(), mech.getY(), mech.getZ() + 4.5, 0, 0);
         h.getLevel().addFreshEntity(target);
         return new Fixture(mech, pilot, target);
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void industrialHarvestUpgrades(GameTestHelper h) {
+        var p = rider(h);
+        var m = BestMechs.INDUSTRIAL.get().create(h.getLevel());
+        var origin = h.absolutePos(new BlockPos(5, 3, 2));
+        m.moveTo(origin.getX()+.5,origin.getY(),origin.getZ()+.5,0,0);
+        h.getLevel().addFreshEntity(m);
+        p.moveTo(m.position());
+        p.setShiftKeyDown(true);
+        var book = new ItemStack(Items.ENCHANTED_BOOK);
+        book.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH),1);
+        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.COAL));
+        m.mobInteract(p,InteractionHand.MAIN_HAND);
+        var menu = new cn.starfall.blueprint.HarvestMenu(1,p.getInventory(),m);
+        p.containerMenu=menu;
+        p.getInventory().add(CatalogueContent.stack("board",4));
+        p.getInventory().add(CatalogueContent.stack("sensor",2));
+        p.getInventory().add(new ItemStack(Items.DIAMOND,3));
+        h.assertTrue(!menu.clickMenuButton(p,2) && p.getInventory().countItem(Items.DIAMOND)==3,"Incomplete scan upgrade is atomic");
+        p.getInventory().add(new ItemStack(Items.AMETHYST_SHARD,8));
+        h.assertTrue(menu.clickMenuButton(p,2) && !menu.clickMenuButton(p,2) && p.getInventory().countItem(Items.DIAMOND)==0,"One-time unlock");
+        h.assertTrue(menu.clickMenuButton(p,3) && menu.value(0)==1 && menu.clickMenuButton(p,3),"Toggle scan");
+        menu.getSlot(0).set(CatalogueContent.stack(BestMechArms.HEAVY_DRILL,1));
+        h.assertTrue(menu.getSlot(1).mayPlace(book) && !menu.getSlot(1).mayPlace(new ItemStack(Items.BOOK)),"Filtered book slot");
+        menu.getSlot(1).set(book);
+        for(int i=0;i<4;i++) menu.clickMenuButton(p,0);
+        var save = new CompoundTag(); m.addAdditionalSaveData(save);
+        h.assertTrue(save.getInt("Span")==5 && save.getInt("ChainMode")==2,"Arm and chain installed");
+        p.setShiftKeyDown(false);
+        for (var block : java.util.List.of(Blocks.OBSIDIAN,Blocks.DIAMOND_ORE,Blocks.OAK_LOG)) {
+            m.readAdditionalSaveData(save);
+            p.startRiding(m,true); p.moveTo(m.position()); p.setYRot(0); p.setXRot(0);
+            var center = BlockPos.containing(p.getEyePosition()).south(3);
+            for(int x=-2;x<=2;x++) for(int y=-2;y<=2;y++) h.getLevel().setBlockAndUpdate(center.offset(x,y,0),block.defaultBlockState());
+            m.tickCount+=10;
+            m.input(p,BestMechEntity.INPUT_PRIMARY);
+            var after = new CompoundTag(); m.addAdditionalSaveData(after);
+            int count = block==Blocks.OBSIDIAN ? 25 : 24;
+            h.assertTrue(after.getInt("Fuel")==1600-count*10,"Fuel and batch limit for "+block+" remaining "+after.getInt("Fuel"));
+            var cargo = new net.minecraft.world.SimpleContainer(18);
+            cargo.fromTag(after.getList("Hold",10),h.getLevel().registryAccess());
+            h.assertTrue(cargo.countItem(block.asItem())==count,"Silk drops enter cargo for "+block);
+            p.stopRiding();
+        }
+        save.putInt("Fuel",25);
+        m.readAdditionalSaveData(save);
+        p.setShiftKeyDown(true);
+        var fortune = new ItemStack(Items.ENCHANTED_BOOK);
+        fortune.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.FORTUNE),3);
+        menu.quickMoveStack(p,1);
+        menu.getSlot(1).set(fortune);
+        h.assertTrue(p.getInventory().countItem(Items.ENCHANTED_BOOK)==1,"Previous book returned");
+        p.setShiftKeyDown(false); p.startRiding(m,true); p.moveTo(m.position()); p.setYRot(0); p.setXRot(0);
+        var vein = BlockPos.containing(p.getEyePosition()).south(3);
+        for(int i=0;i<4;i++) h.getLevel().setBlockAndUpdate(vein.south(i),Blocks.DIAMOND_ORE.defaultBlockState());
+        m.tickCount+=10;
+        m.input(p,BestMechEntity.INPUT_PRIMARY);
+        var end = new CompoundTag(); m.addAdditionalSaveData(end);
+        var drops = new net.minecraft.world.SimpleContainer(18);
+        drops.fromTag(end.getList("Hold",10),h.getLevel().registryAccess());
+        h.assertTrue(end.getInt("Fuel")==5 && drops.countItem(Items.DIAMOND)>=2 && h.getLevel().getBlockState(vein.south(2)).is(Blocks.DIAMOND_ORE),"Fortune replaces silk and fuel stops chain");
+        p.stopRiding(); m.discard(); h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void engineeringLinkedOre(GameTestHelper h) {
+        var p = rider(h);
+        var m = BestMechs.TYPE.get().create(h.getLevel());
+        var origin = h.absolutePos(new BlockPos(5, 3, 2));
+        m.moveTo(origin.getX()+.5,origin.getY(),origin.getZ()+.5,0,0);
+        h.getLevel().addFreshEntity(m);
+        var state = new CompoundTag(); state.putInt("ChainMode",2); state.putInt("Energy",1000000); state.putFloat("Health",100);
+        m.loadState(state); m.setOnGround(true);
+        m.rack().setItem(BestMechEntity.RACK_DRILL,CatalogueContent.stack(BestMechArms.DRILL,1));
+        p.startRiding(m,true); p.moveTo(m.position()); p.setYRot(0); p.setXRot(0);
+        m.selectGear(p,1,9);
+        var center = BlockPos.containing(p.getEyePosition()).south(3);
+        for (int i=0;i<5;i++) h.getLevel().setBlockAndUpdate(center.south(i),Blocks.COAL_ORE.defaultBlockState());
+        h.getLevel().setBlockAndUpdate(center.east(),Blocks.IRON_ORE.defaultBlockState());
+        h.assertTrue(m.work(p) && m.wear()==5 && m.cargo().countItem(Items.COAL)==5,"Ore chain billed and collected");
+        h.assertTrue(h.getLevel().getBlockState(center.east()).is(Blocks.IRON_ORE),"Different ore outside chain preserved");
+        p.stopRiding(); m.discard(); h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void rectangularEngineeringDig(GameTestHelper h) {
+        var p = rider(h);
+        var m = BestMechs.TYPE.get().create(h.getLevel());
+        var origin = h.absolutePos(new BlockPos(5, 4, 2));
+        m.moveTo(origin.getX()+.5,origin.getY(),origin.getZ()+.5,0,0);
+        h.getLevel().addFreshEntity(m);
+        p.startRiding(m,true);
+        p.moveTo(m.position()); p.setYRot(0); p.setXRot(0);
+        var center = BlockPos.containing(p.getEyePosition()).south(4);
+        for (int size : new int[]{3,4,9}) {
+            var state = new CompoundTag();
+            state.putInt("Energy",1_000_000); state.putFloat("Health",100);
+            if (size>3) state.putInt("UpgradeMask",BestMechProgression.ENGINEERING_EXTENSION);
+            m.loadState(state); m.setOnGround(true);
+            m.rack().setItem(size==3 ? BestMechEntity.RACK_DRILL : BestMechEntity.RACK_HEAVY_DRILL,
+                    CatalogueContent.stack(size==3 ? BestMechArms.DRILL : BestMechArms.HEAVY_DRILL,1));
+            m.selectGear(p,1,size==3 ? 9 : 11);
+            h.assertTrue(m.digWidth()==3 && m.digLength()==3 && m.digLimit()==(size==3?3:9),"Default range and limit");
+            int length = size==4 ? 2 : size;
+            var menu = new BestMechLoadoutMenu(1,p.getInventory(),m); p.containerMenu=menu;
+            for(int i=3;i<size;i++) h.assertTrue(menu.clickMenuButton(p,BestMechLoadoutMenu.ACTION_DIG_WIDTH),"Adjust width");
+            for(int i=3;i!=length;i=i%9+1) h.assertTrue(menu.clickMenuButton(p,BestMechLoadoutMenu.ACTION_DIG_LENGTH),"Adjust length");
+            p.containerMenu=p.inventoryMenu;
+            var copy=BestMechs.TYPE.get().create(h.getLevel()); copy.loadState(m.stateTag());
+            h.assertTrue(copy.digWidth()==size && copy.digLength()==length,"Dimensions persist");
+            for(int x=-4;x<=4;x++) for(int y=-4;y<=4;y++) h.getLevel().setBlockAndUpdate(center.offset(x,y,0),Blocks.STONE.defaultBlockState());
+            int energy=m.energy();
+            h.assertTrue(m.work(p),"Drill starts");
+            for(int x=-4;x<=4;x++) for(int y=-4;y<=4;y++) {
+                boolean removed=x>=-size/2 && x<=(size-1)/2 && y>=-(length-1)/2 && y<=length/2;
+                h.assertTrue(h.getLevel().getBlockState(center.offset(x,y,0)).isAir()==removed,"Dig footprint "+size+" at "+x+","+y);
+            }
+            h.assertTrue(m.wear()==size*length && energy-m.energy()==size*length*BestMechEntity.actionEnergy(m.workCost()),"Only successful blocks billed");
+            h.assertTrue(m.cargo().countItem(net.minecraft.world.item.Items.COBBLESTONE)==size*length,"Whole rectangle collected");
+        }
+        p.stopRiding(); m.discard(); h.succeed();
     }
 
     @GameTest(template = "combat_arena")

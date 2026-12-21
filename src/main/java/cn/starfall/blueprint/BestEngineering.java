@@ -74,7 +74,7 @@ public final class BestEngineering {
             materials.add(new MaterialRequirement(CatalogueContent.stack(input.getKey(), 1), input.getValue(), available));
         }
         materials = List.copyOf(materials);
-        if(action<0||action>31||action==26||action==29||(action>=10&&action<=12))return rejected(Status.INVALID,"unavailable",materials);
+        if(action<0||action>31||action==22||action==27||action==28||action==26||action==29||(action>=10&&action<=12))return rejected(Status.INVALID,"unavailable",materials);
         knowledge=new Knowledge(3,true,true,true);
         int learned=knowledge.researchLevel();
         int nextLevel=switch(action){case 0->1;case 1->2;case 5->3;default->0;};
@@ -92,7 +92,7 @@ public final class BestEngineering {
         if(action==30||action==31){
             int targetTier=action==30?ToolTierUpgrades.DIAMOND:ToolTierUpgrades.NETHERITE;
             if(!ToolTierUpgrades.canUpgradeTo(held,targetTier))
-                return new Plan(new Preview(Status.TARGET,Component.literal(action==30?"主手需持铁级钻切器、采样镐或工程臂":"主手需持钻石级钻切器、采样镐或工程臂"),materials),List.of(),0);
+                return new Plan(new Preview(Status.TARGET,Component.literal(action==30?"主手需持铁级钻切器、采样镐或相位采集器":"主手需持钻石级钻切器、采样镐或相位采集器"),materials),List.of(),0);
         }
         if(action==15||action==16){
             if(!BestEquipment.isEquipment(held))return rejected(Status.TARGET,"target_equipment",materials);
@@ -124,7 +124,7 @@ public final class BestEngineering {
         if(action==30||action==31){
             int targetTier=action==30?ToolTierUpgrades.DIAMOND:ToolTierUpgrades.NETHERITE;
             if(!ToolTierUpgrades.canUpgradeTo(held,targetTier))
-                return new Plan(new Preview(Status.TARGET,Component.literal(action==30?"主手需持铁级钻切器、采样镐或工程臂":"主手需持钻石级钻切器、采样镐或工程臂"),materials),List.of(),0);
+                return new Plan(new Preview(Status.TARGET,Component.literal(action==30?"主手需持铁级钻切器、采样镐或相位采集器":"主手需持钻石级钻切器、采样镐或相位采集器"),materials),List.of(),0);
         }
         if(action==15||action==16){
             ItemStack changed=plan.get(inventory.selected);
@@ -138,7 +138,7 @@ public final class BestEngineering {
     /** Server-authoritative validation and atomic commit of the same plan used by previews. */
     public static boolean perform(Player player,int action){
         if(BestMechAssembly.handles(action))return BestMechAssembly.perform(player,action);
-        if(player.level().isClientSide||action<0||action>31||action==26||action==29||(action>=10&&action<=12))return false;
+        if(player.level().isClientSide||action<0||action>31||action==22||action==27||action==28||action==26||action==29||(action>=10&&action<=12))return false;
         String progression=Progression.bestId(action);
         if(progression!=null)return Progression.learn(player,progression);
         Inventory inventory=player.getInventory();

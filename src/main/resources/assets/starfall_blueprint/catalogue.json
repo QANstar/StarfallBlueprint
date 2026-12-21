@@ -10032,13 +10032,13 @@
     },
     "best_mech_heavy_drill_arm": {
       "id": "best_mech_heavy_drill_arm",
-      "name": "沧澜九格钻掘臂",
+      "name": "相位采集器",
       "unit": "件",
       "icon": "tool",
       "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "external": false,
       "mass": null,
-      "english": "Canglan Nine-block Drilling Arm",
+      "english": "Canglan Area Drilling Arm",
       "registry_id": "starfall_blueprint:best_mech_heavy_drill_arm",
       "implementation": "图册资源与装配规格；运行时及验收以程序仓库记录为准",
       "manual_assembly": {
@@ -10152,12 +10152,12 @@
       "primary_recipe": "",
       "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "purpose": {
-        "summary": "沧澜九格钻掘臂按命中面进行3×3平面钻切",
-        "benefit": "仅重型EngineeringArm槽普通实物，stack1无耐久电量；钻石镐级，中心先成功，最多9块；每成功方块48000XH、热35、磨损1，整次首次成功40刻共享冷却，普通掉落。",
-        "operation": "工程臂页第三按钮动作27钢24承相12导相8磨头8控制板4钢固定件12护套8人工产1，沿用本人三级轻载诊断驾驶无新知识。隔离空载存活停稳落地非流体时潜行主手装重型空槽；诊断主手＋原版铁镐副手拆回，铁镐不耗不损、36格主背包须空格。轻型读取已知重臂保留供拆回，不能工作或免费转换。实际骑手G沿用action0；每块独立保护BreakEvent、min(5,玩家方块交互距离)、加载边界、无方块实体流体、可破坏及正确工具，中心失败无批次费用冷却，邻块失败跳过；能量热锁磨尽停批。装拆NBT收纳部署死亡保留40刻冷却与全部状态；旧臂仍20刻。",
+        "summary": "所有机甲内置远程采集功能，安装升级件提升采集等级。",
+        "benefit": "在终端采集设置中调整范围、装卸附魔书。",
+        "operation": "左键采集。研发共振扫描后可连锁采集同种矿石或原木。",
         "targets": []
       },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABSElEQVR4nGNgIBOoqBr9J1ujiqrR////P4NpFlJtu33rIMPlW08YohKbcWsIUrX6j27bpZvX/xsbe/yfNHfl/8iEMrA4SA0TNs1rb20D0yDb+PnEGCbP28Zw4MglhvisRIaF0+ajqGfCpvndTEOGtdskGILV3DE0gfi3Ll/CNCAISTMIvNt7HmzIgY6JKIYcP3yW4eOnVwx3bp9jRDFg3e1jjMFqXgx79iBiB5chOL1w5OMLhpUXpfAagux8FAPExJT+7zq8i4HB3AyvIcjOhxsgBtXc1DwFIorHED0GDlQXiCFpXru4meHSyUNYDQHRwV4vwGGFbAALiNix9wSYo6pmjxpCIENOnmJgYHgGNgxdM9wAGNAzt0ORfHj9BsPjjy8YGHBoBgFGkBdkZdWwyTE8fnyL4dWre1g1wg0AESBDsEkS0gxSAwAnEMvpRzPizwAAAABJRU5ErkJggg=="
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABuklEQVR4nN3VzSsEYRwH8JnfiVJKbQonL+G4pOQ2B7UHyb/gpJwcFBe1R0pyUkpxciNJLg5zs2pjjlZebkibEoqDdvR76pmeeTxv88yM4nt5tmeb+XznmZlnHOe/pL3fC22OgyzwyvNXaFsCssIPTk8cmxKQBY6Zbf6I5pOUgCzxjuCQjI3dLadwfhvmVqAiufKH4iTBMcFQt1EJyAs3LQF54TS6EpAnjile3JFRVgJ+A6cRlYAk+NTYOEFtcEx9uMflX1FQ4U2FvtAbGIxwGltctGOCCicnG/Wcxstr7L80OL9jgg5fXV8mc/vHe7FRhInwt1JJuWO6Jjib+blFMt6UF6I5XAkZ7tcuHdkD/HTlu2CDY2qPS8or7y2vaHH8DTb40cz7jxI8vrazocVjBWiCMz+GyXAavkQSPFbgs37tikqocMzEZgtBbXBMbILeBhq8HTqcTVIco9yIcCVscH7HlOEY6WtIc789osXZEuyOiVHhRgX4EjKcrlZrW5cxjjH6GnZOV41wFjXBMUYrIHooRTj7JpkG+AnVSVgsC1xYQBeKZoFjtAeqbkla3KiAqkha3Dq6VflT+QZQzV24Y146vQAAAABJRU5ErkJggg=="
     },
     "best_mech_cruise_wheels": {
       "id": "best_mech_cruise_wheels",
@@ -11608,15 +11608,15 @@
       "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "purpose": {
         "summary": "扩展工程机甲容量、结构上限与真实货舱",
-        "benefit": "独立Body槽普通实物，stack1无耐久；强化30MXH、160生命、18格，基础／驱动速度0.18／0.23，移动600／900XH与热6／8；磨损2400、热1000／400、冷2／散热4及工程臂不变。",
-        "operation": "本人三级、轻载、诊断、驾驶；机甲页动作23钢24承相12导相8钢固定件16护套8人工产1。潜行主手安装隔离空载存活停稳落地非流体标准机甲；不治疗，保留精确生命电量与所有状态及模组工程臂货物。诊断主手＋铁块副手潜行拆回，不耗铁块，36格主背包须空格；电量>20M或生命>100或货格9..17非空整笔拒绝，绝不丢弃超量。",
+        "benefit": "独立Body槽普通实物，stack1无耐久；强化30MXH、160生命、18格，基础／驱动速度0.18／0.23，移动600／900XH与热6／8；磨损2400、热1000／400、冷2／散热4及相位采集器不变。",
+        "operation": "本人三级、轻载、诊断、驾驶；机甲页动作23钢24承相12导相8钢固定件16护套8人工产1。潜行主手安装隔离空载存活停稳落地非流体标准机甲；不治疗，保留精确生命电量与所有状态及模组相位采集器货物。诊断主手＋铁块副手潜行拆回，不耗铁块，36格主背包须空格；电量>20M或生命>100或货格9..17非空整笔拒绝，绝不丢弃超量。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABWklEQVR4nGNgGBRARdXoP7l6GEGM27cOMqiq2cMl79w+x0jIIpgeFhDn8q0nDOu2LGVwsfVm2HN4K0OQTzRWF4E0iYvrg9VEJTYjTL108/p/MTGl/xdu3gHTIAwS4zawAdMweWQ1kQll/0F6WUCGtLfPBxuWHJXDUNTQBGZbhqcyROydx2DpnMTA/ewZw67Duxh27D0BVoPVb5egtnRMWwK2+fb/r2Cc/PYWmB8UU/Df2NgDxXaQXiZ0w5pnzWC4cH4ng+OGTQwd754y7Dx0loHVwJxh55UzWGODBV1Ag5mHwcDQHaKJgYHhy8YzDL8vnGRw1zFheHj9BoYBTDAGKBycvUIYHj++BTYEpAldM0iupr0dxQBG9Dg2tXZh2LttDVjsq5QUimaQBSBw+ugeeFphxBagIENAAGSQrKwaXDNIIwggJzS8KQ7mGphmXCkUJwAZhBxlZAFCmgHabMra6T536AAAAABJRU5ErkJggg=="
     },
     "best_mech_drill_arm": {
       "id": "best_mech_drill_arm",
-      "name": "钻切工程臂",
+      "name": "相位采集器",
       "unit": "件",
       "icon": "tool",
       "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
@@ -11695,16 +11695,16 @@
       "primary_recipe": "",
       "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "purpose": {
-        "summary": "为工程机甲提供可拆铁级单点钻切",
-        "benefit": "独立EngineeringArm槽，最多1件，与UtilityModule无关；普通实物，不可堆叠、无耐久电量；成功作业32000XH、热120、磨损1、20刻冷却。",
-        "operation": "本人三级、轻载、诊断、驾驶；第五页动作21钢8导相4磨头2控制板1钢固定件4，人工产1。隔离空载存活停稳落地非流体时潜行主手安装空槽；潜行主手诊断器＋副手原版铁镐拆回，铁镐不耗不损，36格主背包须有空格；失败不切隔离、保留全部状态。G由服务端选择当前臂，原钻臂可拆回；无臂仍可驾驶。",
+        "summary": "所有机甲内置远程采集功能，安装升级件提升采集等级。",
+        "benefit": "在终端采集设置中调整范围、装卸附魔书。",
+        "operation": "左键采集。研发共振扫描后可连锁采集同种矿石或原木。",
         "targets": []
       },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABSklEQVR4nGNgIBOoqBr9J1ujiqrR////P4NpFlJtu33rIMPlW08YohKbcWvgNrD5j27bpZvX/xsbe/yfNHfl/8iEMrA4SA0TNs0Xzu8E0yDb+PnEGCbP28Zw4MglhvisRIaF0+ajqGfCptlxwyaGiL3zGHgMPTE0gfi3Ll/CNIAbSTMI7Dx0FmxI5eTJKIYcP3yW4eOnVwx3bp9jRDHg64UjjAaG7gxfNp6Bm47LENxeePaM4feFk3gNQXY+igFiYkr/dx3exeCuY4LXEGTnww0Qg2puap4CFsRnyHNuLhQXMCJrXru4mUFVzZ5Bz9wOounKGQZWA3MGHn8TsGEgQ0FhhWwAC4jYsfcEmAPSjAxALtkJcgkDA1bNcANgAGYzDDy8fgMcsF8ZsGuGe0FWVg2bHMPjx7cYXr26h1Uj3AAQATIEmyQhzSA1ACPAzksJgkgaAAAAAElFTkSuQmCC"
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABuklEQVR4nN3VzSsEYRwH8JnfiVJKbQonL+G4pOQ2B7UHyb/gpJwcFBe1R0pyUkpxciNJLg5zs2pjjlZebkibEoqDdvR76pmeeTxv88yM4nt5tmeb+XznmZlnHOe/pL3fC22OgyzwyvNXaFsCssIPTk8cmxKQBY6Zbf6I5pOUgCzxjuCQjI3dLadwfhvmVqAiufKH4iTBMcFQt1EJyAs3LQF54TS6EpAnjile3JFRVgJ+A6cRlYAk+NTYOEFtcEx9uMflX1FQ4U2FvtAbGIxwGltctGOCCicnG/Wcxstr7L80OL9jgg5fXV8mc/vHe7FRhInwt1JJuWO6Jjib+blFMt6UF6I5XAkZ7tcuHdkD/HTlu2CDY2qPS8or7y2vaHH8DTb40cz7jxI8vrazocVjBWiCMz+GyXAavkQSPFbgs37tikqocMzEZgtBbXBMbILeBhq8HTqcTVIco9yIcCVscH7HlOEY6WtIc789osXZEuyOiVHhRgX4EjKcrlZrW5cxjjH6GnZOV41wFjXBMUYrIHooRTj7JpkG+AnVSVgsC1xYQBeKZoFjtAeqbkla3KiAqkha3Dq6VflT+QZQzV24Y146vQAAAABJRU5ErkJggg=="
     },
     "best_mech_excavator_arm": {
       "id": "best_mech_excavator_arm",
-      "name": "挖掘工程臂",
+      "name": "相位采集器",
       "unit": "件",
       "icon": "tool",
       "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
@@ -11783,12 +11783,12 @@
       "primary_recipe": "",
       "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "purpose": {
-        "summary": "为工程机甲提供铁铲级单点挖掘",
-        "benefit": "独立工程臂槽普通实物，无耐久电量；仅minecraft:mineable/shovel与IRON_SHOVEL铁级，成功12000XH、热45、磨损1、20刻冷却，普通掉落，无范围作业。",
-        "operation": "本人三级、轻载、诊断、驾驶；第五页动作22钢8承相4导相2钢固定件4护套2，人工产1，无公共配方。隔离空载存活停稳落地非流体，潜行主手安装空槽不可热换；诊断器主手＋原版铁镐副手潜行拆回，不耗不损铁镐且主背包须空格，保留机体与通用槽。沿用实际合格骑手、落地、权限、距离、无方块实体／流体／保护校验，失败不扣。",
+        "summary": "所有机甲内置远程采集功能，安装升级件提升采集等级。",
+        "benefit": "在终端采集设置中调整范围、装卸附魔书。",
+        "operation": "左键采集。研发共振扫描后可连锁采集同种矿石或原木。",
         "targets": []
       },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABK0lEQVR4nGNgoAcQE1P6j0uOkRiNuw7vYnCzdcOQf/XqHiNWA7gNbP5zP3sG1rhj7wmGU8fOMJhZmWCo62uow3QBSPOF8zsZDAzdGdx1UDU9vH4DTD9+fAvuAiZsmh03bGKI2DuPYeeVMyiaQRpBGKQRhEHiTNg0g8DOQ2cxDIHZisxnRHcBq4E5A48/wunudsYMK5yTGEBhQjAQxcSU/n+VkmLAZUhtWgbuQBQTU/oPCvWm5ilgZ+MyRIOZBx6QcBeIIWmGAXyGgLwDCwtGZM1rFzczqKrZM+iZ22EY8mXjGYbfF04yfL1wBMXbLCAClFhAAKQZGYDSwc4LJxm+MDBg1Qw3AAZgNsMAKO5Bzv3KgF0z3AuysmrY5OABhVUSZgCIwJXbCGkGqQEA7wGqTaqv0KgAAAAASUVORK5CYII="
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABuklEQVR4nN3VzSsEYRwH8JnfiVJKbQonL+G4pOQ2B7UHyb/gpJwcFBe1R0pyUkpxciNJLg5zs2pjjlZebkibEoqDdvR76pmeeTxv88yM4nt5tmeb+XznmZlnHOe/pL3fC22OgyzwyvNXaFsCssIPTk8cmxKQBY6Zbf6I5pOUgCzxjuCQjI3dLadwfhvmVqAiufKH4iTBMcFQt1EJyAs3LQF54TS6EpAnjile3JFRVgJ+A6cRlYAk+NTYOEFtcEx9uMflX1FQ4U2FvtAbGIxwGltctGOCCicnG/Wcxstr7L80OL9jgg5fXV8mc/vHe7FRhInwt1JJuWO6Jjib+blFMt6UF6I5XAkZ7tcuHdkD/HTlu2CDY2qPS8or7y2vaHH8DTb40cz7jxI8vrazocVjBWiCMz+GyXAavkQSPFbgs37tikqocMzEZgtBbXBMbILeBhq8HTqcTVIco9yIcCVscH7HlOEY6WtIc789osXZEuyOiVHhRgX4EjKcrlZrW5cxjjH6GnZOV41wFjXBMUYrIHooRTj7JpkG+AnVSVgsC1xYQBeKZoFjtAeqbkla3KiAqkha3Dq6VflT+QZQzV24Y146vQAAAABJRU5ErkJggg=="
     },
     "best_mech_radiator": {
       "id": "best_mech_radiator",
@@ -12602,7 +12602,7 @@
     },
     "best_mech_heavy_excavator_arm": {
       "id": "best_mech_heavy_excavator_arm",
-      "name": "沧澜区域挖掘臂",
+      "name": "相位采集器",
       "unit": "件",
       "icon": "tool",
       "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
@@ -12718,12 +12718,12 @@
       "primary_recipe": "",
       "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "purpose": {
-        "summary": "沧澜区域挖掘臂按命中面进行3×3铲类平面挖掘",
-        "benefit": "工程扩展或归海；真实铁铲，仅铲类方块。每成功块18000 XH、热18、磨损1，中心先成功，40刻共享冷却。",
-        "operation": "\n\n## 沧澜区域挖掘臂：现行操作（2026-11-06）\n\n沧澜区域挖掘臂（Canglan Area Excavator Arm，best_mech_heavy_excavator_arm）为普通不可堆叠实物，无独立耐久、电量或属性。工务装配台工程臂页第四按钮动作28产1件：普通钢16、承相结构嵌材8、导相铜复材板4、钢制固定件8、陶瓷护套4、钻石磨头2；磨头不可堆叠，按真实物品逐格计数并消耗。沿用本人三级野外整备、轻载通行、工务诊断及机甲驾驶，不新增知识或成长节点。\n\n仅SG-E2沧澜可安装与作业。安装空工程臂槽、先拆后换及诊断器主手＋原版铁镐副手拆回沿用已有整备守卫；涓流加载此已知臂保持真实身份且可拆回，禁止安装与作业。G以真实原版铁铲，仅对MINEABLE_WITH_SHOVEL方块按命中面垂直3×3平面挖掘，最多9块、中心先成功。每个成功方块18000 XH、热18、磨损1；首次成功起整次40刻共享冷却。中心拒绝则整批停止且不计费、不设冷却；邻块各自校验实际触及距离、权限与BreakEvent、已加载区块、世界边界、无方块实体、非流体及正确工具，失败独立跳过。电量不足、热锁或磨尽立即停止，允许预算内部分成功。\n\n真实成功方块掉落沿用现行优先货舱规则：只插入当前有效9／18／27格，按原组件合并，余量原地落地；不扫描吸取地面物品。新物品有原创32×32 RGBA透明图标，模型沿用既有纹理。现行计数317项物品、245条配方、183项图鉴、17项Best；本批次不宣称完成构建、测试或UI验收。\n",
+        "summary": "所有机甲内置远程采集功能，安装升级件提升采集等级。",
+        "benefit": "在终端采集设置中调整范围、装卸附魔书。",
+        "operation": "左键采集。研发共振扫描后可连锁采集同种矿石或原木。",
         "targets": []
       },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABMklEQVR4nGNgoAcQE1P6j0uOkRiNuw7vYnCzdcOQf/XqHiNWA4JUrf4f+fgCrHHH3hMMp46dYTCzMsFQ19dQh+kCkOa1t7YxBKt5MTCYm6HIPbx+A0w/fnwLuwuCoJrfzTRkEHI2ZAj2egE3BKQZWSNMDxM2zSDwbu95hrXbJBgYTp7C8DcynxHdBeH6zxhcXBDCMJeAwgQdYHhBTEzpvw2/BAMuQ8wKs3AHopiY0n9QqDc1TwE7G5chD/n44AEJd4EYsmYYwGMIyDuwsGBC1rx2cTPDpZOHIKrNzRhWXpRi2LMHkghBNEjzutvHGJEDkgVEgBILCKiq2aOGEsgQcCw8AxsG0owekGADYEDP3A5FEhz3oNDHoRkEGEFekJVVwyYHDyiskjADQASu3EZIM0gNAFMhqgaUbF91AAAAAElFTkSuQmCC"
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABuklEQVR4nN3VzSsEYRwH8JnfiVJKbQonL+G4pOQ2B7UHyb/gpJwcFBe1R0pyUkpxciNJLg5zs2pjjlZebkibEoqDdvR76pmeeTxv88yM4nt5tmeb+XznmZlnHOe/pL3fC22OgyzwyvNXaFsCssIPTk8cmxKQBY6Zbf6I5pOUgCzxjuCQjI3dLadwfhvmVqAiufKH4iTBMcFQt1EJyAs3LQF54TS6EpAnjile3JFRVgJ+A6cRlYAk+NTYOEFtcEx9uMflX1FQ4U2FvtAbGIxwGltctGOCCicnG/Wcxstr7L80OL9jgg5fXV8mc/vHe7FRhInwt1JJuWO6Jjib+blFMt6UF6I5XAkZ7tcuHdkD/HTlu2CDY2qPS8or7y2vaHH8DTb40cz7jxI8vrazocVjBWiCMz+GyXAavkQSPFbgs37tikqocMzEZgtBbXBMbILeBhq8HTqcTVIco9yIcCVscH7HlOEY6WtIc789osXZEuyOiVHhRgX4EjKcrlZrW5cxjjH6GnZOV41wFjXBMUYrIHooRTj7JpkG+AnVSVgsC1xYQBeKZoFjtAeqbkla3KiAqkha3Dq6VflT+QZQzV24Y146vQAAAABJRU5ErkJggg=="
     },
     "iron_nugget": {
       "id": "iron_nugget",

@@ -8,6 +8,9 @@ import net.minecraft.world.phys.*;
 import org.joml.Vector3f;
 
 public final class BlackDogBeam extends Entity {
+    public static final int TRACER_MISS=11, TRACER_HIT=12, TRACER_BLOCK=13;
+    public boolean tracer() { return style() >= TRACER_MISS && style() <= TRACER_BLOCK; }
+    public double flightTicks() { return Math.clamp(end().length()/12.0, 1.5, 4.5); }
     private static final EntityDataAccessor<Vector3f> END=SynchedEntityData.defineId(BlackDogBeam.class,EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> STYLE=SynchedEntityData.defineId(BlackDogBeam.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SHIELD_OWNER=SynchedEntityData.defineId(BlackDogBeam.class,EntityDataSerializers.INT);
@@ -19,7 +22,21 @@ public final class BlackDogBeam extends Entity {
     public Vec3 end(){return new Vec3(entityData.get(END));}
     public int style(){return entityData.get(STYLE);}
     public int lifetime(){return style()==10?34:style()==9?26:style()==7?20:style()==8?18:style()==6?16:style()==5?10:style()==1?16:style()==3?18:8;}
-    @Override public void tick(){super.tick();if(!level().isClientSide&&tickCount>=lifetime())discard();}
+    @Override public void tick(){
+        super.tick();
+        if(!level().isClientSide && tickCount>=lifetime()) discard();
+        if(!level().isClientSide || !tracer()) return;
+        if(tickCount==3 || tickCount==6) level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                getX(),getY(),getZ(),0,.04,0);
+        if(style()!=TRACER_BLOCK || tickCount!=Math.ceil(flightTicks())) return;
+        Vec3 hit=position().add(end());
+        var pos=net.minecraft.core.BlockPos.containing(hit.add(end().normalize().scale(.025)));
+        var state=level().getBlockState(pos);
+        if(state.isAir()) return;
+        var chip=new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,state);
+        for(int i=0;i<5;i++) level().addParticle(chip,hit.x,hit.y,hit.z,
+                (random.nextDouble()-.5)*.25,random.nextDouble()*.18,(random.nextDouble()-.5)*.25);
+    }
     @Override public boolean shouldRenderAtSqrDistance(double distance){return distance<512d*512;}
     @Override public AABB getBoundingBoxForCulling(){return new AABB(position(),position().add(end())).inflate(style()>=6?16:3);}
     @Override protected void readAdditionalSaveData(CompoundTag d){}

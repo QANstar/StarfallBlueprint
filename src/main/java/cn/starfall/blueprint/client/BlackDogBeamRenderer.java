@@ -45,6 +45,10 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
     public BlackDogBeamRenderer(EntityRendererProvider.Context context){super(context);}
     public ResourceLocation getTextureLocation(BlackDogBeam entity){return StarfallBlueprint.id("textures/models/armor/blackdog_exosuit.png");}
     @Override public void render(BlackDogBeam beam,float yaw,float partial,PoseStack pose,MultiBufferSource source,int light){
+        if (beam.tracer()) {
+            renderTracer(beam,beam.tickCount+partial,pose,source);
+            return;
+        }
         var buffer=source.getBuffer(beam.style()==3?BlackDogShieldEffects.RENDER_TYPE:ADDITIVE_ENERGY);float age=beam.tickCount+partial,alpha=Math.max(0,1-age/beam.lifetime());
         int style=beam.style();Vec3 end=beam.end();int color=style==1?0x70ddff:style==2?0xffce65:style==3?0xe44d76:style==4?0xff8a45:style==5?0x83e7ff:0xff4868;
         if(style==3){
@@ -73,6 +77,54 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
             }
             ring(buffer,pose,end,right,up,1.1+age*.08,.06,color,alpha*.8f);
         }else if(style!=5){ring(buffer,pose,Vec3.ZERO,right,up,.18+age*.01,.02,color,alpha);ring(buffer,pose,end,right,up,.2+age*.07,.04,color,alpha);}
+    }
+    private static void renderTracer(BlackDogBeam shot, float age, PoseStack pose, MultiBufferSource source) {
+        Vec3 end=shot.end();
+        double length=end.length(), flight=shot.flightTicks();
+        if (length<.001) return;
+        Vec3 axis=end.normalize();
+        Vec3 side=Math.abs(axis.y)>.995 ? new Vec3(1,0,0) : axis.cross(new Vec3(0,1,0)).normalize();
+        Vec3 up=side.cross(axis);
+        double seed=shot.getId()*2.399963;
+        var glow=source.getBuffer(ADDITIVE_ENERGY);
+        if (age<1.6f) {
+            float power=1-age/1.6f;
+            Vec3 center=axis.scale(.18);
+            disc(glow,pose,center,side,up,.38*power,10,0xfff7b2,power,0xff650d,0);
+            for(int i=0;i<5;i++) {
+                double a=seed+i*2*Math.PI/5;
+                Vec3 spoke=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                flareSpike(glow,pose,center,spoke.add(axis.scale(.6)),axis.cross(spoke),
+                        (.35+.14*Math.cos(seed+i*4))*power,.095,0xff9b24,power);
+            }
+            tube(glow,pose,Vec3.ZERO,axis.scale(.65*power),.095,0xffe785,power,6);
+        }
+        if (age<flight) {
+            double head=length*age/flight;
+            Vec3 tip=axis.scale(head), base=axis.scale(Math.max(0,head-.46));
+            tube(glow,pose,axis.scale(Math.max(0,head-1.58)),base,.039,0xff4809,.55f,5);
+            tube(glow,pose,base,tip,.075,0xff980e,.82f,6);
+            tube(glow,pose,base,tip,.042,0xfff4b1,1,5);
+            disc(glow,pose,base,side,up,.115,8,0xffec80,1,0xff6814,0);
+        } else if (shot.style()!=BlackDogBeam.TRACER_MISS && age<flight+2.7) {
+            double t=age-flight;
+            for(int i=0;i<8;i++) {
+                double a=seed+2.4*i;
+                Vec3 velocity=side.scale(Math.cos(a)).add(up.scale(Math.sin(a))).scale(.14+.09*Math.sin(3*a))
+                        .subtract(axis.scale(.16+.12*Math.cos(a)));
+                Vec3 spark=end.add(velocity.scale(t)).add(0,-.035*t*t,0);
+                tube(glow,pose,spark,spark.add(velocity.scale(.58)),.017,i%3==0?0xffec98:0xff8014,(float)(1-t/2.7),4);
+            }
+        }
+        // Tumble an inert brass case locally, without creating item entities.
+        if (Math.sin(seed)>0 && age<7.8) {
+            Vec3 center=axis.scale(-.55-.06*age).add(side.scale(.18+.17*age)).add(0,.16*age-.048*age*age,0);
+            Vec3 spin=axis.scale(Math.cos(age*1.5)).add(up.scale(Math.sin(age*1.5)));
+            var brass=source.getBuffer(ALPHA_ENERGY);
+            float opacity=Math.min(1,7.8f-age);
+            tube(brass,pose,center,center.add(spin.scale(.19)),.045,0xc78331,opacity,6);
+            tube(brass,pose,center,center.subtract(spin.scale(.035)),.054,0xffd579,opacity,6);
+        }
     }
     private static void vertex(VertexConsumer b,PoseStack p,Vec3 v,int color,float alpha){b.addVertex(p.last().pose(),(float)v.x,(float)v.y,(float)v.z).setColor((color>>16&255)/255f,(color>>8&255)/255f,(color&255)/255f,alpha);}
     public static void tube(VertexConsumer b,PoseStack p,Vec3 from,Vec3 to,double radius,int color,float alpha,int sides){

@@ -43,7 +43,7 @@ final class BestMechGeometry {
         LEFT_ARM, RIGHT_ARM, TOOL, WEAPON, CUTTER, FLASH, WHEEL, NOZZLE, EXHAUST, LEFT_VANE, RIGHT_VANE, HAND_SLIDE, WEAPON_SLIDE, PRESS_RAM, CHARGE_RAIL, RELAY_PORT, RELAY_STAR, RELAY_CORE,
         RAILGUN_PYLON, RAILGUN_TURRET, RAILGUN_FORE, RAILGUN_UPPER, RAILGUN_LOWER, RAILGUN_CORE, RAILGUN_FLASH, RAIL_COIL,
         MISSILE_PYLON, MISSILE_POD, MISSILE_DOOR_TOP, MISSILE_DOOR_BOTTOM, MISSILE_TUBES, MISSILE_LAMP,
-        SNIPER_BARREL
+        SNIPER_BARREL, MG_BARREL, MG_HEAT
     }
 
     static final class Shape {
@@ -224,11 +224,14 @@ final class BestMechGeometry {
                 .box(CYAN_LAMP, -.20f, 13.5f, -33.8f, .40f, 1.6f, 3.4f)
                 .box(MINT_LAMP, -.16f, 12.1f, -36.0f, .32f, 1.6f, 2.6f);
         var repeat = arm.child(MACHINE_GUN);
-        muzzle(repeat, Socket.REPEATER, AMBER_LAMP, .75f);
+        var barrel = repeat.child(null, MG_BARREL, 0, 0, 0, 0, 0);
+        muzzle(barrel, Socket.REPEATER, AMBER_LAMP, .75f);
         repeat.box(GRAPHITE, -3.1f, 10.9f, -5.8f, 6.2f, 6.2f, 6.4f)
                 .box(panel, -3.35f, 10.7f, -6.0f, 6.7f, 1.9f, 6.0f)
                 .box(BLACK, -2.4f, 12.1f, -10.8f, 4.8f, 3.4f, 1.8f);
-        for (int x : new int[]{-1, 0, 1}) repeat.box(STEEL, x * 1.4f - .48f, 12.9f, -11.4f, .96f, 1.7f, 6.0f);
+        for (int x : new int[]{-1, 0, 1}) barrel.box(STEEL, x * 1.4f - .48f, 12.9f, -11.4f, .96f, 1.7f, 6.0f);
+        for (int x : new int[]{-1, 1}) barrel.child(null, MG_HEAT, x*1.4f, 12.86f, -11.42f, 0, 0)
+                .box(RED_LAMP, -.34f, 0, 0, .68f, .24f, 5.0f);
         // Redesigned Sniper: full-scale anti-materiel electromagnetic long rifle (~4.7 blocks total, reach 38.9 px).
         var focus = arm.child(SNIPER);
         muzzle(focus, Socket.LONG, AMBER_LAMP, 1.55f);

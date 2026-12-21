@@ -42,7 +42,10 @@ public final class BestMechSounds {
         switch (weapon) {
             case BestMechCombatSystems.LASER -> play(mech, SoundEvents.WARDEN_SONIC_BOOM, 0.45f, 1.85f);
             case BestMechCombatSystems.SNIPER -> play(mech, SoundEvents.WARDEN_SONIC_BOOM, 0.75f, 1.25f);
-            case BestMechCombatSystems.MACHINE_GUN -> play(mech, SoundEvents.CROSSBOW_SHOOT, 0.55f, 1.45f);
+            case BestMechCombatSystems.MACHINE_GUN -> {
+                play(mech, SoundEvents.FIREWORK_ROCKET_BLAST, .48f, 1.35f);
+                play(mech, SoundEvents.IRON_TRAPDOOR_CLOSE, .32f, 1.65f);
+            }
             case BestMechCombatSystems.MELEE -> {
                 play(mech, SoundEvents.PLAYER_ATTACK_SWEEP, 0.70f, 0.72f);
                 play(mech, SoundEvents.ANVIL_PLACE, 0.30f, 0.85f);

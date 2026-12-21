@@ -67,7 +67,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private final WeakHashMap<BestMechEntity, MotionState> motion = new WeakHashMap<>();
     private LegPose left = LegPose.NEUTRAL, right = LegPose.NEUTRAL;
     private static final float STANCE_FRACTION = .67f;
-    private float bodyDrop, lean, bank, flight, forward, side, toolStroke, handStroke, recoil, railRecoil, missileRecoil, railCharge, exhaust, vents;
+    private float bodyDrop, lean, bank, flight, forward, side, toolStroke, handStroke, recoil, railRecoil, missileRecoil, railCharge, exhaust, vents, barrelHeat;
     private float flightYaw, flightPitch, cutterAngle, wheelAngle, flash, railFlash, aimPitch, animAge;
     private boolean powered, wrecked;
     private float relayDeployment, relayAngle, handExtension, weaponExtension, railDeploy;
@@ -107,6 +107,10 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         boolean missileSelected = entity.weaponOut() && BestMechCombatSystems.EXPLOSIVE.equals(selected);
         boolean wristWeaponOut = entity.weaponOut() && !entity.shieldSelected() && !railSelected && !missileSelected;
         boolean fired = weapon != state.weapon && entity.weaponOut();
+        state.barrelHeat = Math.max(0, state.barrelHeat - .024f * Math.max(0,age-state.heatTime));
+        state.heatTime = age;
+        if (fired && BestMechCombatSystems.MACHINE_GUN.equals(selected)) state.barrelHeat = Math.min(1,state.barrelHeat+.23f);
+        barrelHeat = state.barrelHeat;
         if (!wristWeaponOut || !selected.equals(state.key)) state.fired = -1000;
         if (fired) {
             if (railSelected) {
@@ -438,6 +442,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         String key, tool;
         int walkTick = -1;
         float previousPhase, previousPace, walkPace;
+        float barrelHeat, heatTime;
         float landed = -1000, worked = -1000, fired = -1000, railFired = -1000, missileFired = -1000, railBooted = -1000, swung = -1000;
         int drill, weapon, handSwing;
         boolean grounded;
@@ -534,6 +539,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     private void draw(BakedShape baked, PoseStack pose, VertexConsumer vertices, int light, int overlay, int color) {
         Shape shape = baked.shape;
         if (wrecked && shape.motion == BestMechGeometry.Motion.EXHAUST) return;
+        if (shape.motion == BestMechGeometry.Motion.MG_HEAT && (barrelHeat <= .05f || BestMechLoadoutScreen.renderingPreview)) return;
         if (shape.motion == BestMechGeometry.Motion.FLASH && (flash <= 0 || BestMechLoadoutScreen.renderingPreview)) return;
         if (shape.motion == BestMechGeometry.Motion.RAILGUN_CORE && railSplit < 0.08f) return;
         if (shape.motion == BestMechGeometry.Motion.RAIL_COIL) {
@@ -569,6 +575,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         };
         pivot.z = shape.pose.z + switch (shape.motion) {
             case PRESS_RAM -> -4.3f * toolStroke;
+            case MG_BARREL -> 3.2f * recoil;
             case RAILGUN_PYLON -> 2.6f * (1f - railRise);
             case MISSILE_PYLON -> 2.8f * (1f - missileRise);
             case MISSILE_POD -> 1.6f * missileRecoil;
@@ -641,6 +648,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             default -> 1f;
         };
         pivot.zScale = switch (shape.motion) {
+            case MG_HEAT -> barrelHeat;
             case FLASH -> flash;
             case RAILGUN_FLASH -> railFlash * 1.45f;
             default -> 1f;

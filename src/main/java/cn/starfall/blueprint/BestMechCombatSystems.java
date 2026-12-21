@@ -387,7 +387,12 @@ public final class BestMechCombatSystems {
         if (target != null && permitted(p, target) && (mech.hasUpgrade(BestMechProgression.FIRE_CONTROL) || tianpu))
             for (var marked : mech.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(6), e -> permitted(p, e) && visible(mech.getEyePosition(), e.getEyePosition())))
                 marked.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 100, 0));
-        shotEffect(w, p, impact, false);
+        if (MACHINE_GUN.equals(w) && mech.level() instanceof ServerLevel world) {
+            BestMechSounds.weapon(mech, w);
+            int style = target != null ? BlackDogBeam.TRACER_HIT : block.getType() == HitResult.Type.BLOCK
+                    ? BlackDogBeam.TRACER_BLOCK : BlackDogBeam.TRACER_MISS;
+            BlackDogWeapons.beam(world, muzzlePosition(p,w), impact, style);
+        } else shotEffect(w, p, impact, false);
         return true;
     }
 
@@ -507,8 +512,6 @@ public final class BestMechCombatSystems {
             BlackDogWeapons.beam(level, muzzle, to, 5);
         } else if (SNIPER.equals(weapon)) {
             BlackDogWeapons.beam(level, muzzle, to, 1);
-        } else if (MACHINE_GUN.equals(weapon)) {
-            BlackDogWeapons.beam(level, muzzle, to, 2);
         } else {
             level.sendParticles(ParticleTypes.SWEEP_ATTACK, to.x, to.y, to.z, altStyle ? 5 : 2, altStyle ? .85 : .25, .15, altStyle ? .85 : .25, 0);
         }

@@ -12,6 +12,11 @@ public final class BlackDogMissile extends Projectile {
     public void track(LivingEntity target){this.target=target;}
     public BlackDogMissile(EntityType<? extends BlackDogMissile> type,Level level){super(type,level);setNoGravity(true);}
     @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b){}
+    @Override protected boolean canHitEntity(Entity entity) {
+        if (getOwner() instanceof FurnaceWarden && (entity instanceof FurnaceWarden || entity instanceof FurnaceTurret
+                || entity instanceof FurnaceRepairDrone || entity instanceof BlackDogMissile)) return false;
+        return super.canHitEntity(entity);
+    }
     @Override public void tick(){
         super.tick();
         if(!level().isClientSide&&target!=null){
@@ -24,6 +29,26 @@ public final class BlackDogMissile extends Projectile {
         var hit=ProjectileUtil.getHitResultOnMoveVector(this,this::canHitEntity);
         if(!level().isClientSide&&hit.getType()!=HitResult.Type.MISS){
             setPos(hit.getLocation());
+            if (getOwner() instanceof FurnaceWarden boss && level() instanceof net.minecraft.server.level.ServerLevel server) {
+                if (hit instanceof EntityHitResult direct && direct.getEntity() instanceof BestMechEntity mech)
+                    mech.hurt(damageSources().thrown(this,boss),FurnaceBattle.RANGED_DAMAGE);
+                Vec3 burst = position().subtract(motion.normalize().scale(.08));
+                for (var player : server.players()) {
+                    if (!FurnaceBattle.eligible(player)) continue;
+                    if (hit instanceof EntityHitResult direct && direct.getEntity()==player) {
+                        player.hurt(damageSources().thrown(this,boss), FurnaceBattle.RANGED_DAMAGE);
+                        continue;
+                    }
+                    if (player.distanceToSqr(burst)>12.25) continue;
+                    Vec3 center = player.getBoundingBox().getCenter();
+                    if (server.clip(new net.minecraft.world.level.ClipContext(burst,center,
+                            net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS)
+                        player.hurt(damageSources().thrown(this,boss), (float)(FurnaceBattle.RANGED_DAMAGE - 7*center.distanceTo(burst)));
+                }
+                server.sendParticles(ParticleTypes.EXPLOSION,getX(),getY(),getZ(),2,.3,.3,.3,0);
+                playSound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),1,1.4f);
+                discard(); return;
+            }
             if(hit instanceof EntityHitResult entityHit)entityHit.getEntity().hurt(damageSources().thrown(this,getOwner()),18);
             Outpost.explode(level(),this,getX(),getY(),getZ(),2f,getOwner() instanceof net.minecraft.world.entity.player.Player player && PlayerManual.allows(player,PlayerManual.BLACK_DOG) ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE);
             BlackDogWeapons.beam((net.minecraft.server.level.ServerLevel)level(),position(),position(),4);discard();return;

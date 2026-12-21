@@ -4,6 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.neoforged.neoforge.gametest.*;
@@ -26,6 +29,8 @@ public final class FusionBattleGameTests {
         var loaded = FusionEncounter.load(ledger.save(new CompoundTag(),level.registryAccess()),level.registryAccess());
         h.assertTrue(loaded.start(level,center)==null,"Reload must preserve site claim");
         for(int i=0;i<FurnaceBattle.DROP_TICKS-37;i++) boss.battle.tick(level);
+        h.assertTrue(boss.action()==FurnaceBattle.Move.LAND && boss.isNoAi(),"Impact holds a kneeling pose");
+        for(int i=0;i<22;i++) boss.battle.tick(level);
         h.assertTrue(!boss.isNoAi() && boss.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(center))<.01,"Drop ends at the pad with combat enabled");
         level.setBlockAndUpdate(center,Blocks.AIR.defaultBlockState());
         boss.hurt(level.damageSources().genericKill(),10000);
@@ -40,6 +45,38 @@ public final class FusionBattleGameTests {
         ledger.victory(level,center,boss.getUUID(),boss.position());
         h.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,boss.getBoundingBox().inflate(1)).size()==6 && ledger.start(level,center)==null,"Victory cannot refill or retrigger");
         h.assertTrue(FusionEncounter.load(ledger.save(new CompoundTag(),level.registryAccess()),level.registryAccess()).start(level,center)==null,"Victory survives reload");
+        h.succeed();
+    }
+
+    private static Player armoredPlayer(GameTestHelper h) {
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        p.setPos(h.absolutePos(new BlockPos(3,2,3)).getCenter());
+        p.setItemSlot(EquipmentSlot.HEAD, Items.NETHERITE_HELMET.getDefaultInstance());
+        p.setItemSlot(EquipmentSlot.CHEST, Items.NETHERITE_CHESTPLATE.getDefaultInstance());
+        p.setItemSlot(EquipmentSlot.LEGS, Items.NETHERITE_LEGGINGS.getDefaultInstance());
+        p.setItemSlot(EquipmentSlot.FEET, Items.NETHERITE_BOOTS.getDefaultInstance());
+        p.tick();
+        h.assertTrue(p.getArmorValue()==20 && p.getHealth()==20 &&
+                p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS)==12,"Full netherite required");
+        return p;
+    }
+
+    @GameTest(template="combat_arena")
+    public static void netheriteDamage(GameTestHelper h) {
+        var boss = h.spawn(FurnaceWarden.TYPE.get(),4,2,4);
+        var melee = armoredPlayer(h);
+        boss.doHurtTarget(melee);
+        h.assertTrue(!melee.isAlive(),"One melee hit must defeat full netherite");
+        var missile = BlackDogWeapons.MISSILE.get().create(h.getLevel());
+        missile.setOwner(boss);
+        for (var source : java.util.List.of(boss.damageSources().mobAttack(boss), boss.damageSources().thrown(missile,boss))) {
+            var target = armoredPlayer(h);
+            target.hurt(source,FurnaceBattle.RANGED_DAMAGE);
+            h.assertTrue(Math.abs(target.getHealth()-2.432f)<.01f,"Expected 2.43 HP after first ranged hit, got "+target.getHealth());
+            target.invulnerableTime=0;
+            target.hurt(source,FurnaceBattle.RANGED_DAMAGE);
+            h.assertTrue(!target.isAlive(),"Second ranged hit must defeat full netherite");
+        }
         h.succeed();
     }
 
@@ -100,19 +137,38 @@ public final class FusionBattleGameTests {
         var target=h.spawn(EntityType.IRON_GOLEM,9,2,2); boss.setTarget(target);
         var battle=boss.battle; battle.cooldown=0; battle.tick(level);
         h.assertTrue(battle.move==FurnaceBattle.Move.CANNON,"Distant targets must receive a cannon warning");
-        for(int i=0;i<32;i++) battle.tick(level);
-        boss.setHealth(150); battle.cooldown=0; battle.tick(level);
+        h.assertTrue(battle.remaining==12,"Short cannon tell");
+        for(int i=0;i<12;i++) battle.tick(level);
+        battle.cooldown=0; battle.tick(level);
+        h.assertTrue(battle.move==FurnaceBattle.Move.BARRAGE,"Second attack launches barrage");
+        double floor=boss.getY();
+        for(int i=0;i<16;i++) battle.tick(level);
+        var salvo=level.getEntitiesOfClass(BlackDogMissile.class,boss.getBoundingBox().inflate(5),m->m.getOwner()==boss);
+        h.assertTrue(salvo.size()==6 && boss.getY()>floor+8,"Simultaneous six-missile launch at apex");
+        salvo.forEach(m->m.discard());
+        for(int i=0;i<16;i++) battle.tick(level);
+        boss.setHealth(450); battle.cooldown=0; battle.tick(level);
         h.assertTrue(battle.move==FurnaceBattle.Move.REPAIR,"65 percent threshold must unlock repair");
         for(int i=0;i<30;i++) battle.tick(level);
         var drones=level.getEntitiesOfClass(FurnaceRepairDrone.class,boss.getBoundingBox().inflate(10),d->boss.getUUID().equals(d.owner));
         h.assertTrue(drones.size()==2,"Repair deploys two destructible drones");
         var turrets=level.getEntitiesOfClass(FurnaceTurret.class,boss.getBoundingBox().inflate(24),t->boss.getUUID().equals(t.owner));
-        h.assertTrue(turrets.size()==4 && turrets.stream().map(t->t.blockPosition()).distinct().count()==4,"Four distinct firing positions");
-        turrets.getFirst().hurt(level.damageSources().genericKill(),1000);
+        h.assertTrue(turrets.size()==7 && turrets.stream().map(t->t.blockPosition()).distinct().count()==7 && turrets.stream().allMatch(t->t.getMaxHealth()==80),"Seven reinforced firing positions");
+        for(int i=0;i<42;i++) battle.tick(level);
+        var saved=new CompoundTag(); battle.save(saved); battle.load(saved);
+        h.assertTrue(battle.turrets.size()==7 && battle.move==FurnaceBattle.Move.HOVER,"Save preserves gun ownership and hover");
+        battle.tick(level);
+        h.assertTrue(level.getEntitiesOfClass(BlackDogMissile.class,boss.getBoundingBox().inflate(6),m->m.getOwner()==boss).size()==6,"Hover salvo repeats after reload");
+        for(int i=0;i<6;i++) turrets.get(i).hurt(level.damageSources().genericKill(),1000);
+        for(int i=0;i<64;i++) battle.tick(level);
+        h.assertTrue(battle.move==FurnaceBattle.Move.HOVER && boss.getY()>floor+9 && battle.turrets.size()==1,"Last live gun keeps boss airborne");
+        turrets.getLast().hurt(level.damageSources().genericKill(),1000);
+        for(int i=0;i<37;i++) battle.tick(level);
+        h.assertTrue(battle.move==FurnaceBattle.Move.READY && !boss.isNoGravity() && Math.abs(boss.getY()-floor)<.01,"Final gun triggers descent and recovery");
         battle.enter(FurnaceBattle.Move.REPAIR,1); battle.tick(level);
-        h.assertTrue(level.getEntitiesOfClass(FurnaceTurret.class,boss.getBoundingBox().inflate(24),t->boss.getUUID().equals(t.owner)&&t.isAlive()).size()==3,"Destroyed turret stays down on repeat summon");
+        h.assertTrue(level.getEntitiesOfClass(FurnaceTurret.class,boss.getBoundingBox().inflate(24),t->boss.getUUID().equals(t.owner)&&t.isAlive()).isEmpty(),"Destroyed turrets stay down");
         for(int i=0;i<20;i++) drones.getFirst().tick();
-        h.assertTrue(boss.getHealth()>150,"Surviving drone heals its owner");
+        h.assertTrue(boss.getHealth()>450,"Surviving drone heals its owner");
         drones.getFirst().hurt(level.damageSources().genericKill(),100); h.assertTrue(!drones.getFirst().isAlive(),"Repair drone can be intercepted");
         boss.setHealth(60); battle.cooldown=0; battle.tick(level);
         if(battle.move!=FurnaceBattle.Move.LEAP) { for(int i=0;i<32;i++)battle.tick(level); battle.cooldown=0; battle.tick(level); }

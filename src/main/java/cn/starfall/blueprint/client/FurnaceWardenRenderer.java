@@ -117,19 +117,42 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
             ram.xRot -= swing * .25f;
             rightArm.xRot -= gait * 0.27f - swing * 0.4f;
             switch (move) {
-                case DROP -> {
-                    hull.xRot += .45f; leftLeg.kneel(.72f); rightLeg.kneel(.5f);
-                    leftArm.zRot -= .55f; rightArm.zRot += .55f;
+                case DROP, DESCEND, LAND -> {
+                    float contact = move == Move.LAND ? 1 : (float)Mth.smoothstep(Mth.clamp((6-remaining)/6,0,1));
+                    float hold = move == Move.LAND ? (float)Mth.smoothstep(Mth.clamp(remaining/12,0,1)) : 1;
+                    float slam = hold * contact;
+                    float wind = hold - slam;
+                    body.y += 13.8f*slam;
+                    hull.xRot = Mth.lerp(hold,hull.xRot,.38f+.52f*contact);
+                    bridge.xRot -= .65f*slam;
+                    // Fold the trailing shin flat and plant the opposite boot ahead of the hip.
+                    leftLeg.plant(hold,-.18f,1.60f,-1.28f);
+                    rightLeg.plant(hold,-1.72f,1.16f,.56f);
+                    leftArm.zRot *= 1-hold;
+                    leftArm.xRot = Mth.lerp(hold,leftArm.xRot,-hull.xRot-1.3f*wind);
+                    ram.xRot = Mth.lerp(hold,ram.xRot,-.8f*wind);
+                    knuckles.y += 2.5f*slam;
+                    rightArm.xRot += .6f*hold;
+                    rightArm.zRot -= .65f*hold;
+                    leftVent.xRot += .7f*hold; rightVent.xRot += .7f*hold;
+                }
+                case HOVER, BARRAGE -> {
+                    float flight = move == Move.HOVER ? 1 : Mth.sin(Mth.PI*Mth.clamp(remaining/32,0,1));
+                    leftLeg.kneel(.75f*flight); rightLeg.kneel(.45f*flight);
+                    hull.xRot += .35f*flight; mount.xRot += .3f*flight;
+                    rack.y -= 4*flight; rack.xRot -= .55f*flight;
+                    leftArm.zRot += .46f*flight; rightArm.zRot -= .46f*flight;
+                    leftVent.xRot += flight; rightVent.xRot += flight;
                 }
                 case SWEEP -> {
-                    float wind = Mth.clamp((26-remaining)/12,0,1);
+                    float wind = Mth.clamp((16-remaining)/8,0,1);
                     float cut = (float)Mth.smoothstep(Mth.clamp((7-remaining)/6,0,1));
                     hull.yRot += wind*(1.15f-2.6f*cut);
                     leftArm.xRot -= wind*(1.2f+.6f*cut); leftArm.zRot += wind*(.6f-1.1f*cut);
                     knuckles.y += 2.5f * cut;
                 }
                 case CANNON -> {
-                    float brace = Mth.clamp((32-remaining)/10,0,1);
+                    float brace = Mth.clamp((12-remaining)/6,0,1);
                     leftLeg.kneel(.4f*brace); rightLeg.kneel(.4f*brace);
                     body.y += 2.3f * brace;
                     leftVent.xRot += brace*.55f; rightVent.xRot += brace*.55f;
@@ -137,8 +160,8 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
                     hull.xRot += brace*(.08f-.12f*kick);
                     mount.y -= 1.5f * brace;
                     cannon.z += -3*brace + 4*kick;
-                    charge.visible = remaining < 25;
-                    charge.xScale = charge.yScale = .45f + .75f * Mth.clamp((25-remaining)/23,0,1);
+                    charge.visible = remaining < 12;
+                    charge.xScale = charge.yScale = .45f + .75f * Mth.clamp((12-remaining)/11,0,1);
                 }
                 case LEAP, RING -> {
                     float fold = move == Move.LEAP ? Mth.clamp((36-remaining)/12,0,1)
@@ -169,6 +192,11 @@ public final class FurnaceWardenRenderer extends MobRenderer<FurnaceWarden, Furn
         }
         private record Leg(ModelPart thigh, ModelPart shin, ModelPart foot) {
             Leg(ModelPart body, String side) { this(body.getChild(side+"_thigh"), body.getChild(side+"_thigh").getChild(side+"_shin"), body.getChild(side+"_thigh").getChild(side+"_shin").getChild(side+"_foot")); }
+            void plant(float weight,float hip,float knee,float ankle) {
+                thigh.xRot=Mth.lerp(weight,thigh.xRot,hip);
+                shin.xRot=Mth.lerp(weight,shin.xRot,knee);
+                foot.xRot=Mth.lerp(weight,foot.xRot,ankle);
+            }
             void kneel(float depth) { thigh.xRot -= .85f * depth; shin.xRot += 1.55f * depth; foot.xRot -= .7f * depth; }
             void step(float gait, float load) {
                 float fold = Math.max(0, gait) * 0.55f;

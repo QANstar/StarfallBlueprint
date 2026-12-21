@@ -12,7 +12,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Stationary arena gun. Each emplacement belongs to one specific encounter. */
 public final class FurnaceTurret extends PathfinderMob {
+    static final int COUNT = 7;
     UUID owner;
+    private int missingOwner;
     private int clock;
     public FurnaceTurret(EntityType<? extends FurnaceTurret> type, Level level) {
         super(type, level);
@@ -22,7 +24,8 @@ public final class FurnaceTurret extends PathfinderMob {
     @Override public boolean isPushable() { return false; }
     static Vec3 anchor(FurnaceBattle battle, int slot) {
         Vec3 center = battle.site == null ? battle.origin : Vec3.atBottomCenterOf(battle.site);
-        return center.add((slot & 1) == 0 ? -12 : 12, 0, (slot & 2) == 0 ? -12 : 12);
+        double angle = slot * 2 * Math.PI / COUNT;
+        return center.add(Math.round(Math.cos(angle)*14), 0, Math.round(Math.sin(angle)*14));
     }
     static void deploy(ServerLevel level, FurnaceBattle battle, int slot) {
         var turret = FurnaceWarden.TURRET.get().create(level);
@@ -31,7 +34,8 @@ public final class FurnaceTurret extends PathfinderMob {
         turret.setPos(point);
         turret.owner = battle.boss.getUUID();
         turret.clock = slot * 8;
-        level.addFreshEntity(turret);
+        if (!level.addFreshEntity(turret)) return;
+        battle.turrets.put(turret.getUUID(), turret.blockPosition());
         FurnaceBattle.beam(level, point.add(0,8,0), point, ParticleTypes.END_ROD);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL,point.x,point.y+1,point.z,48,.65,1,.65,.12);
         turret.playSound(SoundEvents.BEACON_ACTIVATE, 2, 1.3f);
@@ -39,16 +43,20 @@ public final class FurnaceTurret extends PathfinderMob {
     @Override public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel server) || !isAlive()) return;
-        if (owner == null || !(server.getEntity(owner) instanceof FurnaceWarden boss) || !boss.isAlive()) { discard(); return; }
+        if (owner == null || !(server.getEntity(owner) instanceof FurnaceWarden boss) || !boss.isAlive()) {
+            if (++missingOwner > 100) discard();
+            return;
+        }
+        missingOwner = 0;
         var player = server.getNearestPlayer(getX(), getY(), getZ(), 32, entity -> entity instanceof net.minecraft.world.entity.player.Player p && FurnaceBattle.eligible(p));
         if (player == null || !hasLineOfSight(player)) return;
         lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
-        int beat = ++clock % 64;
+        int beat = ++clock % 56;
         Vec3 muzzle = getEyePosition();
-        if (beat == 54) FurnaceBattle.beam(server,muzzle,player.getEyePosition(),ParticleTypes.ELECTRIC_SPARK);
+        if (beat == 48) FurnaceBattle.beam(server,muzzle,player.getEyePosition(),ParticleTypes.ELECTRIC_SPARK);
         if (beat == 0) {
             FurnaceBattle.beam(server,muzzle,player.getEyePosition(),ParticleTypes.END_ROD);
-            player.hurt(damageSources().mobAttack(this), 4);
+            player.hurt(damageSources().mobAttack(this), 12);
             playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 1, 1.6f);
         }
     }

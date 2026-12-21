@@ -37,6 +37,14 @@ public final class FurnaceWarden extends Monster {
         super(type, level);
     }
 
+    @Override public SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
+            net.minecraft.world.DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) {
+        var result = super.finalizeSpawn(level, difficulty, reason, group);
+        if (reason == MobSpawnType.SPAWN_EGG || reason == MobSpawnType.COMMAND)
+            battle.dropAt(position());
+        return result;
+    }
+
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(FurnaceWarden.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> ACTION_END = SynchedEntityData.defineId(FurnaceWarden.class, EntityDataSerializers.LONG);
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -65,13 +73,13 @@ public final class FurnaceWarden extends Monster {
             if (!level().isClientSide) {
                 desired = previousHull;
                 var focus = battle.move == FurnaceBattle.Move.READY && getTarget() != null ? getTarget().position() :
-                    switch (battle.move) { case SWEEP, CANNON, LEAP -> battle.aim; default -> null; };
+                    switch (battle.move) { case SWEEP, CANNON, LEAP, BARRAGE, HOVER -> battle.aim; default -> null; };
                 if (focus != null && Math.hypot(focus.x-getX(), focus.z-getZ()) > .8)
                     desired = (float)Math.toDegrees(Math.atan2(focus.z-getZ(), focus.x-getX())) - 90;
-                setYRot(Mth.approachDegrees(previousHull, desired, 8));
+                setYRot(Mth.approachDegrees(previousHull, desired, 15));
             }
             yBodyRotO = previousHull;
-            yBodyRot = Mth.approachDegrees(previousHull, getYRot(), 8);
+            yBodyRot = Mth.approachDegrees(previousHull, getYRot(), 15);
             setYHeadRot(yBodyRot);
         }
         if (level() instanceof net.minecraft.server.level.ServerLevel server && isAlive() && !isRemoved()) battle.tick(server);
@@ -102,7 +110,7 @@ public final class FurnaceWarden extends Monster {
     }
 
     @Override protected void registerGoals() {
-        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0, true));
+        goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.12, true));
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
@@ -116,6 +124,7 @@ public final class FurnaceWarden extends Monster {
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, getX(), getY()+2, getZ(), 32, 1.5, 1, 1.5, .12);
         playSound(net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE, 2, .75f);
         for (var drone : level.getEntitiesOfClass(FurnaceRepairDrone.class, getBoundingBox().inflate(16), d -> getUUID().equals(d.owner))) drone.discard();
+        battle.clearTurrets(level);
         battle.bar.removeAllPlayers();
         discard();
     }
@@ -154,6 +163,7 @@ public final class FurnaceWarden extends Monster {
     @Override public void die(net.minecraft.world.damagesource.DamageSource source) {
         super.die(source);
         if (isDeadOrDying()) { battle.bar.setVisible(false); setNoGravity(false); }
+        if (isDeadOrDying() && level() instanceof net.minecraft.server.level.ServerLevel world) battle.clearTurrets(world);
         if (isDeadOrDying() && battle.site != null && level() instanceof net.minecraft.server.level.ServerLevel server) FusionEncounter.get(server).victory(server,battle.site,getUUID(),position());
     }
     @Override public void remove(RemovalReason reason) {
@@ -169,11 +179,11 @@ public final class FurnaceWarden extends Monster {
         bus.addListener((EntityAttributeCreationEvent event) -> event.put(DRONE.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 10).build()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FusionEncounter::levelTick);
         bus.addListener((EntityAttributeCreationEvent event) -> event.put(TURRET.get(), Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 24).add(Attributes.KNOCKBACK_RESISTANCE, 1).build()));
+                .add(Attributes.MAX_HEALTH, 80).add(Attributes.KNOCKBACK_RESISTANCE, 1).build()));
         FusionTestSite.register(bus);
         bus.addListener((EntityAttributeCreationEvent event) -> event.put(TYPE.get(), Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 320).add(Attributes.MOVEMENT_SPEED, 0.27)
-                .add(Attributes.ATTACK_DAMAGE, 13).add(Attributes.FOLLOW_RANGE, 48)
+                .add(Attributes.MAX_HEALTH, 900).add(Attributes.MOVEMENT_SPEED, 0.37)
+                .add(Attributes.ATTACK_DAMAGE, FurnaceBattle.MELEE_DAMAGE).add(Attributes.FOLLOW_RANGE, 48)
                 .add(Attributes.STEP_HEIGHT, 2).add(Attributes.KNOCKBACK_RESISTANCE, 1).build()));
     }
 }

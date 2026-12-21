@@ -14,15 +14,20 @@ import net.minecraft.world.phys.*;
 
 /** Server-authoritative attack clock. Locked aim and leap origin survive a world save. */
 public final class FurnaceBattle {
-    public enum Move { READY, DROP, SWEEP, CANNON, REPAIR, LEAP, RING, EXPOSED }
+    public enum Move { READY, DROP, SWEEP, CANNON, REPAIR, LEAP, RING, EXPOSED, LAND, BARRAGE, HOVER, DESCEND }
+    // Full netherite (20 armor, 12 toughness) on Normal takes 22.51 and 17.57 HP respectively.
+    static final float MELEE_DAMAGE = 42, RANGED_DAMAGE = 36;
     static final int DROP_TICKS = 46;
     private static final Vec3 SKY_OFFSET = new Vec3(-26, 112, 18);
     final FurnaceWarden boss;
     final ServerBossEvent bar;
     BlockPos site;
     Move move = Move.READY;
-    int remaining, cooldown = 45, phase = 1, calls;
+    int remaining, cooldown = 16, phase = 1, calls;
     boolean turretsDeployed;
+    final Map<UUID, BlockPos> turrets = new HashMap<>();
+    private int hoverTicks, attacks, loadedHoverTicks;
+    private Vec3 sky = SKY_OFFSET;
     Vec3 aim = Vec3.ZERO, origin = Vec3.ZERO;
     final Set<UUID> struck = new HashSet<>();
 
@@ -32,14 +37,20 @@ public final class FurnaceBattle {
     }
     void begin(BlockPos center) {
         site = center.immutable(); boss.setPersistenceRequired();
-        origin = Vec3.atBottomCenterOf(site); boss.setPos(origin.add(SKY_OFFSET));
+        dropAt(Vec3.atBottomCenterOf(site));
+    }
+    void dropAt(Vec3 point) {
+        origin = point;
+        boss.setPersistenceRequired();
+        sky = site == null ? new Vec3(0, Math.clamp(boss.level().getMaxBuildHeight()-point.y-10, 0, 80), 0) : SKY_OFFSET;
+        boss.setPos(origin.add(sky));
         enter(Move.DROP, DROP_TICKS);
     }
     void enter(Move next, int ticks) {
         move = next; remaining = ticks;
         boss.syncPose(next, ticks);
         boss.setNoAi(next != Move.READY);
-        boss.setNoGravity(next == Move.DROP || next == Move.LEAP);
+        boss.setNoGravity(next == Move.DROP || next == Move.LEAP || next == Move.BARRAGE || next == Move.HOVER || next == Move.DESCEND);
         boss.getNavigation().stop(); boss.setDeltaMovement(Vec3.ZERO);
     }
     void tick(ServerLevel level) {
@@ -55,17 +66,21 @@ public final class FurnaceBattle {
             LivingEntity target = boss.getTarget();
             if (target == null || !target.isAlive() || boss.distanceToSqr(target)>48*48) return;
             aim = target.position(); origin = boss.position();
-            if (phase == 3 && !turretsDeployed) { enter(Move.REPAIR,30); } else if (phase == 3 && calls++ % 2 == 0) {
+            if (phase >= 2 && !turretsDeployed) {
+                enter(Move.REPAIR,30);
+            } else if (phase == 3 && calls++ % 3 == 0) {
                 Vec3 step = aim.subtract(origin); double length = step.horizontalDistance();
                 aim = origin.add(step.x * Math.min(1, 16/Math.max(.1,length)), 0, step.z * Math.min(1,16/Math.max(.1,length)));
                 if (site != null) aim = new Vec3(aim.x, site.getY(), aim.z);
                 enter(Move.LEAP, 36);
-            } else if (phase == 2 && calls++ % 2 == 0) {
+            } else if (++attacks % 3 == 2) {
+                enter(Move.BARRAGE, 32);
+            } else if (phase == 2 && calls++ % 4 == 3) {
                 enter(Move.REPAIR, 30);
             } else if (boss.distanceToSqr(target) < 36) {
-                enter(Move.SWEEP, 26);
+                enter(Move.SWEEP, 16);
             } else {
-                aim = target.getBoundingBox().getCenter(); enter(Move.CANNON, 32);
+                aim = target.getBoundingBox().getCenter(); enter(Move.CANNON, 12);
             }
             sound(level, SoundEvents.BEACON_ACTIVATE, 1.5f); return;
         }
@@ -74,12 +89,12 @@ public final class FurnaceBattle {
                 // The first second marks the pad. The last second is an accelerating dive.
                 double progress = Math.clamp((25.0 - remaining) / 24.0, 0, 1);
                 Vec3 previous = boss.position();
-                boss.setPos(origin.add(SKY_OFFSET.scale(1 - progress * progress)));
+                boss.setPos(origin.add(sky.scale(1 - progress * progress)));
                 boss.fallDistance = 0;
                 if (remaining % 6 == 4) {
                     ring(level, origin, 6, ParticleTypes.FLAME);
                     ring(level, origin, Math.max(1, remaining * .4), ParticleTypes.END_ROD);
-                    level.playSound(null, site, SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 3, 1.6f - remaining * .018f);
+                    level.playSound(null, BlockPos.containing(origin), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 3, 1.6f - remaining * .018f);
                 }
                 if (progress > 0) {
                     beam(level, previous.add(0,4,0), boss.position().add(0,4,0), ParticleTypes.FLAME);
@@ -91,7 +106,12 @@ public final class FurnaceBattle {
                     level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, origin.x, origin.y+1, origin.z, 3, 2, .4, 2, 0);
                     for (int radius : new int[]{5, 12, 20}) ring(level,origin,radius,ParticleTypes.CLOUD);
                     for (var player : level.players()) applyLanding(player);
+                    enter(Move.LAND, 22);
+                    return;
                 }
+            }
+            case LAND -> {
+                if (remaining == 18) sound(level,SoundEvents.ANVIL_LAND,.65f);
             }
             case SWEEP -> {
                 if (remaining % 5 == 0) ring(level, origin, 7, ParticleTypes.CRIT);
@@ -102,26 +122,47 @@ public final class FurnaceBattle {
                         double angle=i*Math.PI/11;
                         level.sendParticles(ParticleTypes.SWEEP_ATTACK,origin.x+6*Math.cos(angle),origin.y+2+Math.sin(angle),origin.z+6*Math.sin(angle),1,0,0,0,0);
                     }
-                    for (var p : level.players()) if (eligible(p) && p.distanceToSqr(origin) <= 49 && boss.hasLineOfSight(p)) p.hurt(boss.damageSources().mobAttack(boss), 16);
+                    for (var p : level.players()) if (eligible(p) && p.distanceToSqr(origin) <= 49 && boss.hasLineOfSight(p)) p.hurt(boss.damageSources().mobAttack(boss), MELEE_DAMAGE);
                 }
             }
             case CANNON -> {
-                Vec3 muzzle = boss.position().add(0,6.5,0);
-                Vec3 end = level.clip(new ClipContext(muzzle, aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss)).getLocation();
-                if (remaining%4 == 0 || remaining == 1) beam(level,muzzle,end,remaining == 1 ? ParticleTypes.END_ROD : ParticleTypes.ELECTRIC_SPARK);
-                if (remaining == 1) {
-                    sound(level,SoundEvents.GENERIC_EXPLODE.value(),1.25f);
-                    beam(level,muzzle,end,ParticleTypes.FLAME);
-                    level.sendParticles(ParticleTypes.FLASH,muzzle.x,muzzle.y,muzzle.z,1,0,0,0,0);
-                    level.sendParticles(ParticleTypes.FIREWORK,end.x,end.y,end.z,48,.7,.7,.7,.25);
-                    level.sendParticles(ParticleTypes.EXPLOSION,end.x,end.y,end.z,3,.5,.5,.5,0);
-                    // Intersect the same clipped segment that players saw during the tell.
-                    for (var p : level.players()) if (eligible(p) && p.getBoundingBox().inflate(.45).clip(muzzle,end).isPresent()) p.hurt(boss.damageSources().mobAttack(boss),16);
+                if (remaining > 5 && boss.getTarget() != null) aim = boss.getTarget().getBoundingBox().getCenter();
+                cannon(level,remaining);
+            }
+            case BARRAGE -> {
+                double t = (33-remaining)/32.0;
+                Vec3 side = aim.subtract(origin).cross(new Vec3(0,1,0)).normalize().scale(4*Math.sin(Math.PI*t));
+                fly(origin.add(side).add(0,9*Math.sin(Math.PI*t),0));
+                if (remaining == 17) volley(level);
+                if (remaining == 1) impact(level);
+            }
+            case HOVER -> {
+                if (!hasTurrets(level)) {
+                    aim = boss.position();
+                    enter(Move.DESCEND,14);
+                    return;
                 }
+                int beat = hoverTicks++ % 56;
+                double rise = Math.sin(Math.min(1,hoverTicks/14.0)*Math.PI/2);
+                fly(origin.add(3*Math.sin(hoverTicks*.045)*rise, (11+.55*Math.sin(hoverTicks*.15))*rise,0));
+                var target = level.getNearestPlayer(boss.getX(),boss.getY(),boss.getZ(),64,
+                        e -> e instanceof net.minecraft.world.entity.player.Player p && eligible(p));
+                if (target != null) boss.setTarget(target);
+                if (validTarget()) {
+                    if (beat < 19 || beat > 24) aim = boss.getTarget().getBoundingBox().getCenter();
+                    if (beat >= 13 && beat <= 24) cannon(level,25-beat);
+                    if (beat == 42) volley(level);
+                }
+                return;
+            }
+            case DESCEND -> {
+                double t = (15-remaining)/14.0;
+                fly(aim.lerp(origin,t*t));
+                if (remaining == 1) { impact(level); enter(Move.LAND,22); return; }
             }
             case REPAIR -> {
                 if (!turretsDeployed) {
-                    for (int i = 0; i < 4; i++) {
+                    for (int i = 0; i < FurnaceTurret.COUNT; i++) {
                         Vec3 anchor = FurnaceTurret.anchor(this, i);
                         if (remaining % 8 == 0) {
                             ring(level,anchor,1.2 + remaining*.04,ParticleTypes.ELECTRIC_SPARK);
@@ -134,6 +175,11 @@ public final class FurnaceBattle {
                 if (remaining == 1 && phase == 2) {
                     var existing = level.getEntitiesOfClass(FurnaceRepairDrone.class,boss.getBoundingBox().inflate(14),d -> boss.getUUID().equals(d.owner));
                     for (int i = existing.size(); i < 2; i++) FurnaceRepairDrone.deploy(level,boss,i);
+                }
+                if (remaining == 1 && !turrets.isEmpty()) {
+                    hoverTicks = 0;
+                    enter(Move.HOVER,0);
+                    return;
                 }
             }
             case LEAP -> {
@@ -149,7 +195,7 @@ public final class FurnaceBattle {
                 if (remaining % 2 == 0 || remaining == 1) ring(level,aim,radius,ParticleTypes.ELECTRIC_SPARK);
                 for (var p : level.players()) {
                     double distance = Math.hypot(p.getX()-aim.x,p.getZ()-aim.z);
-                    if (eligible(p) && Math.abs(distance-radius)<.85 && p.getY()>=aim.y-1 && p.getY()<aim.y+.9 && struck.add(p.getUUID())) p.hurt(boss.damageSources().mobAttack(boss),14);
+                    if (eligible(p) && Math.abs(distance-radius)<.85 && p.getY()>=aim.y-1 && p.getY()<aim.y+.9 && struck.add(p.getUUID())) p.hurt(boss.damageSources().mobAttack(boss),RANGED_DAMAGE);
                 }
                 if (remaining == 1) { enter(Move.EXPOSED,60); return; }
             }
@@ -157,7 +203,64 @@ public final class FurnaceBattle {
                 if (remaining%5 == 0) level.sendParticles(ParticleTypes.ELECTRIC_SPARK,boss.getX(),boss.getY()+5,boss.getZ(),12,1,.65,1,.1);
             }
         }
-        if (--remaining == 0) { enter(Move.READY,0); cooldown = phase == 3 ? 20 : 32; }
+        if (--remaining == 0) { enter(Move.READY,0); cooldown = phase == 3 ? 9 : 14; }
+    }
+    private boolean validTarget() {
+        var target = boss.getTarget();
+        return target != null && target.isAlive() && target.level()==boss.level() && boss.distanceToSqr(target)<64*64
+                && (!(target instanceof net.minecraft.world.entity.player.Player player) || eligible(player));
+    }
+    private void fly(Vec3 point) {
+        boss.setDeltaMovement(Vec3.ZERO);
+        boss.setPos(point);
+        boss.fallDistance = 0;
+        if (boss.tickCount%2 == 0 && boss.level() instanceof ServerLevel level)
+            level.sendParticles(ParticleTypes.FLAME,point.x,point.y+1,point.z,8,1,.2,1,.12);
+    }
+    private boolean hasTurrets(ServerLevel level) {
+        loadedHoverTicks++;
+        turrets.entrySet().removeIf(entry -> {
+            var entity = level.getEntity(entry.getKey());
+            if (entity == null) return loadedHoverTicks > 40 && level.areEntitiesLoaded(new net.minecraft.world.level.ChunkPos(entry.getValue()).toLong());
+            return !(entity instanceof FurnaceTurret t) || !t.isAlive() || !boss.getUUID().equals(t.owner);
+        });
+        return !turrets.isEmpty();
+    }
+    void clearTurrets(ServerLevel level) {
+        for (var id : turrets.keySet()) if (level.getEntity(id) instanceof FurnaceTurret t && boss.getUUID().equals(t.owner)) t.discard();
+        turrets.clear();
+    }
+    private void volley(ServerLevel level) {
+        if (!validTarget()) return;
+        Vec3 side = Vec3.directionFromRotation(0,boss.yBodyRot-90);
+        Vec3 forward = Vec3.directionFromRotation(0,boss.yBodyRot);
+        Vec3 target = boss.getTarget().getBoundingBox().getCenter();
+        for (int i=0;i<6;i++) {
+            var missile = BlackDogWeapons.MISSILE.get().create(level);
+            if (missile == null) continue;
+            double lane = i-2.5;
+            Vec3 start = boss.position().add(0,6.7,0).add(side.scale(Math.signum(lane)*1.8+lane*.28));
+            Vec3 point = target.add(side.scale(lane*1.1)).add(forward.scale((i%3-1)*1.4));
+            missile.setOwner(boss);
+            missile.setPos(start);
+            missile.setDeltaMovement(point.subtract(start).normalize().scale(1.55));
+            level.addFreshEntity(missile);
+        }
+        sound(level,SoundEvents.FIREWORK_ROCKET_LAUNCH,.7f);
+    }
+    private void cannon(ServerLevel level, int ticks) {
+        Vec3 muzzle = boss.position().add(0,6.5,0);
+        Vec3 end = level.clip(new ClipContext(muzzle, aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss)).getLocation();
+        if (ticks%4 == 0 || ticks == 1) beam(level,muzzle,end,ticks == 1 ? ParticleTypes.END_ROD : ParticleTypes.ELECTRIC_SPARK);
+        if (ticks == 1) {
+            sound(level,SoundEvents.GENERIC_EXPLODE.value(),1.25f);
+            beam(level,muzzle,end,ParticleTypes.FLAME);
+            level.sendParticles(ParticleTypes.FLASH,muzzle.x,muzzle.y,muzzle.z,1,0,0,0,0);
+            level.sendParticles(ParticleTypes.FIREWORK,end.x,end.y,end.z,48,.7,.7,.7,.25);
+            level.sendParticles(ParticleTypes.EXPLOSION,end.x,end.y,end.z,3,.5,.5,.5,0);
+            // Intersect the same clipped segment that players saw during the tell.
+            for (var p : level.players()) if (eligible(p) && p.getBoundingBox().inflate(.45).clip(muzzle,end).isPresent()) p.hurt(boss.damageSources().mobAttack(boss),RANGED_DAMAGE);
+        }
     }
     void applyLanding(net.minecraft.world.entity.player.Player player) {
         if (!eligible(player)) return;
@@ -201,6 +304,11 @@ public final class FurnaceBattle {
     void save(CompoundTag tag) {
         if (site != null) tag.putLong("Site",site.asLong());
         tag.putBoolean("TurretsDeployed", turretsDeployed);
+        tag.putInt("HoverTicks",hoverTicks); tag.putInt("Attacks",attacks);
+        putPosition(tag,"Sky",sky);
+        CompoundTag guns = new CompoundTag();
+        turrets.forEach((id,pos) -> guns.putLong(id.toString(),pos.asLong()));
+        tag.put("Guns",guns);
         tag.putString("Move",move.name()); tag.putInt("Ticks",remaining); tag.putInt("Cooldown",cooldown); tag.putInt("Phase",phase); tag.putInt("Calls",calls);
         putPosition(tag,"Aim",aim); putPosition(tag,"Origin",origin);
         for (UUID id : struck) tag.putBoolean("Hit_"+id,true);
@@ -209,6 +317,12 @@ public final class FurnaceBattle {
         if (!tag.contains("Move")) return;
         if (tag.contains("Site")) site=BlockPos.of(tag.getLong("Site"));
         turretsDeployed = tag.getBoolean("TurretsDeployed");
+        loadedHoverTicks=0;
+        hoverTicks=tag.getInt("HoverTicks"); attacks=tag.getInt("Attacks");
+        if (tag.contains("SkyY")) sky=position(tag,"Sky");
+        var guns=tag.getCompound("Guns");
+        turrets.clear();
+        for (String key : guns.getAllKeys()) turrets.put(UUID.fromString(key),BlockPos.of(guns.getLong(key)));
         enter(Move.valueOf(tag.getString("Move")),tag.getInt("Ticks"));
         cooldown=tag.getInt("Cooldown"); phase=tag.getInt("Phase"); calls=tag.getInt("Calls");
         aim=position(tag,"Aim"); origin=position(tag,"Origin");

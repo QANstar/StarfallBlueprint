@@ -234,8 +234,8 @@ public final class BestMechClient {
     private static void render(GuiGraphics graphics) {
         Minecraft mc=Minecraft.getInstance();
         if(mc.options.hideGui || mc.player==null || !(mc.player.getVehicle() instanceof BestMechEntity mech))return;
-        Snapshot sample = new Snapshot(mech.getHealth(), mech.getMaxHealth(), mech.energy(), mech.heat(), mech.wear(),
-                mech.isAlive(), mech.isolated(), mech.thermalLocked(), mech.operatorQualified(), mech.drillCooldown(), mech.movementCost(), mech.engineeringCapable() ? mech.workArmKey() : "combat", mech.engineeringCapable() ? mech.workCost() : 12000, mech.capacity(), mech.supportsAreaTools(), mech.supportDeployed());
+        Snapshot sample = new Snapshot(mech.hullHealth(), mech.getMaxHealth(), mech.energy(), mech.heat(), mech.wear(),
+                mech.isAlive(), mech.isolated(), mech.thermalLocked(), mech.operatorQualified(), mech.drillCooldown(), BestMechEntity.actionEnergy(mech.movementCost()), mech.engineeringCapable() ? mech.workArmKey() : "combat", BestMechEntity.actionEnergy(mech.engineeringCapable() ? mech.workCost() : 12000), mech.capacity(), mech.supportsAreaTools(), mech.supportDeployed());
         if (mc.screen != null) return;
         BestPilotBar.draw(graphics, mech);
         var alert = status(sample);
@@ -380,7 +380,7 @@ public final class BestMechClient {
                 g.fill(left-4,7,left+112,74,0xc00b2029);
                 drawFit(g,target.getName(),left,11,108,0xff80ffdb);
                 String[] labels={"结构","磨损","热量","能量"};
-                float[] values={target.getHealth()/target.getMaxHealth(),target.wear()/(float)BestMechEntity.MAX_WEAR,
+                float[] values={target.hullHealth()/target.getMaxHealth(),target.wear()/(float)BestMechEntity.MAX_WEAR,
                         target.heat()/(float)BestMechEntity.MAX_HEAT,target.energy()/(float)target.capacity()};
                 for (int i=0;i<4;i++) {
                     int row=24+i*12, color=i==0?0xff60ffc1:i==3?0xff74cfff:0xffffaf58;

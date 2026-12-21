@@ -27,7 +27,7 @@ public final class MechBeamGameTests {
         for(int i=1;i<=6;i++) {
             source.tickCount=i*4;
             h.assertTrue(BestMechSupport.sustainRepairBeam(source,p,false) && source.repairTarget()==ally.getId(),"visible damaged ally");
-            h.assertTrue(source.cargo().getItem(0).getCount()==(i<6?2:1) && source.energy()==40000000-i*21500 && ally.energy()==i*20000,"steel and FE pulse "+i);
+            h.assertTrue(source.cargo().getItem(0).getCount()==(i<6?2:1) && source.energy()==40000000-i*21200 && ally.energy()==i*20000,"steel and FE pulse "+i);
             if(i==3) { source.loadState(source.stateTag()); source.selectGear(p,1,19); }
         }
         p.stopRiding();source.discard();ally.discard();h.succeed();

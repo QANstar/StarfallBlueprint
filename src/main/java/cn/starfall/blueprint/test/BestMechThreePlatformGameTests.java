@@ -38,8 +38,8 @@ public final class BestMechThreePlatformGameTests {
         h.assertTrue(!m.fireWeapon(p)&&m.energy()==1_000_000,"unarmed rider cannot shoot or spend energy");
         h.assertTrue(m.qualifiedFor(p),"combat operation is available under open progression"); m.selectGear(p,2,16);
         boolean fired=m.fireWeapon(p);h.assertTrue(fired&&enemy.getHealth()<before,"actual hostile target must take damage; fired="+fired+" eye="+p.getEyePosition()+" look="+p.getLookAngle()+" target="+enemy.getBoundingBox()+" hit="+h.getLevel().clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(),p.getEyePosition().add(p.getLookAngle().scale(40)),net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p)).getLocation());
-        h.assertTrue(m.energy()==990_000&&m.heat()==50&&m.wear()==1,"shot pays exact energy heat and wear");
-        float hit=enemy.getHealth();h.assertTrue(!m.fireWeapon(p)&&m.energy()==990_000&&enemy.getHealth()==hit,"cooldown rejects second shot without payment");
+        h.assertTrue(m.energy()==992_000&&m.heat()==50&&m.wear()==1,"shot pays exact energy heat and wear");
+        float hit=enemy.getHealth();h.assertTrue(!m.fireWeapon(p)&&m.energy()==992_000&&enemy.getHealth()==hit,"cooldown rejects second shot without payment");
         p.stopRiding();resetWeapon(m);h.assertTrue(!m.fireWeapon(p),"unmounted operator cannot fire");
         m.setIsolated(true);m.setOnGround(true);m.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         h.assertTrue(m.pack(p)&&BestMechProgression.COMBAT.equals(BestMechProgression.type(p.getMainHandItem())),"combat-only knowledge permits normal packing without engineering diagnostic prerequisite");
@@ -51,9 +51,9 @@ public final class BestMechThreePlatformGameTests {
         m.selectGear(p,2,16);var cow=target(h,net.minecraft.world.entity.EntityType.COW);p.setXRot(8);float before=cow.getHealth();
         var wall=new net.minecraft.core.BlockPos(4,2,5);h.setBlock(wall,net.minecraft.world.level.block.Blocks.STONE);
         h.assertTrue(m.fireWeapon(p)&&cow.getHealth()==before,"opaque block must prevent damage behind wall");
-        h.assertTrue(m.energy()==990_000,"blocked shot still consumes energy");
+        h.assertTrue(m.energy()==992_000,"blocked shot still consumes energy");
         h.setBlock(wall,net.minecraft.world.level.block.Blocks.AIR);resetWeapon(m);m.selectGear(p,2,16);
-        h.assertTrue(!m.fireWeapon(p)&&cow.getHealth()==before&&m.energy()==990_000,"nonhostile animal blocks firing without damage or resource use");
+        h.assertTrue(!m.fireWeapon(p)&&cow.getHealth()==before&&m.energy()==992_000,"nonhostile animal blocks firing without damage or resource use");
         p.stopRiding();m.discard();cow.discard();h.succeed();
     }
     @GameTest(template="combat_arena")
@@ -115,7 +115,7 @@ public final class BestMechThreePlatformGameTests {
             var block=new net.minecraft.core.BlockPos(4,2,5);h.setBlock(block,net.minecraft.world.level.block.Blocks.COAL_ORE);
             int energy=m.energy(), beforeHeat=m.heat();m.setDeltaMovement(.2,0,0);
             m.selectGear(p,1,Integer.numberOfTrailingZeros(BestPilotLayout.bit(m.workArmKey()))); h.assertTrue(m.work(p) && h.getBlockState(block).isAir(),"moving unparked mech mines ore");
-            h.assertTrue(m.energy()==energy-m.workCost() && m.heat()==beforeHeat+m.workHeat(),"work pays discounted energy and heat");
+            h.assertTrue(m.energy()==energy-m.workCost()*4/5 && m.heat()==beforeHeat+m.workHeat(),"work pays discounted energy and heat");
             h.assertTrue(observed[2]==1 && observed[0]==3 && observed[1]==0,"actual Fortune III tool reaches block drops");
             h.assertTrue(m.toggleCollectionMode(p) && m.silkCollection(),"pilot selects Silk Touch");
             var saved=new CompoundTag();m.addAdditionalSaveData(saved);

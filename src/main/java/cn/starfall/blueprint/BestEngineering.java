@@ -18,7 +18,7 @@ import net.neoforged.neoforge.registries.*;
 
 /** First Best engineering loop. Final assemblies require an actual, qualified operator. */
 public final class BestEngineering {
-    public static final DeferredBlock<BestWorkbenchBlock> WORKBENCH=StarfallBlueprint.BLOCKS.register("best_workbench",()->new BestWorkbenchBlock(BlockBehaviour.Properties.of().strength(3f).requiresCorrectToolForDrops()));
+    public static final DeferredBlock<BestWorkbenchBlock> WORKBENCH=StarfallBlueprint.BLOCKS.register("best_workbench",()->new BestWorkbenchBlock(BlockBehaviour.Properties.of().noOcclusion().strength(3f).requiresCorrectToolForDrops()));
     public static final DeferredItem<BlockItem> WORKBENCH_ITEM=StarfallBlueprint.ITEMS.registerSimpleBlockItem(WORKBENCH);
     public static final DeferredHolder<MenuType<?>,MenuType<BestWorkbenchMenu>> MENU=StarfallBlueprint.MENUS.register("best_workbench",()->new MenuType<>(BestWorkbenchMenu::new,net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
     private static final String RESEARCH="BestEngineeringResearch";

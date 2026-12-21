@@ -169,7 +169,7 @@ public final class BestMechItem extends Item {
         }
         if(level.isClientSide) return InteractionResult.SUCCESS;
         CompoundTag tag = state(stack);
-        if(tag.contains("Health") && !(tag.getFloat("Health") > 0)) return rejectDeploy(player, "机体已损毁，无法部署");
+        if(tag.contains("Health") && !Float.isFinite(tag.getFloat("Health"))) return rejectDeploy(player, "机体数据异常");
         BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
         if(!level.hasChunkAt(pos) || !level.mayInteract(player, pos) || !player.mayUseItemAt(pos, context.getClickedFace(), stack)) return rejectDeploy(player, "当前区域无部署权限");
         BestMechEntity mech = (BestMechProgression.COMBAT.equals(platformType)?BestMechs.COMBAT_TYPE.get():BestMechProgression.UNIVERSAL.equals(platformType)?BestMechs.UNIVERSAL_TYPE.get():BestMechs.TYPE.get()).create(level); if(mech == null) return InteractionResult.FAIL;
@@ -240,6 +240,7 @@ public final class BestMechItem extends Item {
         }
         float maxHealth = BestMechProgression.maxHealth(platformType, tag);
         float hp = tag.contains("Health") ? tag.getFloat("Health") : maxHealth;
+        if (hp <= 0) lines.add(BestMechEntity.repairHint().copy().withStyle(net.minecraft.ChatFormatting.RED));
         lines.add(Component.literal(String.format(java.util.Locale.ROOT, "结构 %.0f/%.0f · 热 %d · 磨损 %d",
                 hp, maxHealth, tag.getInt("Heat"), tag.getInt("Wear"))).withStyle(net.minecraft.ChatFormatting.GRAY));
         if (BestMechProgression.ENGINEERING.equals(platformType))

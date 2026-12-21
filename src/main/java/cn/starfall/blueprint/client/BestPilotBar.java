@@ -234,13 +234,13 @@ final class BestPilotBar {
         int bg = style == 1 ? 0x8a0c1824 : 0xde0c1824;
         int rim = style == 1 ? 0xaa365066 : 0xff365066;
         boolean creative = mc.player != null && mc.player.isCreative();
-        String mode = !creative && m.thermalLocked() ? "热锁"
+        String mode = m.wrecked() ? "损坏" : !creative && m.thermalLocked() ? "热锁"
                 : !creative && m.wear() >= BestMechEntity.MAX_WEAR ? "磨尽"
-                : !creative && m.energy() < m.movementCost() ? "无电"
+                : !creative && m.energy() < BestMechEntity.actionEnergy(m.movementCost()) ? "无电"
                 : m.flying() ? (vertical > 1 ? "爬升" : vertical < -1 ? "下降" : speed < .6 ? "悬停" : "飞行")
                 : !m.onGround() ? "腾空" : speed > .6 ? "行走" : "待机";
         if (m.boosting()) mode = m.flying() ? "推进" + mode : "疾跑";
-        int modeColor = !creative && (m.thermalLocked() || m.wear() >= BestMechEntity.MAX_WEAR || m.energy() < m.movementCost())
+        int modeColor = !creative && (m.thermalLocked() || m.wear() >= BestMechEntity.MAX_WEAR || m.energy() < BestMechEntity.actionEnergy(m.movementCost()))
                 ? 0xffff8477 : color;
 
         // Top-left compact telemetry card matching StarfallUi styling
@@ -253,7 +253,7 @@ final class BestPilotBar {
         (m.flying() ? HangarGlyph.FLIGHT : HangarGlyph.LEGS).draw(g, 9, 5, false);
         BestMechClient.drawFit(g, m.getName(), 27, 9, 68, WHITE);
         g.drawString(f, mode, 135 - f.width(mode), 9, modeColor, false);
-        gauge(g, 11, 24, 56, "机体", m.getHealth() / m.getMaxHealth(), m.getHealth() < m.getMaxHealth() * .25 ? 0xffff8477 : color);
+        gauge(g, 11, 24, 56, "机体", m.hullHealth() / m.getMaxHealth(), m.hullHealth() < m.getMaxHealth() * .25 ? 0xffff8477 : color);
         gauge(g, 78, 24, 56, "电量", (double) m.energy() / m.capacity(), m.energy() < m.capacity() / 10 ? GOLD : color);
         if (style != 2) {
             gauge(g, 11, 40, 56, "热量", (double) m.heat() / BestMechEntity.MAX_HEAT, m.heat() >= 800 ? 0xffff8477 : GOLD);

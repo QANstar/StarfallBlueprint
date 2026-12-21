@@ -49,7 +49,7 @@ public final class BestMechFinalCombatGameTests {
             p.moveTo(mech.getX(),mech.getY()+2,mech.getZ(),0,0); p.startRiding(mech,true); mech.positionRider(p); p.setYRot(0); p.setXRot(0);
             String ammo=BestMechCombatSystems.ammunition(weapons[i]);
             h.assertTrue(mech.combatSystems().fire(p),"Final weapon fires: "+weapons[i]);
-            h.assertTrue(mech.energy()==100000-costs[i] && mech.heat()==heat[i] && mech.wear()==0,"Only energy is charged: "+weapons[i]);
+            h.assertTrue(mech.energy()==100000-costs[i]*4/5 && mech.heat()==heat[i] && mech.wear()==0,"Only energy is charged: "+weapons[i]);
             h.assertTrue(mech.combatSystems().cooldown()==cooldowns[i],"Final cooldown: "+weapons[i]);
             if(!ammo.isEmpty()) h.assertTrue(mech.cargo().getItem(0).isEmpty(),"Final weapon needs no ammunition: "+weapons[i]);
             h.assertTrue(!mech.combatSystems().fire(p),"Cooldown prevents another shot: "+weapons[i]);
@@ -71,7 +71,7 @@ public final class BestMechFinalCombatGameTests {
                 if(i==count*2) p.stopRiding();
                 m.combatSystems().tick();
                 int n=Math.min(count,1+i/2);
-                h.assertTrue(m.firedTubes()==(1<<n)-1 && m.energy()==100000-2000*n && m.cargo().getItem(0).getCount()==6-n,"exact tube payment at tick "+i);
+                h.assertTrue(m.firedTubes()==(1<<n)-1 && m.energy()==100000-1600*n && m.cargo().getItem(0).getCount()==6-n,"exact tube payment at tick "+i);
             }
             p.stopRiding();m.discard();
         }
@@ -94,7 +94,7 @@ public final class BestMechFinalCombatGameTests {
             for(int i=1;i<(over?32:16);i++) m.fireWeapon(p,over,false);
             h.assertTrue(m.energy()==100000 && direct.getHealth()==direct.getMaxHealth(),"changed mode requires fresh charge");
             m.fireWeapon(p,over,false);
-            h.assertTrue(m.energy()==(over?94000:97500) && m.railDelay()==(over?72:38),"charge cost and cooldown");
+            h.assertTrue(m.energy()==(over?95200:98000) && m.railDelay()==(over?72:38),"charge cost and cooldown");
             h.assertTrue(direct.getHealth()<direct.getMaxHealth() && side.getHealth()<side.getMaxHealth() && hidden.getHealth()==hidden.getMaxHealth(),"direct, splash and cover "+over+" hp "+direct.getHealth()+"/"+side.getHealth()+"/"+hidden.getHealth());
             direct.discard();side.discard();hidden.discard();p.stopRiding();m.discard();
         }
@@ -104,12 +104,12 @@ public final class BestMechFinalCombatGameTests {
     @GameTest(template="combat_arena",batch="laser_interval")
     public static void laserChargeInterval(GameTestHelper h) {
         var p=pilot(h);var m=BestMechs.COMBAT_TYPE.get().create(h.getLevel());
-        var state=new CompoundTag(); state.putInt("Energy",4800);m.loadState(state);
+        var state=new CompoundTag(); state.putInt("Energy",3840);m.loadState(state);
         var pos=h.absolutePos(new BlockPos(4,1,2));m.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
         h.getLevel().addFreshEntity(m);p.startRiding(m,true);m.positionRider(p);m.selectGear(p,2,16);
         for(int i=0;i<4;i++) {
             m.fireWeapon(p,true,false);
-            h.assertTrue(m.energy()==(i<3?2400:0),"beam payment tick "+i);
+            h.assertTrue(m.energy()==(i<3?1920:0),"beam payment tick "+i);
             m.combatSystems().tick();
         }
         h.assertTrue(!m.fireWeapon(p,true,false),"no free beam at zero energy");
@@ -135,9 +135,9 @@ public final class BestMechFinalCombatGameTests {
         h.assertTrue(system.currentAmmoCount()==0 && !system.fire(p) && mech.energy()==100000,"Wrong cargo cannot pay for launch");
         mech.cargo().setItem(1,Haijia.stack("hj_cluster_missile",2));
         h.assertTrue(system.currentAmmoCount()==2 && system.fire(p,true,false),"Partial volley launches");
-        h.assertTrue(system.currentAmmoCount()==1 && mech.energy()==98000,"Second tube waits for its launch tick");
+        h.assertTrue(system.currentAmmoCount()==1 && mech.energy()==98400,"Second tube waits for its launch tick");
         for(int i=0;i<4;i++) system.tick();
-        h.assertTrue(system.currentAmmoCount()==0 && mech.cargo().getItem(0).getCount()==5 && mech.energy()==96000,"Only two available rounds charged");
+        h.assertTrue(system.currentAmmoCount()==0 && mech.cargo().getItem(0).getCount()==5 && mech.energy()==96800,"Only two available rounds charged");
         p.stopRiding(); mech.discard(); h.succeed();
     }
     @GameTest(template="combat_arena", batch="missile_pulse")
@@ -219,10 +219,10 @@ public final class BestMechFinalCombatGameTests {
         var friend=net.minecraft.world.entity.EntityType.WOLF.create(h.getLevel()); friend.setTame(true,true); friend.setOwnerUUID(p.getUUID());
         var eye=p.getEyePosition(); friend.moveTo(eye.x,eye.y-.4,eye.z+2,0,0); h.getLevel().addFreshEntity(friend);
         float health=friend.getHealth();
-        h.assertTrue(mech.combatSystems().fire(p) && friend.getHealth()==health && mech.energy()==99500,"Shot fires without friendly damage by default");
+        h.assertTrue(mech.combatSystems().fire(p) && friend.getHealth()==health && mech.energy()==99600,"Shot fires without friendly damage by default");
         mech.combatSystems().setFriendlyFire(true); var saved=mech.stateTag(); saved.putInt("WeaponCooldown",0); saved.getCompound(BestMechCombatSystems.STATE).putInt("Cooldown",0); mech.loadState(saved);
         h.assertTrue(mech.combatSystems().friendlyFire(),"Friendly fire survives state roundtrip");
-        h.assertTrue(mech.combatSystems().fire(p) && friend.getHealth()<health && mech.energy()==99000,"Enabled friendly fire damages ally");
+        h.assertTrue(mech.combatSystems().fire(p) && friend.getHealth()<health && mech.energy()==99200,"Enabled friendly fire damages ally");
         friend.discard(); p.stopRiding(); mech.discard(); h.succeed();
     }
 }

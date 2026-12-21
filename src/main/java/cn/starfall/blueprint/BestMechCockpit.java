@@ -14,7 +14,7 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 public final class BestMechCockpit {
     private static BestMechEntity occupiedHull(Entity target) {
         return target instanceof Player && target.getVehicle() instanceof BestMechEntity hull
-                && hull.isAlive() && hull.getControllingPassenger() == target ? hull : null;
+                && !hull.wrecked() && hull.isAlive() && hull.getControllingPassenger() == target ? hull : null;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

@@ -52,7 +52,7 @@ public final class BestWorkbenchBlock extends Block {
         if (!level.isClientSide) {
             player.openMenu(new SimpleMenuProvider(
                     (id, inventory, who) -> new BestWorkbenchMenu(id, inventory, ContainerLevelAccess.create(level, pos)),
-                    Component.literal("贝斯特专用装配台")));
+                    getName()));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

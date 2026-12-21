@@ -49,7 +49,7 @@ public final class BestMechCombatGameTests {
         p.moveTo(mech.getX(),mech.getY()+2,mech.getZ(),0,0); p.startRiding(mech,true); mech.positionRider(p); p.setYRot(0); p.setXRot(0);
         mech.cargo().setItem(0,CatalogueContent.stack(BestMechCombatSystems.BULLET,2));
         h.assertTrue(mech.combatSystems().fire(p),"Qualified pilot fires actual machine gun");
-        h.assertTrue(mech.cargo().getItem(0).getCount()==1 && mech.energy()==98000,"One real cargo bullet and energy are consumed");
+        h.assertTrue(mech.cargo().getItem(0).getCount()==1 && mech.energy()==98400,"One real cargo bullet and energy are consumed");
         h.assertTrue(!mech.combatSystems().fire(p) && mech.cargo().getItem(0).getCount()==1,"Cooldown prevents duplicated ammo charge");
         p.stopRiding(); mech.discard(); h.succeed();
     }

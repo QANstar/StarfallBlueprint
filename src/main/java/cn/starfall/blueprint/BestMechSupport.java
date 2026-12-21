@@ -228,12 +228,12 @@ public final class BestMechSupport {
                 boolean hasSteel = allyMech.getHealth() < allyMech.getMaxHealth() && findSupply(mech, "steel") >= 0;
                 int energyShare = (!creative && mech.energy() > mech.capacity() / 5 && allyMech.energy() < allyMech.capacity())
                         ? Math.min(20_000, allyMech.capacity() - allyMech.energy()) : (creative && allyMech.energy() < allyMech.capacity() ? 20_000 : 0);
-                if (!creative) energyShare = Math.min(energyShare, mech.energy() - pulseCost);
+                if (!creative) energyShare = Math.min(energyShare, mech.energy() - BestMechEntity.actionEnergy(pulseCost));
                 boolean cooling = allyMech.heat() > 0;
                 float hpGain = (boosted ? 6f : 4f) * (hasSteel ? 1.5f : 1f);
                 applied = allyMech.repairFromBeam(hpGain, boosted ? 65 : 45, boosted ? 80 : 60, energyShare);
                 if (applied && !creative) {
-                    mech.spendSystems(pulseCost + energyShare, 2, 0);
+                    mech.spendRepairPulse(pulseCost, energyShare);
                     if (cooling) level.sendParticles(ParticleTypes.CLOUD, hitPos.x, hitPos.y, hitPos.z, 3, .22, .24, .22, .035);
                     if (hasSteel) level.sendParticles(ParticleTypes.FLAME, hitPos.x, hitPos.y, hitPos.z, 3, .12, .12, .12, .025);
                     if (hasSteel && ++mech.steelPulses >= 6) {

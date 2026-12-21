@@ -263,7 +263,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         g.drawString(font,count,294-font.width(count),22,MUTED,false);
         if (mech==null) return;
         int accent=BestPilotBar.accent(mech);
-        BestPilotBar.gauge(g,10,154,52,"机体",mech.getHealth()/mech.getMaxHealth(),accent);
+        BestPilotBar.gauge(g,10,154,52,mech.wrecked()?"损坏":"机体",mech.hullHealth()/mech.getMaxHealth(),accent);
         BestPilotBar.gauge(g,70,154,52,"电量",(double)mech.energy()/mech.capacity(),accent);
         BestPilotBar.gauge(g,10,176,52,"热量",(double)mech.heat()/BestMechEntity.MAX_HEAT,AMBER);
         BestPilotBar.gauge(g,70,176,52,"磨损",(double)mech.wear()/BestMechEntity.MAX_WEAR,AMBER);
@@ -350,7 +350,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             int rx=mx-leftPos, ry=my-topPos;
             var mech=menu.mech();
             if (rx>=8 && rx<64 && ry>=152 && ry<174)
-                g.renderTooltip(font,Component.literal(String.format(java.util.Locale.ROOT,"机体耐久：%.0f / %.0f",mech.getHealth(),mech.getMaxHealth())),mx,my);
+                g.renderTooltip(font,mech.wrecked()?Component.literal("下机后用贝斯特装配台整备，需要普通钢"):Component.literal(String.format(java.util.Locale.ROOT,"机体耐久：%.0f / %.0f",mech.hullHealth(),mech.getMaxHealth())),mx,my);
             else if (rx>=68 && rx<124 && ry>=152 && ry<174)
                 g.renderTooltip(font,Component.literal(String.format(java.util.Locale.ROOT,"能量缓存：%,d / %,d XH",mech.energy(),mech.capacity())),mx,my);
             else if (rx>=8 && rx<64 && ry>=174 && ry<197)

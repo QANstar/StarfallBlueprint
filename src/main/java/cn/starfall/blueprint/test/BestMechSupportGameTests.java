@@ -27,16 +27,16 @@ public final class BestMechSupportGameTests {
         mech.tickCount=40; BestMechSupport.tick(mech);
         h.assertTrue(mech.getHealth()==100 && mech.energy()==20000,"No material means no free healing");
         mech.cargo().setItem(0,CatalogueContent.stack("steel",2)); BestMechSupport.tick(mech);
-        h.assertTrue(mech.getHealth()==102 && mech.energy()==16000 && mech.cargo().getItem(0).getCount()==1,"Real steel and energy buy exactly one repair");
+        h.assertTrue(mech.getHealth()==102 && mech.energy()==16800 && mech.cargo().getItem(0).getCount()==1,"Real steel and energy buy exactly one repair");
         mech.setHealth(mech.getMaxHealth()); BestMechSupport.tick(mech);
-        h.assertTrue(mech.energy()==16000 && mech.cargo().getItem(0).getCount()==1,"Full health does not consume resources");
+        h.assertTrue(mech.energy()==16800 && mech.cargo().getItem(0).getCount()==1,"Full health does not consume resources");
         var cow=net.minecraft.world.entity.EntityType.COW.create(h.getLevel());
         h.assertTrue(!BestMechSupport.isFriendly(mech,cow),"Neutral wildlife is not a friendly treatment target");
         var enemy=net.minecraft.world.entity.EntityType.ZOMBIE.create(h.getLevel());
         float reduced=mech.combatSystems().reduceDamage(mech.damageSources().mobAttack(enemy),20);
-        h.assertTrue(reduced==15 && mech.energy()==13500,"Built-in defense consumes energy for one mitigation");
+        h.assertTrue(reduced==15 && mech.energy()==14800,"Built-in defense consumes energy for one mitigation");
         mech.setIsolated(true);
-        h.assertTrue(mech.combatSystems().reduceDamage(mech.damageSources().mobAttack(enemy),20)==20 && mech.energy()==13500,"Isolated defense cannot grant mitigation or spend energy");
+        h.assertTrue(mech.combatSystems().reduceDamage(mech.damageSources().mobAttack(enemy),20)==20 && mech.energy()==14800,"Isolated defense cannot grant mitigation or spend energy");
         p.stopRiding(); mech.discard(); h.succeed();
     }
 }

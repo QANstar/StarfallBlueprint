@@ -91,7 +91,7 @@ public final class BestMechCarryGameTests {
     }
 
     @GameTest(template = "combat_arena")
-    public static void playerCanWithdrawSneakingConsent(GameTestHelper h) {
+    public static void standingPlayerFollowsTakeoff(GameTestHelper h) {
         var f = fixture(h);
         f.target.discard();
         var profile = new GameProfile(UUID.randomUUID(), "LiftPassenger");
@@ -100,27 +100,71 @@ public final class BestMechCarryGameTests {
         new io.netty.channel.embedded.EmbeddedChannel(connection);
         carried.connection = new ServerGamePacketListenerImpl(h.getLevel().getServer(), connection, carried,
                 CommonListenerCookie.createInitial(profile, false));
+        // Start above the arena ceiling to leave room for the full-height hull to ascend.
+        double startY = f.mech.getY() + 20;
+        f.mech.setPos(f.mech.getX(), startY, f.mech.getZ());
+        f.pilot.setPos(f.mech.getX(), startY, f.mech.getZ());
         carried.moveTo(f.mech.getX(), f.mech.getY(), f.mech.getZ() + 4.5, 0, 0);
         h.getLevel().addNewPlayer(carried);
-        // The lift checks the block beneath the destination for solid support.
-        h.setBlock(new BlockPos(3, 0, 5), net.minecraft.world.level.block.Blocks.STONE);
-        h.setBlock(new BlockPos(4, 0, 5), net.minecraft.world.level.block.Blocks.STONE);
-        for(int z=4;z<=8;z++) h.setBlock(new BlockPos(3,0,z),net.minecraft.world.level.block.Blocks.STONE);
-        var initial = carried.position();
         BestMechLifting.toggle(f.mech, f.pilot);
-        h.assertTrue(carried.position().distanceToSqr(initial) < .0001, "A standing player cannot be picked up");
-        carried.setShiftKeyDown(true);
+        h.assertTrue(BestMechLifting.heldEntityId(f.mech) == carried.getId(), "Standing player can be picked up");
+        h.assertTrue(f.mech.toggleFlight(f.pilot), "Flight starts with a player in hand");
+        int before = f.mech.energy();
+        for (int i = 0; i < 6; i++) {
+            f.mech.setPilotInput(f.pilot, BestMechEntity.INPUT_JUMP);
+            f.mech.travel(net.minecraft.world.phys.Vec3.ZERO);
+            BestMechLifting.tick(f.mech);
+        }
+        h.assertTrue(carried.getY() > startY + 2
+                && BestMechLifting.heldEntityId(f.mech) == carried.getId(), "Lift stays attached above air: " + carried.getY() + " / " + f.mech.getY() + " start=" + startY + " held=" + BestMechLifting.heldEntityId(f.mech));
+        h.assertTrue(before - f.mech.energy() == 6 * 720, "Flight costs 720 per tick on a standard combat frame");
         BestMechLifting.toggle(f.mech, f.pilot);
-        h.assertTrue(carried.position().distanceToSqr(initial) > .1, "Sneaking player consents to pickup");
-        carried.setShiftKeyDown(false);
-        BestMechLifting.tick(f.mech);
-        var released = carried.position();
-        carried.setShiftKeyDown(true);
-        f.mech.setPos(f.mech.getX() + .5, f.mech.getY(), f.mech.getZ());
-        BestMechLifting.tick(f.mech);
-        h.assertTrue(carried.position().distanceToSqr(released) < .0001,
-                "Releasing sneak drops the player and sneaking again does not restore the lift");
+        h.assertTrue(BestMechLifting.heldEntityId(f.mech) == -1, "Pilot releases in flight");
         carried.discard(); f.pilot.stopRiding(); f.mech.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void wreckSurvivesRecovery(GameTestHelper h) throws Exception {
+        var f = fixture(h);
+        var m = f.mech;
+        m.hurt(m.damageSources().generic(), 5000);
+        h.assertTrue(m.wrecked() && m.isAlive() && m.hullHealth() == 0 && m.canAccessLoadout(f.pilot), "Lethal damage leaves terminal accessible");
+        h.assertTrue(!m.ready(0) && !m.toggleFlight(f.pilot) && !m.repairFromMaintenancePlatform()
+                && !m.repairFromBeam(10, 0, 0, 0), "Disabled hull cannot operate or accept field repairs");
+        f.pilot.stopRiding();
+        h.assertTrue(f.pilot.startRiding(m, true), "Disabled cockpit remains accessible");
+        f.pilot.stopRiding();
+        m.setOnGround(true);
+        m.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        int slot = f.pilot.getInventory().getFreeSlot();
+        h.assertTrue(m.pack(f.pilot), "Wreck can be packed");
+        var restored = BestMechs.COMBAT_TYPE.get().create(h.getLevel());
+        restored.loadState(cn.starfall.blueprint.BestMechItem.state(f.pilot.getInventory().getItem(slot)));
+        restored.heal(100);
+        h.assertTrue(restored.wrecked() && !restored.ready(0) && restored.hullHealth() == 0, "Recovery preserves damage");
+        var pos = h.absolutePos(new BlockPos(3, 1, 6));
+        h.setBlock(new BlockPos(3, 1, 6), cn.starfall.blueprint.BestEngineering.WORKBENCH.get());
+        restored.moveTo(m.getX(), m.getY(), m.getZ(), 0, 0);
+        h.getLevel().addFreshEntity(restored);
+        restored.setOnGround(true);
+        var p = f.pilot;
+        p.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5, 0, 0);
+        var menu = new cn.starfall.blueprint.BestWorkbenchMenu(1, p.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(h.getLevel(), pos));
+        p.containerMenu = menu;
+        var field = net.minecraft.server.players.PlayerList.class.getDeclaredField("playersByUUID");
+        field.setAccessible(true);
+        @SuppressWarnings("unchecked") var online = (java.util.Map<UUID, ServerPlayer>) field.get(h.getLevel().getServer().getPlayerList());
+        online.put(p.getUUID(), p);
+        try {
+            h.assertTrue(!menu.clickMenuButton(p, 29) && restored.wrecked(), "No steel cannot restore a wreck");
+            p.getInventory().setItem(slot, cn.starfall.blueprint.CatalogueContent.stack("steel", 1));
+            h.assertTrue(menu.clickMenuButton(p, 29) && restored.ready(0) && restored.hullHealth() == 5
+                    && p.getInventory().getItem(slot).isEmpty(), "Workbench spends one steel to restore five hull points");
+        } finally {
+            online.remove(p.getUUID());
+            restored.discard(); f.target.discard();
+        }
         h.succeed();
     }
 

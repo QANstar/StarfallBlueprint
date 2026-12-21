@@ -44,7 +44,6 @@ public final class BestMechLifting {
                 && !(entity instanceof BestMechEntity) && !entity.isPassenger() && entity.getPassengers().isEmpty()
                 && (entity instanceof LivingEntity || entity instanceof Boat || entity instanceof AbstractMinecart || entity instanceof Container)
                 && entity.getBbWidth()<=2.8f && entity.getBbHeight()<=3.0f
-                && (!(entity instanceof Player other) || other.isShiftKeyDown())
                 && mech.level().getWorldBorder().isWithinBounds(entity.blockPosition())
                 && mech.level().mayInteract(pilot,entity.blockPosition()) && !HELD.containsValue(entity.getUUID());
     }
@@ -74,7 +73,7 @@ public final class BestMechLifting {
         UUID id=HELD.get(mech); if(id==null) return;
         Entity target=level.getEntity(id);
         if(!(mech.getControllingPassenger() instanceof Player pilot) || !operator(mech,pilot) || target==null
-                || !target.isAlive() || target.isSpectator() || target instanceof Player carried && !carried.isShiftKeyDown()
+                || !target.isAlive() || target.isSpectator()
                 || target.isPassenger() || !target.getPassengers().isEmpty()
                 || target.distanceToSqr(mech)>100 || !level.mayInteract(pilot,target.blockPosition())) { HELD.remove(mech); return; }
         Vec3 look=pilot.getLookAngle(); Vec3 forward=new Vec3(look.x,0,look.z).normalize();
@@ -84,8 +83,7 @@ public final class BestMechLifting {
         Vec3 delta=destination.subtract(target.position());
         var destPos=net.minecraft.core.BlockPos.containing(destination);
         if(delta.lengthSqr()>16 || !level.hasChunkAt(destPos) || !level.getWorldBorder().isWithinBounds(destPos)
-                || target instanceof Player && (!level.getBlockState(destPos.below()).isFaceSturdy(level,destPos.below(),net.minecraft.core.Direction.UP)
-                    || level.getFluidState(destPos).is(net.minecraft.tags.FluidTags.LAVA))
+                || target instanceof Player && level.getFluidState(destPos).is(net.minecraft.tags.FluidTags.LAVA)
                 || !level.mayInteract(pilot,destPos) || !level.noCollision(target,target.getBoundingBox().move(delta))
                 || level.clip(new ClipContext(target.position().add(0,target.getBbHeight()*.5,0),destination.add(0,target.getBbHeight()*.5,0),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,target)).getType()!=HitResult.Type.MISS) {
             HELD.remove(mech); return;

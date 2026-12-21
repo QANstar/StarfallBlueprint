@@ -59,7 +59,7 @@ public final class BestMechLootGameTests {
         try {
             h.getLevel().setBlockAndUpdate(target(h),Blocks.STONE.defaultBlockState()); int energy=m.energy();
             h.assertTrue(m.work(p) && cargo(m,Items.COBBLESTONE)==1,"Actual iron pickaxe stone drop enters cargo");
-            h.assertTrue(p.getMainHandItem()==held && m.energy()==energy-m.workCost() && m.heat()==m.workHeat() && m.wear()==1,"Hand and exact successful block costs preserved");
+            h.assertTrue(p.getMainHandItem()==held && m.energy()==energy-m.workCost()*4/5 && m.heat()==m.workHeat() && m.wear()==1,"Hand and exact successful block costs preserved");
             h.assertTrue(!ambient.isRemoved() && ambient.getItem().getCount()==7,"Nearby ambient loot is untouched");
             var t=m.stateTag(); t.putString(BestMechArms.STATE,BestMechArms.EXCAVATOR); m.loadState(t); reset(m);
             h.getLevel().setBlockAndUpdate(target(h),Blocks.DIRT.defaultBlockState());
@@ -67,7 +67,7 @@ public final class BestMechLootGameTests {
             p.stopRiding(); m.discard(); m=mech(h,p,27);
             t=m.stateTag(); t.putString(BestMechArms.STATE,BestMechArms.HEAVY_DRILL); t.putInt("Energy",1_000_000); m.loadState(t);
             for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) h.getLevel().setBlockAndUpdate(target(h).offset(x,y,0),Blocks.STONE.defaultBlockState());
-            h.assertTrue(m.work(p) && cargo(m,Items.COBBLESTONE)==9 && m.energy()==1_000_000-9*m.workCost() && m.wear()==9 && m.heat()==9*m.workHeat(),"Real heavy 3x3 collects each block and charges each successful break");
+            h.assertTrue(m.work(p) && cargo(m,Items.COBBLESTONE)==9 && m.energy()==1_000_000-9*m.workCost()*4/5 && m.wear()==9 && m.heat()==9*m.workHeat(),"Real heavy 3x3 collects each block and charges each successful break");
         } finally { p.stopRiding(); m.discard(); ambient.discard(); }
         h.succeed();
     }

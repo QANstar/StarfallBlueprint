@@ -43,6 +43,7 @@ public final class BestMechEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> HEAT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> WEAR = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> ISOLATED = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> WRECKED = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> LOCKED = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> SUPPORT_DEPLOYED = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> SILK_COLLECTION = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
@@ -122,6 +123,7 @@ public final class BestMechEntity extends PathfinderMob {
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder); builder.define(UPGRADES,0); builder.define(ENERGY, 0); builder.define(HEAT, 0); builder.define(WEAR, 0);
+        builder.define(WRECKED, false);
         builder.define(ISOLATED, false); builder.define(LOCKED, false); builder.define(SUPPORT_DEPLOYED, false); builder.define(SILK_COLLECTION, false); builder.define(OPERATOR_QUALIFIED, false);
         builder.define(ACTIVE_GEAR, 0);
         builder.define(AVAILABLE_GEAR, 0);
@@ -178,7 +180,7 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean flying() { return entityData.get(FLYING); }
 
     private boolean flightLeftGround;
-    private int flightCost() { return movementCost() * 3; }
+    private int flightCost() { return movementCost() * 9 / 4; }
 
     public boolean toggleFlight(Player player) {
         if (level().isClientSide || player != getControllingPassenger() || !qualifiedFor(player)) return false;
@@ -186,7 +188,7 @@ public final class BestMechEntity extends PathfinderMob {
             entityData.set(FLYING, false);
             return true;
         }
-        if (supportDeployed() || isolated() || isInWater() || isInLava() || !isAlive()
+        if (wrecked() || supportDeployed() || isolated() || isInWater() || isInLava() || !isAlive()
                 || (!player.isCreative() && !ready(flightCost()))) {
             notifyPilot(player, Component.translatable("message.starfall_blueprint.mech_flight_unavailable"));
             return false;
@@ -216,7 +218,7 @@ public final class BestMechEntity extends PathfinderMob {
     public int weaponModes() { return level().isClientSide ? entityData.get(WEAPON_MODES) : combatSystems.weaponModes(); }
     public boolean isWeaponAltMode(String key) { int b = BestMechCombatSystems.modeBit(key); return b != 0 && (weaponModes() & b) != 0; }
     public boolean toggleWeaponMode(Player player) {
-        if (!combatSystems.toggleWeaponMode(player)) return false;
+        if (wrecked() || !combatSystems.toggleWeaponMode(player)) return false;
         entityData.set(WEAPON_MODES, combatSystems.weaponModes());
         return true;
     }
@@ -235,7 +237,7 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean terrainDamageSynced() { return entityData.get(TERRAIN_DAMAGE_SYNC); }
     public boolean changchuanSynced() { return entityData.get(CHANGCHUAN_SYNC); }
     public void setPilotInput(ServerPlayer player, int bits) {
-        if (isAlive() && getControllingPassenger() == player && qualifiedFor(player)) {
+        if (!wrecked() && isAlive() && getControllingPassenger() == player && qualifiedFor(player)) {
             pilotInput = bits & 63;
             lastPilotInputTick = tickCount;
         }
@@ -289,6 +291,36 @@ public final class BestMechEntity extends PathfinderMob {
     public int energy() { return entityData.get(ENERGY); }
     public int heat() { return entityData.get(HEAT); }
     public int wear() { return entityData.get(WEAR); }
+    public boolean wrecked() { return entityData.get(WRECKED); }
+    public float hullHealth() { return wrecked() ? 0 : getHealth(); }
+
+    // Keep one vanilla health point so the chassis remains a rideable, persistent entity.
+    @Override public void setHealth(float health) {
+        if (!level().isClientSide && (health <= 0 || wrecked())) {
+            super.setHealth(1);
+            if (!wrecked()) {
+                entityData.set(WRECKED, true);
+                entityData.set(FLYING, false);
+                entityData.set(BOOSTING, false);
+                entityData.set(ACTIVE_GEAR, 0);
+                entityData.set(SUPPORT_DEPLOYED, false);
+                pilotSlot = -1;
+                pilotInput = 0;
+                resetDig();
+                setLaserBeam(false, null);
+                setRepairBeam(false, null);
+                trackRepair(-1);
+                combatSystems.resetRailgunCharge();
+                BestMechLifting.tick(this);
+                entityData.set(LIFT_TARGET, -1);
+                setDeltaMovement(Vec3.ZERO);
+                if (getFirstPassenger() instanceof Player pilot) pilot.displayClientMessage(repairHint(), true);
+            }
+            return;
+        }
+        super.setHealth(health);
+    }
+    static Component repairHint() { return Component.literal("机体损坏 · 下机后在 6 格内用贝斯特装配台整备，需普通钢"); }
     public boolean isolated() { return entityData.get(ISOLATED); }
     public boolean thermalLocked() { return entityData.get(LOCKED); }
     public boolean supportDeployed() { return !hasUpgrade(BestMechProgression.ZHENYUAN) && supportsParkingSupport() && entityData.get(SUPPORT_DEPLOYED); }
@@ -296,20 +328,20 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean silkCollection() { return entityData.get(SILK_COLLECTION); }
     /** Only the qualified controlling pilot can change Zhenyuan's selection on the server. */
     public boolean toggleCollectionMode(Player player) {
-        if(level().isClientSide || !isAlive() || !hasUpgrade(BestMechProgression.ZHENYUAN)
+        if(wrecked() || level().isClientSide || !isAlive() || !hasUpgrade(BestMechProgression.ZHENYUAN)
                 || player == null || player.getVehicle() != this || getControllingPassenger() != player || !qualifiedFor(player)) return false;
         entityData.set(SILK_COLLECTION, !silkCollection()); return true;
     }
     public boolean operatorQualified() { return entityData.get(OPERATOR_QUALIFIED); }
     public boolean maintenanceAuthorized(Player owner) {
-        if(owner == null || !owner.isAlive() || owner.isSpectator() || !isAlive() || !qualifiedFor(owner)) return false;
+        if(wrecked() || owner == null || !owner.isAlive() || owner.isSpectator() || !isAlive() || !qualifiedFor(owner)) return false;
         if(getControllingPassenger() instanceof Player driver)
             return driver == owner || owner.getTeam() != null && owner.isAlliedTo(driver);
         return getPassengers().isEmpty() && getPersistentData().hasUUID("BestSupportPilot")
                 && owner.getUUID().equals(getPersistentData().getUUID("BestSupportPilot"));
     }
     public boolean repairFromBeam(float hp, int wearReduction, int heatReduction, int energyGain) {
-        if (level().isClientSide || !isAlive()) return false;
+        if (wrecked() || level().isClientSide || !isAlive()) return false;
         boolean needed = getHealth() < getMaxHealth() || wear() > 0 || heat() > 0 || (energyGain > 0 && energy() < capacity());
         if (!needed) return false;
         if (hp > 0) setHealth(Math.min(getMaxHealth(), getHealth() + hp));
@@ -325,7 +357,7 @@ public final class BestMechEntity extends PathfinderMob {
     }
 
     public boolean repairFromMaintenancePlatform() {
-        if(level().isClientSide || !isAlive() || wear() == 0 && getHealth() >= getMaxHealth()) return false;
+        if(level().isClientSide || !isAlive() || wrecked() || wear() == 0 && getHealth() >= getMaxHealth()) return false;
         entityData.set(WEAR, Math.max(0, wear()-200)); setHealth(Math.min(getMaxHealth(),getHealth()+5)); return true;
     }
     public int rackCount(int slot) {
@@ -398,7 +430,7 @@ public final class BestMechEntity extends PathfinderMob {
         entityData.set(PILOT_LAYOUT, updated);
     }
     public void selectGear(Player player, int slot, int id) {
-        if (getControllingPassenger() != player || !isAlive() || !qualifiedFor(player) || slot < 0 || slot >= 9 || id < 0 || id > BestPilotLayout.EMPTY_ID) return;
+        if (wrecked() || getControllingPassenger() != player || !isAlive() || !qualifiedFor(player) || slot < 0 || slot >= 9 || id < 0 || id > BestPilotLayout.EMPTY_ID) return;
         int options = BestPilotLayout.options(pilotMask(slot), BestPilotLayout.available(this));
         if (id != BestPilotLayout.EMPTY_ID && (options & (1 << id)) == 0) return;
         pilotSlot = slot;
@@ -509,6 +541,7 @@ public final class BestMechEntity extends PathfinderMob {
         }
     }
     boolean quickServiceFromPlayer(ServerPlayer player) {
+        if (wrecked()) { player.displayClientMessage(repairHint(), true); return false; }
         if (!canServiceAtRest(player)) {
             player.displayClientMessage(Component.literal("须下车并停稳在地面后才能现场整备"), true);
             return false;
@@ -740,7 +773,9 @@ public final class BestMechEntity extends PathfinderMob {
             }
             if(repaired) {
                 mech.entityData.set(WEAR, Math.max(0, mech.wear() - 200));
-                mech.setHealth(Math.min(mech.getMaxHealth(), mech.getHealth() + 5));
+                float repairedHealth = mech.hullHealth() + 5;
+                mech.entityData.set(WRECKED, false);
+                mech.setHealth(Math.min(mech.getMaxHealth(), repairedHealth));
             }
         } finally { mech.workbenchServiceCommit = false; }
         inventory.setChanged(); player.inventoryMenu.broadcastChanges(); player.containerMenu.broadcastChanges();
@@ -761,7 +796,7 @@ public final class BestMechEntity extends PathfinderMob {
                 && position().distanceToSqr(Vec3.atCenterOf(station)) <= 36 && canServiceAtRest(player);
     }
     public void setIsolated(boolean value) { entityData.set(ISOLATED, value); if(value) stopHorizontal(); }
-    public boolean ready(int cost) { return isAlive() && !isolated() && !workbenchServiceCommit && !entityData.get(LOCKED) && heat() < MAX_HEAT && wear() < MAX_WEAR && energy() >= Math.max(0, cost); }
+    public boolean ready(int cost) { return !wrecked() && isAlive() && !isolated() && !workbenchServiceCommit && !entityData.get(LOCKED) && heat() < MAX_HEAT && wear() < MAX_WEAR && energy() >= actionEnergy(cost); }
     public boolean qualifiedFor(Player player) { return qualifiedFor(player,platformType()); }
     public static boolean qualifiedFor(Player player,String type) {
         if(!player.isAlive() || player.isSpectator()) return false;
@@ -775,9 +810,17 @@ public final class BestMechEntity extends PathfinderMob {
                 && BestEngineering.researchLevel(player) >= 3 && BestEngineering.hasDiagnostics(player) && BestEngineering.hasLightMobility(player);
     }
     private void stopHorizontal() { Vec3 v = getDeltaMovement(); setDeltaMovement(0, v.y, 0); }
+    // All action costs use the same conversion for admission and billing. Charging stays 1:1.
+    public static int actionEnergy(int cost) { return cost <= 0 ? 0 : cost - cost / 5; }
     private void spend(int cost, int heat, int wear) {
+        spendExact(actionEnergy(cost), heat, wear);
+    }
+    void spendRepairPulse(int cost, int transferred) {
+        spendExact(actionEnergy(cost) + transferred, 2, 0);
+    }
+    private void spendExact(int amount, int heat, int wear) {
         boolean wasLocked = entityData.get(LOCKED);
-        entityData.set(ENERGY, Math.max(0, energy() - cost));
+        entityData.set(ENERGY, Math.max(0, energy() - amount));
         entityData.set(HEAT, Math.min(MAX_HEAT, heat() + heat));
         entityData.set(WEAR, Math.min(MAX_WEAR, wear() + wear));
         if(heat() >= MAX_HEAT) {
@@ -787,8 +830,12 @@ public final class BestMechEntity extends PathfinderMob {
         if(!ready(movementCost())) stopHorizontal();
     }
     @Override public void tick() {
+        if (level().isClientSide && wrecked() && tickCount % 8 == 0) {
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                    getX(), getY() + getBbHeight() * .65, getZ(), 0, .06, 0);
+        }
         if(!level().isClientSide) {
-            Player pilot = getControllingPassenger() instanceof Player operator && qualifiedFor(operator) ? operator : null;
+            Player pilot = !wrecked() && getControllingPassenger() instanceof Player operator && qualifiedFor(operator) ? operator : null;
             entityData.set(OPERATOR_QUALIFIED, pilot != null);
             if(pilot == null) pilotInput = 0;
             if (pilot != null || handToolsOut() || tickCount % 5 == 0) entityData.set(AVAILABLE_GEAR, BestPilotLayout.available(this));
@@ -799,13 +846,15 @@ public final class BestMechEntity extends PathfinderMob {
             entityData.set(HEAT, Math.max(0, heat() - coolingRate()));
             if(heat() <= RECOVER_HEAT) entityData.set(LOCKED, false);
             if(isInLava() && isAlive()) spend(0, 10, 0);
-            powerSystems.tickFusion(this, n -> entityData.set(ENERGY, energy()+n));
-            java.util.UUID powerOwner=pilot!=null?pilot.getUUID():getPersistentData().hasUUID("BestSupportPilot")?getPersistentData().getUUID("BestSupportPilot"):null;
-            if(powerOwner!=null) powerSystems.tickWireless(this,powerOwner);
-            tickCore();
-            BestMechLifting.tick(this);
-            BestMechSupport.tick(this);
-            combatSystems.tick();
+            if (!wrecked()) {
+                powerSystems.tickFusion(this, n -> entityData.set(ENERGY, energy()+n));
+                java.util.UUID powerOwner=pilot!=null?pilot.getUUID():getPersistentData().hasUUID("BestSupportPilot")?getPersistentData().getUUID("BestSupportPilot"):null;
+                if(powerOwner!=null) powerSystems.tickWireless(this,powerOwner);
+                tickCore();
+                BestMechLifting.tick(this);
+                BestMechSupport.tick(this);
+                combatSystems.tick();
+            }
             boolean beaming = false;
             boolean repairing = false;
             boolean railCharging = false;
@@ -877,11 +926,11 @@ public final class BestMechEntity extends PathfinderMob {
     /** The server runs riding physics, collision and gravity; clients interpolate tracking updates. */
     @Override public boolean isControlledByLocalInstance() { return !level().isClientSide; }
     @Override protected Vec3 getRiddenInput(Player player, Vec3 input) {
-        return !supportDeployed() && qualifiedFor(player) && (player.isCreative() || ready(movementCost()))
+        return !wrecked() && !supportDeployed() && qualifiedFor(player) && (player.isCreative() || ready(movementCost()))
                 ? new Vec3(player.xxa * 0.92, 0, player.zza * (player.zza < 0 ? 0.82 : 1.0)) : Vec3.ZERO;
     }
     @Override protected void tickRidden(Player player, Vec3 input) {
-        if(!level().isClientSide && qualifiedFor(player) && (player.isCreative() || ready(0))) {
+        if(!wrecked() && !level().isClientSide && qualifiedFor(player) && (player.isCreative() || ready(0))) {
             setYRot(player.getYRot()); setXRot(0); yBodyRot = getYRot(); yHeadRot = getYRot();
         }
         setJumping(false);
@@ -894,7 +943,7 @@ public final class BestMechEntity extends PathfinderMob {
             super.travel(Vec3.ZERO);
             return;
         }
-        Player pilot = getControllingPassenger() instanceof Player p && qualifiedFor(p) ? p : null;
+        Player pilot = !wrecked() && getControllingPassenger() instanceof Player p && qualifiedFor(p) ? p : null;
         boolean creative = pilot != null && pilot.isCreative();
         int bits = activeInput(pilot);
         boolean jumpHeld = (bits & INPUT_JUMP) != 0;
@@ -904,7 +953,7 @@ public final class BestMechEntity extends PathfinderMob {
                 && (Math.abs(pilot.xxa) > 1.0E-3f || Math.abs(pilot.zza) > 1.0E-3f) && tickCount % 40 == 0) {
             if (thermalLocked() || heat() >= MAX_HEAT) notifyPilot(pilot, Component.literal("机甲过热锁定，冷却至 400 后恢复"));
             else if (wear() >= MAX_WEAR) notifyPilot(pilot, Component.literal("机甲磨损耗尽，请先在终端或装配台维修"));
-            else if (energy() < movementCost()) notifyPilot(pilot, Component.literal("机甲电量不足，请潜行按住右键瞄准发电机、放入充能槽或停在整备平台充能"));
+            else if (energy() < actionEnergy(movementCost())) notifyPilot(pilot, Component.literal("机甲电量不足，请潜行按住右键瞄准发电机、放入充能槽或停在整备平台充能"));
         }
         boolean sprint = operational && sprintReq && (creative || ready(movementCost() * 3 / 2));
         boolean commanded = operational && input.horizontalDistanceSqr() > 1.0E-6;
@@ -1089,7 +1138,7 @@ public final class BestMechEntity extends PathfinderMob {
         tag.putBoolean("SilkCollection", silkCollection());
         tag.put("PilotLayout", entityData.get(PILOT_LAYOUT).copy());
         BestMechSupport.writeChangchuanState(this, tag);
-        tag.putInt("WorkTicks", workTicks); tag.putInt("DrillCooldown", drillCooldown); tag.putFloat("Health", getHealth());
+        tag.putInt("WorkTicks", workTicks); tag.putInt("DrillCooldown", drillCooldown); tag.putFloat("Health", hullHealth());
         tag.putLong("ChargeTick", chargeTick); tag.putInt("ChargeUsed", chargeUsed);
         tag.putString(BestMechBodies.STATE, bodyKey());
         tag.putString(BestMechCores.STATE, coreKey()); tag.putInt("CoreFuelTicks", coreFuelTicks()); tag.putInt("CoreWorkTicks", coreWorkTicks);
@@ -1214,7 +1263,7 @@ public final class BestMechEntity extends PathfinderMob {
             if (tickCount % 40 == 0) {
                 if (thermalLocked() || heat() >= MAX_HEAT) notifyPilot(pilot, Component.literal("机甲过热锁定，冷却至 400 后恢复"));
                 else if (wear() >= MAX_WEAR) notifyPilot(pilot, Component.literal("机甲磨损耗尽，请先维修"));
-                else if (energy() < 200) notifyPilot(pilot, Component.literal("机甲电量不足，机械手无法作业"));
+                else if (energy() < actionEnergy(200)) notifyPilot(pilot, Component.literal("机甲电量不足，机械手无法作业"));
             }
             return;
         }
@@ -1277,13 +1326,13 @@ public final class BestMechEntity extends PathfinderMob {
         if(weaponOut()) return fireWeapon(player);
         if(!engineeringCapable()) return false;
         boolean creative = player.isCreative();
-        if(effectiveArm().isEmpty() || !armCompatible() || !(player instanceof ServerPlayer server) || player.getVehicle() != this || getControllingPassenger() != player
+        if(wrecked() || effectiveArm().isEmpty() || !armCompatible() || !(player instanceof ServerPlayer server) || player.getVehicle() != this || getControllingPassenger() != player
                 || !qualifiedFor(player) || !isAlive() || isolated() || workbenchServiceCommit || drillCooldown > 0
                 || (!onGround() && !isInWater()) || isInLava() || !player.mayBuild()) return false;
         if(!creative && !ready(workCost())) {
             if(thermalLocked() || heat() >= MAX_HEAT) notifyPilot(player, Component.literal("机甲过热锁定，冷却至 400 后恢复"));
             else if(wear() >= MAX_WEAR) notifyPilot(player, Component.literal("机甲磨损耗尽，请先维修"));
-            else if(energy() < workCost()) notifyPilot(player, Component.literal("机甲电量不足，无法驱动工程臂"));
+            else if(energy() < actionEnergy(workCost())) notifyPilot(player, Component.literal("机甲电量不足，无法驱动工程臂"));
             return false;
         }
         Vec3 from = player.getEyePosition(); double reach = Math.max(workReach(), player.blockInteractionRange());
@@ -1360,6 +1409,12 @@ public final class BestMechEntity extends PathfinderMob {
         if (!duplicateImpact(source, true)) hurtHull(source, damage);
     }
     private boolean hurtHull(DamageSource source, float damage) {
+        if (source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)
+                || source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)) {
+            discard();
+            return true;
+        }
+        if (wrecked()) return false;
         if(hasUpgrade(BestMechProgression.ARMOR)||hasUpgrade(BestMechProgression.ZHENYUAN)) damage*=.75f;
         return super.hurt(source,combatSystems.reduceDamage(source, damage));
     }
@@ -1393,7 +1448,7 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public Component status() {
         return Component.literal("工程机甲 · " + energy() + "/" + capacity() + " XH · 热 " + heat() + "/1000 · 磨损 " + wear() + "/2400 · 结构 "
-                + getHealth() + "/" + getMaxHealth() + " · " + (isolated() ? "已隔离" : "已接通") + (entityData.get(LOCKED) ? " · 热锁定（400恢复）" : "")
+                + hullHealth() + "/" + getMaxHealth() + " · " + (isolated() ? "已隔离" : "已接通") + (entityData.get(LOCKED) ? " · 热锁定（400恢复）" : "")
                 + " · 工时 " + workTicks + "/100 · 工程臂冷却 " + drillCooldown + "/" + Math.max(20, Math.max(workCooldown(), drillCooldown)) + "t")
                 .append(Component.literal(" · 扩展槽 " + Integer.bitCount(rackMask()) + "/" + RACK_SIZE))
                 .append(Component.literal(" · ")).append(supportsBody() ? BestMechBodies.installed(bodyKey()) : getName())
@@ -1483,6 +1538,7 @@ public final class BestMechEntity extends PathfinderMob {
             }
             return InteractionResult.CONSUME;
         }
+        if (wrecked()) { player.displayClientMessage(repairHint(), true); return InteractionResult.CONSUME; }
         if(held.is(CatalogueContent.item("steel")) && isAlive() && (wear() > 0 || getHealth() < getMaxHealth())) {
             entityData.set(WEAR, Math.max(0, wear() - 200)); setHealth(Math.min(getMaxHealth(), getHealth() + 5)); held.shrink(1);
             player.displayClientMessage(status(), false); return InteractionResult.CONSUME;

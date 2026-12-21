@@ -1,12 +1,16 @@
 {
-  "type": "minecraft:smelting",
-  "category": "misc",
-  "ingredient": {
+  "type": "starfall_blueprint:alloy_mixing",
+  "base": {
     "item": "minecraft:clay_ball"
   },
-  "result": {
-    "id": "starfall_blueprint:ceramic"
+  "base_count": 3,
+  "additive": {
+    "tag": "minecraft:sand"
   },
-  "experience": 0.0,
-  "cookingtime": 200
+  "additive_count": 1,
+  "result": {
+    "id": "starfall_blueprint:ceramic",
+    "count": 3
+  },
+  "duration": 200
 }

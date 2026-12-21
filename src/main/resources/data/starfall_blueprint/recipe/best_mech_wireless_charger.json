@@ -1,26 +1,25 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "ingredients": [
-    {
+  "pattern": [
+    " L ",
+    "SCS",
+    "RSR"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:lightning_rod"
+    },
+    "S": {
       "item": "starfall_blueprint:ordinary_steel"
     },
-    {
+    "C": {
       "item": "starfall_blueprint:conductor"
     },
-    {
+    "R": {
       "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "starfall_blueprint:ordinary_steel"
-    },
-    {
-      "item": "starfall_blueprint:ordinary_steel"
     }
-  ],
+  },
   "result": {
     "id": "starfall_blueprint:best_mech_wireless_charger",
     "count": 1

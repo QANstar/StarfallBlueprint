@@ -34,11 +34,11 @@ public final class StructuralGameTests {
     @GameTest(template = "empty")
     public static void ordinaryMaterialRecipeBudgets(GameTestHelper h) {
         Object[][] cases = {
-            {"iron_plate", 2, CraftingInput.of(1, 2, List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT)))},
-            {"iron_fasteners", 3, input(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT))},
+            {"iron_plate", 2, CraftingInput.of(2, 2, List.of(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.COBBLESTONE), new ItemStack(Items.COBBLESTONE)))},
+            {"iron_fasteners", 3, CraftingInput.of(2, 2, List.of(new ItemStack(Items.IRON_NUGGET), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.IRON_NUGGET)))},
             {"insulation", 2, input(new ItemStack(Items.PAPER), CatalogueContent.stack("boron", 1))},
-            {"binder", 2, input(new ItemStack(Items.WHEAT), new ItemStack(Items.CLAY_BALL))},
-            {"control_board", 1, input(new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.REDSTONE), new ItemStack(Items.GLASS), new ItemStack(Items.PAPER))},
+            {"binder", 4, CraftingInput.of(2, 2, List.of(new ItemStack(Items.WHEAT), new ItemStack(Items.CLAY_BALL), new ItemStack(Items.CLAY_BALL), new ItemStack(Items.WHEAT)))},
+            {"control_board", 1, CraftingInput.of(2, 2, List.of(new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.REDSTONE), new ItemStack(Items.GLASS), new ItemStack(Items.PAPER)))},
             {"circuit_breaker", 1, input(new ItemStack(Items.IRON_INGOT), new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.REDSTONE), item("insulation"))},
             {"ceramic_sheath", 2, input(item("ceramic"), CatalogueContent.stack("titan",1))},
             {"steel_fasteners", 1, input(item("ordinary_steel"))},
@@ -53,7 +53,7 @@ public final class StructuralGameTests {
         }
         h.assertTrue(!recipe(h, "iron_plate").matches(input(new ItemStack(Items.IRON_INGOT)), h.getLevel()), "Single ingot remains the vanilla nugget recipe");
         h.assertTrue(h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input(new ItemStack(Items.COPPER_INGOT)), h.getLevel()).isEmpty(), "Copper plate cannot be hand-crafted on a workbench");
-        h.assertTrue(!recipe(h, "control_board").matches(input(new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.REDSTONE), new ItemStack(Items.GLASS), crystal()), h.getLevel()), "Valid Q0 cannot replace paper in a board");
+        h.assertTrue(!recipe(h, "control_board").matches(CraftingInput.of(2, 2, List.of(new ItemStack(Items.COPPER_INGOT), new ItemStack(Items.REDSTONE), new ItemStack(Items.GLASS), crystal())), h.getLevel()), "Valid Q0 cannot replace paper in a board");
         h.succeed();
     }
 
@@ -110,7 +110,7 @@ public final class StructuralGameTests {
         furnace.setItem(2, ItemStack.EMPTY); furnace.setItem(0, new ItemStack(Items.CLAY_BALL));
         furnace.setItem(1, portion("carbon_portion", 20));
         for (int i = 0; i < 200; i++) AbstractFurnaceBlockEntity.serverTick(h.getLevel(), furnace.getBlockPos(), furnace.getBlockState(), furnace);
-        h.assertTrue(furnace.getItem(2).is(StarfallBlueprint.structural("ceramic")) && furnace.getItem(2).getCount() == 1, "Fractional carbon fuel fires the actual ceramic recipe");
+        h.assertTrue(furnace.getItem(2).is(Items.BRICK) && furnace.getItem(2).getCount() == 1, "Vanilla furnace smelting clay_ball remains vanilla brick");
         h.succeed();
     }
 

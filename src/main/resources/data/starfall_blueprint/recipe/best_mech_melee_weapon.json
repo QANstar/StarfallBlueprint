@@ -1,26 +1,25 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "ingredients": [
-    {
+  "pattern": [
+    " SS",
+    "ICS",
+    "R  "
+  ],
+  "key": {
+    "S": {
       "item": "starfall_blueprint:ordinary_steel"
     },
-    {
-      "item": "starfall_blueprint:conductor"
-    },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
+    "I": {
       "item": "minecraft:iron_ingot"
     },
-    {
-      "item": "starfall_blueprint:ordinary_steel"
+    "C": {
+      "item": "starfall_blueprint:conductor"
     },
-    {
-      "item": "starfall_blueprint:ordinary_steel"
+    "R": {
+      "item": "minecraft:redstone"
     }
-  ],
+  },
   "result": {
     "id": "starfall_blueprint:best_mech_melee_weapon",
     "count": 1

@@ -1,8 +1,8 @@
 package cn.starfall.blueprint.test;
 
-import cn.starfall.blueprint.ReinforcedSmithingRecipe;
-import cn.starfall.blueprint.StarfallBlueprint;
+import cn.starfall.blueprint.*;
 import io.netty.buffer.Unpooled;
+import java.util.*;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -10,7 +10,7 @@ import net.minecraft.network.protocol.game.ClientboundUpdateRecipesPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.SmithingRecipeInput;
+import net.minecraft.world.item.crafting.*;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -43,5 +43,105 @@ public final class RecipeSyncGameTests {
         } finally {
             buffer.release();
         }
+    }
+
+    private static ItemStack sampleFor(Ingredient ingredient) {
+        if (ingredient.isEmpty()) return ItemStack.EMPTY;
+        ItemStack[] items = ingredient.getItems();
+        if (items.length == 0) return ItemStack.EMPTY;
+        ItemStack stack = items[0].copyWithCount(1);
+        if (stack.is(StarfallBlueprint.CRYSTAL.get())) {
+            stack.set(StarfallBlueprint.BATCH.get(), MaterialBatch.crystal(100));
+            stack.set(CatalogueContent.QUALITY.get(), new MaterialQuality(90, 100, 0, 0, true, "common"));
+        } else if (CatalogueContent.matches("anima_basic", stack)) {
+            stack.set(CatalogueContent.QUALITY.get(), new MaterialQuality(90, 100, 0, 0, true, "anima"));
+        }
+        return stack;
+    }
+
+    private static boolean ingredientsOverlap(Ingredient a, Ingredient b) {
+        if (a.isEmpty() || b.isEmpty()) return false;
+        for (ItemStack s : a.getItems()) if (b.test(s)) return true;
+        for (ItemStack s : b.getItems()) if (a.test(s)) return true;
+        return false;
+    }
+
+    @GameTest(template = "empty")
+    public static void noRecipeConflictsWithVanillaOrSelf(GameTestHelper h) {
+        var level = h.getLevel();
+        var manager = level.getRecipeManager();
+        List<String> conflicts = new ArrayList<>();
+
+        // 1. Vanilla clay_ball smelting must still produce vanilla brick (regression guard for ceramic).
+        var clayMatches = manager.getRecipesFor(RecipeType.SMELTING, new SingleRecipeInput(new ItemStack(Items.CLAY_BALL)), level);
+        h.assertTrue(clayMatches.size() == 1 && clayMatches.getFirst().value().getResultItem(level.registryAccess()).is(Items.BRICK),
+                "Smelting clay_ball must resolve uniquely to minecraft:brick; got " + clayMatches.stream().map(r -> r.id().toString()).toList());
+
+        // 2. Cooking recipes (smelting, blasting, smoking, campfire) must never collide with vanilla or another mod recipe.
+        for (RecipeType<? extends AbstractCookingRecipe> type : List.of(
+                RecipeType.SMELTING, RecipeType.BLASTING, RecipeType.SMOKING, RecipeType.CAMPFIRE_COOKING)) {
+            var all = manager.getAllRecipesFor(type);
+            for (var modHolder : all) {
+                if (!modHolder.id().getNamespace().equals(StarfallBlueprint.ID)) continue;
+                var ingredients = modHolder.value().getIngredients();
+                if (ingredients.isEmpty()) continue;
+                Ingredient modIng = ingredients.getFirst();
+                for (var other : all) {
+                    if (other.id().equals(modHolder.id())) continue;
+                    if (other.value().getIngredients().isEmpty()) continue;
+                    if (ingredientsOverlap(modIng, other.value().getIngredients().getFirst())) {
+                        conflicts.add(type + ": " + modHolder.id() + " <-> " + other.id());
+                    }
+                }
+            }
+        }
+
+        // 3. Alloy furnace recipes must not overlap each other.
+        var alloys = manager.getAllRecipesFor(StarfallBlueprint.ALLOY_TYPE.get());
+        for (int i = 0; i < alloys.size(); i++) {
+            var a = alloys.get(i);
+            for (int j = i + 1; j < alloys.size(); j++) {
+                var b = alloys.get(j);
+                if (ingredientsOverlap(a.value().base(), b.value().base())
+                        && ingredientsOverlap(a.value().additive(), b.value().additive())) {
+                    conflicts.add("alloy: " + a.id() + " <-> " + b.id());
+                }
+            }
+        }
+
+        // 4. Every StarfallBlueprint crafting recipe must resolve uniquely in Minecraft's real RecipeManager.
+        int checkedCrafting = 0;
+        for (var holder : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
+            if (!holder.id().getNamespace().equals(StarfallBlueprint.ID)) continue;
+            CraftingRecipe recipe = holder.value();
+            CraftingInput sample = null;
+            if (recipe instanceof ShapedRecipe shaped) {
+                List<ItemStack> grid = shaped.getIngredients().stream().map(RecipeSyncGameTests::sampleFor).toList();
+                sample = CraftingInput.of(shaped.getWidth(), shaped.getHeight(), grid);
+            } else if (recipe instanceof ShapelessRecipe shapeless) {
+                List<ItemStack> items = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
+                var ings = shapeless.getIngredients();
+                for (int i = 0; i < ings.size() && i < 9; i++) items.set(i, sampleFor(ings.get(i)));
+                sample = CraftingInput.of(3, 3, items);
+            } else if (recipe instanceof CatalogueCraftingRecipe catRecipe) {
+                var def = CatalogueContent.recipe(catRecipe.id);
+                if (!CatalogueContent.isRecipeEnabled(def)) continue;
+                var layout = catRecipe.automaticCraftingLayout();
+                List<ItemStack> grid = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
+                var ings = layout.ingredients();
+                for (int i = 0; i < ings.size() && i < 9; i++) grid.set(i, sampleFor(ings.get(i)));
+                sample = CraftingInput.of(3, 3, grid);
+            }
+            if (sample == null) continue;
+            checkedCrafting++;
+            var matches = manager.getRecipesFor(RecipeType.CRAFTING, sample, level);
+            if (matches.size() != 1 || !matches.getFirst().id().equals(holder.id())) {
+                conflicts.add("crafting: " + holder.id() + " matched " + matches.stream().map(r -> r.id().toString()).toList());
+            }
+        }
+
+        h.assertTrue(checkedCrafting > 150, "Expected to verify >150 mod crafting recipes, checked " + checkedCrafting);
+        h.assertTrue(conflicts.isEmpty(), "Detected recipe conflicts (" + conflicts.size() + "): " + conflicts);
+        h.succeed();
     }
 }

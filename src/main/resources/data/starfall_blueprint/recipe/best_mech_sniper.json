@@ -1,32 +1,31 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "ingredients": [
-    {
+  "pattern": [
+    "SSS",
+    "CDQ",
+    "RIR"
+  ],
+  "key": {
+    "S": {
       "item": "starfall_blueprint:ordinary_steel"
     },
-    {
+    "C": {
       "item": "starfall_blueprint:conductor"
     },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "starfall_blueprint:ordinary_steel"
-    },
-    {
-      "item": "starfall_blueprint:ordinary_steel"
-    },
-    {
+    "D": {
       "item": "minecraft:diamond"
     },
-    {
+    "Q": {
+      "item": "minecraft:quartz"
+    },
+    "R": {
       "item": "minecraft:redstone"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
     }
-  ],
+  },
   "result": {
     "id": "starfall_blueprint:best_mech_sniper",
     "count": 1

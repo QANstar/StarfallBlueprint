@@ -1,32 +1,28 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "equipment",
-  "ingredients": [
-    {
+  "pattern": [
+    "SXS",
+    "RCR",
+    "SDS"
+  ],
+  "key": {
+    "S": {
       "item": "starfall_blueprint:ordinary_steel"
     },
-    {
+    "X": {
+      "item": "minecraft:shield"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "C": {
       "item": "starfall_blueprint:conductor"
     },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "item": "minecraft:iron_ingot"
-    },
-    {
-      "item": "starfall_blueprint:ordinary_steel"
-    },
-    {
-      "item": "starfall_blueprint:ordinary_steel"
-    },
-    {
+    "D": {
       "item": "minecraft:diamond"
-    },
-    {
-      "item": "minecraft:redstone"
     }
-  ],
+  },
   "result": {
     "id": "starfall_blueprint:best_mech_defense_drone",
     "count": 1

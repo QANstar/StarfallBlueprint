@@ -4,7 +4,7 @@
   "pattern": [
     "SCS",
     "BDB",
-    "SFS"
+    "EFE"
   ],
   "key": {
     "S": {
@@ -18,6 +18,9 @@
     },
     "D": {
       "item": "starfall_blueprint:laminar_alloy"
+    },
+    "E": {
+      "item": "starfall_blueprint:iron_fasteners"
     },
     "F": {
       "item": "starfall_blueprint:machine_frame"

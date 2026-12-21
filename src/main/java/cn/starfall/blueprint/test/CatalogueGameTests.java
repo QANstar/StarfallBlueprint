@@ -29,7 +29,7 @@ public final class CatalogueGameTests {
 
     @GameTest(template="empty")
     public static void everyCatalogueWorkbenchRecipeIsExecutable(GameTestHelper h){
-        var existing=Set.of("ST-01","ST-02","ST-03","ST-04","ST-05","ST-06","ST-07","ST-08","ST-09","ST-11","ST-12","ST-13","ST-14","MC-C01","MC-M01","PC-M03","EN-T01","SV-M03","CB-01","CB-02","CB-03","CB-05");
+        var existing=Set.of("ST-01","ST-02","ST-03","ST-04","ST-05","ST-06","ST-07","ST-08","ST-09","ST-11","ST-12","ST-13","ST-14","MC-C01","MC-M01","PC-M03","PC-M13","EN-T01","SV-M03","CB-01","CB-02","CB-03","CB-05");
         Set<String> expected=new HashSet<>(),verified=new HashSet<>();
         for(var r:CatalogueContent.RECIPES.values())if(r.get("station").getAsString().equals("workbench")&&r.has("craft")&&!r.get("id").getAsString().startsWith("V-")&&!existing.contains(r.get("id").getAsString())&&CatalogueContent.isRecipeEnabled(r))expected.add(r.get("id").getAsString());
         for(var holder:h.getLevel().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING))if(holder.value()instanceof CatalogueCraftingRecipe recipe){
@@ -46,7 +46,7 @@ public final class CatalogueGameTests {
             var out=recipe.assemble(input,h.getLevel().registryAccess());var expectedOutput=d.getAsJsonArray("outputs").get(0);h.assertTrue(CatalogueContent.matches(CatalogueContent.key(expectedOutput),out)&&out.getCount()==CatalogueContent.qty(expectedOutput),"Wrong result: "+recipe.id);
             var remaining=recipe.getRemainingItems(input);h.assertTrue(remaining.stream().allMatch(ItemStack::isEmpty),"Catalogue assembly must not duplicate containers: "+recipe.id);h.assertTrue(verified.add(recipe.id),"Duplicate catalogue recipe: "+recipe.id);
         }
-        h.assertTrue(expected.size()==114&&verified.equals(expected),"All 114 active workbench recipes must load and execute: expected="+expected+" verified="+verified);h.succeed();
+        h.assertTrue(expected.size()==113&&verified.equals(expected),"All 113 active workbench recipes must load and execute: expected="+expected+" verified="+verified);h.succeed();
     }
     @GameTest(template="empty")
     public static void everyIndustrialProcessSurvivesReloadAndConservesInputs(GameTestHelper h){

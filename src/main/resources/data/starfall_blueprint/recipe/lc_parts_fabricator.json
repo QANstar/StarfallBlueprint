@@ -4,7 +4,7 @@
   "pattern": [
     "SCS",
     "BDB",
-    "SFS"
+    "PFP"
   ],
   "key": {
     "S": {
@@ -18,6 +18,9 @@
     },
     "D": {
       "item": "starfall_blueprint:laminar_alloy"
+    },
+    "P": {
+      "item": "minecraft:piston"
     },
     "F": {
       "item": "starfall_blueprint:machine_frame"

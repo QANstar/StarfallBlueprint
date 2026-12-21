@@ -123,4 +123,22 @@ public final class AlloyGameTests {
         h.assertTrue(restored.getItem(3).getCount()==3 && restored.getItem(0).getCount()==21 && restored.getItem(1).getCount()==7 && restored.fuelTicks==1400,"Relocation never charges the reserved ingredients twice");
         h.succeed();
     }
+    @GameTest(template="empty")
+    public static void ceramicAlloyRecipeUsesClayAndSand(GameTestHelper h) {
+        for (Item sand : new Item[]{Items.SAND, Items.RED_SAND}) {
+            h.setBlock(POS, Blocks.AIR);
+            h.setBlock(POS, StarfallBlueprint.ALLOY_FURNACE.get());
+            var be = (AlloyFurnaceBlockEntity) h.getBlockEntity(POS);
+            h.assertTrue(be.canPlaceItem(0, new ItemStack(Items.CLAY_BALL)) && be.canPlaceItem(1, new ItemStack(sand)),
+                "Alloy furnace must accept clay_ball and " + sand + " for ceramic");
+            be.setItem(0, new ItemStack(Items.CLAY_BALL, 3));
+            be.setItem(1, new ItemStack(sand, 1));
+            be.setItem(2, new ItemStack(Items.COAL));
+            ticks(be, 200);
+            h.assertTrue(be.getItem(0).isEmpty() && be.getItem(1).isEmpty()
+                && be.getItem(3).is(StarfallBlueprint.structural("ceramic")) && be.getItem(3).getCount() == 3,
+                "3 clay + 1 " + sand + " must yield 3 ceramic in 200 ticks");
+        }
+        h.succeed();
+    }
 }

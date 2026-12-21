@@ -35,9 +35,9 @@ public final class PressGameTests {
     private static int output(IndustryBlockEntity be,Item item){return be.stock.subList(9,13).stream().filter(s->s.is(item)).mapToInt(ItemStack::getCount).sum();}
     @GameTest(template="empty")
     public static void manualPlateStartupAndOneBlockPressConserveBothMetals(GameTestHelper h){
-        var input=CraftingInput.of(1,2,List.of(new ItemStack(Items.IRON_INGOT),new ItemStack(Items.IRON_INGOT)));
+        var input=CraftingInput.of(2,2,List.of(new ItemStack(Items.IRON_INGOT),new ItemStack(Items.IRON_INGOT),new ItemStack(Items.COBBLESTONE),new ItemStack(Items.COBBLESTONE)));
         var manual=h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING,input,h.getLevel()).orElseThrow().value().assemble(input,h.getLevel().registryAccess());
-        h.assertTrue(manual.is(StarfallBlueprint.structural("iron_plate"))&&manual.getCount()==2,"Two vertical iron ingots still make two plates without any machine");
+        h.assertTrue(manual.is(StarfallBlueprint.structural("iron_plate"))&&manual.getCount()==2,"Two iron ingots hammered on two cobblestone still make two plates without any machine");
         var be=machine(h);be.stock.set(0,new ItemStack(Items.IRON_INGOT,2));be.stock.set(1,new ItemStack(Items.COPPER_INGOT));be.setPower(3000);
         for(int i=0;i<120;i++)IndustryProcessing.tick(be);
         h.assertTrue(output(be,StarfallBlueprint.structural("iron_plate"))==2&&output(be,StarfallBlueprint.structural("copper_plate"))==1&&be.getPower()==0&&be.stock.subList(0,9).stream().allMatch(ItemStack::isEmpty),"Single-block press automatically converts three ingots to exactly three plates for 3000 XH");

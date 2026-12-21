@@ -419,8 +419,7 @@
       "recipes": [],
       "uses": [
         "ST-06",
-        "ST-08",
-        "SF-ST-06"
+        "ST-08"
       ],
       "primary_recipe": "",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -543,7 +542,8 @@
       ],
       "uses": [
         "V-GLASS",
-        "SF-V-GLASS"
+        "SF-V-GLASS",
+        "ST-06"
       ],
       "primary_recipe": "CR-R02",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -1719,8 +1719,7 @@
       "category": "材料",
       "subcategory": "常规部件",
       "recipes": [
-        "ST-06",
-        "SF-ST-06"
+        "ST-06"
       ],
       "uses": [
         "ST-12",
@@ -1736,7 +1735,7 @@
       "purpose": {
         "summary": "制作耐温护套、扩批模块与工程陶材",
         "benefit": "为热设备和隔离结构提供普通材料。",
-        "operation": "1黏土球烧成1份陶瓷，后续配方整份消耗。",
+        "operation": "在合金炉用3黏土球与1沙子烧成3份普通陶瓷，后续配方整份消耗。",
         "targets": [
           "sheath",
           "laminate_jig",
@@ -12714,6 +12713,25 @@
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABMklEQVR4nGNgoAcQE1P6j0uOkRiNuw7vYnCzdcOQf/XqHiNWA4JUrf4f+fgCrHHH3hMMp46dYTCzMsFQ19dQh+kCkOa1t7YxBKt5MTCYm6HIPbx+A0w/fnwLuwuCoJrfzTRkEHI2ZAj2egE3BKQZWSNMDxM2zSDwbu95hrXbJBgYTp7C8DcynxHdBeH6zxhcXBDCMJeAwgQdYHhBTEzpvw2/BAMuQ8wKs3AHopiY0n9QqDc1TwE7G5chD/n44AEJd4EYsmYYwGMIyDuwsGBC1rx2cTPDpZOHIKrNzRhWXpRi2LMHkghBNEjzutvHGJEDkgVEgBILCKiq2aOGEsgQcCw8AxsG0owekGADYEDP3A5FEhz3oNDHoRkEGEFekJVVwyYHDyiskjADQASu3EZIM0gNAFMhqgaUbF91AAAAAElFTkSuQmCC"
+    },
+    "iron_nugget": {
+      "id": "iron_nugget",
+      "name": "铁粒",
+      "unit": "件",
+      "icon": "raw",
+      "note": "",
+      "external": true,
+      "mass": 100,
+      "vanilla": true,
+      "catalogue": false,
+      "category": "材料",
+      "subcategory": "普通材料",
+      "recipes": [],
+      "uses": [
+        "ST-03"
+      ],
+      "primary_recipe": "",
+      "acquisition": "按原版合成、采集或烧炼取得；本图册未另设制造配方。"
     }
   },
   "recipes": [
@@ -12874,6 +12892,10 @@
         {
           "item": "iron",
           "qty": 2
+        },
+        {
+          "item": "stone",
+          "qty": 2
         }
       ],
       "outputs": [
@@ -12886,7 +12908,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "两铁锭竖排；每份成本1铁，避开原版拆铁粒及压力板。",
+      "note": "2铁锭配2圆石2x2锤制成形，避开原版与其他模组铁棒/压力板冲突；后期可改用辊压机。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -12897,13 +12919,19 @@
             "item": "iron",
             "qty": 1
           },
-          null,
-          null,
           {
             "item": "iron",
             "qty": 1
           },
           null,
+          {
+            "item": "stone",
+            "qty": 1
+          },
+          {
+            "item": "stone",
+            "qty": 1
+          },
           null,
           null,
           null,
@@ -12922,7 +12950,11 @@
       "inputs": [
         {
           "item": "iron",
-          "qty": 3
+          "qty": 2
+        },
+        {
+          "item": "iron_nugget",
+          "qty": 2
         }
       ],
       "outputs": [
@@ -12935,7 +12967,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "三铁锭横排，每组成本1铁。",
+      "note": "2铁锭与2铁粒交错2x2成形，避开横排三铁锭冲突。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -12943,11 +12975,7 @@
         "mode": "定形九宫格",
         "cells": [
           {
-            "item": "iron",
-            "qty": 1
-          },
-          {
-            "item": "iron",
+            "item": "iron_nugget",
             "qty": 1
           },
           {
@@ -12955,7 +12983,14 @@
             "qty": 1
           },
           null,
-          null,
+          {
+            "item": "iron",
+            "qty": 1
+          },
+          {
+            "item": "iron_nugget",
+            "qty": 1
+          },
           null,
           null,
           null,
@@ -13027,25 +13062,29 @@
     {
       "id": "ST-06",
       "name": "基础陶瓷烧成",
-      "station": "furnace",
+      "station": "alloy_furnace",
       "unlock": "PUB-02",
       "inputs": [
         {
           "item": "clay",
+          "qty": 3
+        },
+        {
+          "item": "sand",
           "qty": 1
         }
       ],
       "outputs": [
         {
           "item": "ceramic",
-          "qty": 1
+          "qty": 3
         }
       ],
       "kind": "部件",
       "seconds": 10,
       "energy": 40000,
       "tools": [],
-      "note": "",
+      "note": "合金炉两格原料放3黏土球与1沙子，燃料格另加煤/木炭或通电。10秒出3份普通陶瓷，不占用原版熔炉烧红砖配方。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -13112,29 +13151,29 @@
       "inputs": [
         {
           "item": "wheat",
-          "qty": 1
+          "qty": 2
         },
         {
           "item": "clay",
-          "qty": 1
+          "qty": 2
         }
       ],
       "outputs": [
         {
           "item": "binder",
-          "qty": 2
+          "qty": 4
         }
       ],
       "kind": "部件",
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "1小麦＋1黏土球出2份普通粘结剂；不要求黏液或战斗掉落。 配方已按钛硼分阶段规则调整，以本投料表完整件数为准。",
+      "note": "2小麦＋2黏土球2x2交错制4份普通粘结剂；单份成本不变且避开双料无序冲突。",
       "quality": "",
       "inherited": false,
       "balance": false,
       "craft": {
-        "mode": "无序九宫格",
+        "mode": "定形九宫格",
         "cells": [
           {
             "item": "wheat",
@@ -13145,15 +13184,21 @@
             "qty": 1
           },
           null,
-          null,
-          null,
+          {
+            "item": "clay",
+            "qty": 1
+          },
+          {
+            "item": "wheat",
+            "qty": 1
+          },
           null,
           null,
           null,
           null
         ],
         "tools": [],
-        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+        "note": "按图排列；每个非空格每次消耗1件。"
       },
       "automatic": true
     },
@@ -13243,15 +13288,13 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "铜锭、红石粉、玻璃和纸各一份，制成基础控制板。",
+      "note": "铜锭、红石粉、玻璃和纸按2x2定形排列，制成基础控制板。",
       "quality": "",
       "inherited": false,
       "balance": false,
       "progression_stage": "P1：基础自动化",
       "craft": {
-        "mode": "无序九宫格",
-        "tools": [],
-        "note": "每件材料放一格，位置不限。",
+        "mode": "定形九宫格",
         "cells": [
           {
             "item": "copper",
@@ -13261,6 +13304,7 @@
             "item": "redstone",
             "qty": 1
           },
+          null,
           {
             "item": "glass",
             "qty": 1
@@ -13272,9 +13316,10 @@
           null,
           null,
           null,
-          null,
           null
-        ]
+        ],
+        "tools": [],
+        "note": "按图排列；每个非空格每次消耗1件。"
       },
       "automatic": true
     },
@@ -14605,11 +14650,11 @@
       "unlock": "PUB-05／ENR-03",
       "inputs": [
         {
-          "item": "copper",
-          "qty": 1
+          "item": "paper",
+          "qty": 2
         },
         {
-          "item": "paper",
+          "item": "copper",
           "qty": 1
         }
       ],
@@ -14623,15 +14668,17 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "用纸包裹铜锭，一次得到 4 段导线。每个网络共享 2048 XH/t。",
+      "note": "用两张纸夹裹铜锭，一次得到 4 段导线。每个网络共享 2048 XH/t。",
       "quality": "",
       "inherited": false,
       "balance": false,
       "craft": {
-        "mode": "无序九宫格",
-        "tools": [],
-        "note": "每件材料放一格，位置不限。",
+        "mode": "定形九宫格",
         "cells": [
+          {
+            "item": "paper",
+            "qty": 1
+          },
           {
             "item": "copper",
             "qty": 1
@@ -14645,9 +14692,10 @@
           null,
           null,
           null,
-          null,
           null
-        ]
+        ],
+        "tools": [],
+        "note": "按图排列；每个非空格每次消耗1件。"
       },
       "automatic": true,
       "progression_stage": "P1：基础自动化"
@@ -14660,29 +14708,29 @@
       "inputs": [
         {
           "item": "iron",
-          "qty": 1
+          "qty": 2
         },
         {
           "item": "glass",
-          "qty": 1
+          "qty": 2
         }
       ],
       "outputs": [
         {
           "item": "pipe",
-          "qty": 4
+          "qty": 8
         }
       ],
       "kind": "机器",
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "4段，每网络2000mB/秒共享；不凭空取水或冷却温水。",
+      "note": "2铁锭与2玻璃2x2交错得8段流体管，单段成本不变且避开双料冲突。",
       "quality": "",
       "inherited": false,
       "balance": false,
       "craft": {
-        "mode": "无序九宫格",
+        "mode": "定形九宫格",
         "cells": [
           {
             "item": "iron",
@@ -14693,15 +14741,21 @@
             "qty": 1
           },
           null,
-          null,
-          null,
+          {
+            "item": "glass",
+            "qty": 1
+          },
+          {
+            "item": "iron",
+            "qty": 1
+          },
           null,
           null,
           null,
           null
         ],
         "tools": [],
-        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+        "note": "按图排列；每个非空格每次消耗1件。"
       },
       "automatic": true
     },
@@ -15055,6 +15109,10 @@
         {
           "item": "quartz",
           "qty": 1
+        },
+        {
+          "item": "fix",
+          "qty": 1
         }
       ],
       "outputs": [
@@ -15067,12 +15125,12 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "100次PM-11；每次扣1，工具保留；不消耗钻石。",
+      "note": "铁锭、石英配普通紧固件组装，100次PM-11；每次扣1，工具保留；不消耗钻石。",
       "quality": "",
       "inherited": false,
       "balance": false,
       "craft": {
-        "mode": "无序九宫格",
+        "mode": "定形九宫格",
         "cells": [
           {
             "item": "iron",
@@ -15083,7 +15141,10 @@
             "qty": 1
           },
           null,
-          null,
+          {
+            "item": "fix",
+            "qty": 1
+          },
           null,
           null,
           null,
@@ -15091,7 +15152,7 @@
           null
         ],
         "tools": [],
-        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+        "note": "按图排列；每个非空格每次消耗1件。"
       },
       "automatic": true
     },
@@ -15103,6 +15164,10 @@
       "inputs": [
         {
           "item": "diamond",
+          "qty": 1
+        },
+        {
+          "item": "fix",
           "qty": 1
         },
         {
@@ -15120,31 +15185,34 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "100次切磨；PC-M09初装计入1个，补换不返旧磨头。",
+      "note": "钻石、紧固件与铁锭竖向装配，100次切磨；PC-M09初装计入1个，补换不返旧磨头。",
       "quality": "",
       "inherited": false,
       "balance": false,
       "craft": {
-        "mode": "无序九宫格",
+        "mode": "定形九宫格",
         "cells": [
+          null,
           {
             "item": "diamond",
             "qty": 1
           },
+          null,
+          null,
           {
-            "item": "iron",
+            "item": "fix",
             "qty": 1
           },
           null,
           null,
-          null,
-          null,
-          null,
-          null,
+          {
+            "item": "iron",
+            "qty": 1
+          },
           null
         ],
         "tools": [],
-        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+        "note": "按图排列；每个非空格每次消耗1件。"
       },
       "automatic": true
     },
@@ -18598,34 +18666,6 @@
       "automatic": false
     },
     {
-      "id": "SF-ST-06",
-      "name": "并列烧制：基础陶瓷烧成",
-      "station": "auto_furnace",
-      "unlock": "PUB-02；SV-M01",
-      "inputs": [
-        {
-          "item": "clay",
-          "qty": 2
-        }
-      ],
-      "outputs": [
-        {
-          "item": "ceramic",
-          "qty": 2
-        }
-      ],
-      "kind": "加工",
-      "seconds": 20,
-      "energy": 80000,
-      "tools": [],
-      "note": "基础机2路满载参考批；每路实际消耗一套原配方，仅一条有料也可运行（20秒／40kXH）。升级参数见熔炉配置表；物品经验值按实际完成次数结算一次，不凭拆机复制。",
-      "quality": "",
-      "inherited": false,
-      "balance": false,
-      "source_recipe": "ST-06",
-      "automatic": false
-    },
-    {
       "id": "SF-PM-10",
       "name": "耐温玻璃：改用合金混料炉",
       "station": "alloy_furnace",
@@ -18911,29 +18951,29 @@
       "inputs": [
         {
           "item": "wheat",
-          "qty": 1
+          "qty": 2
         },
         {
           "item": "slime",
-          "qty": 1
+          "qty": 2
         }
       ],
       "outputs": [
         {
           "item": "binder",
-          "qty": 4
+          "qty": 8
         }
       ],
       "kind": "部件",
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "用实际黏液球提高单批产量；小麦＋黏土的ST-08仍可满足全部普通设备，不强迫寻找黏液。",
+      "note": "2小麦＋2黏液球2x2交错制8份粘结剂；单批产量翻倍且避开双料无序冲突。",
       "quality": "",
       "inherited": false,
       "balance": false,
       "craft": {
-        "mode": "无序九宫格",
+        "mode": "定形九宫格",
         "cells": [
           {
             "item": "wheat",
@@ -18944,15 +18984,21 @@
             "qty": 1
           },
           null,
-          null,
-          null,
+          {
+            "item": "slime",
+            "qty": 1
+          },
+          {
+            "item": "wheat",
+            "qty": 1
+          },
           null,
           null,
           null,
           null
         ],
         "tools": [],
-        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+        "note": "按图排列；每个非空格每次消耗1件。"
       },
       "automatic": true
     },

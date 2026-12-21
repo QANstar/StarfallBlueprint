@@ -193,7 +193,7 @@ public final class EarlyMaterialsGameTests {
             Map<Item, Integer> budget = switch (product) {
                 case "substrate" -> Map.of(CatalogueContent.item("copper_plate"), 1, CatalogueContent.item("boron"), 1);
                 case "insulation" -> Map.of(Items.PAPER, 1, CatalogueContent.item("boron"), 1);
-                case "binder" -> Map.of(Items.WHEAT, 1, Items.CLAY_BALL, 1);
+                case "binder" -> Map.of(Items.WHEAT, 2, Items.CLAY_BALL, 2);
                 case "sheath" -> Map.of(CatalogueContent.item("ceramic"), 1, CatalogueContent.item("titan"), 1);
                 default -> Map.of();
             };
@@ -201,8 +201,9 @@ public final class EarlyMaterialsGameTests {
                 Map<Item, Integer> actual = new HashMap<>();
                 for (var entry : definition.getAsJsonArray("inputs"))
                     actual.merge(CatalogueContent.item(CatalogueContent.key(entry)), CatalogueContent.qty(entry), Integer::sum);
-                h.assertTrue(actual.equals(budget) && CatalogueContent.qty(definition.getAsJsonArray("outputs").get(0)) == 2,
-                    "Exact early structural whole-item inputs and two-item output: " + id + "; actual=" + actual);
+                int expectedOut = product.equals("binder") ? 4 : 2;
+                h.assertTrue(actual.equals(budget) && CatalogueContent.qty(definition.getAsJsonArray("outputs").get(0)) == expectedOut,
+                    "Exact early structural whole-item inputs and output budget: " + id + "; actual=" + actual);
             }
             var items = grid(definition);
             for (var item : items) if (!item.isEmpty())
@@ -269,7 +270,7 @@ public final class EarlyMaterialsGameTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void vanillaMaterialsPowerFirstAutomaticBatch(GameTestHelper h) {
         var budget = new HashMap<>(Map.of(Items.IRON_INGOT,4, Items.COPPER_INGOT,4, Items.REDSTONE,2,
-            Items.PAPER,2, Items.GLASS,1, Items.FURNACE,1, Items.CRAFTING_TABLE,1));
+            Items.PAPER,3, Items.GLASS,1, Items.FURNACE,1, Items.CRAFTING_TABLE,1));
         for (String key : List.of("board", "g01", "cable", "autocrafter")) {
             var definition = workbench(key);
             var input = CraftingInput.of(3,3,grid(definition));
@@ -290,8 +291,8 @@ public final class EarlyMaterialsGameTests {
         generator.stock.set(13, new ItemStack(Items.COAL));
         var crafter = (IndustryBlockEntity) h.getBlockEntity(POS.east());
         crafter.template = "starfall_blueprint:catalogue_en-c01";
-        crafter.setItem(0,new ItemStack(Items.COPPER_INGOT));
-        crafter.setItem(1,new ItemStack(Items.PAPER));
+        crafter.setItem(0,new ItemStack(Items.PAPER, 2));
+        crafter.setItem(1,new ItemStack(Items.COPPER_INGOT));
         h.runAfterDelay(60, () -> {
             h.assertTrue(outputCount(crafter,"cable")==4, "Coal through a single cable produces four more cables");
             h.assertTrue(generator.fuelHeat + generator.getPower() + crafter.getPower()==316000, "Batch uses exactly 4000 XH");

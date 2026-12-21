@@ -32,7 +32,7 @@ final class BestMechGeometry {
 
     enum Feature {
         EXTENSION, MOBILITY, ENDURANCE, FIRE_CONTROL, ARMOR, SUSTAINED_FIRE, ZHENYUAN, TIANPU, CHANGCHUAN,
-        SERVO, FLIGHT, REINFORCED, GENERATOR, FUSION, WIRELESS, RADIATOR, DRIVE, REPAIR, FRIENDLY_REPAIR,
+        SERVO, FLIGHT, REINFORCED, GENERATOR, FUSION, WIRELESS, RADIATOR, DRIVE,
         MAINTENANCE_DRONE, HEALING_DRONE, ATTACK_DRONE, DEFENSE_DRONE,
         TOOL_EMPTY, DRILL, EXCAVATOR, HEAVY_DRILL, HEAVY_EXCAVATOR, ARMORED_DRILL,
         LASER, MELEE, MACHINE_GUN, SNIPER, EXPLOSIVE, RAILGUN
@@ -367,8 +367,6 @@ final class BestMechGeometry {
         frame.child(DRIVE).box(GRAPHITE, x + 4.6f, y + 1.6f, z - 1.5f, 5.2f, 6.2f, 6.1f)
                 .box(shell, x + 4.4f, y + 1.3f, z - 1.45f, 5.6f, 2, 6.3f)
                 .box(AMBER_LAMP, x + 6.1f, y + 4.8f, z + 4.5f, 2.25f, 1.25f, .6f);
-        supportBox(frame.child(REPAIR), x - 5.3f, y, z, GOLD, AMBER_LAMP, false);
-        supportBox(frame.child(FRIENDLY_REPAIR), x - 5.3f, y, z, GREEN, MINT_LAMP, false);
         supportBox(frame.child(MAINTENANCE_DRONE), x - 5.3f, y, z, TEAL, CYAN_LAMP, true);
         supportBox(frame.child(HEALING_DRONE), x - 5.3f, y, z, IVORY, MINT_LAMP, true);
         supportBox(frame.child(ATTACK_DRONE), x + 6.5f, y - 2.5f, z, RED, AMBER_LAMP, true);

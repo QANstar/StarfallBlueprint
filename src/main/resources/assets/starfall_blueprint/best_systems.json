@@ -41,34 +41,6 @@
     "recipes": [],
     "uses": []
   },
-  "best_mech_repair_module": {
-    "id": "best_mech_repair_module",
-    "name": "自修维护模块",
-    "unit": "件",
-    "icon": "gear",
-    "note": "机甲维护/武装实物组件",
-    "external": false,
-    "vanilla": false,
-    "mass": 100,
-    "category": "贝斯特机械",
-    "subcategory": "机甲系统",
-    "recipes": [],
-    "uses": []
-  },
-  "best_mech_friendly_repair_module": {
-    "id": "best_mech_friendly_repair_module",
-    "name": "友机维修模块",
-    "unit": "件",
-    "icon": "gear",
-    "note": "机甲维护/武装实物组件",
-    "external": false,
-    "vanilla": false,
-    "mass": 100,
-    "category": "贝斯特机械",
-    "subcategory": "机甲系统",
-    "recipes": [],
-    "uses": []
-  },
   "best_mech_maintenance_drone": {
     "id": "best_mech_maintenance_drone",
     "name": "维护无人机组件",
@@ -86,20 +58,6 @@
   "best_mech_healing_drone": {
     "id": "best_mech_healing_drone",
     "name": "治疗无人机组件",
-    "unit": "件",
-    "icon": "gear",
-    "note": "机甲维护/武装实物组件",
-    "external": false,
-    "vanilla": false,
-    "mass": 100,
-    "category": "贝斯特机械",
-    "subcategory": "机甲系统",
-    "recipes": [],
-    "uses": []
-  },
-  "best_mech_medical_supply": {
-    "id": "best_mech_medical_supply",
-    "name": "机甲医疗物资",
     "unit": "件",
     "icon": "gear",
     "note": "机甲维护/武装实物组件",

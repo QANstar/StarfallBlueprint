@@ -15,7 +15,7 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** Unified live mech terminal: 4 core chassis slots, 3 upgrade chips, 27-45 cargo slots, 17-slot rack and quick service actions. */
+/** Unified live mech terminal: 4 core chassis slots, 3 upgrade chips, 27-45 cargo slots, 15-slot rack and quick service actions. */
 public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public static final int SLOT_BODY = 0, SLOT_CORE = 1, SLOT_LEGS = 2, SLOT_WIRELESS = 3;
     public static final int SLOT_FIRST_UPGRADE = 4, HARDWARE_SLOTS = 7;
@@ -26,16 +26,17 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public static final int ACTION_TOGGLE_RACK = 4;
     public static final int ACTION_FRIENDLY = 5, ACTION_TERRAIN = 6;
     public static final int ACTION_UPGRADE_BASE = 10; // 10..18 toggle install/remove upgrade index 0..8
+    public static final int ACTION_DRONE_BASE = 20;   // 20..23 toggle ATTACK/DEFENSE/MAINTENANCE/HEALING drones
 
     public static final int[] RACK_X = {
             18, 51, 84, 117,           // 0..3: drones
-            164, 198, 232, 266,        // 4..7: utility modules
-            18, 51, 84, 117,           // 8..11: engineering arms
-            159, 186, 213, 240, 267    // 12..16: weapons
+            186, 246,                  // 4..5: utility modules
+            18, 51, 84, 117,           // 6..9: engineering arms
+            159, 186, 213, 240, 267    // 10..14: weapons
     };
     public static final int[] RACK_Y = {
             53, 53, 53, 53,
-            53, 53, 53, 53,
+            53, 53,
             115, 115, 115, 115,
             115, 115, 115, 115, 115
     };
@@ -43,7 +44,6 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             BestMechCombatSystems.ATTACK_DRONE, BestMechCombatSystems.DEFENSE_DRONE,
             BestMechSupport.MAINTENANCE_DRONE, BestMechSupport.HEALING_DRONE,
             BestMechModules.RADIATOR, BestMechModules.DRIVE,
-            BestMechSupport.REPAIR, BestMechSupport.FRIENDLY_REPAIR,
             BestMechArms.DRILL, BestMechArms.EXCAVATOR,
             BestMechArms.HEAVY_DRILL, BestMechArms.HEAVY_EXCAVATOR,
             BestMechCombatSystems.MELEE, BestMechCombatSystems.MACHINE_GUN,
@@ -51,7 +51,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     };
     public static final int[] RACK_LIMITS = {
             BestMechDrones.LIMIT, BestMechDrones.LIMIT, BestMechDrones.LIMIT, BestMechDrones.LIMIT,
-            4, 2, 1, 1,
+            4, 2,
             1, 1, 1, 1,
             1, 1, 1, 1, 1
     };
@@ -162,8 +162,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         if (mech == null || rackIdx < 0 || rackIdx >= BestMechEntity.RACK_SIZE) return false;
         return switch (rackIdx) {
             case BestMechEntity.RACK_ATTACK_DRONE, BestMechEntity.RACK_DEFENSE_DRONE -> mech.combatCapable();
-            case BestMechEntity.RACK_MAINT_DRONE, BestMechEntity.RACK_HEAL_DRONE,
-                 BestMechEntity.RACK_REPAIR, BestMechEntity.RACK_FRIENDLY_REPAIR -> mech.engineeringCapable();
+            case BestMechEntity.RACK_MAINT_DRONE, BestMechEntity.RACK_HEAL_DRONE -> mech.engineeringCapable();
             case BestMechEntity.RACK_RADIATOR, BestMechEntity.RACK_DRIVE -> true;
             case BestMechEntity.RACK_DRILL, BestMechEntity.RACK_EXCAVATOR -> mech.engineeringCapable();
             case BestMechEntity.RACK_HEAVY_DRILL, BestMechEntity.RACK_HEAVY_EXCAVATOR -> mech.engineeringCapable() && mech.supportsAreaTools();
@@ -257,6 +256,13 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             var combat=mech.combatSystems();
             if (action==ACTION_FRIENDLY) combat.setFriendlyFire(!combat.friendlyFire());
             else combat.setTerrainDamage(!combat.terrainDamage());
+            return true;
+        }
+        if (action >= ACTION_DRONE_BASE && action < ACTION_DRONE_BASE + BestMechDrones.Kind.values().length) {
+            if (rackMode || !getCarried().isEmpty()
+                    || !mech.qualifiedFor(player) || player.isSpectator()
+                    || mech.getControllingPassenger()!=null && mech.getControllingPassenger()!=player) return false;
+            mech.toggleDrone(BestMechDrones.Kind.values()[action - ACTION_DRONE_BASE]);
             return true;
         }
         if (action == ACTION_TOGGLE_RACK) {

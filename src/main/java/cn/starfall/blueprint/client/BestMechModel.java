@@ -472,8 +472,6 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         int mask = 0;
         if (BestMechModules.RADIATOR.equals(utility)) mask |= 1 << BestMechEntity.RACK_RADIATOR;
         else if (BestMechModules.DRIVE.equals(utility)) mask |= 1 << BestMechEntity.RACK_DRIVE;
-        else if (BestMechSupport.REPAIR.equals(utility)) mask |= 1 << BestMechEntity.RACK_REPAIR;
-        else if (BestMechSupport.FRIENDLY_REPAIR.equals(utility)) mask |= 1 << BestMechEntity.RACK_FRIENDLY_REPAIR;
         else if (BestMechSupport.MAINTENANCE_DRONE.equals(utility)) mask |= 1 << BestMechEntity.RACK_MAINT_DRONE;
         else if (BestMechSupport.HEALING_DRONE.equals(utility)) mask |= 1 << BestMechEntity.RACK_HEAL_DRONE;
         if (BestMechCombatSystems.ATTACK_DRONE.equals(drone)) mask |= 1 << BestMechEntity.RACK_ATTACK_DRONE;
@@ -502,8 +500,6 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         if (BestMechCores.FUSION.equals(core)) active.add(Feature.FUSION);
         if ((rackMask & (1 << BestMechEntity.RACK_RADIATOR)) != 0) active.add(Feature.RADIATOR);
         if ((rackMask & (1 << BestMechEntity.RACK_DRIVE)) != 0) active.add(Feature.DRIVE);
-        if ((rackMask & (1 << BestMechEntity.RACK_REPAIR)) != 0) active.add(Feature.REPAIR);
-        if ((rackMask & (1 << BestMechEntity.RACK_FRIENDLY_REPAIR)) != 0) active.add(Feature.FRIENDLY_REPAIR);
         if ((rackMask & (1 << BestMechEntity.RACK_MAINT_DRONE)) != 0) active.add(Feature.MAINTENANCE_DRONE);
         if ((rackMask & (1 << BestMechEntity.RACK_HEAL_DRONE)) != 0) active.add(Feature.HEALING_DRONE);
         if (type != Platform.COMBAT) {

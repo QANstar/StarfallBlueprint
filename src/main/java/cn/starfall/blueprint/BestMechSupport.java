@@ -14,13 +14,10 @@ import net.minecraft.world.item.ItemStack;
 
 /** Server-authoritative maintenance and Changchuan support pulses. */
 public final class BestMechSupport {
-    public static final String REPAIR = "best_mech_repair_module";
-    public static final String FRIENDLY_REPAIR = "best_mech_friendly_repair_module";
     public static final String REPAIR_BEAM = "best_mech_repair_beam";
     private static final String LAST_PILOT = "BestSupportPilot";
     public static final String MAINTENANCE_DRONE = "best_mech_maintenance_drone";
     public static final String HEALING_DRONE = "best_mech_healing_drone";
-    public static final String MEDICAL_SUPPLY = "best_mech_medical_supply";
     public static final String CHANGCHUAN_ENABLED = "BestChangchuanSupportEnabled";
     public static final int CHANGCHUAN_COST = 3000;
     public static final int CHANGCHUAN_INTERVAL = 40;
@@ -45,7 +42,7 @@ public final class BestMechSupport {
     }
 
     public static boolean isModule(String key) {
-        return REPAIR.equals(key) || FRIENDLY_REPAIR.equals(key) || MAINTENANCE_DRONE.equals(key) || HEALING_DRONE.equals(key);
+        return MAINTENANCE_DRONE.equals(key) || HEALING_DRONE.equals(key);
     }
     /** No neutral mobs, unoccupied mechs or ownerless pets qualify as allies. */
     public static boolean isFriendly(BestMechEntity source, LivingEntity target) {
@@ -80,20 +77,18 @@ public final class BestMechSupport {
                 changchuanPulse(level, mech, pilot);
             return;
         }
-        int maintCount = mech.droneCountOf(BestMechDrones.Kind.MAINTENANCE);
-        int healCount = mech.droneCountOf(BestMechDrones.Kind.HEALING);
-        boolean hasRepair = mech.hasRepairModule();
-        boolean hasFriendly = mech.hasFriendlyRepairModule();
+        int maintCount = BestMechDrones.count(mech, BestMechDrones.Kind.MAINTENANCE);
+        int healCount = BestMechDrones.count(mech, BestMechDrones.Kind.HEALING);
         // Run medical drone pulse independently when healing drones are installed
         if (healCount > 0 && mech.tickCount % Math.ceilDiv(40, healCount) == 0) {
             runSupportPulse(level, mech, 10, true, false, false, true);
         }
-        // Run maintenance / repair pulse independently
+        // Run maintenance / repair pulse independently (maintenance drones repair both self and allies)
         int repairCount = Math.max(1, maintCount);
-        if ((builtin || hasRepair || hasFriendly || maintCount > 0) && mech.tickCount % Math.ceilDiv(40, repairCount) == 0) {
-            double radius = maintCount > 0 ? 10 : builtin ? 5 : 4;
-            boolean allowSelf = builtin || hasRepair;
-            boolean allowAllyMech = maintCount > 0 || hasFriendly;
+        if ((builtin || maintCount > 0) && mech.tickCount % Math.ceilDiv(40, repairCount) == 0) {
+            double radius = maintCount > 0 ? 10 : 5;
+            boolean allowSelf = builtin || maintCount > 0;
+            boolean allowAllyMech = maintCount > 0;
             runSupportPulse(level, mech, radius, false, allowSelf, allowAllyMech, maintCount > 0);
         }
     }
@@ -106,16 +101,14 @@ public final class BestMechSupport {
                             : target == mech ? allowSelf : (target instanceof BestMechEntity && allowAllyMech))
                         && mech.hasLineOfSight(target));
         if (!medical && allowSelf && mech.getHealth() < mech.getMaxHealth() && !targets.contains(mech)) targets.add(mech);
+        if (medical && mech.getControllingPassenger() instanceof LivingEntity pilot
+                && pilot.isAlive() && pilot.getHealth() < pilot.getMaxHealth() && !targets.contains(pilot)) targets.add(pilot);
         targets.sort(Comparator.comparingDouble((LivingEntity t) -> t.getHealth() / t.getMaxHealth())
                 .thenComparingDouble(mech::distanceToSqr).thenComparing(t -> t.getUUID().toString()));
         for (LivingEntity target : targets) {
-            String supply = target instanceof BestMechEntity ? "steel" : MEDICAL_SUPPLY;
-            int slot = findSupply(mech, supply);
-            if (slot < 0) continue;
-            int cost = target instanceof BestMechEntity ? 4000 : 3000;
+            boolean isMech = target instanceof BestMechEntity;
+            int cost = isMech ? 4000 : 3000;
             if (!mech.consumeSupportEnergy(cost)) return;
-            ItemStack stack = mech.cargo().getItem(slot);
-            stack.shrink(1); mech.cargo().setChanged();
             target.heal(isDrone ? 4 : 2);
             if (target instanceof BestMechEntity repairedMech) {
                 repairedMech.repairFromBeam(0, isDrone ? 80 : 40, isDrone ? 80 : 40, 0);
@@ -160,7 +153,7 @@ public final class BestMechSupport {
         int pulseCost = creative ? 0 : 1500;
         if (!creative && !mech.ready(pulseCost)) return false;
 
-        boolean boosted = mech.hasRepairModule() || mech.hasFriendlyRepairModule();
+        boolean boosted = BestMechDrones.count(mech, BestMechDrones.Kind.MAINTENANCE) > 0;
         if (selfMode) {
             if (mech.getHealth() >= mech.getMaxHealth() && mech.wear() == 0 && mech.heat() == 0) return false;
             mech.trackRepair(mech.getId());

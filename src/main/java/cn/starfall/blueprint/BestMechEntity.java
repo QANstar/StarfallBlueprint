@@ -34,11 +34,11 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public static final int CAPACITY = 20_000_000, MAX_HEAT = 1000, RECOVER_HEAT = 400, MAX_WEAR = 2400;
     public static final int INPUT_JUMP = 1, INPUT_SPRINT = 2, INPUT_PRIMARY = 4, INPUT_SECONDARY = 8, INPUT_DESCEND = 16, INPUT_ALT_FIRE = 32;
-    public static final int RACK_SIZE = 17;
+    public static final int RACK_SIZE = 15;
     public static final int RACK_ATTACK_DRONE = 0, RACK_DEFENSE_DRONE = 1, RACK_MAINT_DRONE = 2, RACK_HEAL_DRONE = 3,
-            RACK_RADIATOR = 4, RACK_DRIVE = 5, RACK_REPAIR = 6, RACK_FRIENDLY_REPAIR = 7,
-            RACK_DRILL = 8, RACK_EXCAVATOR = 9, RACK_HEAVY_DRILL = 10, RACK_HEAVY_EXCAVATOR = 11,
-            RACK_MELEE = 12, RACK_MACHINE_GUN = 13, RACK_SNIPER = 14, RACK_LASER = 15, RACK_EXPLOSIVE = 16;
+            RACK_RADIATOR = 4, RACK_DRIVE = 5,
+            RACK_DRILL = 6, RACK_EXCAVATOR = 7, RACK_HEAVY_DRILL = 8, RACK_HEAVY_EXCAVATOR = 9,
+            RACK_MELEE = 10, RACK_MACHINE_GUN = 11, RACK_SNIPER = 12, RACK_LASER = 13, RACK_EXPLOSIVE = 14;
     private static final EntityDataAccessor<Integer> ENERGY = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HEAT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> WEAR = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
@@ -76,6 +76,7 @@ public final class BestMechEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> FRIENDLY_FIRE_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> TERRAIN_DAMAGE_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> CHANGCHUAN_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DRONE_TOGGLES = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HAND_SWING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> LASER_BEAMING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<org.joml.Vector3f> LASER_END = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.VECTOR3);
@@ -145,6 +146,7 @@ public final class BestMechEntity extends PathfinderMob {
         builder.define(FRIENDLY_FIRE_SYNC, false);
         builder.define(TERRAIN_DAMAGE_SYNC, false);
         builder.define(CHANGCHUAN_SYNC, true);
+        builder.define(DRONE_TOGGLES, 15);
         builder.define(HAND_SWING, 0);
         builder.define(LASER_BEAMING, false);
         builder.define(LASER_END, new org.joml.Vector3f());
@@ -236,6 +238,13 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean friendlyFireSynced() { return entityData.get(FRIENDLY_FIRE_SYNC); }
     public boolean terrainDamageSynced() { return entityData.get(TERRAIN_DAMAGE_SYNC); }
     public boolean changchuanSynced() { return entityData.get(CHANGCHUAN_SYNC); }
+    public int droneToggles() { return entityData.get(DRONE_TOGGLES) & 15; }
+    public boolean isDroneEnabled(BestMechDrones.Kind kind) { return (droneToggles() & (1 << kind.ordinal())) != 0; }
+    public void toggleDrone(BestMechDrones.Kind kind) {
+        if (level().isClientSide) return;
+        entityData.set(DRONE_TOGGLES, droneToggles() ^ (1 << kind.ordinal()));
+        BestMechDrones.reconcile(this);
+    }
     public void setPilotInput(ServerPlayer player, int bits) {
         if (!wrecked() && isAlive() && getControllingPassenger() == player && qualifiedFor(player)) {
             pilotInput = bits & 63;
@@ -384,12 +393,6 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public int driveCount() {
         return Math.min(2, rackCount(RACK_DRIVE));
-    }
-    public boolean hasRepairModule() {
-        return rackCount(RACK_REPAIR) > 0;
-    }
-    public boolean hasFriendlyRepairModule() {
-        return rackCount(RACK_FRIENDLY_REPAIR) > 0;
     }
     public int effectiveArmTier() {
         String key = effectiveArm();
@@ -1136,6 +1139,7 @@ public final class BestMechEntity extends PathfinderMob {
         CompoundTag tag = new CompoundTag(); tag.putInt(BestMechProgression.STATE,upgradeMask()); tag.putInt("WeaponCooldown",combatSystems.cooldown()); tag.putInt("Energy", energy()); tag.putInt("Heat", heat()); tag.putInt("Wear", wear());
         tag.putBoolean("Isolated", isolated()); tag.putBoolean("ThermalLock", entityData.get(LOCKED)); tag.putBoolean("SupportDeployed", supportDeployed());
         tag.putBoolean("SilkCollection", silkCollection());
+        tag.putInt("DroneToggles", droneToggles());
         tag.put("PilotLayout", entityData.get(PILOT_LAYOUT).copy());
         BestMechSupport.writeChangchuanState(this, tag);
         tag.putInt("WorkTicks", workTicks); tag.putInt("DrillCooldown", drillCooldown); tag.putFloat("Health", hullHealth());
@@ -1200,6 +1204,7 @@ public final class BestMechEntity extends PathfinderMob {
         entityData.set(ISOLATED, false); entityData.set(LOCKED, tag.getBoolean("ThermalLock") || heat() >= MAX_HEAT);
         entityData.set(SUPPORT_DEPLOYED, !hasUpgrade(BestMechProgression.ZHENYUAN) && supportsParkingSupport() && tag.getBoolean("SupportDeployed"));
         entityData.set(SILK_COLLECTION, tag.getBoolean("SilkCollection"));
+        entityData.set(DRONE_TOGGLES, tag.contains("DroneToggles") ? (tag.getInt("DroneToggles") & 15) : 15);
         BestMechSupport.readChangchuanState(this, tag);
         workTicks = Math.clamp(tag.getInt("WorkTicks"), 0, 99); drillCooldown = Math.clamp(tag.getInt("DrillCooldown"), 0, 40);
         chargeTick = tag.contains("ChargeTick") ? tag.getLong("ChargeTick") : Long.MIN_VALUE;

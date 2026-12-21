@@ -21,7 +21,7 @@ public final class BestMechDrones {
         return BestMechSupport.MAINTENANCE_DRONE.equals(key) || BestMechSupport.HEALING_DRONE.equals(key);
     }
     static int count(BestMechEntity mech, Kind kind) {
-        return mech.droneCountOf(kind);
+        return mech.isDroneEnabled(kind) ? mech.droneCountOf(kind) : 0;
     }
     public enum Kind { ATTACK, DEFENSE, MAINTENANCE, HEALING }
 
@@ -37,7 +37,7 @@ public final class BestMechDrones {
     private static final Map<BestMechEntity, BestMechDrone[]> DRONES = new WeakHashMap<>();
 
     public static boolean installed(BestMechEntity mech, Kind kind) {
-        return mech.droneCountOf(kind) > 0;
+        return count(mech, kind) > 0;
     }
 
     /** Sends an available drone of the given role to fly out to a task position, then return to escort formation. */

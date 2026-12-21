@@ -8,11 +8,8 @@ NAMES = {
 'best_mech_wireless_charger':('无线充能组件','Wireless Charging Module'),
 'best_mech_heavy_fusion_core':('重核聚变充能核心','Heavy Fusion Charging Core'),
 'best_mech_heavy_fusion_fuel':('重核聚变燃料芯','Heavy Fusion Fuel Cell'),
-'best_mech_repair_module':('自修维护模块','Repair Module'),
-'best_mech_friendly_repair_module':('友机维修模块','Friendly Mech Repair Module'),
 'best_mech_maintenance_drone':('维护无人机组件','Maintenance Drone'),
 'best_mech_healing_drone':('治疗无人机组件','Healing Drone'),
-'best_mech_medical_supply':('机甲医疗物资','Mech Medical Supply'),
 'best_mech_melee_weapon':('机甲近战刃','Mech Blade'),
 'best_mech_machine_gun':('机甲机枪','Mech Machine Gun'),
 'best_mech_sniper':('机甲狙击炮','Mech Sniper'),
@@ -48,8 +45,6 @@ def main():
         elif key.endswith(('bullet','sniper_round','explosive_round')):
             iron, powder, count = (4,4,4) if 'explosive' in key else (4,2,4) if 'sniper' in key else (7,2,16)
             ingredients=[{'item':'minecraft:iron_ingot'}]*iron+[{'item':'minecraft:gunpowder'}]*powder
-        elif key=='best_mech_medical_supply':
-            ingredients=[{'item':'minecraft:paper'},{'item':'minecraft:honey_bottle'},{'item':'minecraft:glistering_melon_slice'}]; count=4
         else:
             ingredients += [{'item':'starfall_blueprint:ordinary_steel'}]*2
             if 'drone' in key or 'laser' in key or 'sniper' in key: ingredients += [{'item':'minecraft:diamond'},{'item':'minecraft:redstone'}]
@@ -59,8 +54,8 @@ def main():
         path=ART/f'lang/{lang}.json'; data=json.loads(path.read_text(encoding='utf-8'))
         for key,pair in NAMES.items(): data[f'item.starfall_blueprint.{key}']=pair[index]
         data['mech.starfall_blueprint.support.controls']=(
-            '维护：隔离停稳后潜行持组件右键安装；潜行主手诊断器＋副手钢制固定件拆卸。货舱放钢材/医疗物资；每2秒最多服务1友方，耗3000–4000 XH及1份物资。',
-            'Support: isolate and park, then sneak-use a component to install; sneak-use a main-hand diagnostic tool with off-hand steel fasteners to remove. Cargo steel/medical supplies: one ally per 2s, 3000–4000 XH and one supply per treatment.')[index]
+            '维护：在机甲终端扩展槽挂载。维护无人机仅耗4000 XH自动修机；治疗无人机仅耗3000 XH为10格内友方生物治疗；可在终端设置中分别开关。',
+            'Support: mount in the mech terminal rack. Maintenance drones repair mechs for 4000 XH only; healing drones heal allied creatures within 10 blocks for 3000 XH only. Toggle each drone in terminal settings.')[index]
         write(path,data)
     from generate_best_visuals import write_assets
     write_assets()

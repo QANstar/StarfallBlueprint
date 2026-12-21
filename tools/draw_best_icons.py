@@ -184,8 +184,7 @@ for k,n in {45:'frame',42:'diagnostic_tool',46:'engineering_confluence',47:'comb
 for n,k,c in [('attack',2,R),('healing',28,A),('maintenance',19,Y),('defense',35,B)]:
     new();im.alpha_composite(icons[38]);box(c,1,3,5,4);box(c,10,3,14,4)
     im.alpha_composite(border(icons[k].resize((9,9),Image.Resampling.NEAREST)),(4,6));item('mech_'+n+'_drone',im)
-for n,k,c in [('heavy_fusion_core',36,B),('heavy_fusion_fuel',4,Y),('repair_module',19,A),
-              ('friendly_repair_module',19,B),('medical_supply',28,R)]:
+for n,k,c in [('heavy_fusion_core',36,B),('heavy_fusion_fuel',4,Y)]:
     new();box(T,2,3,13,12);box(S,4,1,11,14);box(D,3,3,12,12);box(c,1,5,2,10);box(c,13,5,14,10)
     im.alpha_composite(icons[k].resize((10,10),Image.Resampling.NEAREST),(3,3));item('mech_'+n,im)
 for i,n in enumerate(('bullet','sniper_round','explosive_round')):

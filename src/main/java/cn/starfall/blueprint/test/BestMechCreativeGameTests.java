@@ -51,7 +51,7 @@ public final class BestMechCreativeGameTests {
                 h.assertTrue(BestMechItem.energy(ordinary).getEnergyStored() == 0, type + " ordinary item starts empty");
                 var stack = BestMechItem.creativeStack(type, h.getLevel().registryAccess());
                 var tag = BestMechItem.state(stack);
-                int expectedRack = type.equals(BestMechProgression.ENGINEERING) ? 10 : type.equals(BestMechProgression.COMBAT) ? 9 : BestMechEntity.RACK_SIZE;
+                int expectedRack = type.equals(BestMechProgression.ENGINEERING) ? 8 : type.equals(BestMechProgression.COMBAT) ? 9 : BestMechEntity.RACK_SIZE;
                 h.assertTrue(BestMechProgression.type(stack).equals(type) && stack.getCount() == 1, type + " uses its own item");
                 h.assertTrue(BestMechProgression.mask(tag) == mask, type + " has every compatible upgrade");
                 h.assertTrue(BestMechItem.energy(stack).getEnergyStored() == BestMechItem.energy(stack).getMaxEnergyStored()
@@ -80,7 +80,6 @@ public final class BestMechCreativeGameTests {
                     if (!type.equals(BestMechProgression.COMBAT)) {
                         h.assertTrue(mech.droneCountOf(BestMechDrones.Kind.MAINTENANCE) == BestMechDrones.LIMIT
                                 && mech.droneCountOf(BestMechDrones.Kind.HEALING) == BestMechDrones.LIMIT
-                                && mech.hasRepairModule() && mech.hasFriendlyRepairModule()
                                 && mech.effectiveArmTier() == ToolTierUpgrades.NETHERITE, type + " engineering rack is maxed");
                     }
                     if (!type.equals(BestMechProgression.ENGINEERING)) {

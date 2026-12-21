@@ -70,15 +70,13 @@ public final class BestMechItem extends Item {
             tag.putInt("CoreFuelTicks", BestMechCores.MAX_FUEL_TICKS);
         }
 
-        // Populate every compatible slot in the 17-slot unified rack to maximum tier/count.
+        // Populate every compatible slot in the 15-slot unified rack to maximum tier/count.
         ListTag rack = new ListTag();
         putSlot(rack, BestMechEntity.RACK_RADIATOR, CatalogueContent.stack(BestMechModules.RADIATOR, 4), registries);
         putSlot(rack, BestMechEntity.RACK_DRIVE, CatalogueContent.stack(BestMechModules.DRIVE, 2), registries);
         if(!combat) {
             putSlot(rack, BestMechEntity.RACK_MAINT_DRONE, CatalogueContent.stack(BestMechSupport.MAINTENANCE_DRONE, BestMechDrones.LIMIT), registries);
             putSlot(rack, BestMechEntity.RACK_HEAL_DRONE, CatalogueContent.stack(BestMechSupport.HEALING_DRONE, BestMechDrones.LIMIT), registries);
-            putSlot(rack, BestMechEntity.RACK_REPAIR, CatalogueContent.stack(BestMechSupport.REPAIR, 1), registries);
-            putSlot(rack, BestMechEntity.RACK_FRIENDLY_REPAIR, CatalogueContent.stack(BestMechSupport.FRIENDLY_REPAIR, 1), registries);
             for(int i = BestMechEntity.RACK_DRILL; i <= BestMechEntity.RACK_HEAVY_EXCAVATOR; i++) {
                 ItemStack arm = CatalogueContent.stack(BestMechLoadoutMenu.RACK_KEYS[i], 1);
                 ToolTierUpgrades.applyTier(arm, ToolTierUpgrades.NETHERITE);
@@ -97,12 +95,7 @@ public final class BestMechItem extends Item {
         // Preload practical maintenance supplies, fuel and ammunition into cargo.
         ListTag cargo = new ListTag();
         int c = 0;
-        if(!combat) {
-            c = putFull(cargo, c, CatalogueContent.item("steel"), registries);
-            c = putFull(cargo, c, CatalogueContent.item("best_mech_medical_supply"), registries);
-        } else {
-            c = putFull(cargo, c, CatalogueContent.item("steel"), registries);
-        }
+        c = putFull(cargo, c, CatalogueContent.item("steel"), registries);
         if(!eng) {
             c = putFull(cargo, c, CatalogueContent.item(BestMechCombatSystems.BULLET), registries);
             c = putFull(cargo, c, CatalogueContent.item(BestMechCombatSystems.SNIPER_ROUND), registries);

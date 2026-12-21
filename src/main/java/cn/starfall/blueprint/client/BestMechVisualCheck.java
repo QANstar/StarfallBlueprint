@@ -190,7 +190,7 @@ public final class BestMechVisualCheck {
                 {"best_mech", "best_canglan_engineering", "best_canglan_mobility", "best_canglan_endurance", "best_mech_drill_arm", "best_mech_heavy_excavator_arm", "best_engineering_confluence"},
                 {"best_combat_mech", "best_nutao_fire_control", "best_nutao_armor", "best_nutao_sustained", "best_mech_machine_gun", "best_mech_explosive_launcher", "best_combat_confluence"},
                 {"best_universal_mech", "best_zhenyuan_module", "best_tianpu_module", "best_changchuan_module", "best_mech_heavy_fusion_core", "best_mech_wireless_charger", "best_mech_laser"},
-                {"best_mech_maintenance_drone", "best_mech_healing_drone", "best_mech_defense_drone", "best_mech_attack_drone", "best_mech_medical_supply", "best_workbench", "mech_maintenance_platform"}
+                {"best_mech_maintenance_drone", "best_mech_healing_drone", "best_mech_defense_drone", "best_mech_attack_drone", "best_mech_radiator", "best_workbench", "mech_maintenance_platform"}
         };
 
         ItemPreview() { super(Component.literal("BEST INDUSTRIES / PARTS CATALOGUE")); }

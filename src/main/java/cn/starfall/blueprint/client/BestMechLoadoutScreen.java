@@ -25,19 +25,22 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     private static final String[] GEAR = {"钻切", "挖掘", "重钻", "重铲", "近战", "机枪", "狙击", "激光", "爆破", "轨道炮", "维修仪"};
     private static final String[] RACK_LABELS = {
             "攻击", "防御", "维修", "医疗",
-            "散热", "驱动", "自修", "友修",
+            "散热", "驱动",
             "钻切", "挖掘", "重钻", "重铲",
             "近战", "机枪", "狙击", "激光", "爆破"
     };
     private static final HangarGlyph[] RACK_GLYPHS = {
             DRONE, DRONE, DRONE, DRONE,
-            CHIP, CHIP, SERVICE, SERVICE,
+            CHIP, CHIP,
             TOOLS, TOOLS, TOOLS, TOOLS,
             WEAPONS, WEAPONS, WEAPONS, WEAPONS, WEAPONS
     };
+    private static final String[] DRONE_NAMES = {"攻击无人机", "防御无人机", "维护无人机", "治疗无人机"};
+    private static final String[] DRONE_SHORT = {"攻击", "防御", "维护", "治疗"};
     private float previewYaw = 32f;
     private boolean draggingPreview, packing, lastRackMode, settings;
     private HangarIcon friendly, terrain, hudStyle;
+    private final HangarIcon[] droneToggles = new HangarIcon[4];
     static boolean renderingPreview;
     private int editing = -1;
     private final HangarIcon[] choices = new HangarIcon[20];
@@ -67,11 +70,18 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         lastRackMode = menu.rackMode();
         java.util.Arrays.fill(choices, null);
         if (settings) {
-            friendly=button(194,54,62,TARGET,"友伤",()->send(BestMechLoadoutMenu.ACTION_FRIENDLY));
-            terrain=button(194,86,62,BLAST,"地形",()->send(BestMechLoadoutMenu.ACTION_TERRAIN));
-            hudStyle=button(194,118,62,GAUGE,BestPilotBar.styleLabel(),()->BestPilotBar.cycleStyle());
-            button(194,150,62,GUIDE,"查看",()->BestMechClient.help(this));
-            button(178,186,78,BACK,"返回终端",()->view(-1,false)).selected=true;
+            friendly=button(216,32,64,TARGET,"友伤",()->send(BestMechLoadoutMenu.ACTION_FRIENDLY));
+            terrain=button(216,58,64,BLAST,"地形",()->send(BestMechLoadoutMenu.ACTION_TERRAIN));
+            hudStyle=button(216,84,64,GAUGE,BestPilotBar.styleLabel(),()->BestPilotBar.cycleStyle());
+            button(216,110,64,GUIDE,"查看",()->BestMechClient.help(this));
+            for (int i = 0; i < 4; i++) {
+                final int idx = i;
+                int bx = (i % 2 == 0) ? 24 : 156;
+                int by = 152 + (i / 2) * 21;
+                droneToggles[i] = button(bx, by, 124, DRONE, DRONE_NAMES[i], () -> send(BestMechLoadoutMenu.ACTION_DRONE_BASE + idx));
+                droneToggles[i].setHeight(18);
+            }
+            button(202,198,78,BACK,"返回终端",()->view(-1,false)).selected=true;
         } else if (editing>=0) {
             for (int i=0;i<9;i++) {
                 int id=i;
@@ -102,7 +112,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             button(8,204,118,BACK,"返回终端总览",() -> send(BestMechLoadoutMenu.ACTION_TOGGLE_RACK)).selected=true;
         } else {
             button(104,204,21,CONTROL,"终端设置",()->{ settings=true; hoveredSlot=null; draggingPreview=false; rebuildWidgets(); })
-                    .hint(Component.literal("终端设置 · 战斗开关、仪表样式与操作指南"));
+                    .hint(Component.literal("终端设置 · 战斗开关、无人机开关与仪表样式"));
             var rackBtn = button(7,204,47,CHIP,"扩展槽",() -> send(BestMechLoadoutMenu.ACTION_TOGGLE_RACK));
             rackBtn.hint(Component.literal("统一管理无人机、功能模块、工程臂与武器挂载"));
             rackBtn.selected = menu.rackInstalledCount() > 0;
@@ -273,7 +283,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         int x=leftPos,y=topPos;
         g.fill(0,0,width,height,0x99050c15);
         if (settings) {
-            frame(g,font,x+34,y+24,236,188,"BEST   /   终端设置");
+            frame(g,font,x+14,y+10,276,216,"BEST   /   终端设置");
             boolean access=mech.getControllingPassenger()==null || mech.getControllingPassenger()==minecraft.player;
             friendly.active=terrain.active=access;
             friendly.selected=mech.friendlyFireSynced();
@@ -283,18 +293,32 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             terrain.setMessage(Component.literal(terrain.selected?"已开":"已关"));
             hudStyle.accent=CYAN;
             hudStyle.setMessage(Component.literal(BestPilotBar.styleLabel()));
-            g.drawString(font,"友军伤害",x+46,y+54,WHITE,false);
-            g.drawString(font,"含玩家、宠物和中立生物",x+46,y+65,MUTED,false);
-            StarfallUi.divider(g,x+46,y+79,210);
-            g.drawString(font,"地形破坏",x+46,y+86,WHITE,false);
-            g.drawString(font,"允许爆破弹与重型轨道炮破坏方块",x+46,y+97,MUTED,false);
-            StarfallUi.divider(g,x+46,y+111,210);
-            g.drawString(font,"仪表样式",x+46,y+118,WHITE,false);
-            g.drawString(font,"切换驾驶舱左上角仪表显示",x+46,y+129,MUTED,false);
-            StarfallUi.divider(g,x+46,y+143,210);
-            g.drawString(font,"操作指南",x+46,y+150,WHITE,false);
-            g.drawString(font,"查看全部机甲按键与说明",x+46,y+161,MUTED,false);
-            g.drawString(font,access?"所有设置立即生效":"驾驶员使用中，暂不可修改",x+46,y+192,access?CYAN:AMBER,false);
+            var kinds = cn.starfall.blueprint.BestMechDrones.Kind.values();
+            for (int i = 0; i < 4; i++) {
+                var kind = kinds[i];
+                int installed = mech.droneCountOf(kind);
+                boolean on = mech.isDroneEnabled(kind);
+                droneToggles[i].active = access;
+                droneToggles[i].selected = on;
+                droneToggles[i].accent = installed > 0 ? CYAN : AMBER;
+                droneToggles[i].setMessage(Component.literal(DRONE_SHORT[i] + " · " + (on ? "已开" : "已关")));
+                droneToggles[i].hint(Component.literal(DRONE_NAMES[i] + "（当前挂载 " + installed + " 架）· 点击切换启停"));
+            }
+            g.drawString(font,"友军伤害",x+24,y+32,WHITE,false);
+            g.drawString(font,"含玩家、宠物和中立生物",x+24,y+43,MUTED,false);
+            StarfallUi.divider(g,x+24,y+54,256);
+            g.drawString(font,"地形破坏",x+24,y+58,WHITE,false);
+            g.drawString(font,"允许爆破弹与重型轨道炮破坏方块",x+24,y+69,MUTED,false);
+            StarfallUi.divider(g,x+24,y+80,256);
+            g.drawString(font,"仪表样式",x+24,y+84,WHITE,false);
+            g.drawString(font,"切换驾驶舱左上角仪表显示",x+24,y+95,MUTED,false);
+            StarfallUi.divider(g,x+24,y+106,256);
+            g.drawString(font,"操作指南",x+24,y+110,WHITE,false);
+            g.drawString(font,"查看全部机甲按键与说明",x+24,y+121,MUTED,false);
+            StarfallUi.divider(g,x+24,y+134,256);
+            g.drawString(font,"无人机开关",x+24,y+140,CYAN,false);
+            g.drawString(font,"关闭后对应无人机收回停用",x+96,y+140,MUTED,false);
+            g.drawString(font,access?"所有设置立即生效":"驾驶员使用中，暂不可修改",x+24,y+204,access?CYAN:AMBER,false);
         } else if (packing) {
             frame(g,font,x+44,y+72,216,100,"BEST");
             g.drawString(font,"收纳机甲",x+54,y+78,WHITE,false);

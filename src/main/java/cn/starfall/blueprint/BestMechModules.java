@@ -14,7 +14,7 @@ public final class BestMechModules {
         if(stack.isEmpty()) return "";
         if(stack.is(CatalogueContent.item(RADIATOR))) return RADIATOR;
         if(stack.is(CatalogueContent.item(DRIVE))) return DRIVE;
-        for(String support : java.util.List.of(BestMechSupport.REPAIR, BestMechSupport.FRIENDLY_REPAIR, BestMechSupport.MAINTENANCE_DRONE, BestMechSupport.HEALING_DRONE))
+        for(String support : java.util.List.of(BestMechSupport.MAINTENANCE_DRONE, BestMechSupport.HEALING_DRONE))
             if(stack.is(CatalogueContent.item(support))) return support;
         return "";
     }

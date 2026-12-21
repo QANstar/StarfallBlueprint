@@ -453,11 +453,10 @@ def tool(k):
             line(m[1],x+1,y+4,x+3,y+6)
             line(m[4],x+4,y,x+6,y+2)
         if k=='steel_fasteners':shape(steel,2,1,7,4,cut=1);rect(coal[0],4,2,5,3)
-    elif k in ('sample_case','best_service_kit','best_mech_medical_supply','sealed_box','lined_box','coated_box'):
-        m={'sample_case':wood,'best_service_kit':gold,'best_mech_medical_supply':iron,'sealed_box':iron,'lined_box':lilac,'coated_box':mint}[k]
+    elif k in ('sample_case','best_service_kit','sealed_box','lined_box','coated_box'):
+        m={'sample_case':wood,'best_service_kit':gold,'sealed_box':iron,'lined_box':lilac,'coated_box':mint}[k]
         shape(steel,5,2,10,5,cut=1);shape(m,1,5,14,13,cut=2);line(m[0],1,8,14,8);line(m[3],2,9,13,9)
-        if k=='best_mech_medical_supply':rect(iron[4],3,5,12,13);sign(red,'plus',8,9)
-        elif k=='best_service_kit':shape(coal,3,4,12,13,cut=2);sign(gold,'wrench',8,9)
+        if k=='best_service_kit':shape(coal,3,4,12,13,cut=2);sign(gold,'wrench',8,9)
         elif k=='sample_case':
             shape(wood,3,3,12,7,cut=1);shape(gold,6,7,9,9)
             gem(cyan,5,4,2);gem(lilac,10,3,2)
@@ -572,7 +571,7 @@ def mecha(k):
         else:sign(green,'power')
     else:
         key=k.removeprefix('best_')
-        symbols={'canglan_endurance':'power','canglan_engineering':'wrench','canglan_mobility':'speed','changchuan_module':'wave','combat_confluence':'cross','engineering_confluence':'grid','fire_control':'aim','mech_friendly_repair_module':'plus','mech_repair_module':'wrench','nutao_armor':'shield','nutao_fire_control':'aim','nutao_sustained':'bars','stride_module':'up','tianpu_module':'star','zhenyuan_module':'ring'}
+        symbols={'canglan_endurance':'power','canglan_engineering':'wrench','canglan_mobility':'speed','changchuan_module':'wave','combat_confluence':'cross','engineering_confluence':'grid','fire_control':'aim','nutao_armor':'shield','nutao_fire_control':'aim','nutao_sustained':'bars','stride_module':'up','tianpu_module':'star','zhenyuan_module':'ring'}
         m=gold if key.startswith(('combat','nutao')) else green if 'repair' in key else blue if 'canglan' in key else cyan
         module(m,symbols[key],rim=iron)
         if 'nutao' in key or 'canglan' in key:

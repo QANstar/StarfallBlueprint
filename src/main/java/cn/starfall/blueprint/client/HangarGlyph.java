@@ -18,7 +18,8 @@ enum HangarGlyph {
     static HangarGlyph pilot(int id) {
         if (id == 18) return RAILGUN;
         if (id == 19) return REPAIR_BEAM;
-        if (id == 20) return EMPTY;
+        if (id == 20) return ARMOR;
+        if (id == 21) return EMPTY;
         return ALL[id];
     }
     static HangarGlyph upgrade(int index) { return ALL[EXTENSION.ordinal()+index]; }

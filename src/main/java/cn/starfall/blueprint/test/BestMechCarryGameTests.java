@@ -1,6 +1,10 @@
 package cn.starfall.blueprint.test;
 
 import cn.starfall.blueprint.BestMechEntity;
+import cn.starfall.blueprint.BestPilotLayout;
+import cn.starfall.blueprint.BestEngineering;
+import cn.starfall.blueprint.BestMechCombatSystems;
+import cn.starfall.blueprint.CatalogueContent;
 import cn.starfall.blueprint.BestMechLifting;
 import cn.starfall.blueprint.BestMechs;
 import com.mojang.authlib.GameProfile;
@@ -25,13 +29,17 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class BestMechCarryGameTests {
     private record Fixture(BestMechEntity mech, ServerPlayer pilot, Zombie target) {}
 
-    private static Fixture fixture(GameTestHelper h) {
+    private static ServerPlayer rider(GameTestHelper h) {
         var profile = new GameProfile(UUID.randomUUID(), "LiftTest");
         var pilot = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), profile, ClientInformation.createDefault());
         var connection = new Connection(PacketFlow.SERVERBOUND);
         new io.netty.channel.embedded.EmbeddedChannel(connection);
         pilot.connection = new ServerGamePacketListenerImpl(h.getLevel().getServer(), connection, pilot,
                 CommonListenerCookie.createInitial(profile, false));
+        return pilot;
+    }
+    private static Fixture fixture(GameTestHelper h) {
+        var pilot = rider(h);
         var knowledge = new CompoundTag();
         knowledge.putBoolean("combat_operation", true);
         pilot.getPersistentData().put("BestModuleKnowledge", knowledge);
@@ -52,6 +60,84 @@ public final class BestMechCarryGameTests {
         target.moveTo(mech.getX(), mech.getY(), mech.getZ() + 4.5, 0, 0);
         h.getLevel().addFreshEntity(target);
         return new Fixture(mech, pilot, target);
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void directionalShieldAndEngineeringPermissions(GameTestHelper h) {
+        var f = fixture(h);
+        f.mech.selectGear(f.pilot, 2, BestPilotLayout.SHIELD);
+        h.assertTrue(f.mech.shielding(), "Shield selectable via weapon slot");
+        float hp = f.mech.getHealth();
+        var sources = h.getLevel().damageSources();
+        h.assertTrue(!f.mech.hurt(sources.mobAttack(f.target), 60), "Front melee blocked");
+        var arrow = EntityType.ARROW.create(h.getLevel());
+        arrow.setDeltaMovement(0,0,-1);
+        h.assertTrue(!f.mech.hurt(sources.arrow(arrow,f.target), 80) && f.mech.getHealth() == hp, "Incoming projectile blocked");
+        f.target.setPos(f.mech.position().add(0,0,-4));
+        h.assertTrue(f.mech.hurt(sources.mobAttack(f.target), 10) && f.mech.getHealth() < hp, "Back exposed");
+        var eng = BestMechs.TYPE.get().create(h.getLevel());
+        eng.cargo().setItem(0, CatalogueContent.stack(BestMechCombatSystems.MACHINE_GUN,1));
+        eng.cargo().setItem(1, CatalogueContent.stack(BestMechCombatSystems.MELEE,1));
+        eng.cargo().setItem(2, CatalogueContent.stack(BestMechCombatSystems.SNIPER,1));
+        h.assertTrue((BestPilotLayout.available(eng) & BestPilotLayout.WEAPONS) == ((1<<13)|(1<<14)|(1<<20)), "Only light weapons and shield");
+        f.pilot.stopRiding();
+        h.assertTrue(!f.mech.shielding(), "No unattended shielding");
+        h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void industrialAssemblyAndLightWeapons(GameTestHelper h) {
+        var p = rider(h);
+        int i = 0;
+        for (var entry : BestEngineering.cost(2).entrySet()) {
+            h.assertTrue(entry.getKey().startsWith("minecraft:"), "Only early materials");
+            p.getInventory().setItem(i++, CatalogueContent.stack(entry.getKey(), entry.getValue()));
+        }
+        h.assertTrue(BestEngineering.perform(p,2) && p.getInventory().getItem(0).getItem() instanceof cn.starfall.blueprint.IndustrialMech.Deployer,
+                "Workbench produces deployable industrial chassis");
+        h.assertTrue(!BestEngineering.perform(p,2) && !BestEngineering.perform(p,11), "Materials spent and old frame mode removed");
+        for (int id : new int[]{13,14}) {
+            var eng = BestMechs.TYPE.get().create(h.getLevel());
+            var state = new CompoundTag(); state.putInt("Energy",100000); state.putFloat("Health",100);
+            eng.loadState(state);
+            var pos = h.absolutePos(new BlockPos(3,1,3));
+            eng.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
+            h.getLevel().addFreshEntity(eng);
+            p.moveTo(eng.position()); p.startRiding(eng,true);
+            eng.cargo().setItem(0,CatalogueContent.stack(BestPilotLayout.key(id),1));
+            eng.cargo().setItem(1,CatalogueContent.stack(BestMechCombatSystems.BULLET,3));
+            eng.selectGear(p,2,id);
+            h.assertTrue(eng.fireWeapon(p) && eng.energy() < 100000, "Engineering weapon fires: "+id);
+            p.stopRiding(); eng.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void industrialTandemAndCargo(GameTestHelper h) {
+        var m = BestMechs.INDUSTRIAL.get().create(h.getLevel());
+        var pos = h.absolutePos(new BlockPos(3,1,3));
+        m.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
+        h.getLevel().addFreshEntity(m);
+        var a = rider(h); var b = rider(h);
+        a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL));
+        m.mobInteract(a, net.minecraft.world.InteractionHand.MAIN_HAND);
+        h.assertTrue(a.startRiding(m) && b.startRiding(m) && !rider(h).startRiding(m), "Two seats only");
+        h.assertTrue(m.getControllingPassenger() == a && m.getBbWidth()<1 && m.getBbHeight()<2, "Tunnel chassis and pilot");
+        b.moveTo(m.getX(),m.getY(),m.getZ(),0,0);
+        var block = pos.offset(0,1,2);
+        h.getLevel().setBlockAndUpdate(block,net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
+        m.input(b,BestMechEntity.INPUT_PRIMARY);
+        h.assertTrue(h.getLevel().getBlockState(block).isAir(), "Operator can harvest wood");
+        var tag = new CompoundTag(); m.addAdditionalSaveData(tag);
+        h.assertTrue(tag.getInt("Fuel")==1590 && tag.getList("Hold",10).size()==1, "Drops collected and fuel spent");
+        var copy = BestMechs.INDUSTRIAL.get().create(h.getLevel()); copy.readAdditionalSaveData(tag);
+        var saved = new CompoundTag(); copy.addAdditionalSaveData(saved);
+        h.assertTrue(tag.get("Hold").equals(saved.get("Hold")), "Hold persists");
+        a.stopRiding();
+        h.assertTrue(m.getControllingPassenger()==null && b.getVehicle()==m, "Operator never promoted");
+        b.stopRiding();
+        h.succeed();
     }
 
     @GameTest(template = "combat_arena")

@@ -203,6 +203,7 @@ final class BestPilotBar {
             case 18 -> "重型轨道炮 [" + (m.isWeaponAltMode(cn.starfall.blueprint.BestMechCombatSystems.RAILGUN) ? "过载攻城" : "常规穿透")
                     + "]  ·  左键蓄力 / 右键瞄准 / " + BestMechClient.FIRE_MODE.getTranslatedKeyMessage().getString() + " 切模式";
             case 19 -> "工程维修仪  ·  左键维修友方机甲 / 右键自身整备";
+            case BestPilotLayout.SHIELD -> "能量盾  ·  正面防御  400 XH/t";
             case BestPilotLayout.EMPTY_ID -> m.pilotMask(slot) == 0 ? "空槽  ·  在终端配置" : "暂无兼容装备";
             default -> gearName(id).getString() + (Integer.bitCount(m.pilotOptions(slot)) > 1
                     ? "  ·  " + BestMechClient.CYCLE.getTranslatedKeyMessage().getString() + " 轮换 / 长按轮盘" : "  ·  左键按住使用");

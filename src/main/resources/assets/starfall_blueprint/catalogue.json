@@ -11990,6 +11990,17 @@
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABR0lEQVR4nGNgoBAwYhMUEpD5j0383YcnGOoZsWlurKthOHniHIYB23ZtwzCEEZvm5SvWYXWukoIChiGM2DS/ev8GqwFigiJYDWEAaZ7cN+O/lZnbfxVVo////3/+f+nm9f8W/GpgGoZBciA1MWFp/+HhJIRF86S5K8Ga/4c5gWkQH4SxGcIEMgQ5wC7fesKwrKiW4fjKeAaGJGeG4+4yYD4ItLfPh6s7eeYsmGZC92eamT9Y85HibQwM8/YyHLn6k8GTQwBuCDpgQheYdWojg2X4QoZ9b36DNYPo7T8+MET1NeM24CTUOTBnghSDNBHSDAKMsIAUFhJnEBURBkehqbULWPL++g0MioEBcMWnj+4BR+XrN28Z3r57CY5KRuSoRDYEG0DXDBJjgUlCBcBxKyYigtUAdM0oBqAbgg2ga4aHATogJTcCAFnv2wPNsZGSAAAAAElFTkSuQmCC"
     },
+    "best_industrial_mech": {
+      "id": "best_industrial_mech",
+      "name": "溪流·轻型工业机甲",
+      "unit": "台",
+      "icon": "tool",
+      "note": "双座采伐、挖掘与货运平台",
+      "external": false,
+      "mass": null,
+      "english": "Rill Light Industrial Mech",
+      "registry_id": "starfall_blueprint:best_industrial_mech"
+    },
     "best_frame": {
       "id": "best_frame",
       "name": "轻型助力骨架",

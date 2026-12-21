@@ -166,8 +166,8 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             case BestMechEntity.RACK_RADIATOR, BestMechEntity.RACK_DRIVE -> true;
             case BestMechEntity.RACK_DRILL, BestMechEntity.RACK_EXCAVATOR -> mech.engineeringCapable();
             case BestMechEntity.RACK_HEAVY_DRILL, BestMechEntity.RACK_HEAVY_EXCAVATOR -> mech.engineeringCapable() && mech.supportsAreaTools();
-            case BestMechEntity.RACK_MELEE, BestMechEntity.RACK_MACHINE_GUN,
-                 BestMechEntity.RACK_SNIPER, BestMechEntity.RACK_LASER, BestMechEntity.RACK_EXPLOSIVE -> mech.combatCapable();
+            case BestMechEntity.RACK_MELEE, BestMechEntity.RACK_MACHINE_GUN -> true;
+            case BestMechEntity.RACK_SNIPER, BestMechEntity.RACK_LASER, BestMechEntity.RACK_EXPLOSIVE -> mech.combatCapable();
             default -> false;
         };
     }

@@ -289,7 +289,8 @@ public final class BestMechEntity extends PathfinderMob {
         return weaponOut() ? BestPilotLayout.key(entityData.get(ACTIVE_GEAR)) : baseWeapon();
     }
     public String baseWeapon() {
-        if (!combatCapable()) return "";
+        if (!combatCapable()) return hasRack(RACK_MACHINE_GUN) ? BestMechCombatSystems.MACHINE_GUN
+                : hasRack(RACK_MELEE) ? BestMechCombatSystems.MELEE : "";
         if (hasRack(RACK_LASER)) return BestMechCombatSystems.LASER;
         if (hasRack(RACK_SNIPER)) return BestMechCombatSystems.SNIPER;
         if (hasRack(RACK_EXPLOSIVE)) return BestMechCombatSystems.EXPLOSIVE;
@@ -409,7 +410,7 @@ public final class BestMechEntity extends PathfinderMob {
         return best;
     }
     public boolean handToolsOut() { return entityData.get(ACTIVE_GEAR) >= 9; }
-    public boolean weaponOut() { int g = entityData.get(ACTIVE_GEAR); return g >= 13 && g <= 18; }
+    public boolean weaponOut() { int g = entityData.get(ACTIVE_GEAR); return g >= 13 && g <= 18 || g == BestPilotLayout.SHIELD; }
     public boolean railgunOut() { return entityData.get(ACTIVE_GEAR) == 18; }
     public boolean repairBeamOut() { return entityData.get(ACTIVE_GEAR) == 19; }
     public boolean armOut() { return handToolsOut() && !weaponOut(); }
@@ -874,7 +875,10 @@ public final class BestMechEntity extends PathfinderMob {
                     if (prim) primaryAction(pilot);
                     else resetDig();
                 }
-                if (combatCapable()) {
+                if (shieldSelected()) {
+                    if (ready(500)) spend(500, 0, 0);
+                    else entityData.set(ACTIVE_GEAR, 0);
+                } else if (combatCapable() || weaponOut()) {
                     String activeWep = combatSystems.weapon();
                     if (railgunOut()) {
                         boolean over = combatSystems.isAltMode(BestMechCombatSystems.RAILGUN);
@@ -1413,13 +1417,27 @@ public final class BestMechEntity extends PathfinderMob {
     void hurtOccupant(DamageSource source, float damage) {
         if (!duplicateImpact(source, true)) hurtHull(source, damage);
     }
+    public boolean shieldSelected() { return entityData.get(ACTIVE_GEAR) == BestPilotLayout.SHIELD; }
+    public boolean shielding() {
+        return shieldSelected() && energy() > 0 && getControllingPassenger() instanceof Player pilot && qualifiedFor(pilot) && ready(0);
+    }
+    private boolean blocksImpact(DamageSource source) {
+        if (!shielding()) return false;
+        var origin = source.getSourcePosition();
+        if (origin == null) return false;
+        var direction = origin.subtract(position());
+        var direct = source.getDirectEntity();
+        if (direct instanceof net.minecraft.world.entity.projectile.Projectile && direct.getDeltaMovement().horizontalDistanceSqr() > 1e-6)
+            direction = direct.getDeltaMovement().scale(-1);
+        return Vec3.directionFromRotation(0, getYRot()).dot(direction) > 1e-6;
+    }
     private boolean hurtHull(DamageSource source, float damage) {
         if (source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)
                 || source.is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)) {
             discard();
             return true;
         }
-        if (wrecked()) return false;
+        if (wrecked() || blocksImpact(source)) return false;
         if(hasUpgrade(BestMechProgression.ARMOR)||hasUpgrade(BestMechProgression.ZHENYUAN)) damage*=.75f;
         return super.hurt(source,combatSystems.reduceDamage(source, damage));
     }

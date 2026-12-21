@@ -105,7 +105,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
         String selected = entity.visualWeaponKey(), tool = entity.workArmKey();
         boolean railSelected = entity.railgunOut();
         boolean missileSelected = entity.weaponOut() && BestMechCombatSystems.EXPLOSIVE.equals(selected);
-        boolean wristWeaponOut = entity.weaponOut() && !railSelected && !missileSelected;
+        boolean wristWeaponOut = entity.weaponOut() && !entity.shieldSelected() && !railSelected && !missileSelected;
         boolean fired = weapon != state.weapon && entity.weaponOut();
         if (!wristWeaponOut || !selected.equals(state.key)) state.fired = -1000;
         if (fired) {
@@ -512,7 +512,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
                 default -> Feature.TOOL_EMPTY;
             });
         }
-        if (type != Platform.ENGINEERING) {
+        if (type != Platform.ENGINEERING || BestMechCombatSystems.MELEE.equals(weapon) || BestMechCombatSystems.MACHINE_GUN.equals(weapon)) {
             active.add(switch (weapon) {
                 case BestMechCombatSystems.MELEE -> Feature.MELEE;
                 case BestMechCombatSystems.MACHINE_GUN -> Feature.MACHINE_GUN;

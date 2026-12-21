@@ -42,6 +42,9 @@ public final class BestMechLoot {
             if(previous == null) CURRENT.remove(); else CURRENT.set(previous);
         }
         void collect(BestMechEntity mech) {
+            collect(mech.cargo(), mech.cargoSlots());
+        }
+        void collect(net.minecraft.world.Container cargo, int slots) {
             for(var event : events) {
                 if(event.isCanceled()) continue;
                 for(ItemEntity entity : event.getDrops()) {
@@ -50,18 +53,18 @@ public final class BestMechLoot {
                     if(remaining.isEmpty() || remaining.getItem() instanceof BestMechItem) continue;
                     // Merge exact components before occupying empty cells; never address hidden backing slots.
                     for(int pass = 0; pass < 2 && !remaining.isEmpty(); pass++) {
-                        for(int slot = 0; slot < mech.cargoSlots() && !remaining.isEmpty(); slot++) {
-                            ItemStack stored = mech.cargo().getItem(slot);
+                        for(int slot = 0; slot < slots && !remaining.isEmpty(); slot++) {
+                            ItemStack stored = cargo.getItem(slot);
                             if(pass == 0 && !stored.isEmpty() && ItemStack.isSameItemSameComponents(stored, remaining)) {
-                                int moved = Math.min(remaining.getCount(), Math.max(0, Math.min(stored.getMaxStackSize(), mech.cargo().getMaxStackSize()) - stored.getCount()));
+                                int moved = Math.min(remaining.getCount(), Math.max(0, Math.min(stored.getMaxStackSize(), cargo.getMaxStackSize()) - stored.getCount()));
                                 stored.grow(moved); remaining.shrink(moved);
                             } else if(pass == 1 && stored.isEmpty()) {
-                                int moved = Math.min(remaining.getCount(), Math.min(remaining.getMaxStackSize(), mech.cargo().getMaxStackSize()));
-                                mech.cargo().setItem(slot, remaining.split(moved));
+                                int moved = Math.min(remaining.getCount(), Math.min(remaining.getMaxStackSize(), cargo.getMaxStackSize()));
+                                cargo.setItem(slot, remaining.split(moved));
                             }
                         }
                     }
-                    mech.cargo().setChanged();
+                    cargo.setChanged();
                     if(remaining.isEmpty()) entity.discard(); else entity.setItem(remaining);
                 }
             }

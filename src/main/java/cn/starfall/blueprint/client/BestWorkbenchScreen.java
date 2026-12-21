@@ -14,12 +14,12 @@ import static cn.starfall.blueprint.client.HangarGlyph.*;
 public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkbenchMenu> {
     private static final String[] GROUPS = {"轻型工务", "机体装配", "配装部件", "成长组件"};
     private static final HangarGlyph[] GROUP_ICONS = {FRAME, ENGINEER, TOOLS, UPGRADE};
-    private static final int[] START = {0,3,4,7,10};
-    private static final String[] MODES = {"制造","整备","骨架","机体与整备","工臂","动力","战备","制造","安装","拆卸"};
+    private static final int[] START = {0,2,3,6,9};
+    private static final String[] MODES = {"制造","整备","机体与整备","工臂","动力","战备","制造","安装","拆卸"};
 
-    private static final HangarGlyph[] MODE_ICONS = {TOOLS,SERVICE,FRAME,ENGINEER,DRILL,CORE,BODY,CHIP,INSTALL,REMOVE};
+    private static final HangarGlyph[] MODE_ICONS = {TOOLS,SERVICE,ENGINEER,DRILL,CORE,BODY,CHIP,INSTALL,REMOVE};
     private static final int[][] ACTIONS = {
-        {2,3,6,9,14}, {4,7,15,16,30,31}, {10,11,12}, {18,54,55,52,53,29},
+        {2,3,6,9,14}, {4,7,15,16,30,31}, {18,54,55,52,53,29},
         {21,22,27,28}, {24,25,19,20}, {23,49,50,51},
         {40,41,42,43,44,45,46,47,48}, {100,101,102,103,104,105,106,107,108},
         {120,121,122,123,124,125,126,127,128}
@@ -76,7 +76,7 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
         if (a>=100) return upgrade(a%20);
         if (a>=40 && a<=51) return upgrade(a-40);
         return switch (a) {
-            case 2 -> FRAME; case 3 -> TOOLS; case 4,6,29 -> SERVICE; case 7,19 -> COOL;
+            case 2 -> ENGINEER; case 3 -> TOOLS; case 4,6,29 -> SERVICE; case 7,19 -> COOL;
             case 9 -> FLIGHT; case 10 -> INSTALL; case 11,25 -> LEGS; case 12 -> REMOVE;
             case 14 -> SCAN; case 15 -> OFF; case 16 -> ON; case 18 -> ENGINEER; case 20 -> DRIVE;
             case 21 -> DRILL; case 22 -> SCOOP; case 23 -> BODY; case 24 -> CORE;
@@ -90,7 +90,7 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
     }
     @Override protected void init() {
         super.init();
-        int group = page<3 ? 0 : page==3 ? 1 : page<7 ? 2 : 3;
+        int group = page<2 ? 0 : page==2 ? 1 : page<6 ? 2 : 3;
         for (int i=0; i<4; i++) {
             int start=START[i];
             button(8+i*66,24,64,GROUP_ICONS[i],Component.literal(GROUPS[i]),() -> selectPage(start)).selected=i==group;
@@ -107,8 +107,8 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
             rows[i]=button(8,74+i*23,118,icon(a),name(a),() -> { selected=a; refresh(); });
             if (a==4 || a==7 || a==10 || a==11 || a==12) rows[i].hint(text("detail_"+a));
             if (a==29) rows[i].hint(text("service_detail"));
-            if (a==30) rows[i].hint(Component.literal("主手持铁级钻切器、采样镐、助力骨架或工程臂，升级至钻石级"));
-            if (a==31) rows[i].hint(Component.literal("主手持钻石级钻切器、采样镐、助力骨架或工程臂，升级至下界合金级"));
+            if (a==30) rows[i].hint(Component.literal("主手持铁级钻切器、采样镐或工程臂，升级至钻石级"));
+            if (a==31) rows[i].hint(Component.literal("主手持钻石级钻切器、采样镐或工程臂，升级至下界合金级"));
         }
         if (ACTIONS[page].length>ROWS) {
             button(8,210,25,BACK,Component.literal("上一页"),() -> browse(page,0)).active=offset>0;
@@ -123,7 +123,7 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
         for (int i=0;i<ROWS && offset+i<ACTIONS[page].length;i++) rows[i].selected=ACTIONS[page][offset+i]==selected;
         preview=selected==29 ? null : menu.preview(selected);
         confirm.active=menu.getCarried().isEmpty() && (preview==null || preview.executable());
-        String verb=selected==29?"确认整备":page==8?"确认安装":page==9?"确认拆卸":page==1||page==2?"确认执行":"确认制造";
+        String verb=selected==29?"确认整备":page==7?"确认安装":page==8?"确认拆卸":page==1?"确认执行":"确认制造";
         if (!verb.equals(confirm.getMessage().getString())) confirm.setMessage(Component.literal(verb));
     }
     private Component reason() {
@@ -154,8 +154,8 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my) {
         BestMechClient.drawFit(g,title,10,6,184,WHITE);
-        if (page==3) {
-            g.drawString(font,MODES[3],10,55,MUTED,false);
+        if (page==2) {
+            g.drawString(font,MODES[2],10,55,MUTED,false);
             g.fill(62,59,125,60,EDGE);
         }
         if (ACTIONS[page].length>ROWS) g.drawCenteredString(font,offset==0?"1 / 2":"2 / 2",67,216,MUTED);
@@ -175,7 +175,7 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
                 g.pose().popPose();
             }
         } else {
-            var detail=preview==null?text("service_detail"):page>=8?Component.literal("主手持收纳机甲，组件从背包取用或返还至背包。"):text("no_materials");
+            var detail=preview==null?text("service_detail"):page>=7?Component.literal("主手持收纳机甲，组件从背包取用或返还至背包。"):text("no_materials");
             g.drawWordWrap(font,detail,139,71,152,MUTED);
         }
         var reason=reason();

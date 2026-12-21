@@ -66,7 +66,8 @@ public final class CatalogueEquipment {
                 else ItemTooltips.hintShift(lines);
             }
         };
-        if(key.equals("best_frame"))return new BestEquipment.Frame(p);
+        if(key.equals("best_frame"))return new Item(p.stacksTo(1)); // Inert legacy save entry.
+        if(key.equals("best_industrial_mech"))return new IndustrialMech.Deployer(p);
         if(key.equals("best_cutter"))return new BestEquipment.Cutter(p);
         if(key.equals("best_service_kit"))return new BestServiceKit(p);
         if(key.equals("best_diagnostic_tool"))return new BestDiagnosticTool(p);

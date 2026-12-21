@@ -144,10 +144,10 @@ public final class BestMechCombatSystems {
                 .thenComparingDouble(e -> e.distanceToSqr(eye)).thenComparingInt(LivingEntity::getId));
         return targets;
     }
-    private boolean active(Player p,int cost) { return !mech.level().isClientSide && mech.combatCapable() && mech.getControllingPassenger()==p && mech.qualifiedFor(p) && mech.ready(cost) && mech.level().mayInteract(p,mech.blockPosition()); }
+    private boolean active(Player p,int cost) { return !mech.level().isClientSide && (mech.combatCapable() || MELEE.equals(weapon()) || MACHINE_GUN.equals(weapon())) && mech.getControllingPassenger()==p && mech.qualifiedFor(p) && mech.ready(cost) && mech.level().mayInteract(p,mech.blockPosition()); }
     public static String ammunition(String w) { return MACHINE_GUN.equals(w)?BULLET:SNIPER.equals(w)?SNIPER_ROUND:EXPLOSIVE.equals(w)?EXPLOSIVE_ROUND:""; }
     public int currentAmmoCount() {
-        if(!mech.combatCapable() || mech.hasUpgrade(BestMechProgression.TIANPU)) return -1;
+        if(mech.hasUpgrade(BestMechProgression.TIANPU)) return -1;
         String ammo = selectedAmmo();
         if(ammo.isEmpty()) return -1;
         int total = 0;
@@ -283,6 +283,7 @@ public final class BestMechCombatSystems {
 
     public boolean fire(Player p) { return fire(p, false, false); }
     public boolean fire(Player p, boolean altFire, boolean aimed) {
+        if (mech.shieldSelected()) return false;
         String w = weapon();
         boolean laser = LASER.equals(w), tianpu = mech.hasUpgrade(BestMechProgression.TIANPU), sustained = mech.hasUpgrade(BestMechProgression.SUSTAINED_FIRE);
         boolean creative = p.isCreative();

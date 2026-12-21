@@ -100,6 +100,13 @@ public final class BestMechClient {
         }
     }
     @SubscribeEvent public static void interaction(InputEvent.InteractionKeyMappingTriggered event) {
+        if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.getVehicle() instanceof cn.starfall.blueprint.IndustrialMech) {
+            tappedAttack |= event.isAttack();
+            tappedUse |= event.isUseItem();
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
+        }
         if (piloting() || (suppressUse && event.isUseItem())) {
             tappedAttack |= event.isAttack();
             tappedUse |= event.isUseItem() && !suppressUse;
@@ -124,6 +131,16 @@ public final class BestMechClient {
     static void help(net.minecraft.client.gui.screens.Screen parent) { Minecraft.getInstance().setScreen(new ControlsScreen(parent)); }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
+        Minecraft game = Minecraft.getInstance();
+        if (game.player != null && game.player.getVehicle() instanceof cn.starfall.blueprint.IndustrialMech) {
+            if (game.screen == null) {
+                int input = (game.options.keyAttack.isDown() || tappedAttack ? 4 : 0)
+                        | (game.options.keyUse.isDown() || tappedUse ? 8 : 0) | (game.options.keyJump.isDown() ? 1 : 0);
+                if (input != 0) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new cn.starfall.blueprint.BestMechNetworking.PilotInput(input));
+            }
+            tappedUse = tappedAttack = false;
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         BestMechEntity mech = mc.player != null && mc.player.getVehicle() instanceof BestMechEntity vehicle ? vehicle : null;
         if (!mc.options.keyUse.isDown()) suppressUse = false;
@@ -364,6 +381,10 @@ public final class BestMechClient {
         if (m.thermalLocked()) g.drawString(mc.font,"冷却至 400 后恢复",9,82,0xffff935e);
         if (m.railgunCharging()) return;
         String activeKey = m.railgunOut() ? cn.starfall.blueprint.BestMechCombatSystems.RAILGUN : m.visualWeaponKey();
+        if (m.shieldSelected()) {
+            g.drawCenteredString(mc.font,"正面防御 · 400 XH/t",x,y+18,0xff80efff);
+            return;
+        }
         boolean alt = m.isWeaponAltMode(activeKey);
         int cost = m.repairBeamOut() ? 1500 : m.railgunOut() ? (alt ? 6000 : 2500) : 0;
         if (m.weaponOut() && !m.railgunOut()) {
@@ -490,7 +511,7 @@ public final class BestMechClient {
                 g.fill(dx - (side > 0 ? 3 : 0), y + (scoop ? 9 : 5), dx + (side < 0 ? 4 : 1), y + (scoop ? 10 : 6), tint);
             }
         }
-        if (!mech.combatCapable()) return;
+        if (mech.shieldSelected()) return;
         String weapon = mech.visualWeaponKey();
         int tint = mech.weaponCooldownSynced() > 0 ? WARNING : 0xff9edaff;
         int span = switch (weapon) {

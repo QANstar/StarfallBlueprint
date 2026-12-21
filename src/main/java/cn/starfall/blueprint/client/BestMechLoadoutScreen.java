@@ -22,7 +22,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     private static final HangarGlyph[] SOCKETS = {BODY, CORE, LEGS, RADIO};
     private static final int[] ACTION_IDS = {0, 1, 2, 4, 5, 6};
     private static final String[] ACTION_NAMES = {"机械手", "全部工具", "全部武器", "采集模式", "飞行", "终端"};
-    private static final String[] GEAR = {"钻切", "挖掘", "重钻", "重铲", "近战", "机枪", "狙击", "激光", "爆破", "轨道炮", "维修仪"};
+    private static final String[] GEAR = {"钻切", "挖掘", "重钻", "重铲", "近战", "机枪", "狙击", "激光", "爆破", "轨道炮", "维修仪", "护盾"};
     private static final String[] RACK_LABELS = {
             "攻击", "防御", "维修", "医疗",
             "散热", "驱动",
@@ -43,7 +43,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     private final HangarIcon[] droneToggles = new HangarIcon[4];
     static boolean renderingPreview;
     private int editing = -1;
-    private final HangarIcon[] choices = new HangarIcon[20];
+    private final HangarIcon[] choices = new HangarIcon[BestPilotLayout.EMPTY_ID];
     private final HangarIcon[] slots = new HangarIcon[9];
 
     public BestMechLoadoutScreen(BestMechLoadoutMenu menu, Inventory inventory, Component title) {
@@ -91,7 +91,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             for (int i=0;i<GEAR.length;i++) {
                 int gearId = 9 + i;
                 int row = i < 6 ? 0 : 1, col = i < 6 ? i : i - 6;
-                int w = row == 0 ? 46 : 55, step = row == 0 ? 48 : 58;
+                int w = 46, step = 48;
                 choices[gearId]=button(9+col*step,146+row*22,w,pilot(gearId),GEAR[i],() -> edit(gearId))
                         .hint(Component.translatable("item.starfall_blueprint."+BestPilotLayout.key(gearId)));
             }

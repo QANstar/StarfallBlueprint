@@ -26,6 +26,8 @@ public final class BestMechNetworking {
         event.registrar("1").playToServer(PilotInput.TYPE, PilotInput.CODEC, (payload, context) -> context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer server && server.getVehicle() instanceof BestMechEntity mech) {
                 mech.setPilotInput(server, payload.bits());
+            } else if (context.player() instanceof ServerPlayer player && player.getVehicle() instanceof IndustrialMech light) {
+                light.input(player, payload.bits());
             }
         }));
         event.registrar("1").playToServer(Action.TYPE, Action.CODEC, (payload, context) -> context.enqueueWork(() -> {

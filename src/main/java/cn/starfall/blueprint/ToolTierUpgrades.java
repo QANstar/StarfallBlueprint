@@ -28,7 +28,6 @@ public final class ToolTierUpgrades {
     public static boolean supports(ItemStack stack) {
         if (stack.isEmpty()) return false;
         return stack.is(CatalogueContent.item("best_cutter"))
-                || stack.is(CatalogueContent.item("best_frame"))
                 || stack.is(CatalogueContent.item("sample_pick"))
                 || !BestMechArms.key(stack).isEmpty();
     }

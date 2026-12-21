@@ -112,7 +112,7 @@ public final class StarfallBlueprint {
 
     public static final DeferredHolder<CreativeModeTab,CreativeModeTab> BEST_TAB=TABS.register("best_engineering",()->CreativeModeTab.builder()
         .title(net.minecraft.network.chat.Component.translatable("itemGroup.starfall_blueprint.best"))
-        .icon(()->new ItemStack(CatalogueContent.item("best_frame"))).displayItems((p,o)->{
+        .icon(()->new ItemStack(CatalogueContent.item("best_industrial_mech"))).displayItems((p,o)->{
             o.accept(BestEngineering.WORKBENCH_ITEM.get());
             o.accept(FurnaceWarden.EGG.get());
             FusionPlant.items.values().forEach(i->o.accept(i.get()));
@@ -122,7 +122,7 @@ public final class StarfallBlueprint {
             mechs.forEach(key->o.accept(CatalogueContent.item(key)));
             for(String type : java.util.List.of(BestMechProgression.ENGINEERING, BestMechProgression.COMBAT, BestMechProgression.UNIVERSAL))
                 o.accept(BestMechItem.creativeStack(type, p.holders()));
-            CatalogueContent.ITEMS.forEach((k,v)->{if(k.startsWith("best_")&&!mechs.contains(k))o.accept(v.get());});
+            CatalogueContent.ITEMS.forEach((k,v)->{if(k.startsWith("best_")&&!mechs.contains(k)&&!k.equals("best_frame"))o.accept(v.get());});
         }).build());
     public static final DeferredHolder<CreativeModeTab,CreativeModeTab> LINGCHUAN_TAB=TABS.register("lingchuan",()->CreativeModeTab.builder()
         .title(net.minecraft.network.chat.Component.translatable("itemGroup.starfall_blueprint.lingchuan"))
@@ -199,7 +199,7 @@ public final class StarfallBlueprint {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, CatalogueContent.ENTITY.get(), (be, side) -> be.hasEnergyPort()?be.energyPort(side):null);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, PREPARATION_ENTITY.get(), (be, side) -> be.energyPort(side));
         event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> CatalogueEquipment.energy(stack), CatalogueContent.item("s01"));
-        event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> BestEquipment.energy(stack), CatalogueContent.item("best_frame"),CatalogueContent.item("best_cutter"));
+        event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> BestEquipment.energy(stack), CatalogueContent.item("best_cutter"));
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ALLOY_ENTITY.get(), (be, side) -> be.input);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ALLOY_ENTITY.get(), (be, side) -> new SidedInvWrapper(be, side == null ? net.minecraft.core.Direction.UP : side));
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, PREPARATION_ENTITY.get(), (be, side) -> new SidedInvWrapper(be.workInventory(), side == null ? net.minecraft.core.Direction.UP : side));

@@ -84,6 +84,9 @@ public final class BestMechEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> LASER_BEAMING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<org.joml.Vector3f> LASER_END = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> RAILGUN_CHARGE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> SHIELD_ENABLED = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> SHIELD_CHARGE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> SHIELD_PULSE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> REPAIR_BEAMING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<org.joml.Vector3f> REPAIR_END = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> REPAIR_TARGET = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
@@ -97,6 +100,9 @@ public final class BestMechEntity extends PathfinderMob {
     void railDelay(int ticks) { entityData.set(RAIL_DELAY, ticks); }
     public int railDelay() { return entityData.get(RAIL_DELAY); }
     private int weaponCooldown, pilotInput, lastPilotInputTick = Integer.MIN_VALUE, jumpCooldown, feedbackTick = Integer.MIN_VALUE, stepSoundTicks;
+    private int shieldChargeTicks, shieldRushTicks, shieldRushMax, shieldBashCooldown, shieldStallTicks;
+    private boolean shieldPrevLeft, shieldPrevRight, shieldWaitRightRelease;
+    private final java.util.Map<Integer, Integer> shieldRushHits = new java.util.HashMap<>();
     private java.util.UUID mechId=java.util.UUID.randomUUID(), engineeringSource, combatSource;
     public String platformType() { return getType()==BestMechs.COMBAT_TYPE.get()?BestMechProgression.COMBAT:getType()==BestMechs.UNIVERSAL_TYPE.get()?BestMechProgression.UNIVERSAL:BestMechProgression.ENGINEERING; }
     public int upgradeMask() { return entityData.get(UPGRADES); }
@@ -178,6 +184,9 @@ public final class BestMechEntity extends PathfinderMob {
         builder.define(LASER_BEAMING, false);
         builder.define(LASER_END, new org.joml.Vector3f());
         builder.define(RAILGUN_CHARGE, 0);
+        builder.define(SHIELD_ENABLED, true);
+        builder.define(SHIELD_CHARGE, 0);
+        builder.define(SHIELD_PULSE, 0);
         builder.define(REPAIR_TARGET, -1);
         builder.define(TUBES, 0);
         builder.define(RAIL_DELAY, 38);
@@ -247,7 +256,17 @@ public final class BestMechEntity extends PathfinderMob {
     public int weaponModes() { return level().isClientSide ? entityData.get(WEAPON_MODES) : combatSystems.weaponModes(); }
     public boolean isWeaponAltMode(String key) { int b = BestMechCombatSystems.modeBit(key); return b != 0 && (weaponModes() & b) != 0; }
     public boolean toggleWeaponMode(Player player) {
-        if (wrecked() || !combatSystems.toggleWeaponMode(player)) return false;
+        if (wrecked() || level().isClientSide || !isAlive() || getControllingPassenger() != player || !qualifiedFor(player)) return false;
+        if (shieldSelected()) {
+            boolean next = !shieldEnabled();
+            entityData.set(SHIELD_ENABLED, next);
+            if (!next) cancelShieldRush(false);
+            level().playSound(null, blockPosition(),
+                    next ? net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE : net.minecraft.sounds.SoundEvents.BEACON_DEACTIVATE,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, next ? 1.65f : 1.35f);
+            return true;
+        }
+        if (!combatSystems.toggleWeaponMode(player)) return false;
         entityData.set(WEAPON_MODES, combatSystems.weaponModes());
         return true;
     }
@@ -459,7 +478,9 @@ public final class BestMechEntity extends PathfinderMob {
         int options = BestPilotLayout.options(pilotMask(slot), BestPilotLayout.available(this));
         if (id != BestPilotLayout.EMPTY_ID && (options & (1 << id)) == 0) return;
         pilotSlot = slot;
-        entityData.set(ACTIVE_GEAR, id >= 9 && id < BestPilotLayout.EMPTY_ID ? id : 0);
+        int nextGear = id >= 9 && id < BestPilotLayout.EMPTY_ID ? id : 0;
+        if (nextGear != BestPilotLayout.SHIELD) cancelShieldRush(false);
+        entityData.set(ACTIVE_GEAR, nextGear);
         resetDig();
     }
     public String bodyKey() { return entityData.get(BODY); }
@@ -861,6 +882,10 @@ public final class BestMechEntity extends PathfinderMob {
                 entityData.set(ACTIVE_GEAR, 0);
             if(drillCooldown > 0) drillCooldown--; if(weaponCooldown>0) weaponCooldown--;
             if(jumpCooldown > 0) jumpCooldown--;
+            if(shieldBashCooldown > 0) shieldBashCooldown--;
+            int sp = entityData.get(SHIELD_PULSE);
+            if (sp > 0) entityData.set(SHIELD_PULSE, sp - 1);
+            else if (sp < 0) entityData.set(SHIELD_PULSE, sp + 1);
             entityData.set(HEAT, Math.max(0, heat() - coolingRate()));
             if(heat() <= RECOVER_HEAT) entityData.set(LOCKED, false);
             if(isInLava() && isAlive()) spend(0, 10, 0);
@@ -890,9 +915,11 @@ public final class BestMechEntity extends PathfinderMob {
                     else resetDig();
                 }
                 if (shieldSelected()) {
-                    if (ready(500)) spend(500, 0, 0);
-                    else entityData.set(ACTIVE_GEAR, 0);
-                } else if (combatCapable() || weaponOut()) {
+                    tickShield(pilot, primFire, altFire);
+                } else {
+                    if (shieldChargeTicks > 0 || shieldRushTicks > 0) cancelShieldRush(false);
+                    shieldPrevLeft = shieldPrevRight = shieldWaitRightRelease = false;
+                    if (combatCapable() || weaponOut()) {
                     String activeWep = combatSystems.weapon();
                     if (railgunOut()) {
                         boolean over = combatSystems.isAltMode(BestMechCombatSystems.RAILGUN);
@@ -906,7 +933,11 @@ public final class BestMechEntity extends PathfinderMob {
                         // For all ranged weapons, left-click fires the selected mode (R toggles); right-click (altFire) acts as aim/zoom.
                         fireWeapon(pilot, combatSystems.isAltMode(activeWep), altFire);
                     }
+                    }
                 }
+            } else if (shieldChargeTicks > 0 || shieldRushTicks > 0) {
+                cancelShieldRush(false);
+                shieldPrevLeft = shieldPrevRight = shieldWaitRightRelease = false;
             }
             if (!beaming && laserBeaming()) setLaserBeam(false, null);
             if (!repairing && repairBeaming()) { setRepairBeam(false, null); trackRepair(-1); }
@@ -916,7 +947,7 @@ public final class BestMechEntity extends PathfinderMob {
                 entityData.set(BOOSTING, false);
             }
             entityData.set(DRILL_COOLDOWN_SYNC, drillCooldown);
-            entityData.set(WEAPON_COOLDOWN_SYNC, combatSystems.cooldown());
+            entityData.set(WEAPON_COOLDOWN_SYNC, shieldSelected() ? Math.max(combatSystems.cooldown(), shieldBashCooldown) : combatSystems.cooldown());
             entityData.set(AMMO_COUNT, repairBeamOut() ? cargo().countItem(CatalogueContent.item("steel")) : combatSystems.currentAmmoCount());
             entityData.set(MISSILE_MODE, combatSystems.missiles().code());
             entityData.set(WEAPON_MODES, combatSystems.weaponModes());
@@ -1017,10 +1048,19 @@ public final class BestMechEntity extends PathfinderMob {
 
         entityData.set(BOOSTING, boostingNow);
 
-        if (commanded) {
+        boolean rushing = shieldRushTicks > 0 && operational && shielding();
+        if (rushing) {
+            Vec3 fwd = Vec3.directionFromRotation(0, getYRot());
+            double rushSpeed = 1.05 * (isInWater() ? 0.80 : isInLava() ? 0.65 : 1.0);
+            vx = fwd.x * rushSpeed;
+            vz = fwd.z * rushSpeed;
+            boostingNow = true;
+            entityData.set(BOOSTING, true);
+        } else if (commanded) {
             float waterMult = isInWater() ? (engineeringCapable() ? 0.85f : 0.65f) : isInLava() ? 0.5f : 1.0f;
             float airMult = flight ? 1.42f : 1.0f;
-            float targetSpeed = movementSpeed() * 1.85f * (sprint ? 1.50f : 1.0f) * waterMult * airMult;
+            float chargeMult = shieldChargeTicks > 0 ? 0.45f : 1.0f;
+            float targetSpeed = movementSpeed() * 1.85f * (sprint ? 1.50f : 1.0f) * waterMult * airMult * chargeMult;
             double len = input.horizontalDistance();
             double normX = len > 1.0 ? input.x / len : input.x;
             double normZ = len > 1.0 ? input.z / len : input.z;
@@ -1048,6 +1088,19 @@ public final class BestMechEntity extends PathfinderMob {
         double beforeX = getX(), beforeZ = getZ();
         move(MoverType.SELF, getDeltaMovement());
         calculateEntityAnimation(false);
+
+        if (rushing) {
+            if (pilot != null) rushSweep(pilot);
+            double moved = Math.hypot(getX() - beforeX, getZ() - beforeZ);
+            if (moved < 0.08) {
+                if (++shieldStallTicks >= 6) {
+                    if (pilot != null) shieldWallSlam(pilot);
+                    cancelShieldRush(false);
+                }
+            } else {
+                shieldStallTicks = 0;
+            }
+        }
 
         if (flight && flightLeftGround && onGround()) entityData.set(FLYING, false);
         if (!flight && commanded && Math.abs(getX() - beforeX) + Math.abs(getZ() - beforeZ) > 1.0E-5) {
@@ -1438,10 +1491,284 @@ public final class BestMechEntity extends PathfinderMob {
         if (!duplicateImpact(source, true)) hurtHull(source, damage);
     }
     public boolean shieldSelected() { return entityData.get(ACTIVE_GEAR) == BestPilotLayout.SHIELD; }
-    public boolean shielding() {
-        return shieldSelected() && energy() > 0 && getControllingPassenger() instanceof Player pilot && qualifiedFor(pilot) && ready(0);
+    public boolean shieldEnabled() { return entityData.get(SHIELD_ENABLED); }
+    public boolean shieldRaised() {
+        return shieldSelected() && shieldEnabled() && !wrecked()
+                && (energy() > 0 || (getControllingPassenger() instanceof Player p && p.isCreative()));
     }
-    private boolean blocksImpact(DamageSource source) {
+    public boolean shielding() {
+        return shieldRaised() && getControllingPassenger() instanceof Player pilot && qualifiedFor(pilot) && (pilot.isCreative() || ready(0));
+    }
+    /** 0 = idle, 1..100 = charging percentage, 101..200 = actively rushing (100 + remaining %). */
+    public int shieldChargeSynced() { return entityData.get(SHIELD_CHARGE); }
+    public boolean shieldCharging() { int s = shieldChargeSynced(); return s > 0 && s <= 100; }
+    public boolean shieldRushing() { return shieldChargeSynced() > 100; }
+    /** Positive 1..8 = bash lunge animation; negative -6..-1 = block impact flash. */
+    public int shieldPulseSynced() { return entityData.get(SHIELD_PULSE); }
+
+    private void tickShield(Player pilot, boolean left, boolean right) {
+        if (!shielding() || supportDeployed()) {
+            cancelShieldRush(false);
+            shieldPrevLeft = left;
+            shieldPrevRight = right;
+            return;
+        }
+        boolean leftPressed = left && !shieldPrevLeft;
+        boolean rightPressed = right && !shieldPrevRight;
+        if (!right) shieldWaitRightRelease = false;
+        shieldPrevLeft = left;
+        shieldPrevRight = right;
+
+        if (shieldRushTicks > 0) {
+            if (leftPressed || (rightPressed && !shieldWaitRightRelease) || pilot.zza < -0.15f) {
+                cancelShieldRush(true);
+                return;
+            }
+            shieldRushTicks--;
+            if (shieldRushTicks <= 0) {
+                shieldRushFinishPush(pilot);
+                entityData.set(SHIELD_CHARGE, 0);
+                shieldRushHits.clear();
+                shieldStallTicks = 0;
+            } else {
+                int rem = Math.clamp((int) Math.round(99.0 * shieldRushTicks / Math.max(1, shieldRushMax)), 0, 99);
+                entityData.set(SHIELD_CHARGE, 101 + rem);
+            }
+            return;
+        }
+
+        if (right && !shieldWaitRightRelease) {
+            if (shieldChargeTicks == 0 && !pilot.isCreative() && !ready(2000)) return;
+            shieldChargeTicks = Math.min(20, shieldChargeTicks + 1);
+            int pct = Math.clamp(shieldChargeTicks * 100 / 20, 1, 100);
+            entityData.set(SHIELD_CHARGE, pct);
+            if (shieldChargeTicks == 1 || shieldChargeTicks % 4 == 0) {
+                level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.RESPAWN_ANCHOR_CHARGE,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.45f, 0.72f + 0.85f * (pct / 100f));
+                if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+                    Vec3 fwd = Vec3.directionFromRotation(0, getYRot());
+                    Vec3 c = position().add(fwd.scale(getBbWidth() * 0.72)).add(0, getBbHeight() * 0.5, 0);
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 3 + pct / 30, .55, .6, .55, .08);
+                }
+            }
+            if (shieldChargeTicks >= 20) {
+                startShieldRush(pilot, 76);
+                shieldWaitRightRelease = true;
+            }
+            return;
+        } else if (shieldChargeTicks > 0) {
+            int charged = shieldChargeTicks;
+            shieldChargeTicks = 0;
+            entityData.set(SHIELD_CHARGE, 0);
+            if (charged >= 7) {
+                int duration = 40 + (charged - 7) * 36 / 13;
+                startShieldRush(pilot, duration);
+            }
+            return;
+        }
+
+        if (leftPressed && shieldBashCooldown == 0) {
+            shieldBash(pilot);
+        }
+    }
+
+    private boolean canShieldHit(Player pilot, LivingEntity target) {
+        if (target.level() != level() || target == this || target == pilot || target.isPassengerOfSameVehicle(this)
+                || !target.isAlive() || target.isSpectator() || target.isInvulnerable()) return false;
+        if (!level().hasChunkAt(target.blockPosition()) || !level().getWorldBorder().isWithinBounds(target.blockPosition())
+                || !level().mayInteract(pilot, target.blockPosition())) return false;
+        if (target instanceof Player || target instanceof net.minecraft.world.entity.TamableAnimal
+                || isAlliedTo(target) || pilot.isAlliedTo(target)) {
+            return combatSystems.damageAllowed(pilot, target, true);
+        }
+        return true;
+    }
+
+    public boolean shieldBash(Player pilot) {
+        if (level().isClientSide || !shielding() || shieldBashCooldown > 0 || shieldRushTicks > 0) return false;
+        boolean creative = pilot.isCreative();
+        int cost = creative ? 0 : 1200;
+        if (!creative && !ready(cost)) return false;
+        if (!creative) spend(cost, 10, 0);
+        shieldBashCooldown = 16;
+        entityData.set(SHIELD_PULSE, 10);
+        Vec3 fwd = Vec3.directionFromRotation(0, getYRot()).normalize();
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+        double w = getBbWidth(), h = getBbHeight();
+        double halfW = w * 1.32;
+        double maxFwd = w * 1.45 + 3.2;
+        Vec3 center = position();
+        var box = new net.minecraft.world.phys.AABB(
+                center.x - maxFwd - halfW, center.y - 0.6, center.z - maxFwd - halfW,
+                center.x + maxFwd + halfW, center.y + h * 1.25, center.z + maxFwd + halfW);
+        float dmg = (hasUpgrade(BestMechProgression.TIANPU) || hasUpgrade(BestMechProgression.ZHENYUAN)) ? 26f : combatCapable() ? 20f : 16f;
+        for (var e : level().getEntitiesOfClass(LivingEntity.class, box, target -> canShieldHit(pilot, target))) {
+            Vec3 delta = e.getBoundingBox().getCenter().subtract(center);
+            double ahead = delta.x * fwd.x + delta.z * fwd.z;
+            double lateral = Math.abs(delta.x * right.x + delta.z * right.z);
+            if (ahead < -0.4 || ahead > maxFwd + e.getBbWidth() * 0.5 || lateral > halfW + e.getBbWidth() * 0.6) continue;
+            e.invulnerableTime = 0;
+            e.hurt(damageSources().playerAttack(pilot), dmg);
+            e.push(fwd.x * 1.65, 0.46, fwd.z * 1.65);
+            e.hurtMarked = true;
+            e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 36, 1));
+        }
+        level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
+                net.minecraft.sounds.SoundSource.PLAYERS, 1.3f, 0.52f);
+        level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.55f, 1.35f);
+        level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_KNOCKBACK,
+                net.minecraft.sounds.SoundSource.PLAYERS, 1.15f, 0.72f);
+        if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+            double frontDist = w * 1.18 + 1.3;
+            for (int i = -4; i <= 4; i++) {
+                double lat = i * (halfW * 0.22);
+                Vec3 p = center.add(fwd.scale(frontDist - Math.abs(i) * 0.14)).add(right.scale(lat)).add(0, h * 0.55, 0);
+                server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 6, .4, .75, .4, .28);
+                if ((i & 1) == 0) {
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, p.x, p.y - h * 0.25, p.z, 4, .45, .3, .45, .14);
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.SWEEP_ATTACK, p.x, p.y, p.z, 1, .2, .2, .2, 0);
+                }
+            }
+            Vec3 mid = center.add(fwd.scale(frontDist + 0.4)).add(0, h * 0.58, 0);
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.SONIC_BOOM, mid.x, mid.y, mid.z, 1, 0, 0, 0, 0);
+        }
+        return true;
+    }
+
+    public boolean startShieldRush(Player pilot, int duration) {
+        if (level().isClientSide || !shielding() || supportDeployed()) return false;
+        boolean creative = pilot.isCreative();
+        int cost = creative ? 0 : 2000;
+        if (!creative && !ready(cost)) return false;
+        if (!creative) spend(cost, 16, 0);
+        shieldChargeTicks = 0;
+        shieldRushTicks = Math.clamp(duration, 36, 80);
+        shieldRushMax = shieldRushTicks;
+        shieldStallTicks = 0;
+        shieldRushHits.clear();
+        entityData.set(SHIELD_CHARGE, 200);
+        entityData.set(SHIELD_PULSE, 10);
+        level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
+                net.minecraft.sounds.SoundSource.PLAYERS, 1.2f, 0.72f);
+        BestMechSounds.jump(this);
+        rushSweep(pilot);
+        return true;
+    }
+
+    public void cancelShieldRush(boolean brake) {
+        boolean wasActive = shieldRushTicks > 0 || shieldChargeTicks > 0;
+        shieldChargeTicks = 0;
+        shieldRushTicks = 0;
+        shieldRushMax = 0;
+        shieldStallTicks = 0;
+        shieldRushHits.clear();
+        if (entityData.get(SHIELD_CHARGE) != 0) entityData.set(SHIELD_CHARGE, 0);
+        if (brake && wasActive) {
+            Vec3 v = getDeltaMovement();
+            setDeltaMovement(v.x * 0.25, v.y, v.z * 0.25);
+            level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.IRON_GOLEM_STEP,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.35f);
+        }
+    }
+
+    private void rushSweep(Player pilot) {
+        Vec3 fwd = Vec3.directionFromRotation(0, getYRot()).normalize();
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+        double w = getBbWidth(), h = getBbHeight();
+        double halfW = w * 1.38;
+        double shieldFrontDist = w * 1.24;
+        double maxFwd = shieldFrontDist + 3.2;
+        Vec3 center = position();
+        var sweep = new net.minecraft.world.phys.AABB(
+                center.x - maxFwd - halfW, center.y - 1.2, center.z - maxFwd - halfW,
+                center.x + maxFwd + halfW, center.y + h * 1.3, center.z + maxFwd + halfW);
+        float dmg = (hasUpgrade(BestMechProgression.TIANPU) || hasUpgrade(BestMechProgression.ZHENYUAN)) ? 11f : combatCapable() ? 8.5f : 6.5f;
+        Vec3 shieldFront = center.add(fwd.scale(shieldFrontDist));
+        double carrySpeed = 1.02 * (isInWater() ? 0.80 : isInLava() ? 0.65 : 1.0);
+        for (var e : level().getEntitiesOfClass(LivingEntity.class, sweep, target -> canShieldHit(pilot, target))) {
+            Vec3 rel = e.getBoundingBox().getCenter().subtract(center);
+            double ahead = rel.x * fwd.x + rel.z * fwd.z;
+            double lat = rel.x * right.x + rel.z * right.z;
+            if (ahead < -1.5 || ahead > maxFwd + e.getBbWidth() * 0.6 || Math.abs(lat) > halfW + e.getBbWidth() * 0.6) continue;
+            // Deal continuous contact damage FIRST, then override vanilla knockback so targets stay pinned on the shield instead of flying out of range!
+            int last = shieldRushHits.getOrDefault(e.getId(), Integer.MIN_VALUE);
+            if (tickCount - last >= 3) {
+                shieldRushHits.put(e.getId(), tickCount);
+                e.invulnerableTime = 0;
+                e.hurt(damageSources().playerAttack(pilot), dmg);
+                level().playSound(null, e.blockPosition(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_CRIT,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.9f, 0.85f + random.nextFloat() * 0.25f);
+                if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+                    Vec3 c = e.getBoundingBox().getCenter();
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 10, .4, .45, .4, .22);
+                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, c.x, c.y, c.z, 6, .35, .35, .35, .15);
+                }
+            }
+            if (e.isAlive()) {
+                double lateralPull = Math.clamp(-lat * 0.08, -0.22, 0.22);
+                double vy = Math.clamp(e.getDeltaMovement().y, -0.15, 0.14);
+                e.setDeltaMovement(fwd.x * carrySpeed + right.x * lateralPull, vy, fwd.z * carrySpeed + right.z * lateralPull);
+                e.hurtMarked = true;
+                double targetAhead = shieldFrontDist + e.getBbWidth() * 0.45;
+                if (ahead < targetAhead) {
+                    double shift = Math.min(targetAhead - ahead, 1.4);
+                    e.move(MoverType.SHULKER_BOX, fwd.scale(shift).add(0, 0.08, 0));
+                }
+            }
+        }
+        if (tickCount % 2 == 0 && level() instanceof net.minecraft.server.level.ServerLevel server) {
+            for (int side : new int[]{-1, 0, 1}) {
+                Vec3 p = shieldFront.add(right.scale(side * halfW * 0.65)).add(0, h * 0.48, 0);
+                server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 4, .5, .65, .5, .16);
+            }
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD,
+                    getX(), getY() + 0.18, getZ(), 4, 1.1, .12, 1.1, .05);
+        }
+    }
+
+    private void shieldRushFinishPush(Player pilot) {
+        Vec3 fwd = Vec3.directionFromRotation(0, getYRot()).normalize();
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+        double w = getBbWidth(), h = getBbHeight(), halfW = w * 1.38, maxFwd = w * 1.24 + 3.2;
+        Vec3 center = position();
+        var sweep = new net.minecraft.world.phys.AABB(
+                center.x - maxFwd - halfW, center.y - 1.2, center.z - maxFwd - halfW,
+                center.x + maxFwd + halfW, center.y + h * 1.3, center.z + maxFwd + halfW);
+        for (var e : level().getEntitiesOfClass(LivingEntity.class, sweep, target -> canShieldHit(pilot, target))) {
+            Vec3 rel = e.getBoundingBox().getCenter().subtract(center);
+            double ahead = rel.x * fwd.x + rel.z * fwd.z;
+            double lat = Math.abs(rel.x * right.x + rel.z * right.z);
+            if (ahead < -1.0 || ahead > maxFwd || lat > halfW + 0.6) continue;
+            e.push(fwd.x * 1.25, 0.35, fwd.z * 1.25);
+            e.hurtMarked = true;
+        }
+    }
+
+    private void shieldWallSlam(Player pilot) {
+        Vec3 fwd = Vec3.directionFromRotation(0, getYRot()).normalize();
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+        double w = getBbWidth(), h = getBbHeight(), halfW = w * 1.32, maxFwd = w * 1.45 + 2.4;
+        Vec3 center = position();
+        var box = new net.minecraft.world.phys.AABB(
+                center.x - maxFwd - halfW, center.y - 0.6, center.z - maxFwd - halfW,
+                center.x + maxFwd + halfW, center.y + h * 1.25, center.z + maxFwd + halfW);
+        float dmg = combatCapable() ? 18f : 13f;
+        for (var e : level().getEntitiesOfClass(LivingEntity.class, box, target -> canShieldHit(pilot, target))) {
+            Vec3 rel = e.position().subtract(center);
+            double ahead = rel.x * fwd.x + rel.z * fwd.z;
+            double lat = Math.abs(rel.x * right.x + rel.z * right.z);
+            if (ahead < -0.5 || ahead > maxFwd || lat > halfW + 0.6) continue;
+            e.invulnerableTime = 0;
+            e.hurt(damageSources().playerAttack(pilot), dmg);
+            e.push(fwd.x * 1.1, 0.42, fwd.z * 1.1);
+            e.hurtMarked = true;
+        }
+        level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_LAND,
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.75f, 0.68f);
+    }
+
+    private boolean blocksImpact(DamageSource source, float damage) {
         if (!shielding()) return false;
         var origin = source.getSourcePosition();
         if (origin == null) return false;
@@ -1449,7 +1776,25 @@ public final class BestMechEntity extends PathfinderMob {
         var direct = source.getDirectEntity();
         if (direct instanceof net.minecraft.world.entity.projectile.Projectile && direct.getDeltaMovement().horizontalDistanceSqr() > 1e-6)
             direction = direct.getDeltaMovement().scale(-1);
-        return Vec3.directionFromRotation(0, getYRot()).dot(direction) > 1e-6;
+        if (Vec3.directionFromRotation(0, getYRot()).dot(direction) <= 1e-6) return false;
+        if (!level().isClientSide) {
+            boolean creative = getControllingPassenger() instanceof Player p && p.isCreative();
+            int cost = Math.clamp(Math.round(350 + damage * 40), 350, 3500);
+            if (!creative) {
+                int heat = Math.clamp(Math.round(damage * 0.2f), 1, 14);
+                if (ready(cost)) spend(cost, heat, 0);
+                else spendExact(energy(), heat, 0);
+            }
+            entityData.set(SHIELD_PULSE, -6);
+            level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 0.95f + random.nextFloat() * 0.2f);
+            if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+                Vec3 fwd = Vec3.directionFromRotation(0, getYRot());
+                Vec3 hitPos = position().add(fwd.scale(getBbWidth() * 0.72)).add(0, getBbHeight() * 0.55, 0);
+                server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, hitPos.x, hitPos.y, hitPos.z, 10, .45, .5, .45, .14);
+            }
+        }
+        return true;
     }
     private boolean hurtHull(DamageSource source, float damage) {
         if (source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL)
@@ -1457,7 +1802,7 @@ public final class BestMechEntity extends PathfinderMob {
             discard();
             return true;
         }
-        if (wrecked() || blocksImpact(source)) return false;
+        if (wrecked() || blocksImpact(source, damage)) return false;
         if(hasUpgrade(BestMechProgression.ARMOR)||hasUpgrade(BestMechProgression.ZHENYUAN)) damage*=.75f;
         return super.hurt(source,combatSystems.reduceDamage(source, damage));
     }

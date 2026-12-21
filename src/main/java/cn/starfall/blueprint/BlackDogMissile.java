@@ -9,7 +9,9 @@ import net.minecraft.world.phys.*;
 /** Fast physical missile with its own model, exhaust and impact. */
 public final class BlackDogMissile extends Projectile {
     private LivingEntity target;
+    private int loftTicks;
     public void track(LivingEntity target){this.target=target;}
+    public void launchTopAttack(LivingEntity target, int loft){this.target=target;this.loftTicks=Math.max(0,loft);}
     public BlackDogMissile(EntityType<? extends BlackDogMissile> type,Level level){super(type,level);setNoGravity(true);}
     @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b){}
     @Override protected boolean canHitEntity(Entity entity) {
@@ -21,15 +23,29 @@ public final class BlackDogMissile extends Projectile {
         super.tick();
         if(!level().isClientSide&&target!=null){
             if(!target.isAlive()||target.level()!=level()){discard();return;}
-            Vec3 aim=target.getBoundingBox().getCenter().add(target.getDeltaMovement().scale(2)).subtract(position()).normalize();
-            Vec3 steered=getDeltaMovement().normalize().lerp(aim,tickCount<6?.12:.28).normalize();
-            setDeltaMovement(steered.scale(Math.min(1.65,.8+tickCount*.08)));
+            if (loftTicks > 0) {
+                loftTicks--;
+                // Climb into a high top-attack arc above cover before diving onto the target.
+                Vec3 toTarget = target.getBoundingBox().getCenter().add(0, 11.0, 0).subtract(position());
+                if (toTarget.lengthSqr() > 1e-4) {
+                    Vec3 climb = getDeltaMovement().normalize().lerp(toTarget.normalize(), 0.22).normalize();
+                    setDeltaMovement(climb.scale(Math.min(1.45, 0.95 + tickCount * 0.05)));
+                }
+            } else {
+                Vec3 aim=target.getBoundingBox().getCenter().add(target.getDeltaMovement().scale(2)).subtract(position()).normalize();
+                Vec3 steered=getDeltaMovement().normalize().lerp(aim,tickCount<6?.14:.34).normalize();
+                setDeltaMovement(steered.scale(Math.min(1.75,.95+tickCount*.08)));
+            }
         }
         Vec3 motion=getDeltaMovement();
         var hit=ProjectileUtil.getHitResultOnMoveVector(this,this::canHitEntity);
         if(!level().isClientSide&&hit.getType()!=HitResult.Type.MISS){
             setPos(hit.getLocation());
             if (getOwner() instanceof FurnaceWarden boss && level() instanceof net.minecraft.server.level.ServerLevel server) {
+                if (hit instanceof BlockHitResult blockHit) {
+                    int minY = boss.battle.site != null ? boss.battle.site.getY() : boss.getBlockY();
+                    boss.battle.breachSphere(server, blockHit.getBlockPos(), 1, 5, minY);
+                }
                 if (hit instanceof EntityHitResult direct && direct.getEntity() instanceof BestMechEntity mech)
                     mech.hurt(damageSources().thrown(this,boss),FurnaceBattle.RANGED_DAMAGE);
                 Vec3 burst = position().subtract(motion.normalize().scale(.08));
@@ -39,11 +55,14 @@ public final class BlackDogMissile extends Projectile {
                         player.hurt(damageSources().thrown(this,boss), FurnaceBattle.RANGED_DAMAGE);
                         continue;
                     }
-                    if (player.distanceToSqr(burst)>12.25) continue;
+                    if (player.distanceToSqr(burst)>16.0) continue;
                     Vec3 center = player.getBoundingBox().getCenter();
-                    if (server.clip(new net.minecraft.world.level.ClipContext(burst,center,
-                            net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS)
-                        player.hurt(damageSources().thrown(this,boss), (float)(FurnaceBattle.RANGED_DAMAGE - 7*center.distanceTo(burst)));
+                    double dist = center.distanceTo(burst);
+                    boolean clear = server.clip(new net.minecraft.world.level.ClipContext(burst,center,
+                            net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS;
+                    float dmg = (float)(FurnaceBattle.RANGED_DAMAGE - 6.5 * dist);
+                    if (!clear) dmg *= 0.65f; // Shockwave bleeds through thin remaining cover
+                    if (dmg > 2f) player.hurt(damageSources().thrown(this,boss), dmg);
                 }
                 server.sendParticles(ParticleTypes.EXPLOSION,getX(),getY(),getZ(),2,.3,.3,.3,0);
                 playSound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),1,1.4f);

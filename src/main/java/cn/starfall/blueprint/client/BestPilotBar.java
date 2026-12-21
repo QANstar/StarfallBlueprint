@@ -134,7 +134,7 @@ final class BestPilotBar {
 
     static int input(BestMechEntity m, boolean left, boolean right) {
         if (captionTicks > 0) captionTicks--;
-        String switchState = slot + ":" + choice(m, slot) + ":" + m.missileMode().code() + ":" + m.weaponModes() + ":" + (m.liftTargetId() > 0) + ":" + m.flying();
+        String switchState = slot + ":" + choice(m, slot) + ":" + m.missileMode().code() + ":" + m.weaponModes() + ":" + m.shieldEnabled() + ":" + (m.liftTargetId() > 0) + ":" + m.flying();
         if (!switchState.equals(lastCaption)) {
             lastCaption = switchState;
             captionTicks = 50;
@@ -163,7 +163,7 @@ final class BestPilotBar {
             if (right) bits |= BestMechEntity.INPUT_ALT_FIRE;
             return bits;
         }
-        if (id >= 13 && id < 19) {
+        if ((id >= 13 && id < 19) || id == BestPilotLayout.SHIELD) {
             int bits = 0;
             if (left) bits |= BestMechEntity.INPUT_SECONDARY;
             if (right) bits |= BestMechEntity.INPUT_ALT_FIRE;
@@ -203,7 +203,8 @@ final class BestPilotBar {
             case 18 -> "重型轨道炮 [" + (m.isWeaponAltMode(cn.starfall.blueprint.BestMechCombatSystems.RAILGUN) ? "过载攻城" : "常规穿透")
                     + "]  ·  左键蓄力 / 右键瞄准 / " + BestMechClient.FIRE_MODE.getTranslatedKeyMessage().getString() + " 切模式";
             case 19 -> "工程维修仪  ·  左键维修友方机甲 / 右键自身整备";
-            case BestPilotLayout.SHIELD -> "能量盾  ·  正面防御  400 XH/t";
+            case BestPilotLayout.SHIELD -> "能量盾 [" + (m.shieldEnabled() ? "开启" : "关闭") + "]  ·  左键盾击 / 右键蓄力冲锋 / "
+                    + BestMechClient.FIRE_MODE.getTranslatedKeyMessage().getString() + " 开关";
             case BestPilotLayout.EMPTY_ID -> m.pilotMask(slot) == 0 ? "空槽  ·  在终端配置" : "暂无兼容装备";
             default -> gearName(id).getString() + (Integer.bitCount(m.pilotOptions(slot)) > 1
                     ? "  ·  " + BestMechClient.CYCLE.getTranslatedKeyMessage().getString() + " 轮换 / 长按轮盘" : "  ·  左键按住使用");
@@ -313,6 +314,8 @@ final class BestPilotBar {
         drawSlot(g, m, index, sx + 2, sy + 2);
         if (id >= 9 && id < BestPilotLayout.EMPTY_ID && (id < 13 ? m.drillCooldown() : m.weaponCooldownSynced()) > 0) {
             g.fill(sx + 2, sy + 17, sx + 18, sy + 19, GOLD);
+        } else if (id == BestPilotLayout.SHIELD) {
+            g.fill(sx + 14, sy + 15, sx + 17, sy + 18, m.shieldEnabled() ? 0xff5ce6ff : 0xff556470);
         }
         var key = mc.options.keyHotbarSlots[index].getTranslatedKeyMessage();
         String keyStr = key.getString();

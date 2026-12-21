@@ -26,9 +26,9 @@ public final class FurnaceBattle {
     int remaining, cooldown = 16, phase = 1, calls;
     boolean turretsDeployed;
     final Map<UUID, BlockPos> turrets = new HashMap<>();
-    private int hoverTicks, attacks, loadedHoverTicks;
+    private int hoverTicks, attacks, loadedHoverTicks, breachClock;
     private Vec3 sky = SKY_OFFSET;
-    Vec3 aim = Vec3.ZERO, origin = Vec3.ZERO;
+    Vec3 aim = Vec3.ZERO, origin = Vec3.ZERO, lastReadyPos = Vec3.ZERO;
     final Set<UUID> struck = new HashSet<>();
 
     FurnaceBattle(FurnaceWarden boss) {
@@ -62,22 +62,38 @@ public final class FurnaceBattle {
             boss.teleportTo(site.getX()+.5, site.getY(), site.getZ()+.5); boss.setTarget(null);
         }
         if (move == Move.READY) {
-            if (--cooldown > 0) return;
             LivingEntity target = boss.getTarget();
+            if (target == null || !target.isAlive() || boss.distanceToSqr(target) > 48 * 48) {
+                var radar = level.getNearestPlayer(boss.getX(), boss.getY(), boss.getZ(), 48,
+                        e -> e instanceof net.minecraft.world.entity.player.Player p && eligible(p));
+                if (radar != null) { boss.setTarget(radar); target = radar; }
+            }
+            if (target != null && target.isAlive() && boss.distanceToSqr(target) <= 48 * 48) {
+                if (++breachClock >= 8) {
+                    breachClock = 0;
+                    boolean stuck = boss.horizontalCollision || (lastReadyPos != Vec3.ZERO && boss.position().subtract(lastReadyPos).horizontalDistanceSqr() < 0.35);
+                    if (stuck && boss.distanceToSqr(target) > 16) breachForwardWall(level, target);
+                    lastReadyPos = boss.position();
+                }
+            }
+            if (--cooldown > 0) return;
             if (target == null || !target.isAlive() || boss.distanceToSqr(target)>48*48) return;
             aim = target.position(); origin = boss.position();
+            boolean elevated = target.getY() > origin.y + 3.5;
             if (phase >= 2 && !turretsDeployed) {
                 enter(Move.REPAIR,30);
-            } else if (phase == 3 && calls++ % 3 == 0) {
+            } else if ((phase == 3 && calls++ % 3 == 0) || (elevated && calls++ % 2 == 0)) {
                 Vec3 step = aim.subtract(origin); double length = step.horizontalDistance();
-                aim = origin.add(step.x * Math.min(1, 16/Math.max(.1,length)), 0, step.z * Math.min(1,16/Math.max(.1,length)));
-                if (site != null) aim = new Vec3(aim.x, site.getY(), aim.z);
+                double targetY = elevated ? (site != null ? Math.clamp(target.getY(), site.getY(), site.getY() + 20) : target.getY())
+                        : (site != null ? site.getY() : aim.y);
+                aim = new Vec3(origin.x + step.x * Math.min(1, 16/Math.max(.1,length)), targetY,
+                        origin.z + step.z * Math.min(1, 16/Math.max(.1,length)));
                 enter(Move.LEAP, 36);
             } else if (++attacks % 3 == 2) {
                 enter(Move.BARRAGE, 32);
             } else if (phase == 2 && calls++ % 4 == 3) {
                 enter(Move.REPAIR, 30);
-            } else if (boss.distanceToSqr(target) < 36) {
+            } else if (boss.distanceToSqr(target) < 36 && !elevated) {
                 enter(Move.SWEEP, 16);
             } else {
                 aim = target.getBoundingBox().getCenter(); enter(Move.CANNON, 12);
@@ -118,11 +134,20 @@ public final class FurnaceBattle {
                 if (remaining == 4) boss.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 if (remaining == 1) {
                     sound(level, SoundEvents.IRON_GOLEM_ATTACK, .65f);
+                    breachSweepArc(level);
                     for (int i=0; i<22; i++) {
                         double angle=i*Math.PI/11;
                         level.sendParticles(ParticleTypes.SWEEP_ATTACK,origin.x+6*Math.cos(angle),origin.y+2+Math.sin(angle),origin.z+6*Math.sin(angle),1,0,0,0,0);
                     }
-                    for (var p : level.players()) if (eligible(p) && p.distanceToSqr(origin) <= 49 && boss.hasLineOfSight(p)) p.hurt(boss.damageSources().mobAttack(boss), MELEE_DAMAGE);
+                    for (var p : level.players()) {
+                        if (!eligible(p) || p.distanceToSqr(origin) > 49 || Math.abs(p.getY() - origin.y) > 4.5) continue;
+                        float dmg = boss.hasLineOfSight(p) ? MELEE_DAMAGE : MELEE_DAMAGE * 0.8f;
+                        p.hurt(boss.damageSources().mobAttack(boss), dmg);
+                        Vec3 push = p.position().subtract(origin);
+                        double len = Math.max(0.1, push.horizontalDistance());
+                        p.push(push.x / len * 1.1, 0.35, push.z / len * 1.1);
+                        p.hurtMarked = true;
+                    }
                 }
             }
             case CANNON -> {
@@ -186,16 +211,21 @@ public final class FurnaceBattle {
                 if (remaining % 4 == 0) ring(level, aim, 2.8, ParticleTypes.FLAME);
                 if (remaining <= 20) {
                     double t = (21-remaining)/20.0;
-                    boss.setPos(origin.lerp(aim,t).add(0,8*Math.sin(Math.PI*t),0)); boss.fallDistance = 0;
+                    double arcBoost = Math.max(8.0, Math.abs(aim.y - origin.y) * 0.4 + 6.0);
+                    boss.setPos(origin.lerp(aim,t).add(0, arcBoost * Math.sin(Math.PI*t), 0)); boss.fallDistance = 0;
                 }
-                if (remaining == 1) { impact(level); struck.clear(); enter(Move.RING, 24); return; }
+                if (remaining == 1) {
+                    int minY = site != null ? site.getY() : (int) Math.floor(Math.min(origin.y, aim.y));
+                    breachSphere(level, BlockPos.containing(aim).above(), 3, 20, minY);
+                    impact(level); struck.clear(); enter(Move.RING, 24); return;
+                }
             }
             case RING -> {
                 double radius = (25-remaining)*.65;
                 if (remaining % 2 == 0 || remaining == 1) ring(level,aim,radius,ParticleTypes.ELECTRIC_SPARK);
                 for (var p : level.players()) {
                     double distance = Math.hypot(p.getX()-aim.x,p.getZ()-aim.z);
-                    if (eligible(p) && Math.abs(distance-radius)<.85 && p.getY()>=aim.y-1 && p.getY()<aim.y+.9 && struck.add(p.getUUID())) p.hurt(boss.damageSources().mobAttack(boss),RANGED_DAMAGE);
+                    if (eligible(p) && Math.abs(distance-radius)<.95 && p.getY()>=aim.y-1.5 && p.getY()<aim.y+1.35 && struck.add(p.getUUID())) p.hurt(boss.damageSources().mobAttack(boss),RANGED_DAMAGE);
                 }
                 if (remaining == 1) { enter(Move.EXPOSED,60); return; }
             }
@@ -234,23 +264,141 @@ public final class FurnaceBattle {
         if (!validTarget()) return;
         Vec3 side = Vec3.directionFromRotation(0,boss.yBodyRot-90);
         Vec3 forward = Vec3.directionFromRotation(0,boss.yBodyRot);
-        Vec3 target = boss.getTarget().getBoundingBox().getCenter();
+        LivingEntity targetEntity = boss.getTarget();
+        Vec3 target = targetEntity.getBoundingBox().getCenter();
+        boolean obstructed = !boss.hasLineOfSight(targetEntity) || targetEntity.getY() > boss.getY() + 3.0;
         for (int i=0;i<6;i++) {
             var missile = BlackDogWeapons.MISSILE.get().create(level);
             if (missile == null) continue;
             double lane = i-2.5;
             Vec3 start = boss.position().add(0,6.7,0).add(side.scale(Math.signum(lane)*1.8+lane*.28));
-            Vec3 point = target.add(side.scale(lane*1.1)).add(forward.scale((i%3-1)*1.4));
             missile.setOwner(boss);
             missile.setPos(start);
-            missile.setDeltaMovement(point.subtract(start).normalize().scale(1.55));
+            // Fuse high-arcing top-attack missiles into normal volleys (4 outer missiles always loft; all 6 loft against cover/pillars).
+            boolean topAttack = obstructed || i <= 1 || i >= 4;
+            if (topAttack) {
+                Vec3 loftDir = forward.scale(0.45).add(side.scale(lane * 0.26)).add(0, 1.15, 0).normalize();
+                missile.setDeltaMovement(loftDir.scale(1.25));
+                missile.launchTopAttack(targetEntity, 9 + (i % 3) * 2);
+            } else {
+                Vec3 point = target.add(side.scale(lane*1.1)).add(forward.scale((i%3-1)*1.4));
+                missile.setDeltaMovement(point.subtract(start).normalize().scale(1.55));
+                missile.track(targetEntity);
+            }
             level.addFreshEntity(missile);
         }
         sound(level,SoundEvents.FIREWORK_ROCKET_LAUNCH,.7f);
     }
+
+    /** Safe block-breach filter: respects mobGriefing, arena floor, block entities, fusion parts, and ultra-hard blocks. */
+    boolean canBreachBlock(ServerLevel level, BlockPos pos) {
+        if (!level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)) return false;
+        if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)) return false;
+        if (site != null && pos.getY() <= site.getY() - 1) return false;
+        if (!Outpost.allows(level, pos)) return false;
+        var state = level.getBlockState(pos);
+        if (state.isAir() || !state.getFluidState().isEmpty() || state.hasBlockEntity()) return false;
+        float hardness = state.getDestroySpeed(level, pos);
+        if (hardness < 0f || hardness >= 20f) return false;
+        for (var b : FusionPlant.blocks.values()) if (state.is(b.get())) return false;
+        return true;
+    }
+
+    int breachSphere(ServerLevel level, BlockPos center, int radius, int maxBreaks, int minY) {
+        int broken = 0;
+        for (int dy = -radius; dy <= radius && broken < maxBreaks; dy++) {
+            for (int dx = -radius; dx <= radius && broken < maxBreaks; dx++) {
+                for (int dz = -radius; dz <= radius && broken < maxBreaks; dz++) {
+                    if (dx * dx + dy * dy + dz * dz > radius * radius + 1) continue;
+                    BlockPos pos = center.offset(dx, dy, dz);
+                    if (pos.getY() < minY) continue;
+                    if (canBreachBlock(level, pos) && level.destroyBlock(pos, true, boss)) broken++;
+                }
+            }
+        }
+        return broken;
+    }
+
+    private void breachForwardWall(ServerLevel level, LivingEntity target) {
+        Vec3 diff = target.position().subtract(boss.position());
+        double hLen = diff.horizontalDistance();
+        if (hLen < 0.2) return;
+        Vec3 fwd = new Vec3(diff.x / hLen, 0, diff.z / hLen);
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+        int broken = 0;
+        int baseY = Math.max(boss.getBlockY(), site != null ? site.getY() : boss.getBlockY());
+        for (int dist = 2; dist <= 4 && broken < 14; dist++) {
+            for (int lat = -2; lat <= 2 && broken < 14; lat++) {
+                for (int dy = 0; dy <= 5 && broken < 14; dy++) {
+                    BlockPos pos = BlockPos.containing(
+                            boss.getX() + fwd.x * dist + right.x * lat,
+                            baseY + dy,
+                            boss.getZ() + fwd.z * dist + right.z * lat);
+                    if (canBreachBlock(level, pos) && level.destroyBlock(pos, true, boss)) broken++;
+                }
+            }
+        }
+        if (broken > 0) {
+            boss.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            sound(level, SoundEvents.IRON_GOLEM_ATTACK, 0.72f);
+            Vec3 front = boss.position().add(fwd.scale(3.0)).add(0, 3.0, 0);
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, front.x, front.y, front.z, 18, 1.4, 1.5, 1.4, 0.22);
+            level.sendParticles(ParticleTypes.CLOUD, front.x, front.y, front.z, 10, 1.2, 1.0, 1.2, 0.08);
+        }
+    }
+
+    private void breachSweepArc(ServerLevel level) {
+        int baseY = Math.max(boss.getBlockY(), site != null ? site.getY() : boss.getBlockY());
+        int broken = 0;
+        for (int dx = -5; dx <= 5 && broken < 20; dx++) {
+            for (int dz = -5; dz <= 5 && broken < 20; dz++) {
+                int r2 = dx * dx + dz * dz;
+                if (r2 < 4 || r2 > 28) continue;
+                for (int dy = 0; dy <= 3 && broken < 20; dy++) {
+                    BlockPos pos = BlockPos.containing(origin.x + dx, baseY + dy, origin.z + dz);
+                    if (canBreachBlock(level, pos) && level.destroyBlock(pos, true, boss)) broken++;
+                }
+            }
+        }
+    }
+
+    /** Traces a piercing shoulder-cannon beam through up to 4 solid blocks, blasting breachable cover on fire. */
+    private Vec3 tracePiercingCannon(ServerLevel level, Vec3 from, Vec3 aimPoint, boolean breakBlocks) {
+        Vec3 diff = aimPoint.subtract(from);
+        double dist = diff.length();
+        if (dist < 0.01) return aimPoint;
+        Vec3 dir = diff.scale(1.0 / dist);
+        double maxDist = Math.min(48.0, Math.max(dist + 3.0, 20.0));
+        int pierced = 0;
+        BlockPos lastPos = null;
+        Vec3 end = from.add(dir.scale(maxDist));
+        for (double d = 0.5; d <= maxDist; d += 0.35) {
+            Vec3 pt = from.add(dir.scale(d));
+            BlockPos pos = BlockPos.containing(pt);
+            if (pos.equals(lastPos)) continue;
+            lastPos = pos;
+            if (!level.hasChunkAt(pos)) { end = pt; break; }
+            var state = level.getBlockState(pos);
+            if (state.isAir() || state.getCollisionShape(level, pos).isEmpty()) continue;
+            pierced++;
+            if (breakBlocks && pierced <= 4) {
+                int minY = site != null ? site.getY() : boss.getBlockY();
+                if (pos.getY() >= minY && canBreachBlock(level, pos)) {
+                    level.destroyBlock(pos, true, boss);
+                    level.sendParticles(ParticleTypes.EXPLOSION, pt.x, pt.y, pt.z, 1, .2, .2, .2, 0);
+                }
+            }
+            if (pierced > 4) {
+                end = pt;
+                break;
+            }
+        }
+        return end;
+    }
+
     private void cannon(ServerLevel level, int ticks) {
         Vec3 muzzle = boss.position().add(0,6.5,0);
-        Vec3 end = level.clip(new ClipContext(muzzle, aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss)).getLocation();
+        Vec3 end = tracePiercingCannon(level, muzzle, aim, ticks == 1);
         if (ticks%4 == 0 || ticks == 1) beam(level,muzzle,end,ticks == 1 ? ParticleTypes.END_ROD : ParticleTypes.ELECTRIC_SPARK);
         if (ticks == 1) {
             sound(level,SoundEvents.GENERIC_EXPLODE.value(),1.25f);
@@ -258,8 +406,11 @@ public final class FurnaceBattle {
             level.sendParticles(ParticleTypes.FLASH,muzzle.x,muzzle.y,muzzle.z,1,0,0,0,0);
             level.sendParticles(ParticleTypes.FIREWORK,end.x,end.y,end.z,48,.7,.7,.7,.25);
             level.sendParticles(ParticleTypes.EXPLOSION,end.x,end.y,end.z,3,.5,.5,.5,0);
-            // Intersect the same clipped segment that players saw during the tell.
-            for (var p : level.players()) if (eligible(p) && p.getBoundingBox().inflate(.45).clip(muzzle,end).isPresent()) p.hurt(boss.damageSources().mobAttack(boss),RANGED_DAMAGE);
+            // Intersect the same piercing segment that players saw during the tell.
+            for (var p : level.players()) {
+                if (eligible(p) && p.getBoundingBox().inflate(.55).clip(muzzle,end).isPresent())
+                    p.hurt(boss.damageSources().mobAttack(boss),RANGED_DAMAGE);
+            }
         }
     }
     void applyLanding(net.minecraft.world.entity.player.Player player) {

@@ -111,7 +111,7 @@ public final class FurnaceWarden extends Monster {
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.12, true));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, false));
     }
 
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {

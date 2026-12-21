@@ -57,11 +57,16 @@ public final class BestMechOverlayRenderer {
         var buffers = mc.renderBuffers().bufferSource();
         VertexConsumer buffer = null;
         double time = mc.level.getGameTime() + partial;
+        java.util.List<BestMechEntity> shields = null;
 
         for (var entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof BestMechEntity mech) || !mech.isAlive()) continue;
             double distance = cam.distanceTo(mech.position());
             if (distance > 128) continue;
+            if (mech.shieldRaised()) {
+                if (shields == null) shields = new java.util.ArrayList<>();
+                shields.add(mech);
+            }
             boolean detailed = distance < 32 && mc.options.particles().get() == net.minecraft.client.ParticleStatus.ALL;
             boolean laserOn = mech.laserBeaming();
             boolean repairOn = mech.repairBeaming();
@@ -115,6 +120,201 @@ public final class BestMechOverlayRenderer {
             pose.popPose();
             buffers.endBatch(BlackDogBeamRenderer.ADDITIVE_ENERGY);
         }
+        if (shields != null) {
+            pose.pushPose();
+            pose.translate(-cam.x, -cam.y, -cam.z);
+            var shieldAlpha = buffers.getBuffer(BlackDogBeamRenderer.ALPHA_ENERGY);
+            for (var mech : shields) {
+                boolean fp = mc.player.getVehicle() == mech && mc.options.getCameraType().isFirstPerson();
+                renderUnifiedShieldBody(shieldAlpha, pose, mech, partial, fp, time);
+            }
+            buffers.endBatch(BlackDogBeamRenderer.ALPHA_ENERGY);
+            var shieldTrim = buffers.getBuffer(BlackDogBeamRenderer.ADDITIVE_ENERGY);
+            for (var mech : shields) {
+                boolean fp = mc.player.getVehicle() == mech && mc.options.getCameraType().isFirstPerson();
+                renderUnifiedShieldTrim(shieldTrim, pose, mech, partial, fp, time);
+            }
+            pose.popPose();
+            buffers.endBatch(BlackDogBeamRenderer.ADDITIVE_ENERGY);
+        }
+    }
+
+    private static double shieldForwardBase(BestMechEntity mech, float partial) {
+        int pulse = mech.shieldPulseSynced();
+        int chargeRaw = mech.shieldChargeSynced();
+        double lunge = 0.0;
+        if (pulse > 0) {
+            double t = Mth.clamp(1.0 - (pulse - partial) / 10.0, 0.0, 1.0);
+            lunge = Math.sin(Math.pow(t, 0.55) * Math.PI) * 1.65;
+        }
+        double rushPush = chargeRaw > 100 ? 0.55 : chargeRaw > 0 ? -0.22 * (chargeRaw / 100.0) : 0.0;
+        return mech.getBbWidth() * 0.86 + lunge + rushPush;
+    }
+
+    private static Vec3 shieldArcPoint(Vec3 origin, Vec3 fwd, Vec3 right, double f, double fwdBase, double bowDepth, double halfW) {
+        double a = f * (Math.PI * 0.5);
+        return origin.add(fwd.scale(fwdBase + Math.cos(a) * bowDepth)).add(right.scale(Math.sin(a) * halfW));
+    }
+
+    /** Wide & tall seamless curved Aegis energy barrier surface (double width, raised crown, zero seams). */
+    private static void renderUnifiedShieldBody(VertexConsumer buf, PoseStack pose, BestMechEntity mech,
+                                                float partial, boolean firstPerson, double time) {
+        Vec3 origin = mech.getPosition(partial);
+        float yaw = Mth.rotLerp(partial, mech.yRotO, mech.getYRot());
+        Vec3 fwd = Vec3.directionFromRotation(0, yaw).normalize();
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+        double w = mech.getBbWidth(), h = mech.getBbHeight();
+        double halfW = w * 1.32;
+        double bowDepth = w * 0.36;
+        double fwdBase = shieldForwardBase(mech, partial);
+        int chargeRaw = mech.shieldChargeSynced();
+        int pulse = mech.shieldPulseSynced();
+        boolean rushing = chargeRaw > 100;
+        float chargeFrac = rushing ? 1f : chargeRaw / 100f;
+        float bashFlash = pulse > 0 ? Math.min(1f, pulse / 10f) : 0f;
+        float blockFlash = pulse < 0 ? Math.min(1f, -pulse / 6f) : 0f;
+        float flash = Math.max(bashFlash, blockFlash);
+
+        float baseAlpha = firstPerson ? 0.11f : 0.26f;
+        float bodyAlpha = Math.min(firstPerson ? 0.28f : 0.52f, baseAlpha + chargeFrac * 0.10f + flash * 0.22f);
+        float edgeAlpha = Math.min(firstPerson ? 0.36f : 0.62f, bodyAlpha * 1.42f);
+        int coreColor = bashFlash > 0.25f ? 0x9cf8ff : rushing ? 0x62ecff : blockFlash > 0.2f ? 0x7ef2ff : 0x2aa8ef;
+        int rimTint = bashFlash > 0.25f ? 0xd2fdff : rushing ? 0x9cf7ff : 0x1d7ed1;
+
+        final int segments = 24;
+        var matrix = pose.last().pose();
+        for (int i = 0; i < segments; i++) {
+            double f0 = -1.0 + 2.0 * i / segments;
+            double f1 = -1.0 + 2.0 * (i + 1) / segments;
+            double u0 = Math.abs(f0), u1 = Math.abs(f1);
+            Vec3 p0 = shieldArcPoint(origin, fwd, right, f0, fwdBase, bowDepth, halfW);
+            Vec3 p1 = shieldArcPoint(origin, fwd, right, f1, fwdBase, bowDepth, halfW);
+            double b0 = h * (0.00 + 0.09 * u0 * u0), t0 = h * (1.16 - 0.14 * u0 * u0);
+            double b1 = h * (0.00 + 0.09 * u1 * u1), t1 = h * (1.16 - 0.14 * u1 * u1);
+            double m0 = (b0 + t0) * 0.5, m1 = (b1 + t1) * 0.5;
+            shieldQuad(buf, matrix, p0.add(0, b0, 0), p1.add(0, b1, 0), p1.add(0, m1, 0), p0.add(0, m0, 0),
+                    rimTint, edgeAlpha, coreColor, bodyAlpha);
+            shieldQuad(buf, matrix, p0.add(0, m0, 0), p1.add(0, m1, 0), p1.add(0, t1, 0), p0.add(0, t0, 0),
+                    coreColor, bodyAlpha, rimTint, edgeAlpha);
+        }
+    }
+
+    /** Continuous glowing perimeter rim, holographic scan band, bash shockwave arcs, and rush wake ribbons. */
+    private static void renderUnifiedShieldTrim(VertexConsumer buf, PoseStack pose, BestMechEntity mech,
+                                                float partial, boolean firstPerson, double time) {
+        Vec3 origin = mech.getPosition(partial);
+        float yaw = Mth.rotLerp(partial, mech.yRotO, mech.getYRot());
+        Vec3 fwd = Vec3.directionFromRotation(0, yaw).normalize();
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+        double w = mech.getBbWidth(), h = mech.getBbHeight();
+        double halfW = w * 1.32;
+        double bowDepth = w * 0.36;
+        double fwdBase = shieldForwardBase(mech, partial) + 0.02;
+        int chargeRaw = mech.shieldChargeSynced();
+        int pulse = mech.shieldPulseSynced();
+        boolean rushing = chargeRaw > 100;
+        float chargeFrac = rushing ? 1f : chargeRaw / 100f;
+        float bashFlash = pulse > 0 ? Math.min(1f, pulse / 10f) : 0f;
+        float blockFlash = pulse < 0 ? Math.min(1f, -pulse / 6f) : 0f;
+        float flash = Math.max(bashFlash, blockFlash);
+        float shimmer = 0.88f + 0.12f * (float) Math.sin(time * (rushing ? 0.95 : 0.32));
+
+        float rimAlpha = Math.min(1f, (firstPerson ? 0.48f : 0.84f) * shimmer + chargeFrac * 0.16f + flash * 0.30f);
+        int rimColor = rushing || flash > 0.25f ? 0xe4feff : chargeFrac > 0.35f ? 0xaaf5ff : 0x6ee6ff;
+        double rimThick = rushing || bashFlash > 0.2f ? 0.14 : 0.095;
+
+        final int segments = 24;
+        var matrix = pose.last().pose();
+        double waveH = 0.12 + ((time * (rushing ? 0.08 : 0.025)) % 0.76);
+        float waveAlpha = Math.min(0.75f, (firstPerson ? 0.12f : 0.24f) + chargeFrac * 0.24f + flash * 0.35f);
+
+        for (int i = 0; i < segments; i++) {
+            double f0 = -1.0 + 2.0 * i / segments;
+            double f1 = -1.0 + 2.0 * (i + 1) / segments;
+            double u0 = Math.abs(f0), u1 = Math.abs(f1);
+            Vec3 p0 = shieldArcPoint(origin, fwd, right, f0, fwdBase, bowDepth, halfW);
+            Vec3 p1 = shieldArcPoint(origin, fwd, right, f1, fwdBase, bowDepth, halfW);
+            double b0 = h * (0.00 + 0.09 * u0 * u0), t0 = h * (1.16 - 0.14 * u0 * u0);
+            double b1 = h * (0.00 + 0.09 * u1 * u1), t1 = h * (1.16 - 0.14 * u1 * u1);
+
+            // Continuous top & bottom glowing borders
+            shieldQuad(buf, matrix, p0.add(0, t0 - rimThick, 0), p1.add(0, t1 - rimThick, 0),
+                    p1.add(0, t1, 0), p0.add(0, t0, 0), rimColor, rimAlpha * 0.32f, rimColor, rimAlpha);
+            shieldQuad(buf, matrix, p0.add(0, b0, 0), p1.add(0, b1, 0),
+                    p1.add(0, b1 + rimThick, 0), p0.add(0, b0 + rimThick, 0), rimColor, rimAlpha, rimColor, rimAlpha * 0.32f);
+
+            // Smooth upward-sweeping holographic energy contour band
+            double w0 = Mth.lerp(waveH, b0 + 0.10, t0 - 0.10);
+            double w1 = Mth.lerp(waveH, b1 + 0.10, t1 - 0.10);
+            shieldQuad(buf, matrix, p0.add(0, w0 - 0.06, 0), p1.add(0, w1 - 0.06, 0),
+                    p1.add(0, w1 + 0.06, 0), p0.add(0, w0 + 0.06, 0), 0x8ef4ff, 0f, 0x8ef4ff, waveAlpha);
+
+            // Left & right continuous vertical edge trims
+            if (i == 0) {
+                Vec3 inner = shieldArcPoint(origin, fwd, right, f0 + 0.055, fwdBase, bowDepth, halfW);
+                shieldQuad(buf, matrix, p0.add(0, b0, 0), inner.add(0, b0, 0), inner.add(0, t0, 0), p0.add(0, t0, 0),
+                        rimColor, rimAlpha, rimColor, rimAlpha * 0.22f);
+            } else if (i == segments - 1) {
+                Vec3 inner = shieldArcPoint(origin, fwd, right, f1 - 0.055, fwdBase, bowDepth, halfW);
+                shieldQuad(buf, matrix, inner.add(0, b1, 0), p1.add(0, b1, 0), p1.add(0, t1, 0), inner.add(0, t1, 0),
+                        rimColor, rimAlpha * 0.22f, rimColor, rimAlpha);
+            }
+        }
+
+        // Dramatic expanding curved holographic shockwave arcs on Left-Click Shield Bash (clearly visible in 1st & 3rd person!)
+        if (pulse > 0) {
+            double bashT = Mth.clamp(1.0 - (pulse - partial) / 10.0, 0.0, 1.0);
+            for (int wave = 0; wave < 2; wave++) {
+                double wt = Mth.clamp(bashT * 1.25 - wave * 0.22, 0.0, 1.0);
+                if (wt <= 0.0 || wt >= 1.0) continue;
+                float aFade = (float) ((1.0 - wt) * (1.0 - wt)) * (wave == 0 ? 0.95f : 0.65f);
+                double waveFwd = fwdBase + 0.35 + wt * (wave == 0 ? 4.4 : 2.9);
+                double waveHalfW = halfW * (0.96 + wt * 0.34);
+                double waveBow = bowDepth * (1.1 + wt * 0.45);
+                double bandH = (wave == 0 ? 0.52 : 0.34) * (1.0 - wt * 0.45);
+                int wCol = wave == 0 ? 0xe6feff : 0x5eeaff;
+                for (int i = 0; i < segments; i++) {
+                    double f0 = -1.0 + 2.0 * i / segments;
+                    double f1 = -1.0 + 2.0 * (i + 1) / segments;
+                    double u0 = Math.abs(f0), u1 = Math.abs(f1);
+                    Vec3 q0 = shieldArcPoint(origin, fwd, right, f0, waveFwd, waveBow, waveHalfW);
+                    Vec3 q1 = shieldArcPoint(origin, fwd, right, f1, waveFwd, waveBow, waveHalfW);
+                    double cy0 = h * (0.58 - 0.08 * u0 * u0);
+                    double cy1 = h * (0.58 - 0.08 * u1 * u1);
+                    // Expanding central kinetic shockwave ribbon
+                    shieldQuad(buf, matrix, q0.add(0, cy0 - bandH, 0), q1.add(0, cy1 - bandH, 0),
+                            q1.add(0, cy1, 0), q0.add(0, cy0, 0), wCol, 0f, wCol, aFade);
+                    shieldQuad(buf, matrix, q0.add(0, cy0, 0), q1.add(0, cy1, 0),
+                            q1.add(0, cy1 + bandH, 0), q0.add(0, cy0 + bandH, 0), wCol, aFade, wCol, 0f);
+                }
+            }
+        }
+
+        // High-speed plasma ram wake ribbons while charging forward
+        if (rushing) {
+            Vec3 prow = origin.add(fwd.scale(fwdBase + bowDepth + 0.12));
+            for (int side : new int[]{-1, 1}) {
+                Vec3 tipMid = prow.add(right.scale(side * 0.25)).add(0, h * 0.56, 0);
+                Vec3 wingMid = origin.add(fwd.scale(fwdBase - 0.4)).add(right.scale(side * (halfW + 0.35))).add(0, h * 0.44, 0);
+                BlackDogBeamRenderer.tube(buf, pose, tipMid, wingMid, 0.07, 0xd8fcff, firstPerson ? 0.42f : 0.85f, 5);
+                Vec3 tipHi = prow.add(right.scale(side * 0.25)).add(0, h * 0.88, 0);
+                Vec3 wingHi = origin.add(fwd.scale(fwdBase - 0.4)).add(right.scale(side * (halfW + 0.25))).add(0, h * 0.78, 0);
+                BlackDogBeamRenderer.tube(buf, pose, tipHi, wingHi, 0.055, 0x6eeeff, firstPerson ? 0.35f : 0.72f, 5);
+                Vec3 tipLo = prow.add(right.scale(side * 0.25)).add(0, h * 0.22, 0);
+                Vec3 wingLo = origin.add(fwd.scale(fwdBase - 0.4)).add(right.scale(side * (halfW + 0.25))).add(0, h * 0.18, 0);
+                BlackDogBeamRenderer.tube(buf, pose, tipLo, wingLo, 0.055, 0x6eeeff, firstPerson ? 0.35f : 0.72f, 5);
+            }
+        }
+    }
+
+    private static void shieldQuad(VertexConsumer buf, org.joml.Matrix4f m, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
+                                   int col1, float a1, int col2, float a2) {
+        int r1 = (col1 >> 16) & 255, g1 = (col1 >> 8) & 255, b1 = col1 & 255, al1 = Math.clamp(Math.round(a1 * 255), 0, 255);
+        int r2 = (col2 >> 16) & 255, g2 = (col2 >> 8) & 255, b2 = col2 & 255, al2 = Math.clamp(Math.round(a2 * 255), 0, 255);
+        buf.addVertex(m, (float) a.x, (float) a.y, (float) a.z).setColor(r1, g1, b1, al1);
+        buf.addVertex(m, (float) b.x, (float) b.y, (float) b.z).setColor(r1, g1, b1, al1);
+        buf.addVertex(m, (float) c.x, (float) c.y, (float) c.z).setColor(r2, g2, b2, al2);
+        buf.addVertex(m, (float) d.x, (float) d.y, (float) d.z).setColor(r2, g2, b2, al2);
     }
 
     private static void renderLaserBeam(VertexConsumer buffer, PoseStack pose, BestMechEntity mech, Vec3 muzzle, Vec3 impact, double time) {

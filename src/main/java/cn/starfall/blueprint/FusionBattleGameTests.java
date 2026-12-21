@@ -182,4 +182,29 @@ public final class FusionBattleGameTests {
         h.assertTrue(battle.move==FurnaceBattle.Move.READY && !boss.isNoAi(),"Boss recovers after exposure");
         h.succeed();
     }
+
+    @GameTest(template="combat_arena")
+    public static void breachesPlayerWallsAndProtectsHardBlocks(GameTestHelper h) {
+        var level = h.getLevel();
+        var boss = h.spawn(FurnaceWarden.TYPE.get(), 2, 2, 2);
+        var wall = h.absolutePos(new BlockPos(5, 4, 2));
+        var obsidian = h.absolutePos(new BlockPos(5, 5, 2));
+        var chest = h.absolutePos(new BlockPos(5, 6, 2));
+        level.setBlockAndUpdate(wall, Blocks.COBBLESTONE.defaultBlockState());
+        level.setBlockAndUpdate(obsidian, Blocks.OBSIDIAN.defaultBlockState());
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        h.assertTrue(boss.battle.canBreachBlock(level, wall), "Ordinary player walls are breachable");
+        h.assertTrue(!boss.battle.canBreachBlock(level, obsidian), "Obsidian is protected from breaching");
+        h.assertTrue(!boss.battle.canBreachBlock(level, chest), "BlockEntity containers are protected from breaching");
+        var target = h.spawn(EntityType.IRON_GOLEM, 9, 2, 2);
+        boss.setTarget(target);
+        boss.battle.aim = wall.getCenter();
+        boss.battle.enter(FurnaceBattle.Move.CANNON, 1);
+        boss.battle.tick(level);
+        h.assertTrue(level.getBlockState(wall).isAir(), "Piercing cannon blasts through ordinary player walls");
+        h.assertTrue(level.getBlockState(obsidian).is(Blocks.OBSIDIAN) && level.getBlockState(chest).is(Blocks.CHEST),
+                "Protected blocks remain intact");
+        boss.discard(); target.discard();
+        h.succeed();
+    }
 }

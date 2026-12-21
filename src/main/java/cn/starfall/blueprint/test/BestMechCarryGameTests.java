@@ -199,12 +199,31 @@ public final class BestMechCarryGameTests {
         var f = fixture(h);
         f.mech.selectGear(f.pilot, 2, BestPilotLayout.SHIELD);
         h.assertTrue(f.mech.shielding(), "Shield selectable via weapon slot");
+        int energyBeforeIdle = f.mech.energy();
+        for (int i = 0; i < 5; i++) f.mech.tick();
+        h.assertTrue(f.mech.energy() == energyBeforeIdle, "Holding shield costs zero passive energy");
         float hp = f.mech.getHealth();
         var sources = h.getLevel().damageSources();
         h.assertTrue(!f.mech.hurt(sources.mobAttack(f.target), 60), "Front melee blocked");
+        h.assertTrue(f.mech.energy() < energyBeforeIdle, "Blocking an impact spends modest energy");
         var arrow = EntityType.ARROW.create(h.getLevel());
         arrow.setDeltaMovement(0,0,-1);
         h.assertTrue(!f.mech.hurt(sources.arrow(arrow,f.target), 80) && f.mech.getHealth() == hp, "Incoming projectile blocked");
+        h.assertTrue(f.mech.toggleWeaponMode(f.pilot) && !f.mech.shielding(), "R key toggles shield off");
+        h.assertTrue(f.mech.toggleWeaponMode(f.pilot) && f.mech.shielding(), "R key toggles shield back on");
+        f.target.setPos(f.mech.position().add(0, 0, 3.2));
+        float targetHp = f.target.getHealth();
+        h.assertTrue(f.mech.shieldBash(f.pilot) && f.target.getHealth() < targetHp, "Left-click shield bash damages frontal target");
+        f.target.setPos(f.mech.position().add(0, 0, 5.2));
+        float rushHp = f.target.getHealth();
+        h.assertTrue(f.mech.startShieldRush(f.pilot, 40) && f.mech.shieldRushing(), "Right-click rush starts");
+        for (int i = 0; i < 8; i++) {
+            f.mech.tick();
+            f.target.tick();
+        }
+        h.assertTrue(f.target.getHealth() <= rushHp - 15f, "Rush deals continuous contact damage while bulldozing");
+        f.mech.cancelShieldRush(true);
+        h.assertTrue(!f.mech.shieldRushing(), "Rush cancels immediately on demand");
         f.target.setPos(f.mech.position().add(0,0,-4));
         h.assertTrue(f.mech.hurt(sources.mobAttack(f.target), 10) && f.mech.getHealth() < hp, "Back exposed");
         var eng = BestMechs.TYPE.get().create(h.getLevel());

@@ -261,6 +261,7 @@ public final class BestMechClient {
         else if (mech.handToolsOut() && mc.options.getCameraType().isFirstPerson()) renderToolSight(graphics, mech);
         renderTelemetry(graphics, mc, mech);
         if (mech.railgunCharging()) renderRailgunChargeBar(graphics, mc, mech.railgunChargeSynced());
+        else if (mech.shieldChargeSynced() > 0) renderShieldChargeHud(graphics, mc, mech.shieldChargeSynced());
     }
 
     /** Futuristic dual-rail converging electromagnetic accelerator HUD (replaces the old pixel circle). */
@@ -376,15 +377,118 @@ public final class BestMechClient {
         g.pose().popPose();
     }
 
+    /** High-tech text-free Aegis kinetic capacitor & converging wing-bracket HUD around the crosshair. */
+    private static void renderShieldChargeHud(GuiGraphics g, Minecraft mc, int raw) {
+        boolean rushing = raw > 100;
+        float progress = Math.clamp((rushing ? raw - 100 : raw) / 100f, 0f, 1f);
+        float time = (mc.level != null ? mc.level.getGameTime() : 0) + mc.getTimer().getGameTimeDeltaPartialTick(true);
+        int cx = g.guiWidth() / 2, cy = g.guiHeight() / 2;
+
+        boolean primed = rushing || progress >= 0.35f;
+        int accent = rushing ? 0xff7ef4ff : primed ? 0xff46e4ff : 0xff2b93c4;
+        int hot = rushing ? 0xfff0feff : 0xffd2fbff;
+        int deep = 0xff0b2c3f;
+        int frame = primed ? 0xcc2c7899 : 0xaa1d4d66;
+        int bg = 0xd4040c16;
+        float pulse = 0.55f + 0.45f * (float) Math.sin(time * (rushing ? 1.15f : 0.7f));
+        int pulseHot = (Math.clamp(Math.round((0.55f + 0.45f * pulse) * 255), 0, 255) << 24) | (hot & 0x00ffffff);
+
+        // 1. Converging left/right stepped Aegis wing-brackets around the crosshair.
+        int span = rushing ? 20 + Math.round(pulse * 2f) : Math.round(38 - progress * 17f);
+        int bH = rushing ? 13 : 11;
+        for (int side : new int[]{-1, 1}) {
+            int bx = cx + side * span;
+            int in = -side;
+            // Soft outer kinetic bloom when primed or rushing
+            if (primed) {
+                int ga = Math.round((rushing ? 0.45f : (progress - 0.35f) * 0.55f) * 255) << 24;
+                g.fill(bx - 1, cy - bH - 1, bx + 2, cy + bH + 2, ga | (accent & 0x00ffffff));
+            }
+            // Main armored vertical spine + stepped outer fin
+            g.fill(bx, cy - bH, bx + 1, cy + bH + 1, rushing || progress > 0.9f ? pulseHot : accent);
+            g.fill(bx - in * 2, cy - (bH - 4), bx - in * 2 + 1, cy + (bH - 4) + 1, deep | 0xff000000);
+            g.fill(bx - in * 2, cy - (bH - 5), bx - in * 2 + 1, cy + (bH - 5) + 1, primed ? accent : frame);
+            // Angled top/bottom shield bevel lips
+            for (int k = 1; k <= 5; k++) {
+                int lx = bx + in * k;
+                int dy = k <= 2 ? 0 : 1;
+                g.fill(lx, cy - bH - dy, lx + 1, cy - bH - dy + 1, accent);
+                g.fill(lx, cy + bH + dy, lx + 1, cy + bH + dy + 1, accent);
+            }
+            // Center kinetic thrust chevron pointing inward/forward
+            int midCol = rushing ? hot : accent;
+            g.fill(bx + in * 3, cy - 2, bx + in * 4, cy + 3, midCol);
+            g.fill(bx + in * 4, cy - 1, bx + in * 5, cy + 2, hot);
+        }
+
+        // 2. Mirrored center-out segmented kinetic capacitor bar below the crosshair (no text).
+        int halfSegs = 10;
+        int segW = 4, gap = 1;
+        int halfW = halfSegs * (segW + gap);
+        int innerW = halfW * 2 + 2;
+        int barX = cx - innerW / 2;
+        int barY = cy + 20;
+        int barH = 4;
+
+        // Outer halo glow when primed/rushing
+        if (primed) {
+            int ha = Math.round((rushing ? 0.38f : (progress - 0.35f) * 0.45f) * 255) << 24;
+            g.fill(barX - 4, barY - 3, barX + innerW + 4, barY + barH + 5, ha | (accent & 0x00ffffff));
+        }
+        // Armored bezel + sharp corner L-brackets
+        g.fill(barX - 3, barY - 2, barX + innerW + 3, barY + barH + 4, bg);
+        g.fill(barX - 3, barY - 2, barX + innerW + 3, barY - 1, frame);
+        g.fill(barX - 3, barY + barH + 3, barX + innerW + 3, barY + barH + 4, frame);
+        g.fill(barX - 3, barY - 2, barX + 5, barY - 1, accent);
+        g.fill(barX + innerW - 5, barY - 2, barX + innerW + 3, barY - 1, accent);
+        g.fill(barX - 3, barY - 2, barX - 2, barY + barH + 4, accent);
+        g.fill(barX + innerW + 2, barY - 2, barX + innerW + 3, barY + barH + 4, accent);
+        // Center emitter core diamond
+        g.fill(cx - 1, barY - 1, cx + 1, barY + barH + 1, primed ? hot : accent);
+
+        // Mirrored wings filling from center outward
+        float exactLit = progress * halfSegs;
+        int fullLit = (int) exactLit;
+        for (int i = 0; i < halfSegs; i++) {
+            int offset = 2 + i * (segW + gap);
+            float frac = (float) i / Math.max(1, halfSegs - 1);
+            int cellColor;
+            if (i < fullLit) {
+                cellColor = i >= fullLit - 1 ? hot : rushing ? 0xff98f6ff : frac > 0.65f ? 0xff80efff : accent;
+            } else {
+                cellColor = deep;
+            }
+            for (int side : new int[]{-1, 1}) {
+                int sx = side < 0 ? cx - offset - segW : cx + offset;
+                if (i < fullLit) {
+                    g.fill(sx, barY, sx + segW, barY + barH, cellColor);
+                    g.fill(sx, barY, sx + segW, barY + 1, 0x66ffffff);
+                } else if (i == fullLit && progress > 0f) {
+                    int pw = Math.max(1, Math.round((exactLit - fullLit) * segW));
+                    g.fill(sx, barY, sx + segW, barY + barH, deep);
+                    int px0 = side < 0 ? sx + segW - pw : sx;
+                    g.fill(px0, barY, px0 + pw, barY + barH, hot);
+                } else {
+                    g.fill(sx, barY, sx + segW, barY + barH, deep);
+                }
+            }
+        }
+        // Continuous smooth mirrored hairline directly under segments + 35% ready-threshold ticks
+        int smoothHalf = Math.round(progress * halfW);
+        g.fill(barX, barY + barH + 1, barX + innerW, barY + barH + 2, 0x88102232);
+        if (smoothHalf > 0) g.fill(cx - smoothHalf, barY + barH + 1, cx + smoothHalf, barY + barH + 2, accent);
+        int threshDx = Math.round(0.35f * halfW);
+        int tickCol = primed ? hot : frame;
+        g.fill(cx - threshDx, barY - 3, cx - threshDx + 1, barY - 1, tickCol);
+        g.fill(cx + threshDx, barY - 3, cx + threshDx + 1, barY - 1, tickCol);
+    }
+
     private static void renderTelemetry(GuiGraphics g, Minecraft mc, BestMechEntity m) {
         int x=g.guiWidth()/2, y=g.guiHeight()/2;
         if (m.thermalLocked()) g.drawString(mc.font,"冷却至 400 后恢复",9,82,0xffff935e);
         if (m.railgunCharging()) return;
         String activeKey = m.railgunOut() ? cn.starfall.blueprint.BestMechCombatSystems.RAILGUN : m.visualWeaponKey();
-        if (m.shieldSelected()) {
-            g.drawCenteredString(mc.font,"正面防御 · 400 XH/t",x,y+18,0xff80efff);
-            return;
-        }
+        if (m.shieldSelected()) return;
         boolean alt = m.isWeaponAltMode(activeKey);
         int cost = m.repairBeamOut() ? 1500 : m.railgunOut() ? (alt ? 6000 : 2500) : 0;
         if (m.weaponOut() && !m.railgunOut()) {
@@ -591,7 +695,7 @@ public final class BestMechClient {
             int guideY = y + 140;
             StarfallUi.divider(graphics, x + 8, guideY - 4, panelWidth - 16);
             drawFit(graphics, Component.literal("鼠标左键：主攻击 / 蓄力 / 挖掘 / 执行当前快捷槽"), x + 9, guideY + 2, panelWidth - 18, TEXT);
-            drawFit(graphics, Component.literal("鼠标右键：远程武器瞄准 / 机械手抓取 / 近战横扫 / 维修仪自修"), x + 9, guideY + 16, panelWidth - 18, TEXT);
+            drawFit(graphics, Component.literal("鼠标右键：远程瞄准 / 机械手抓取 / 近战横扫 / 能量盾蓄力冲锋"), x + 9, guideY + 16, panelWidth - 18, TEXT);
             drawFit(graphics, Component.literal("滚轮或数字键选槽 · 双击跳跃飞行 · 背包键打开终端"), x + 9, guideY + 32, panelWidth - 18, MUTED);
         }
     }

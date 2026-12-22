@@ -116,9 +116,11 @@ public final class BestMechItem extends Item {
         if(!eng) {
             putSlot(rack, BestMechEntity.RACK_ATTACK_DRONE, CatalogueContent.stack(BestMechCombatSystems.ATTACK_DRONE, BestMechDrones.LIMIT), registries);
             putSlot(rack, BestMechEntity.RACK_DEFENSE_DRONE, CatalogueContent.stack(BestMechCombatSystems.DEFENSE_DRONE, BestMechDrones.LIMIT), registries);
-            for(int i = BestMechEntity.RACK_MELEE; i <= BestMechEntity.RACK_EXPLOSIVE; i++) {
+            for(int i = BestMechEntity.RACK_MELEE; i <= BestMechEntity.RACK_SHIELD; i++) {
                 putSlot(rack, i, CatalogueContent.stack(BestMechLoadoutMenu.RACK_KEYS[i], 1), registries);
             }
+        } else {
+            putSlot(rack, BestMechEntity.RACK_SHIELD, CatalogueContent.stack(BestMechCombatSystems.SHIELD, 1), registries);
         }
         tag.put("Rack", rack);
 
@@ -127,10 +129,6 @@ public final class BestMechItem extends Item {
         int c = 0;
         c = putFull(cargo, c, CatalogueContent.item("steel"), registries);
         c = putFull(cargo, c, CatalogueContent.item("steel"), registries);
-        if (!combat) {
-            for (String spare : List.of(BestMechArms.DRILL, BestMechArms.EXCAVATOR, BestMechArms.HEAVY_EXCAVATOR))
-                putSlot(cargo, c++, maxArm(spare), registries);
-        }
         if(!eng) {
             for (int i=0; i<4; i++) c = putFull(cargo, c, CatalogueContent.item(BestMechCombatSystems.BULLET), registries);
             c = putFull(cargo, c, CatalogueContent.item(BestMechCombatSystems.SNIPER_ROUND), registries);

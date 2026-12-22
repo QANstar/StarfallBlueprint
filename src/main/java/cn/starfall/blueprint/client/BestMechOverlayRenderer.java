@@ -571,7 +571,7 @@ public final class BestMechOverlayRenderer {
 
     private static void renderLightExcavationPreview(PoseStack pose, Minecraft mc, cn.starfall.blueprint.IndustrialMech mech) {
         Vec3 from = mc.player.getEyePosition(mc.getTimer().getGameTimeDeltaPartialTick(true));
-        double reach = 8.5;
+        double reach = mech.mineReach();
         BlockHitResult hit = mc.level.clip(new ClipContext(from, from.add(mc.player.getLookAngle().scale(reach)),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
         if (hit.getType() != HitResult.Type.BLOCK) return;
@@ -581,14 +581,18 @@ public final class BestMechOverlayRenderer {
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
+        double maxDist = reach + 1.5;
         for (BlockPos pos : mech.digPreview(mc.player, hit)) {
             var state = mc.level.getBlockState(pos);
             if (state.isAir()) continue;
-            boolean inReach = new AABB(pos).distanceToSqr(from) <= reach * reach;
-            if (chain && inReach) {
+            boolean inReach = new AABB(pos).distanceToSqr(from) <= maxDist * maxDist;
+            boolean valid = inReach && mech.canPreviewMine(state);
+            if (chain && valid) {
                 LevelRenderer.renderLineBox(pose, lines, new AABB(pos).inflate(0.005), 1.0f, 0.80f, 0.25f, 0.92f);
+            } else if (valid) {
+                LevelRenderer.renderLineBox(pose, lines, new AABB(pos).inflate(0.004), 0.35f, 0.92f, 0.85f, 0.85f);
             } else {
-                drawBlockBox(pose, lines, mc.level, pos, inReach);
+                LevelRenderer.renderLineBox(pose, lines, new AABB(pos).inflate(0.004), 0.92f, 0.35f, 0.35f, 0.45f);
             }
         }
         pose.popPose();

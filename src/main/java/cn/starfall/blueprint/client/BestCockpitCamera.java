@@ -2,6 +2,7 @@ package cn.starfall.blueprint.client;
 
 import cn.starfall.blueprint.BestMechEntity;
 import cn.starfall.blueprint.BestMechProgression;
+import cn.starfall.blueprint.IndustrialMech;
 import cn.starfall.blueprint.StarfallBlueprint;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -32,6 +33,11 @@ public final class BestCockpitCamera {
 
     static BestMechEntity cockpit(Player player) {
         return player != null && player.isAlive() && player.getVehicle() instanceof BestMechEntity mech
+                && mech.isAlive() && mech.getControllingPassenger() == player ? mech : null;
+    }
+
+    static IndustrialMech lightCockpit(Player player) {
+        return player != null && player.isAlive() && player.getVehicle() instanceof IndustrialMech mech
                 && mech.isAlive() && mech.getControllingPassenger() == player ? mech : null;
     }
 
@@ -138,13 +144,17 @@ public final class BestCockpitCamera {
 
     @SubscribeEvent
     public static void hideHands(RenderHandEvent event) {
-        if (cockpit(Minecraft.getInstance().player) != null) event.setCanceled(true);
+        var player = Minecraft.getInstance().player;
+        if (cockpit(player) != null || lightCockpit(player) != null) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void hideExterior(RenderLivingEvent.Pre<?, ?> event) {
         var mc = Minecraft.getInstance();
         if (mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson()
-                && event.getEntity() == cockpit(mc.player) && !BestMechLoadoutScreen.renderingPreview) event.setCanceled(true);
+                && !BestMechLoadoutScreen.renderingPreview
+                && (event.getEntity() == cockpit(mc.player) || event.getEntity() == lightCockpit(mc.player))) {
+            event.setCanceled(true);
+        }
     }
 }

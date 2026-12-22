@@ -84,7 +84,7 @@ public final class HarvestMenu extends AbstractContainerMenu {
                 });
             }
         } else {
-            Container tools = client ? new SimpleContainer(15) : large.rack();
+            Container tools = client ? new SimpleContainer(BestMechEntity.RACK_SIZE) : large.rack();
             Container books = client ? new SimpleContainer(2) : large.optics;
             addSlot(new Slot(tools, BestMechEntity.RACK_DRILL, 12, 30) {
                 public boolean mayPickup(Player p) { return p == owner && manages(); }

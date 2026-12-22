@@ -227,7 +227,7 @@ public final class BestMechVisualCheck {
         WorkbenchPreview(BestWorkbenchScreen preview,int sample){super(Component.literal("装配台视觉样例"));this.preview=preview;this.sample=sample;}
         @Override protected void init(){
             preview.init(minecraft,width,height);
-            preview.selectPage(sample==3?0:3);
+            preview.selectPage(sample==3?0:1);
         }
         @Override public void renderBackground(GuiGraphics g,int mx,int my,float delta){}
         @Override public void render(GuiGraphics g,int mx,int my,float delta){

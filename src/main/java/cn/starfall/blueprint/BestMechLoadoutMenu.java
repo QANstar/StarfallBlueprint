@@ -32,16 +32,16 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public static final int ACTION_DRONE_BASE = 20;   // 20..23 toggle ATTACK/DEFENSE/MAINTENANCE/HEALING drones
 
     public static final int[] RACK_X = {
-            18, 51, 84, 117,           // 0..3: drones
-            186, 246,                  // 4..5: utility modules
-            18, 51, 84, 117,           // 6..9: engineering arms
-            159, 186, 213, 240, 267    // 10..14: weapons
+            18, 51, 84, 117,                  // 0..3: drones
+            186, 246,                         // 4..5: utility modules
+            18, 51, 84, 117,                  // 6..9: engineering arms
+            161, 183, 205, 227, 249, 271      // 10..15: weapons (incl. energy shield)
     };
     public static final int[] RACK_Y = {
             53, 53, 53, 53,
             53, 53,
             115, 115, 115, 115,
-            115, 115, 115, 115, 115
+            115, 115, 115, 115, 115, 115
     };
     public static final String[] RACK_KEYS = {
             BestMechCombatSystems.ATTACK_DRONE, BestMechCombatSystems.DEFENSE_DRONE,
@@ -50,13 +50,14 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             BestMechArms.DRILL, BestMechArms.EXCAVATOR,
             BestMechArms.HEAVY_DRILL, BestMechArms.HEAVY_EXCAVATOR,
             BestMechCombatSystems.MELEE, BestMechCombatSystems.MACHINE_GUN,
-            BestMechCombatSystems.SNIPER, BestMechCombatSystems.LASER, BestMechCombatSystems.EXPLOSIVE
+            BestMechCombatSystems.SNIPER, BestMechCombatSystems.LASER, BestMechCombatSystems.EXPLOSIVE,
+            BestMechCombatSystems.SHIELD
     };
     public static final int[] RACK_LIMITS = {
             BestMechDrones.LIMIT, BestMechDrones.LIMIT, BestMechDrones.LIMIT, BestMechDrones.LIMIT,
             4, 2,
             1, 1, 1, 1,
-            1, 1, 1, 1, 1
+            1, 1, 1, 1, 1, 1
     };
 
     private final BestMechEntity mech;
@@ -169,7 +170,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             case BestMechEntity.RACK_MAINT_DRONE, BestMechEntity.RACK_HEAL_DRONE -> mech.engineeringCapable();
             case BestMechEntity.RACK_RADIATOR, BestMechEntity.RACK_DRIVE -> true;
             case BestMechEntity.RACK_DRILL -> true;
-            case BestMechEntity.RACK_MELEE, BestMechEntity.RACK_MACHINE_GUN -> true;
+            case BestMechEntity.RACK_MELEE, BestMechEntity.RACK_MACHINE_GUN, BestMechEntity.RACK_SHIELD -> true;
             case BestMechEntity.RACK_SNIPER, BestMechEntity.RACK_LASER, BestMechEntity.RACK_EXPLOSIVE -> mech.combatCapable();
             default -> false;
         };
@@ -252,9 +253,6 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         if (!(player instanceof ServerPlayer server) || player instanceof net.neoforged.neoforge.common.util.FakePlayer
                 || player.level().isClientSide || player != owner || player.containerMenu != this || !stillValid(player)) {
             return false;
-        }
-        if (action==27 && !rackMode && getCarried().isEmpty() && mech.canEditHardware(player)) {
-            mech.toggleShieldTeam(); return true;
         }
         if (action == 26 && !rackMode && getCarried().isEmpty()) {
             HarvestMenu.open(player, mech);

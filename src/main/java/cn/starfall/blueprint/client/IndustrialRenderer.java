@@ -4,7 +4,6 @@ import cn.starfall.blueprint.IndustrialMech;
 import cn.starfall.blueprint.StarfallBlueprint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -87,16 +86,44 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
         buildLeg(root, "left_leg", -4.2f);
         buildLeg(root, "right_leg", 4.2f);
 
-        // Right Arm: Rotary Rock Drill (Mode 1 primary)
+        // Right Arm: Interchangeable Tool Mount (Rotary Drill / Phase Harvester / Excavator)
         PartDefinition rightArm = body.addOrReplaceChild("right_arm", CubeListBuilder.create(), PartPose.offset(8.2f, -6.5f, 0.0f));
         part(rightArm, "r_shoulder", YELLOW, -0.8f, -2.4f, -2.8f, 3.8f, 4.4f, 5.6f);
         part(rightArm, "r_joint", STEEL, 0.2f, 1.4f, -1.5f, 2.2f, 3.5f, 3.0f);
         part(rightArm, "r_forearm", GRAPHITE, -0.4f, 3.2f, -6.8f, 3.4f, 3.4f, 7.6f);
         part(rightArm, "r_guard", YELLOW, -0.8f, 2.8f, -7.2f, 4.2f, 1.4f, 5.5f);
+
+        // Head 1: Standard Rotary Rock Drill
         PartDefinition drill = rightArm.addOrReplaceChild("drill", CubeListBuilder.create(), PartPose.offset(1.3f, 4.9f, -7.2f));
         part(drill, "drill_base", STEEL, -1.6f, -1.6f, -2.0f, 3.2f, 3.2f, 2.2f);
         part(drill, "drill_mid", SILVER, -1.1f, -1.1f, -4.2f, 2.2f, 2.2f, 2.4f);
         part(drill, "drill_tip", STEEL, -0.6f, -0.6f, -6.2f, 1.2f, 1.2f, 2.2f);
+        part(drill, "drill_flute_a", GRAPHITE, -1.9f, -0.4f, -3.4f, 3.8f, 0.8f, 1.4f);
+        part(drill, "drill_flute_b", GRAPHITE, -0.4f, -1.9f, -3.4f, 0.8f, 3.8f, 1.4f);
+
+        // Head 2: Phase Harvester / Heavy Phase Harvester Emitter (replaces drill when installed!)
+        PartDefinition phase = rightArm.addOrReplaceChild("phase_emitter", CubeListBuilder.create(), PartPose.offset(1.3f, 4.9f, -7.2f));
+        part(phase, "phase_shroud", NAVY, -2.1f, -2.1f, -3.2f, 4.2f, 4.2f, 3.6f);
+        part(phase, "phase_collar", GRAPHITE, -1.8f, -1.8f, -4.4f, 3.6f, 3.6f, 1.4f);
+        part(phase, "phase_core", CYAN_LAMP, -0.95f, -0.95f, -6.4f, 1.9f, 1.9f, 4.4f);
+        part(phase, "phase_ring", CYAN_LAMP, -1.75f, -1.75f, -6.0f, 3.5f, 3.5f, 0.7f);
+        part(phase, "phase_prong_l", SILVER, -2.5f, -0.65f, -8.4f, 0.85f, 1.3f, 5.4f);
+        part(phase, "phase_prong_r", SILVER, 1.65f, -0.65f, -8.4f, 0.85f, 1.3f, 5.4f);
+        part(phase, "phase_tip_l", CYAN_LAMP, -2.4f, -0.45f, -8.8f, 0.65f, 0.9f, 0.7f);
+        part(phase, "phase_tip_r", CYAN_LAMP, 1.75f, -0.45f, -8.8f, 0.65f, 0.9f, 0.7f);
+        PartDefinition heavyPhase = phase.addOrReplaceChild("heavy_phase", CubeListBuilder.create(), PartPose.ZERO);
+        part(heavyPhase, "heavy_rail_t", YELLOW, -1.4f, -2.75f, -9.2f, 2.8f, 0.85f, 6.4f);
+        part(heavyPhase, "heavy_rail_b", STEEL, -1.4f, 1.9f, -9.2f, 2.8f, 0.85f, 6.4f);
+        part(heavyPhase, "heavy_cap_l", AMBER_LAMP, -2.9f, -1.6f, -5.2f, 0.7f, 3.2f, 2.8f);
+        part(heavyPhase, "heavy_cap_r", AMBER_LAMP, 2.2f, -1.6f, -5.2f, 0.7f, 3.2f, 2.8f);
+
+        // Head 3: Industrial Excavator Bucket (when excavator arm is installed)
+        PartDefinition excavator = rightArm.addOrReplaceChild("excavator", CubeListBuilder.create(), PartPose.offset(1.3f, 4.9f, -7.2f));
+        part(excavator, "scoop_back", GRAPHITE, -2.6f, -2.0f, -1.8f, 5.2f, 4.0f, 1.8f);
+        part(excavator, "scoop_bot", YELLOW, -2.6f, 1.2f, -6.0f, 5.2f, 0.9f, 4.4f);
+        part(excavator, "scoop_side_l", YELLOW, -2.8f, -1.8f, -5.6f, 0.8f, 3.8f, 4.0f);
+        part(excavator, "scoop_side_r", YELLOW, 2.0f, -1.8f, -5.6f, 0.8f, 3.8f, 4.0f);
+        part(excavator, "scoop_teeth", SILVER, -2.4f, 1.4f, -7.0f, 4.8f, 0.7f, 1.2f);
 
         // Left Arm: Heavy Hydraulic Utility Claw + Geological Sonar Pod (Mode 2 & 3)
         PartDefinition leftArm = body.addOrReplaceChild("left_arm", CubeListBuilder.create(), PartPose.offset(-8.2f, -6.5f, 0.0f));
@@ -129,9 +156,9 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
     }
 
     public static final class Model extends EntityModel<IndustrialMech> {
-        private final ModelPart root, body, canopy, leftLeg, rightLeg, rightArm, drill, leftArm;
-        private final ModelPart headlampL, headlampR, smeltL, smeltR, coreGlow, sonarLens, cowlEye;
-        private boolean lampOn, smelting, scanning, firstPerson, powered;
+        private final ModelPart root, body, canopy, leftLeg, rightLeg, rightArm, drill, phaseEmitter, heavyPhase, excavator, leftArm;
+        private final ModelPart headlampL, headlampR, smeltL, smeltR, coreGlow, sonarLens, cowlEye, phaseCore, phaseRing, phaseTipL, phaseTipR;
+        private boolean lampOn, smelting, scanning, powered, drilling;
 
         public Model(ModelPart root) {
             this.root = root;
@@ -141,6 +168,9 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
             this.rightLeg = root.getChild("right_leg");
             this.rightArm = body.getChild("right_arm");
             this.drill = rightArm.getChild("drill");
+            this.phaseEmitter = rightArm.getChild("phase_emitter");
+            this.heavyPhase = phaseEmitter.getChild("heavy_phase");
+            this.excavator = rightArm.getChild("excavator");
             this.leftArm = body.getChild("left_arm");
             this.headlampL = canopy.getChild("headlamp_l");
             this.headlampR = canopy.getChild("headlamp_r");
@@ -149,16 +179,26 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
             this.coreGlow = body.getChild("core_glow");
             this.sonarLens = leftArm.getChild("sonar_lens");
             this.cowlEye = body.getChild("cowl").getChild("cowl_eye");
+            this.phaseCore = phaseEmitter.getChild("phase_core");
+            this.phaseRing = phaseEmitter.getChild("phase_ring");
+            this.phaseTipL = phaseEmitter.getChild("phase_tip_l");
+            this.phaseTipR = phaseEmitter.getChild("phase_tip_r");
         }
 
         @Override public void setupAnim(IndustrialMech m, float limbSwing, float limbSwingAmount, float ageInTicks, float headYaw, float headPitch) {
-            var mc = Minecraft.getInstance();
-            firstPerson = mc.player != null && mc.player.getVehicle() == m && mc.options.getCameraType().isFirstPerson();
-            canopy.visible = !firstPerson;
+            canopy.visible = true;
             powered = m.energy() > 0;
             lampOn = m.headlampOn() && powered;
             smelting = m.smeltProgress() > 0 && powered;
             scanning = m.scanPulse() > 0;
+            drilling = m.drilling();
+
+            // Swap right-arm attachment geometry to match installed tool
+            int armType = m.armTypeSynced();
+            drill.visible = armType == IndustrialMech.ARM_DRILL;
+            phaseEmitter.visible = armType == IndustrialMech.ARM_PHASE || armType == IndustrialMech.ARM_HEAVY_PHASE;
+            heavyPhase.visible = armType == IndustrialMech.ARM_HEAVY_PHASE;
+            excavator.visible = armType == IndustrialMech.ARM_EXCAVATOR;
 
             float stride = Mth.sin(limbSwing * 0.7f) * limbSwingAmount * 0.72f;
             leftLeg.xRot = stride;
@@ -166,27 +206,65 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
             body.y = 12.0f + Math.abs(stride) * 0.85f;
             body.xRot = limbSwingAmount * 0.08f;
 
-            float aim = Mth.clamp(headPitch * Mth.DEG_TO_RAD * 0.45f, -0.55f, 0.55f);
-            float pulse = (m.stroke() & 1) == 1 ? 1.0f : 0.0f;
-            int mode = m.mode();
-            if (mode == IndustrialMech.MODE_MINE) {
-                rightArm.xRot = -0.35f + aim - pulse * 0.16f;
-                rightArm.z = -pulse * 1.4f;
-                drill.zRot = ageInTicks * (0.45f + pulse * 0.9f);
-                leftArm.xRot = 0.12f - stride * 0.25f;
-                leftArm.z = 0f;
-            } else if (mode == IndustrialMech.MODE_SCAN) {
-                rightArm.xRot = 0.15f + stride * 0.25f;
-                rightArm.z = 0f;
-                drill.zRot = ageInTicks * 0.08f;
-                leftArm.xRot = -0.45f + aim - (scanning ? 0.15f : 0f);
-                leftArm.z = scanning ? -1.2f : -0.4f;
+            // Neutral walking/idle pose — identical across all hotbar modes (arms never bob when switching slots!)
+            float aim = Mth.clamp(headPitch * Mth.DEG_TO_RAD * 0.55f, -0.65f, 0.65f);
+            rightArm.xRot = -0.14f + stride * 0.25f;
+            rightArm.yRot = 0f;
+            rightArm.zRot = 0f;
+            rightArm.z = 0f;
+            leftArm.xRot = -0.14f - stride * 0.25f;
+            leftArm.yRot = 0f;
+            leftArm.zRot = 0f;
+            leftArm.z = 0f;
+            drill.zRot = 0f;
+            phaseEmitter.zRot = 0f;
+
+            // Continuous left-click mining animation (only while actually holding left-click on a block)
+            if (drilling) {
+                float progress = m.digProgressSynced() / 100f;
+                rightArm.xRot = -0.58f + aim;
+                if (phaseEmitter.visible) {
+                    rightArm.z = -1.35f + Mth.sin(ageInTicks * 1.6f) * 0.10f;
+                    phaseCore.zRot = ageInTicks * (0.22f + progress * 0.35f);
+                } else {
+                    float vibe = Mth.sin(ageInTicks * 2.8f);
+                    rightArm.xRot += vibe * 0.045f;
+                    rightArm.z = -1.65f + vibe * 0.35f;
+                    drill.zRot = ageInTicks * (1.25f + progress * 0.65f);
+                }
             } else {
-                rightArm.xRot = -0.18f + stride * 0.2f;
-                rightArm.z = 0f;
-                drill.zRot = ageInTicks * 0.18f;
-                leftArm.xRot = -0.55f + aim - pulse * 0.55f;
-                leftArm.z = -pulse * 2.0f;
+                phaseCore.zRot = 0f;
+            }
+
+            // One-shot melee claw strike / hydraulic shockwave (smooth lunge & return, never toggle-flips)
+            int swing = m.swingTick();
+            int hand = m.swingHand();
+            if (swing > 0) {
+                if (hand == IndustrialMech.HAND_LEFT) {
+                    float p = 1.0f - Mth.clamp(swing / 10.0f, 0f, 1f);
+                    float strike = Mth.sin(p * Mth.PI);
+                    leftArm.xRot = Mth.lerp(strike, leftArm.xRot, -1.12f + aim);
+                    leftArm.yRot = strike * 0.42f;
+                    leftArm.z = -strike * 2.8f;
+                } else if (hand == IndustrialMech.HAND_BOTH) {
+                    float p = 1.0f - Mth.clamp(swing / 12.0f, 0f, 1f);
+                    float slam = Mth.sin(p * Mth.PI);
+                    rightArm.xRot = Mth.lerp(slam, rightArm.xRot, -0.78f);
+                    leftArm.xRot = Mth.lerp(slam, leftArm.xRot, -0.78f);
+                    rightArm.zRot = -slam * 0.45f;
+                    leftArm.zRot = slam * 0.45f;
+                    rightArm.z = -slam * 1.8f;
+                    leftArm.z = -slam * 1.8f;
+                }
+            }
+
+            // Right-click utility / magnet / sonar pulse action on left utility arm
+            int rightAct = m.rightTick();
+            if (rightAct > 0 && hand != IndustrialMech.HAND_LEFT && hand != IndustrialMech.HAND_BOTH) {
+                float p = 1.0f - Mth.clamp(rightAct / 10.0f, 0f, 1f);
+                float lift = Mth.sin(p * Mth.PI);
+                leftArm.xRot = Mth.lerp(lift, leftArm.xRot, -0.72f + aim);
+                leftArm.z = -lift * 1.5f;
             }
         }
 
@@ -216,6 +294,10 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
                 renderRecursive(leftArm, pose, buf, light, overlay);
             } else if (part == rightArm) {
                 renderRecursive(drill, pose, buf, light, overlay);
+                renderRecursive(phaseEmitter, pose, buf, light, overlay);
+                renderRecursive(excavator, pose, buf, light, overlay);
+            } else if (part == phaseEmitter) {
+                renderRecursive(heavyPhase, pose, buf, light, overlay);
             }
             pose.popPose();
         }
@@ -269,7 +351,33 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
             if (part == drill) return java.util.List.of(
                     new Piece(drill.getChild("drill_base"), STEEL.color, false),
                     new Piece(drill.getChild("drill_mid"), SILVER.color, false),
-                    new Piece(drill.getChild("drill_tip"), STEEL.color, false));
+                    new Piece(drill.getChild("drill_tip"), STEEL.color, false),
+                    new Piece(drill.getChild("drill_flute_a"), GRAPHITE.color, false),
+                    new Piece(drill.getChild("drill_flute_b"), GRAPHITE.color, false));
+            if (part == phaseEmitter) {
+                int phaseGlow = drilling ? 0xffffffff : powered ? CYAN_LAMP.color : GLASS.color;
+                boolean glow = powered || drilling;
+                return java.util.List.of(
+                        new Piece(phaseEmitter.getChild("phase_shroud"), NAVY.color, false),
+                        new Piece(phaseEmitter.getChild("phase_collar"), GRAPHITE.color, false),
+                        new Piece(phaseCore, phaseGlow, glow),
+                        new Piece(phaseRing, powered ? CYAN_LAMP.color : STEEL.color, glow),
+                        new Piece(phaseEmitter.getChild("phase_prong_l"), SILVER.color, false),
+                        new Piece(phaseEmitter.getChild("phase_prong_r"), SILVER.color, false),
+                        new Piece(phaseTipL, phaseGlow, glow),
+                        new Piece(phaseTipR, phaseGlow, glow));
+            }
+            if (part == heavyPhase) return java.util.List.of(
+                    new Piece(heavyPhase.getChild("heavy_rail_t"), YELLOW.color, false),
+                    new Piece(heavyPhase.getChild("heavy_rail_b"), STEEL.color, false),
+                    new Piece(heavyPhase.getChild("heavy_cap_l"), drilling ? 0xffffffff : AMBER_LAMP.color, powered || drilling),
+                    new Piece(heavyPhase.getChild("heavy_cap_r"), drilling ? 0xffffffff : AMBER_LAMP.color, powered || drilling));
+            if (part == excavator) return java.util.List.of(
+                    new Piece(excavator.getChild("scoop_back"), GRAPHITE.color, false),
+                    new Piece(excavator.getChild("scoop_bot"), YELLOW.color, false),
+                    new Piece(excavator.getChild("scoop_side_l"), YELLOW.color, false),
+                    new Piece(excavator.getChild("scoop_side_r"), YELLOW.color, false),
+                    new Piece(excavator.getChild("scoop_teeth"), SILVER.color, false));
             if (part == leftArm) return java.util.List.of(
                     new Piece(leftArm.getChild("l_shoulder"), YELLOW.color, false),
                     new Piece(leftArm.getChild("l_joint"), STEEL.color, false),

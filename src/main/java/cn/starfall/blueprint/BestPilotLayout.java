@@ -9,7 +9,7 @@ public final class BestPilotLayout {
     public static final List<String> GEAR = List.of(BestMechArms.DRILL, BestMechArms.EXCAVATOR,
             BestMechArms.HEAVY_DRILL, BestMechArms.HEAVY_EXCAVATOR, BestMechCombatSystems.MELEE,
             BestMechCombatSystems.MACHINE_GUN, BestMechCombatSystems.SNIPER, BestMechCombatSystems.LASER,
-            BestMechCombatSystems.EXPLOSIVE, BestMechCombatSystems.RAILGUN, BestMechSupport.REPAIR_BEAM, "best_energy_shield");
+            BestMechCombatSystems.EXPLOSIVE, BestMechCombatSystems.RAILGUN, BestMechSupport.REPAIR_BEAM, BestMechCombatSystems.SHIELD);
     public static final int TOOLS = (15 << 9) | (1 << 19), WEAPONS = (63 << 13) | (1 << SHIELD);
     public static int group(int id) { return id < 9 ? 0 : (id < 13 || id == 19) ? TOOLS : WEAPONS; }
     public static String key(int id) { return GEAR.get(id - 9); }
@@ -47,8 +47,7 @@ public final class BestPilotLayout {
             mask |= bit(BestMechCombatSystems.RAILGUN);
         }
         if (!m.engineeringCapable()) mask &= ~(1 << 19);
-        if (!m.combatCapable()) mask &= ~WEAPONS | bit(BestMechCombatSystems.MELEE) | bit(BestMechCombatSystems.MACHINE_GUN);
-        mask |= 1 << SHIELD;
+        if (!m.combatCapable()) mask &= ~WEAPONS | bit(BestMechCombatSystems.MELEE) | bit(BestMechCombatSystems.MACHINE_GUN) | bit(BestMechCombatSystems.SHIELD);
         if (!m.supportsAreaTools()) for (int i = 9; i < 13; i++) if (BestMechArms.areaWork(key(i))) mask &= ~(1 << i);
         return mask;
     }

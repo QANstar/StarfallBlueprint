@@ -17,7 +17,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class BestMechs {
     public static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, StarfallBlueprint.ID);
     public static final DeferredHolder<EntityType<?>, EntityType<IndustrialMech>> INDUSTRIAL = TYPES.register("best_industrial_mech",
-            () -> EntityType.Builder.of(IndustrialMech::new, MobCategory.MISC).sized(1.62f, 2.75f)
+            () -> EntityType.Builder.of(IndustrialMech::new, MobCategory.MISC).sized(1.62f, 2.75f).passengerAttachments(0.68f)
                     .clientTrackingRange(8).updateInterval(1).build(StarfallBlueprint.id("best_industrial_mech").toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<BestMechEntity>> TYPE = TYPES.register("best_engineering_mech",
             () -> EntityType.Builder.of(BestMechEntity::new, MobCategory.MISC).sized(BestMechSize.ENGINEERING.width(), BestMechSize.ENGINEERING.height()).passengerAttachments(BestMechSize.ENGINEERING.seatHeight())

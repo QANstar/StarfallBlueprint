@@ -123,7 +123,7 @@ public final class HarvestScreen extends AbstractContainerScreen<HarvestMenu> {
         renderTooltip(g, mx, my);
         if (menu.light && hoveredSlot == null) {
             if (isHovering(10, 25, 68, 26, mx, my))
-                g.renderTooltip(font, font.split(Component.literal("可放入工务钻臂，或直接放入铁/钻/下界合金镐（自动继承等级与时运/精准附魔）"), 190), mx, my);
+                g.renderTooltip(font, font.split(Component.literal("可放入相位采集器/挖掘臂，或铁/钻/下界合金镐（自动继承等级与效率/时运/精准附魔；装入相位采集器切换远程发射器模型并大幅提速）"), 195), mx, my);
             else if (isHovering(154, 25, 62, 26, mx, my))
                 g.renderTooltip(font, font.split(label("supply_hint"), 190), mx, my);
         }

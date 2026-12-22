@@ -139,6 +139,20 @@
     "recipes": [],
     "uses": []
   },
+  "best_energy_shield": {
+    "id": "best_energy_shield",
+    "name": "正面能量盾",
+    "unit": "件",
+    "icon": "gear",
+    "note": "机甲维护/武装实物组件",
+    "external": false,
+    "vanilla": false,
+    "mass": 100,
+    "category": "贝斯特机械",
+    "subcategory": "机甲系统",
+    "recipes": [],
+    "uses": []
+  },
   "best_mech_attack_drone": {
     "id": "best_mech_attack_drone",
     "name": "攻击无人机组件",

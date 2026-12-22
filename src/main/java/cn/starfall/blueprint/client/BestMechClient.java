@@ -45,6 +45,7 @@ public final class BestMechClient {
     static final KeyMapping DESCEND = new KeyMapping("key.starfall_blueprint.mech_descend", MECH_PILOT,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "key.categories.starfall_blueprint");
     private static BestMechEntity lastVehicle;
+    private static IndustrialMech lastLightVehicle;
     static final KeyMapping GUIDANCE = new KeyMapping("key.starfall_blueprint.mech_guidance",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_K,"key.categories.starfall_blueprint");
     static final KeyMapping PAYLOAD = new KeyMapping("key.starfall_blueprint.mech_payload",MECH_PILOT,
@@ -159,11 +160,20 @@ public final class BestMechClient {
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft game = Minecraft.getInstance();
         if (game.player != null && game.player.getVehicle() instanceof IndustrialMech light) {
+            if (!game.options.keyUse.isDown()) suppressUse = false;
+            if (light != lastLightVehicle) {
+                lastLightVehicle = light;
+                suppressUse = game.options.keyUse.isDown();
+                lastSentBits = -1;
+                inputHeartbeat = 0;
+                lightLastMode = light.mode();
+                lightCaptionTicks = 55;
+            }
             if (lightCaptionTicks > 0) lightCaptionTicks--;
             if (light.mode() != lightLastMode) { lightLastMode = light.mode(); lightCaptionTicks = 55; }
             if (game.screen == null && !game.isPaused()) {
                 int input = (game.options.keyAttack.isDown() || tappedAttack ? BestMechEntity.INPUT_PRIMARY : 0)
-                        | (game.options.keyUse.isDown() || tappedUse ? BestMechEntity.INPUT_SECONDARY : 0)
+                        | (!suppressUse && (game.options.keyUse.isDown() || tappedUse) ? BestMechEntity.INPUT_SECONDARY : 0)
                         | (game.options.keyJump.isDown() ? BestMechEntity.INPUT_JUMP : 0)
                         | (sprintRequested(game) ? BestMechEntity.INPUT_SPRINT : 0);
                 if (input != lastSentBits || (input != 0 && ++inputHeartbeat >= 4)) {
@@ -171,12 +181,14 @@ public final class BestMechClient {
                     lastSentBits = input;
                     inputHeartbeat = 0;
                 }
-                while (CYCLE.consumeClick()) {
-                    PacketDistributor.sendToServer(new BestMechNetworking.Action(200 + (light.mode() + 1) % 3));
-                    lightCaptionTicks = 55;
-                }
+                while (CYCLE.consumeClick()) {}
                 while (FLIGHT.consumeClick()) PacketDistributor.sendToServer(new BestMechNetworking.Action(9));
-                while (FIRE_MODE.consumeClick()) PacketDistributor.sendToServer(new BestMechNetworking.Action(12));
+                while (FIRE_MODE.consumeClick()) {
+                    if (light.mode() == IndustrialMech.MODE_MINE) {
+                        PacketDistributor.sendToServer(new BestMechNetworking.Action(12));
+                        lightCaptionTicks = 45;
+                    }
+                }
                 while (LOADOUT.consumeClick()) PacketDistributor.sendToServer(new BestMechNetworking.Action(8));
             } else if (lastSentBits > 0) {
                 PacketDistributor.sendToServer(new BestMechNetworking.PilotInput(0));
@@ -184,6 +196,11 @@ public final class BestMechClient {
             }
             tappedUse = tappedAttack = false;
             return;
+        }
+        if (lastLightVehicle != null) {
+            lastLightVehicle = null;
+            lastSentBits = -1;
+            inputHeartbeat = 0;
         }
         Minecraft mc = Minecraft.getInstance();
         BestMechEntity mech = mc.player != null && mc.player.getVehicle() instanceof BestMechEntity vehicle ? vehicle : null;
@@ -345,7 +362,14 @@ public final class BestMechClient {
         g.fill(barX, barY + 4, barX + 2, barY + barH - 4, color);
         g.fill(barX + barW - 2, barY + 4, barX + barW, barY + barH - 4, color);
 
-        HangarGlyph[] glyphs = {HangarGlyph.DRILL, HangarGlyph.SCAN, HangarGlyph.BLADE};
+        int armType = mech.armTypeSynced();
+        HangarGlyph mineGlyph = switch (armType) {
+            case IndustrialMech.ARM_HEAVY_PHASE -> HangarGlyph.HEAVY_DRILL;
+            case IndustrialMech.ARM_PHASE -> HangarGlyph.DRILL;
+            case IndustrialMech.ARM_EXCAVATOR -> HangarGlyph.SCOOP;
+            default -> null;
+        };
+        HangarGlyph[] glyphs = {mineGlyph, HangarGlyph.SCAN, HangarGlyph.BLADE};
         int active = mech.mode();
         for (int i = 0; i < 3; i++) {
             int sx = barX + 2 + i * 20, sy = barY + 1;
@@ -358,7 +382,16 @@ public final class BestMechClient {
                 g.fill(selX + 2, selY + 2, selX + 20, selY + 22, 0xee132738);
                 g.fill(selX + 5, selY - 1, selX + 17, selY, color);
             }
-            glyphs[i].draw(g, sx + 2, sy + 2, false);
+            if (glyphs[i] != null) {
+                glyphs[i].draw(g, sx + 2, sy + 2, false);
+            } else {
+                var pick = switch (mech.tierSynced()) {
+                    case cn.starfall.blueprint.ToolTierUpgrades.NETHERITE -> net.minecraft.world.item.Items.NETHERITE_PICKAXE;
+                    case cn.starfall.blueprint.ToolTierUpgrades.DIAMOND -> net.minecraft.world.item.Items.DIAMOND_PICKAXE;
+                    default -> net.minecraft.world.item.Items.IRON_PICKAXE;
+                };
+                g.renderItem(new net.minecraft.world.item.ItemStack(pick), sx + 2, sy + 2);
+            }
             if (i == active && mech.cooldownSynced() > 0) g.fill(sx + 2, sy + 17, sx + 18, sy + 19, amber);
             g.pose().pushPose();
             g.pose().translate(sx + 2.5f, sy + 2.0f, 0);
@@ -369,10 +402,13 @@ public final class BestMechClient {
 
         // Auto-fading mode caption (only visible briefly after switching modes)
         if (lightCaptionTicks > 0) {
+            String placeHint = mech.placeBlockMode() ? "右键长按放方块(R切火把)" : "右键长按插火把(R切方块)";
             String title = switch (active) {
                 case IndustrialMech.MODE_SCAN -> "地质勘探  ·  左键20格矿脉透视扫描 / 右键磁力拾取";
                 case IndustrialMech.MODE_DEFEND -> "工务防卫  ·  左键液压钳重击 / 右键震荡击退";
-                default -> "多功能采掘臂  ·  左键采矿伐木(自带连锁) / 右键插火把或铺路";
+                default -> mech.hasPhaseHarvester()
+                        ? "相位采集臂  ·  长按左键远程采掘 / " + placeHint
+                        : "钻掘机械臂  ·  长按左键快速采掘 / " + placeHint;
             };
             float fade = Math.min(1f, lightCaptionTicks / 12f);
             int alpha = Math.max(8, (int) (fade * 255));

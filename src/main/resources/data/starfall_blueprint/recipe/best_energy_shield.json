@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SCS",
+    "GBG",
+    "SLS"
+  ],
+  "key": {
+    "S": {
+      "item": "starfall_blueprint:ordinary_steel"
+    },
+    "C": {
+      "item": "starfall_blueprint:conductor"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "B": {
+      "item": "starfall_blueprint:control_board"
+    },
+    "L": {
+      "item": "starfall_blueprint:load"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:best_energy_shield",
+    "count": 1
+  }
+}

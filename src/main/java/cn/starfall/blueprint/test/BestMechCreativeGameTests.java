@@ -104,7 +104,7 @@ public final class BestMechCreativeGameTests {
                 h.assertTrue(BestMechItem.energy(ordinary).getEnergyStored() == 0, type + " ordinary item starts empty");
                 var stack = BestMechItem.creativeStack(type, h.getLevel().registryAccess());
                 var tag = BestMechItem.state(stack);
-                int expectedRack = type.equals(BestMechProgression.ENGINEERING) ? 5 : type.equals(BestMechProgression.COMBAT) ? 9 : 12;
+                int expectedRack = type.equals(BestMechProgression.ENGINEERING) ? 6 : type.equals(BestMechProgression.COMBAT) ? 10 : 13;
                 h.assertTrue(BestMechProgression.type(stack).equals(type) && stack.getCount() == 1, type + " uses its own item");
                 h.assertTrue(BestMechProgression.mask(tag) == mask, type + " has every compatible upgrade");
                 h.assertTrue(BestMechItem.energy(stack).getEnergyStored() == BestMechItem.energy(stack).getMaxEnergyStored()
@@ -132,7 +132,7 @@ public final class BestMechCreativeGameTests {
                         h.assertTrue(mech.digWidth()==9 && mech.digLength()==9 && tag.getInt("ChainMode")==2
                                 && BestMechArms.HEAVY_DRILL.equals(BestMechArms.key(mech.rack().getItem(BestMechEntity.RACK_DRILL))), "Unified heavy drill");
                         for (String key : List.of(BestMechArms.DRILL, BestMechArms.EXCAVATOR, BestMechArms.HEAVY_EXCAVATOR))
-                            h.assertTrue(mech.cargo().countItem(CatalogueContent.item(key))==1, "One spare " + key);
+                            h.assertTrue(mech.cargo().countItem(CatalogueContent.item(key))==0, "No spare " + key);
                         var book = mech.stateTag().getCompound("HarvestBook");
                         h.assertTrue(mech.combatCapable() ? book.isEmpty() : fortune(h,book)==3, "Preserve built-in collection switch or install Fortune III");
                     }

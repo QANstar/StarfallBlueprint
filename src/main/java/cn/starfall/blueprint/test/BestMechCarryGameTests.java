@@ -279,12 +279,16 @@ public final class BestMechCarryGameTests {
     @GameTest(template = "combat_arena")
     public static void strictShieldAccess(GameTestHelper h) {
         var f=fixture(h);
-        var state=f.mech.stateTag(); state.putBoolean("ShieldTeamOnly",true); f.mech.loadState(state);
+        f.mech.selectGear(f.pilot,2,BestPilotLayout.SHIELD);
+        h.assertTrue(!f.mech.shielding(),"Shield requires standalone weapon item installed");
+        f.mech.rack().setItem(BestMechEntity.RACK_SHIELD, CatalogueContent.stack(BestMechCombatSystems.SHIELD, 1));
         f.mech.selectGear(f.pilot,2,BestPilotLayout.SHIELD);
         var from=f.mech.position().add(0,1,-3); var to=from.add(0,0,10);
         var other=rider(h); other.setPos(from);
-        h.assertTrue(f.mech.shielding() && f.mech.stateTag().getBoolean("ShieldTeamOnly"),"Strict shield policy persisted");
-        h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to),"Unaffiliated shooter denied");
+        h.assertTrue(f.mech.shielding(),"Shield activates once weapon item is mounted");
+        h.assertTrue(cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to),"Other player shoots through shield when friendly fire is off");
+        f.mech.combatSystems().setFriendlyFire(true);
+        h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to),"Other player blocked when friendly fire is on");
         h.assertTrue(cn.starfall.blueprint.ShieldFire.passes(f.mech,f.pilot,from,to),"Pilot retains outbound fire");
         h.succeed();
     }
@@ -292,6 +296,7 @@ public final class BestMechCarryGameTests {
     @GameTest(template = "combat_arena")
     public static void alliedArrowCrossesOnlyOutwards(GameTestHelper h) {
         var f=fixture(h);
+        f.mech.rack().setItem(BestMechEntity.RACK_SHIELD, CatalogueContent.stack(BestMechCombatSystems.SHIELD, 1));
         f.mech.selectGear(f.pilot,2,BestPilotLayout.SHIELD);
         var ally=rider(h);
         var from=f.mech.position().add(0,1,-3);
@@ -326,6 +331,7 @@ public final class BestMechCarryGameTests {
     @GameTest(template = "combat_arena")
     public static void shieldContactRespectsObstacles(GameTestHelper h) {
         var f=fixture(h);
+        f.mech.rack().setItem(BestMechEntity.RACK_SHIELD, CatalogueContent.stack(BestMechCombatSystems.SHIELD, 1));
         f.mech.selectGear(f.pilot,2,BestPilotLayout.SHIELD);
         var wall=f.mech.blockPosition().offset(0,0,3);
         h.getLevel().setBlockAndUpdate(wall,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
@@ -347,6 +353,7 @@ public final class BestMechCarryGameTests {
     @GameTest(template = "combat_arena")
     public static void directionalShieldAndEngineeringPermissions(GameTestHelper h) {
         var f = fixture(h);
+        f.mech.rack().setItem(BestMechEntity.RACK_SHIELD, CatalogueContent.stack(BestMechCombatSystems.SHIELD, 1));
         f.mech.selectGear(f.pilot, 2, BestPilotLayout.SHIELD);
         h.assertTrue(f.mech.shielding(), "Shield selectable via weapon slot");
         int energyBeforeIdle = f.mech.energy();
@@ -394,7 +401,9 @@ public final class BestMechCarryGameTests {
         eng.cargo().setItem(0, CatalogueContent.stack(BestMechCombatSystems.MACHINE_GUN,1));
         eng.cargo().setItem(1, CatalogueContent.stack(BestMechCombatSystems.MELEE,1));
         eng.cargo().setItem(2, CatalogueContent.stack(BestMechCombatSystems.SNIPER,1));
-        h.assertTrue((BestPilotLayout.available(eng) & BestPilotLayout.WEAPONS) == ((1<<13)|(1<<14)|(1<<20)), "Only light weapons and shield");
+        h.assertTrue((BestPilotLayout.available(eng) & BestPilotLayout.WEAPONS) == ((1<<13)|(1<<14)), "Only installed light weapons (shield not built-in)");
+        eng.rack().setItem(BestMechEntity.RACK_SHIELD, CatalogueContent.stack(BestMechCombatSystems.SHIELD, 1));
+        h.assertTrue((BestPilotLayout.available(eng) & BestPilotLayout.WEAPONS) == ((1<<13)|(1<<14)|(1<<20)), "Standalone shield unlocks when mounted");
         f.pilot.stopRiding();
         h.assertTrue(!f.mech.shielding(), "No unattended shielding");
         h.succeed();
@@ -438,11 +447,16 @@ public final class BestMechCarryGameTests {
         a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL));
         m.mobInteract(a, net.minecraft.world.InteractionHand.MAIN_HAND);
         h.assertTrue(a.startRiding(m) && m.getControllingPassenger() == a && m.getBbWidth() < 2 && m.getBbHeight() < 3, "Two-wide tunnel chassis and pilot");
-        var block = pos.offset(0,1,2);
+        var block = pos.offset(0,2,2);
         h.getLevel().setBlockAndUpdate(block,net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
         m.input(a, BestMechEntity.INPUT_PRIMARY);
         m.tick();
-        h.assertTrue(h.getLevel().getBlockState(block).isAir() && m.cargo().countItem(Items.OAK_LOG) == 1, "Pilot harvests wood into 27-slot hold");
+        h.assertTrue(!h.getLevel().getBlockState(block).isAir() && m.drilling(), "Light mech mines progressively instead of 1-tick instant pop");
+        for (int t = 0; t < 12 && !h.getLevel().getBlockState(block).isAir(); t++) {
+            m.input(a, BestMechEntity.INPUT_PRIMARY);
+            m.tick();
+        }
+        h.assertTrue(h.getLevel().getBlockState(block).isAir() && m.cargo().countItem(Items.OAK_LOG) == 1, "Pilot harvests wood into 27-slot hold faster than vanilla iron tier");
         m.cargo().setItem(1, new ItemStack(Items.RAW_IRON, 1));
         for (int i = 0; i < IndustrialMech.SMELT_TICKS; i++) m.tick();
         h.assertTrue(m.cargo().countItem(Items.IRON_INGOT) == 1, "On-board auto-smelter refines raw ore into ingots");

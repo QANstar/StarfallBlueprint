@@ -66,7 +66,7 @@ public final class BestMechNetworking {
             } else if (context.player().getVehicle() instanceof IndustrialMech light) {
                 if (payload.action == 8) HarvestMenu.open(context.player(), light);
                 else if (payload.action == 9) light.toggleHeadlamp(context.player());
-                else if (payload.action == 12) light.triggerSonar(context.player());
+                else if (payload.action == 12) light.togglePlaceMode(context.player());
                 else if (payload.action >= 200 && payload.action <= 202) light.selectMode(context.player(), payload.action - 200);
             } else if (context.player().getVehicle() instanceof BestMechEntity mech) {
                 if (payload.action >= BestPilotLayout.SELECT) {

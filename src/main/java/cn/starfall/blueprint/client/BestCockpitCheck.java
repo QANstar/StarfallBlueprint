@@ -317,7 +317,7 @@ public final class BestCockpitCheck {
             if (!terminal.keyPressed(256,0,0) || mc.screen!=terminal) throw new IllegalStateException("Pack cancellation closed terminal");
             var inventory = mc.player.getInventory();
             var screen = new BestWorkbenchScreen(new BestWorkbenchMenu(0, inventory), inventory, net.minecraft.network.chat.Component.translatable("block.starfall_blueprint.best_workbench"));
-            mc.setScreen(screen); screen.selectPage(3);
+            mc.setScreen(screen); screen.selectPage(1);
             screen.mouseClicked(screen.getGuiLeft()+55,screen.getGuiTop()+130,0);
             phase++; ticks=0;
         } else if (phase == 5 && ++ticks > 20) {
@@ -325,7 +325,7 @@ public final class BestCockpitCheck {
             var screen=(BestWorkbenchScreen)mc.screen;
             if (screen.selectedMechAction()!=55) throw new IllegalStateException("Fusion preview selection failed");
             screen.mouseClicked(screen.getGuiLeft()+235,screen.getGuiTop()+33,0);
-            if (screen.page()!=7) throw new IllegalStateException("Upgrade tab did not open");
+            if (screen.page()!=5) throw new IllegalStateException("Upgrade tab did not open");
             screen.mouseScrolled(screen.getGuiLeft()+45,screen.getGuiTop()+88,0,-1);
             if (screen.selectedMechAction()!=46) throw new IllegalStateException("Upgrade page scroll failed");
             phase++; ticks=0;

@@ -27,19 +27,19 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             "攻击", "防御", "维修", "医疗",
             "散热", "驱动",
             "相位", "", "", "",
-            "近战", "机枪", "狙击", "激光", "爆破"
+            "近战", "机枪", "狙击", "激光", "爆破", "护盾"
     };
     private static final HangarGlyph[] RACK_GLYPHS = {
             ATTACK_DRONE, DEFENSE_DRONE, MAINTENANCE_DRONE, HEALING_DRONE,
             COOL, DRIVE,
             DRILL, SCOOP, HEAVY_DRILL, HEAVY_SCOOP,
-            BLADE, BURST, SCOPE, BEAM, BLAST
+            BLADE, BURST, SCOPE, BEAM, BLAST, SHIELD
     };
     private static final String[] DRONE_NAMES = {"攻击无人机", "防御无人机", "维护无人机", "治疗无人机"};
     private static final String[] DRONE_SHORT = {"攻击", "防御", "维护", "治疗"};
     private float previewYaw = 32f;
     private boolean draggingPreview, packing, lastRackMode, settings;
-    private HangarIcon friendly, terrain, hudStyle, collector, shieldAccess;
+    private HangarIcon friendly, terrain, hudStyle, collector;
     private final HangarIcon[] droneToggles = new HangarIcon[4];
     static boolean renderingPreview;
     private int editing = -1;
@@ -81,9 +81,8 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
                 droneToggles[i] = button(bx, by, 124, RACK_GLYPHS[i], DRONE_NAMES[i], () -> send(BestMechLoadoutMenu.ACTION_DRONE_BASE + idx));
                 droneToggles[i].setHeight(18);
             }
-            collector=button(24,198,93,DRILL,"采集设置",()->send(26));
-            shieldAccess=button(120,198,80,SHIELD,"穿盾权限",()->send(27));
-            button(202,198,78,BACK,"返回终端",()->view(-1,false)).selected=true;
+            collector=button(24,198,124,DRILL,"采集设置",()->send(26));
+            button(156,198,124,BACK,"返回终端",()->view(-1,false)).selected=true;
         } else if (editing>=0) {
             for (int i=0;i<9;i++) {
                 int id=i;
@@ -310,7 +309,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
                 droneToggles[i].hint(Component.literal(DRONE_NAMES[i] + "（当前挂载 " + installed + " 架）· 点击切换启停"));
             }
             g.drawString(font,"友军伤害",x+24,y+32,WHITE,false);
-            g.drawString(font,"含玩家、宠物和中立生物",x+24,y+43,MUTED,false);
+            g.drawString(font,"含玩家、宠物、中立生物与盾后穿射控制",x+24,y+43,MUTED,false);
             StarfallUi.divider(g,x+24,y+54,256);
             g.drawString(font,"地形破坏",x+24,y+58,WHITE,false);
             g.drawString(font,"允许爆破弹与重型轨道炮破坏方块",x+24,y+69,MUTED,false);
@@ -323,9 +322,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             StarfallUi.divider(g,x+24,y+134,256);
             g.drawString(font,"无人机开关",x+24,y+140,CYAN,false);
             g.drawString(font,"关闭后对应无人机收回停用",x+96,y+140,MUTED,false);
-            collector.active=shieldAccess.active=access;
-            shieldAccess.setMessage(Component.literal(mech.shieldTeamOnly()?"穿盾:队伍":"穿盾:协作"));
-            shieldAccess.hint(Component.literal("队伍：仅同队可从盾后射出。协作：关闭友伤时也允许双方无队伍。"));
+            collector.active=access;
             collector.setMessage(Component.literal("采集 "+mech.digWidth()+"×"+mech.digLength()));
             collector.hint(Component.literal("相位采集器 · 范围、共振扫描与附魔书"));
         } else if (packing) {

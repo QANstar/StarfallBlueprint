@@ -20,10 +20,10 @@ import java.util.List;
 /** Server-owned combat, with physical components and cargo ammunition. */
 public final class BestMechCombatSystems {
     public static final String STATE = "CombatSystems";
-    public static final String MELEE="best_mech_melee_weapon", MACHINE_GUN="best_mech_machine_gun", SNIPER="best_mech_sniper", LASER="best_mech_laser", EXPLOSIVE="best_mech_explosive_launcher", RAILGUN="best_mech_railgun";
+    public static final String MELEE="best_mech_melee_weapon", MACHINE_GUN="best_mech_machine_gun", SNIPER="best_mech_sniper", LASER="best_mech_laser", EXPLOSIVE="best_mech_explosive_launcher", RAILGUN="best_mech_railgun", SHIELD="best_energy_shield";
     public static final String ATTACK_DRONE="best_mech_attack_drone", DEFENSE_DRONE="best_mech_defense_drone";
     public static final String BULLET="best_mech_bullet", SNIPER_ROUND="best_mech_sniper_round", EXPLOSIVE_ROUND="best_mech_explosive_round";
-    private static final List<String> WEAPONS=List.of(MELEE,MACHINE_GUN,SNIPER,LASER,EXPLOSIVE,RAILGUN);
+    private static final List<String> WEAPONS=List.of(MELEE,MACHINE_GUN,SNIPER,LASER,EXPLOSIVE,RAILGUN,SHIELD);
     private final BestMechEntity mech;
     private BestMissileMode missiles = BestMissileMode.decode(0);
     public BestMissileMode missiles() { return missiles; }

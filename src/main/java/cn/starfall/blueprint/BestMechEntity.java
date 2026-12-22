@@ -34,11 +34,11 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public static final int CAPACITY = 20_000_000, MAX_HEAT = 1000, RECOVER_HEAT = 400, MAX_WEAR = 2400;
     public static final int INPUT_JUMP = 1, INPUT_SPRINT = 2, INPUT_PRIMARY = 4, INPUT_SECONDARY = 8, INPUT_DESCEND = 16, INPUT_ALT_FIRE = 32;
-    public static final int RACK_SIZE = 15;
+    public static final int RACK_SIZE = 16;
     public static final int RACK_ATTACK_DRONE = 0, RACK_DEFENSE_DRONE = 1, RACK_MAINT_DRONE = 2, RACK_HEAL_DRONE = 3,
             RACK_RADIATOR = 4, RACK_DRIVE = 5,
             RACK_DRILL = 6, RACK_EXCAVATOR = 7, RACK_HEAVY_DRILL = 8, RACK_HEAVY_EXCAVATOR = 9,
-            RACK_MELEE = 10, RACK_MACHINE_GUN = 11, RACK_SNIPER = 12, RACK_LASER = 13, RACK_EXPLOSIVE = 14;
+            RACK_MELEE = 10, RACK_MACHINE_GUN = 11, RACK_SNIPER = 12, RACK_LASER = 13, RACK_EXPLOSIVE = 14, RACK_SHIELD = 15;
     private static final EntityDataAccessor<Integer> ENERGY = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HEAT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> WEAR = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
@@ -88,7 +88,6 @@ public final class BestMechEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> SHIELD_CHARGE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SHIELD_PULSE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SHIELD_HIT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Boolean> TEAM_ONLY = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> REPAIR_BEAMING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<org.joml.Vector3f> REPAIR_END = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> REPAIR_TARGET = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
@@ -190,7 +189,6 @@ public final class BestMechEntity extends PathfinderMob {
         builder.define(SHIELD_CHARGE, 0);
         builder.define(SHIELD_PULSE, 0);
         builder.define(SHIELD_HIT, 0);
-        builder.define(TEAM_ONLY,false);
         builder.define(REPAIR_TARGET, -1);
         builder.define(TUBES, 0);
         builder.define(RAIL_DELAY, 38);
@@ -478,7 +476,9 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public void selectGear(Player player, int slot, int id) {
         if (wrecked() || getControllingPassenger() != player || !isAlive() || !qualifiedFor(player) || slot < 0 || slot >= 9 || id < 0 || id > BestPilotLayout.EMPTY_ID) return;
-        int options = BestPilotLayout.options(pilotMask(slot), BestPilotLayout.available(this));
+        int available = BestPilotLayout.available(this);
+        entityData.set(AVAILABLE_GEAR, available);
+        int options = BestPilotLayout.options(pilotMask(slot), available);
         if (id != BestPilotLayout.EMPTY_ID && (options & (1 << id)) == 0) return;
         pilotSlot = slot;
         int nextGear = id >= 9 && id < BestPilotLayout.EMPTY_ID ? id : 0;
@@ -1254,7 +1254,6 @@ public final class BestMechEntity extends PathfinderMob {
         }
         tag.put("Cargo", items);
         tag.putBoolean("UnifiedCollector",true);
-        tag.putBoolean("ShieldTeamOnly",shieldTeamOnly());
         tag.putUUID("MechId",mechId);
         if(engineeringSource!=null) tag.putUUID("EngineeringSource",engineeringSource);
         if(combatSource!=null) tag.putUUID("CombatSource",combatSource);
@@ -1297,7 +1296,6 @@ public final class BestMechEntity extends PathfinderMob {
             if(slot >= 0 && slot < cargoSlots() && !(stack.getItem() instanceof BestMechItem)) cargo.setItem(slot, stack);
         }
         migrateCollector(!tag.getBoolean("UnifiedCollector"));
-        entityData.set(TEAM_ONLY,tag.getBoolean("ShieldTeamOnly"));
         entityData.set(HEAT, Math.clamp(tag.getInt("Heat"), 0, MAX_HEAT)); entityData.set(WEAR, Math.clamp(tag.getInt("Wear"), 0, MAX_WEAR));
         entityData.set(ISOLATED, false); entityData.set(LOCKED, tag.getBoolean("ThermalLock") || heat() >= MAX_HEAT);
         entityData.set(SUPPORT_DEPLOYED, !hasUpgrade(BestMechProgression.ZHENYUAN) && supportsParkingSupport() && tag.getBoolean("SupportDeployed"));
@@ -1540,7 +1538,10 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean shieldSelected() { return entityData.get(ACTIVE_GEAR) == BestPilotLayout.SHIELD; }
     public boolean shieldEnabled() { return entityData.get(SHIELD_ENABLED); }
     public boolean shieldRaised() {
-        return shieldSelected() && shieldEnabled() && !wrecked()
+        boolean hasShield = level().isClientSide
+                ? (availableGear() & (1 << BestPilotLayout.SHIELD)) != 0
+                : (BestPilotLayout.available(this) & (1 << BestPilotLayout.SHIELD)) != 0;
+        return shieldSelected() && shieldEnabled() && hasShield && !wrecked()
                 && (energy() > 0 || (getControllingPassenger() instanceof Player p && p.isCreative()));
     }
     public boolean shielding() {
@@ -1553,8 +1554,6 @@ public final class BestMechEntity extends PathfinderMob {
     /** Positive 1..8 = bash lunge animation; negative -6..-1 = block impact flash. */
     public int shieldPulseSynced() { return entityData.get(SHIELD_PULSE); }
     public int shieldHit() { return entityData.get(SHIELD_HIT); }
-    public boolean shieldTeamOnly() { return entityData.get(TEAM_ONLY); }
-    void toggleShieldTeam() { entityData.set(TEAM_ONLY,!shieldTeamOnly()); }
 
     private void tickShield(Player pilot, boolean left, boolean right) {
         if (!shielding() || supportDeployed()) {

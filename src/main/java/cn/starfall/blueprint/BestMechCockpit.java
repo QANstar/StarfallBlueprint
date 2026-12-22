@@ -19,8 +19,16 @@ public final class BestMechCockpit {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void intercept(LivingIncomingDamageEvent event) {
-        var hull = occupiedHull(event.getEntity());
+        var entity = event.getEntity();
         var source = event.getSource();
+        if (entity instanceof Player && entity.getVehicle() instanceof IndustrialMech light
+                && light.isAlive() && !light.level().isClientSide && light.getControllingPassenger() == entity
+                && (source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)
+                        || source.is(DamageTypes.FALL) || source.is(DamageTypes.FLY_INTO_WALL))) {
+            event.setCanceled(true);
+            return;
+        }
+        var hull = occupiedHull(entity);
         if (hull == null || hull.level().isClientSide || source.is(DamageTypes.GENERIC_KILL)
                 || source.is(DamageTypes.FELL_OUT_OF_WORLD) || source.is(DamageTypes.STARVE)) return;
         event.setCanceled(true);

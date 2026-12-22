@@ -66,6 +66,13 @@ public final class CatalogueEquipment {
                 else ItemTooltips.hintShift(lines);
             }
         };
+        if(key.equals("best_energy_shield"))return new Item(p.stacksTo(1)){
+            public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
+                lines.add(Component.literal("机甲正面能量护盾武器件 · 装入扩展槽或货舱启用").withStyle(net.minecraft.ChatFormatting.AQUA));
+                if(ItemTooltips.shiftDown())lines.add(Component.literal("左键盾击 / 右键蓄力持盾冲锋 / R键开关护盾；关闭友伤时其他玩家可从盾后向外射击").withStyle(net.minecraft.ChatFormatting.GRAY));
+                else ItemTooltips.hintShift(lines);
+            }
+        };
         if(key.equals("best_frame"))return new Item(p.stacksTo(1)); // Inert legacy save entry.
         if(key.equals("best_industrial_mech"))return new IndustrialMech.Deployer(p);
         if(key.equals("best_cutter"))return new BestEquipment.Cutter(p);

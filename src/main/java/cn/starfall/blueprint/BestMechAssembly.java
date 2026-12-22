@@ -32,7 +32,7 @@ public final class BestMechAssembly {
         new Recipe("best_universal_mech","归海全能机","confluence",cost("best_engineering_confluence",1,"best_combat_confluence",1,"steel",64,"load",48,"conductor",32,"sensor",16,"board",24,"steel_fix",48,"sheath",32)));
     public static boolean handles(int action){return (action>=40&&action<40+RECIPES.size())||(action>=100&&action<109)||(action>=120&&action<129);}
     private static int normalized(int a){return a;}
-    public static Component label(int a){a=normalized(a);return Component.literal(a>=120?"拆卸 "+RECIPES.get(a-120).title():a>=100?"安装 "+RECIPES.get(a-100).title():"制造 "+RECIPES.get(a-40).title());}
+    public static Component label(int a){a=normalized(a);return Component.literal(a>=120?"拆卸 "+RECIPES.get(a-120).title():a>=100?"安装 "+RECIPES.get(a-100).title():RECIPES.get(a-40).title());}
     public static boolean knows(Player p,String key){return Progression.isLearned(p,"best:"+key);}
     public static int knowledgeMask(Player p){int mask=BestEngineering.hasMechOperation(p)?1<<11:0;for(int i=0;i<KNOWLEDGE.size();i++)if(knows(p,KNOWLEDGE.get(i)))mask|=1<<i;return mask;}
     private record Plan(BestEngineering.Preview preview,List<ItemStack> inventory) {}

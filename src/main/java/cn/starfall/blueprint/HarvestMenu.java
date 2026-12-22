@@ -9,137 +9,204 @@ import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
 
-/** Both terminals operate on the machine's actual slots, never copies of the installed parts. */
+/** Terminal menu for the redesigned early-game light mech (and large mech excavation config). */
 public final class HarvestMenu extends AbstractContainerMenu {
     public final boolean light;
     private final Entity unit;
     private final Player owner;
-    private final SimpleContainerData values = new SimpleContainerData(8);
-    private boolean manages() {
-        if (owner.level().isClientSide) return value(6)!=0;
-        return access(owner,unit) && (!(unit instanceof IndustrialMech small) || small.manages(owner));
-    }
+    private final SimpleContainerData values = new SimpleContainerData(10);
     private final int start;
 
+    private boolean manages() {
+        if (owner.level().isClientSide) return value(6) != 0;
+        return access(owner, unit) && (!(unit instanceof IndustrialMech small) || small.manages(owner));
+    }
+
     public static void open(Player p, Entity unit) {
-        if (!(p instanceof ServerPlayer server) || !access(p,unit)) return;
-        server.openMenu(new SimpleMenuProvider((id,inv,user) -> new HarvestMenu(id,inv,unit),
-                Component.translatable("harvest.starfall_blueprint.title")), buf -> buf.writeVarInt(unit.getId()));
+        if (!(p instanceof ServerPlayer server) || !access(p, unit)) return;
+        Component title = unit instanceof IndustrialMech
+                ? Component.translatable("harvest.starfall_blueprint.light_title")
+                : Component.translatable("harvest.starfall_blueprint.title");
+        server.openMenu(new SimpleMenuProvider((id, inv, user) -> new HarvestMenu(id, inv, unit), title),
+                buf -> buf.writeVarInt(unit.getId()));
     }
+
     private static boolean access(Player p, Entity unit) {
-        if (unit == null || !unit.isAlive() || p.isSpectator() || !p.mayBuild() || p.level()!=unit.level()
-                || p.distanceToSqr(unit)>64 || !p.level().mayInteract(p,unit.blockPosition())
-                || unit.isVehicle() && p.getVehicle()!=unit) return false;
-        return unit instanceof IndustrialMech small && (small.manages(p) || p.getVehicle()==unit)
-                || unit instanceof BestMechEntity m && m.canEditHardware(p);
+        if (unit == null || !unit.isAlive() || p.isSpectator() || !p.mayBuild() || p.level() != unit.level()
+                || p.distanceToSqr(unit) > 64 || !p.level().mayInteract(p, unit.blockPosition())
+                || (unit.isVehicle() && p.getVehicle() != unit)) return false;
+        return (unit instanceof IndustrialMech small && (small.manages(p) || p.getVehicle() == unit))
+                || (unit instanceof BestMechEntity m && m.canEditHardware(p));
     }
+
     public HarvestMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
-        this(id,inv,inv.player.level().getEntity(buf.readVarInt()));
+        this(id, inv, inv.player.level().getEntity(buf.readVarInt()));
     }
+
     public HarvestMenu(int id, Inventory inv, Entity unit) {
-        super(BestMechs.HARVEST.get(),id);
-        this.unit=unit;
-        owner=inv.player;
-        light=unit instanceof IndustrialMech;
-        var small=light ? (IndustrialMech)unit : null;
-        var large=light ? null : (BestMechEntity)unit;
-        boolean client=owner.level().isClientSide;
-        Container tools=client ? new SimpleContainer(15) : light ? small.optics : large.rack();
-        Container books=client ? new SimpleContainer(2) : light ? small.optics : large.optics;
-        addSlot(new Slot(tools,light ? 0 : BestMechEntity.RACK_DRILL,12,30) {
-            public boolean mayPickup(Player p) { return p==owner && manages(); }
-            public boolean mayPlace(ItemStack stack) { return manages() && !BestMechArms.key(stack).isEmpty(); }
-            public int getMaxStackSize() { return 1; }
-        });
-        addSlot(new Slot(books,light ? 1 : 0,116,30) {
-            public boolean mayPickup(Player p) { return p==owner && manages(); }
-            public boolean mayPlace(ItemStack stack) { return manages() && MechHarvest.validBook(owner.level(),stack); }
-            public int getMaxStackSize() { return 1; }
-        });
+        super(BestMechs.HARVEST.get(), id);
+        this.unit = unit;
+        owner = inv.player;
+        light = unit instanceof IndustrialMech;
+        var small = light ? (IndustrialMech) unit : null;
+        var large = light ? null : (BestMechEntity) unit;
+        boolean client = owner.level().isClientSide;
         if (light) {
-            Container cargo=client ? new SimpleContainer(18) : small.cargo();
-            for (int i=0;i<18;i++) addSlot(new Slot(cargo,i,30+i%9*18,114+i/9*18) {
-                public boolean mayPickup(Player p) { return p==owner && manages(); }
-                public boolean mayPlace(ItemStack stack) { return manages(); }
+            Container tools = client ? new SimpleContainer(2) : small.optics;
+            Container supply = client ? new SimpleContainer(1) : small.supply;
+            Container cargo = client ? new SimpleContainer(IndustrialMech.HOLD_SIZE) : small.cargo();
+            // Slot 0: Tool upgrade (Best drill arm OR vanilla/modded pickaxe)
+            addSlot(new Slot(tools, 0, 14, 30) {
+                public boolean mayPickup(Player p) { return p == owner && manages(); }
+                public boolean mayPlace(ItemStack stack) { return manages() && IndustrialMech.acceptsUpgrade(stack); }
+                public int getMaxStackSize() { return 1; }
             });
-            addSlot(new Slot(client ? new SimpleContainer(1) : small.supply,0,12,93) {
-                public boolean mayPickup(Player p) { return p==owner && manages(); }
+            // Slot 1: Enchantment book (Fortune / Silk Touch)
+            addSlot(new Slot(tools, 1, 86, 30) {
+                public boolean mayPickup(Player p) { return p == owner && manages(); }
+                public boolean mayPlace(ItemStack stack) { return manages() && MechHarvest.validBook(owner.level(), stack); }
+                public int getMaxStackSize() { return 1; }
+            });
+            // Slot 2: Universal fuel / FE battery supply
+            addSlot(new Slot(supply, 0, 158, 30) {
+                public boolean mayPickup(Player p) { return p == owner && manages(); }
                 public boolean mayPlace(ItemStack stack) { return manages() && IndustrialMech.acceptsPower(stack); }
                 public int getMaxStackSize(ItemStack stack) {
-                    return stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM)!=null
+                    return stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM) != null
                             || !stack.getCraftingRemainingItem().isEmpty() ? 1 : super.getMaxStackSize(stack);
                 }
             });
+            // Slots 3..29: 27-slot cargo hold (3 rows x 9)
+            for (int i = 0; i < IndustrialMech.HOLD_SIZE; i++) {
+                addSlot(new Slot(cargo, i, 32 + (i % 9) * 18, 114 + (i / 9) * 18) {
+                    public boolean mayPickup(Player p) { return p == owner && manages(); }
+                    public boolean mayPlace(ItemStack stack) { return manages(); }
+                });
+            }
+        } else {
+            Container tools = client ? new SimpleContainer(15) : large.rack();
+            Container books = client ? new SimpleContainer(2) : large.optics;
+            addSlot(new Slot(tools, BestMechEntity.RACK_DRILL, 12, 30) {
+                public boolean mayPickup(Player p) { return p == owner && manages(); }
+                public boolean mayPlace(ItemStack stack) { return manages() && !BestMechArms.key(stack).isEmpty(); }
+                public int getMaxStackSize() { return 1; }
+            });
+            addSlot(new Slot(books, 0, 116, 30) {
+                public boolean mayPickup(Player p) { return p == owner && manages(); }
+                public boolean mayPlace(ItemStack stack) { return manages() && MechHarvest.validBook(owner.level(), stack); }
+                public int getMaxStackSize() { return 1; }
+            });
         }
-        start=slots.size();
-        int y=light ? 155 : 104;
-        for (int i=0;i<36;i++) addSlot(new Slot(inv,(i+9)%36,30+i%9*18,y+i/9*18+(i>=27?4:0)));
+        start = slots.size();
+        int invX = light ? 32 : 30;
+        int invY = light ? 174 : 104;
+        for (int i = 0; i < 36; i++) addSlot(new Slot(inv, (i + 9) % 36, invX + (i % 9) * 18, invY + (i / 9) * 18 + (i >= 27 ? 4 : 0)));
         sync();
         addDataSlots(values);
     }
+
     public int energy() { return unit instanceof IndustrialMech m ? m.energy() : 0; }
+    public int value(int i) { return values.get(i); }
+
     private void sync() {
         if (owner.level().isClientSide) return;
-        values.set(6,manages()?1:0);
-        values.set(7,unit instanceof IndustrialMech lightUnit && lightUnit.shareSpan ? 1 : 0);
+        values.set(6, manages() ? 1 : 0);
         if (unit instanceof IndustrialMech m) {
-            values.set(0,m.chainMode); values.set(1,Math.min(m.span,m.maxSpan())); values.set(2,values.get(1));
-            values.set(3,m.maxSpan()); values.set(4,ToolTierUpgrades.tier(m.optics.getItem(0))); values.set(5,90);
+            values.set(0, m.chainMode);
+            values.set(1, Math.min(m.span, m.maxSpan()));
+            values.set(2, m.chainLimit());
+            values.set(3, m.maxSpan());
+            values.set(4, m.toolTier());
+            values.set(5, m.smeltProgress());
+            values.set(7, m.autoSmeltOn() ? 1 : 0);
+            values.set(8, m.headlampOn() ? 1 : 0);
+            values.set(9, Math.round(m.getHealth()));
         } else if (unit instanceof BestMechEntity m) {
-            values.set(0,m.chainMode()); values.set(1,m.digWidth()); values.set(2,m.digLength());
-            values.set(3,m.digLimit()); values.set(4,m.effectiveArmTier()); values.set(5,(int)(10*m.workReach()));
+            values.set(0, m.chainMode());
+            values.set(1, m.digWidth());
+            values.set(2, m.digLength());
+            values.set(3, m.digLimit());
+            values.set(4, m.effectiveArmTier());
+            values.set(5, (int) (10 * m.workReach()));
         }
     }
-    public int value(int i) { return values.get(i); }
+
     @Override public void broadcastChanges() { sync(); super.broadcastChanges(); }
-    @Override public boolean stillValid(Player p) { return owner==p && (p.level().isClientSide || access(p,unit)); }
-    @Override public boolean clickMenuButton(Player p,int action) {
-        if (p.level().isClientSide || p.containerMenu!=this || !stillValid(p) || !getCarried().isEmpty()) return false;
+    @Override public boolean stillValid(Player p) { return owner == p && (p.level().isClientSide || access(p, unit)); }
+
+    @Override public boolean clickMenuButton(Player p, int action) {
+        if (p.level().isClientSide || p.containerMenu != this || !stillValid(p) || !getCarried().isEmpty()) return false;
         sync();
-        if (!manages() && !(action==0 && value(7)!=0)) return false;
-        if (action==5 && unit instanceof IndustrialMech small) {
-            small.shareSpan=!small.shareSpan;
-            sync(); return true;
+        if (!manages()) return false;
+        if (unit instanceof IndustrialMech m) {
+            switch (action) {
+                case 0 -> m.span = Math.min(m.span, m.maxSpan()) % m.maxSpan() + 1;
+                case 3 -> m.chainMode = m.chainMode == MechHarvest.ON ? 1 : MechHarvest.ON;
+                case 5 -> m.toggleAutoSmelt(p);
+                case 6 -> m.toggleHeadlamp(p);
+                case 7 -> {
+                    if (m.pack(p) && p instanceof ServerPlayer sp) sp.closeContainer();
+                    return true;
+                }
+                default -> { return false; }
+            }
+            sync();
+            return true;
         }
-        if (action==0 || action==1) {
-            if (unit instanceof IndustrialMech m) m.span=value(1)%m.maxSpan()+1;
-            else ((BestMechEntity)unit).cycleDigSize(action==0);
-        } else if (action==2 && value(0)==0 || action==3 && value(0)!=0) {
-            if (action==2 && !p.isCreative()) {
-                Item[] parts={CatalogueContent.item("sensor"),CatalogueContent.item("board"),Items.DIAMOND,Items.AMETHYST_SHARD};
-                int[] costs={2,4,3,8};
-                var inv=p.getInventory();
-                for (int i=0;i<parts.length;i++) {
-                    int count=0;
-                    for (var stack:inv.items) if (stack.is(parts[i])) count+=stack.getCount();
-                    if (count<costs[i]) {
-                        p.displayClientMessage(Component.translatable("harvest.starfall_blueprint.missing"),true);
+        if (action == 0 || action == 1) {
+            ((BestMechEntity) unit).cycleDigSize(action == 0);
+        } else if ((action == 2 && value(0) == 0) || (action == 3 && value(0) != 0)) {
+            if (action == 2 && !p.isCreative()) {
+                Item[] parts = {CatalogueContent.item("sensor"), CatalogueContent.item("board"), Items.DIAMOND, Items.AMETHYST_SHARD};
+                int[] costs = {2, 4, 3, 8};
+                var inv = p.getInventory();
+                for (int i = 0; i < parts.length; i++) {
+                    int count = 0;
+                    for (var stack : inv.items) if (stack.is(parts[i])) count += stack.getCount();
+                    if (count < costs[i]) {
+                        p.displayClientMessage(Component.translatable("harvest.starfall_blueprint.missing"), true);
                         return false;
                     }
                 }
-                for (int i=0;i<parts.length;i++) for (var stack:inv.items) if (costs[i]>0 && stack.is(parts[i])) {
-                    int amount=Math.min(stack.getCount(),costs[i]); stack.shrink(amount); costs[i]-=amount;
-                }
+                for (int i = 0; i < parts.length; i++)
+                    for (var stack : inv.items)
+                        if (costs[i] > 0 && stack.is(parts[i])) {
+                            int amount = Math.min(stack.getCount(), costs[i]);
+                            stack.shrink(amount);
+                            costs[i] -= amount;
+                        }
                 inv.setChanged();
             }
-            int next=value(0)==MechHarvest.ON ? 1 : MechHarvest.ON;
-            if (unit instanceof IndustrialMech m) m.chainMode=next;
-            else ((BestMechEntity)unit).chainMode(next);
-        } else if (action==4 && unit instanceof BestMechEntity m) {
-            BestMechLoadoutMenu.open(p,m);
+            int next = value(0) == MechHarvest.ON ? 1 : MechHarvest.ON;
+            ((BestMechEntity) unit).chainMode(next);
+        } else if (action == 4 && unit instanceof BestMechEntity m) {
+            BestMechLoadoutMenu.open(p, m);
         } else return false;
-        sync(); return true;
+        sync();
+        return true;
     }
-    @Override public ItemStack quickMoveStack(Player p,int i) {
-        if (!stillValid(p) || !manages() || i<0 || i>=slots.size()) return ItemStack.EMPTY;
-        var slot=slots.get(i); var stack=slot.getItem(); var old=stack.copy();
+
+    @Override public ItemStack quickMoveStack(Player p, int i) {
+        if (!stillValid(p) || !manages() || i < 0 || i >= slots.size()) return ItemStack.EMPTY;
+        var slot = slots.get(i);
+        var stack = slot.getItem();
+        var old = stack.copy();
         if (stack.isEmpty() || !slot.mayPickup(p)) return ItemStack.EMPTY;
         boolean moved;
-        if (i<start) moved=moveItemStackTo(stack,start,slots.size(),true);
-        else if (light && IndustrialMech.acceptsPower(stack)) moved=moveItemStackTo(stack,start-1,start,false);
-        else moved=moveItemStackTo(stack,0,light?start-1:start,false);
+        if (i < start) {
+            moved = moveItemStackTo(stack, start, slots.size(), true);
+        } else if (light) {
+            if (IndustrialMech.acceptsUpgrade(stack) && moveItemStackTo(stack, 0, 1, false)) moved = true;
+            else if (MechHarvest.validBook(owner.level(), stack) && moveItemStackTo(stack, 1, 2, false)) moved = true;
+            else if (IndustrialMech.acceptsPower(stack) && moveItemStackTo(stack, 2, 3, false)) moved = true;
+            else moved = moveItemStackTo(stack, 3, start, false);
+        } else {
+            moved = moveItemStackTo(stack, 0, start, false);
+        }
         if (!moved) return ItemStack.EMPTY;
-        if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
-        slot.onTake(p,stack); return old;
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
+        else slot.setChanged();
+        slot.onTake(p, stack);
+        return old;
     }
 }

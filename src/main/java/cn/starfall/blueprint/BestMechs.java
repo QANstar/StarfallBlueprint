@@ -17,7 +17,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class BestMechs {
     public static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, StarfallBlueprint.ID);
     public static final DeferredHolder<EntityType<?>, EntityType<IndustrialMech>> INDUSTRIAL = TYPES.register("best_industrial_mech",
-            () -> EntityType.Builder.of(IndustrialMech::new, MobCategory.MISC).sized(.94f, 1.88f)
+            () -> EntityType.Builder.of(IndustrialMech::new, MobCategory.MISC).sized(1.62f, 2.75f)
                     .clientTrackingRange(8).updateInterval(1).build(StarfallBlueprint.id("best_industrial_mech").toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<BestMechEntity>> TYPE = TYPES.register("best_engineering_mech",
             () -> EntityType.Builder.of(BestMechEntity::new, MobCategory.MISC).sized(BestMechSize.ENGINEERING.width(), BestMechSize.ENGINEERING.height()).passengerAttachments(BestMechSize.ENGINEERING.seatHeight())
@@ -61,8 +61,10 @@ public final class BestMechs {
     }
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(INDUSTRIAL.get(), net.minecraft.world.entity.Mob.createMobAttributes()
-                .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 40)
-                .add(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT, 1.05).build());
+                .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 60)
+                .add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 8)
+                .add(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE, 0.75)
+                .add(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT, 1.25).build());
         event.put(COMBAT_TYPE.get(), BestMechEntity.attributes().add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,200).build());
         event.put(UNIVERSAL_TYPE.get(), BestMechEntity.attributes().add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,500).build());
         event.put(TYPE.get(), BestMechEntity.attributes().build());

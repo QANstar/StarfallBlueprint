@@ -22,7 +22,36 @@ public final class BestMechNetworking {
                 (buf, value) -> buf.writeVarInt(value.bits), buf -> new PilotInput(buf.readVarInt()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
+    /** S2C ore sonar pulse results for the early-game light mech's 3D wireframe scanner overlay. */
+    public record OrePulse(java.util.List<net.minecraft.core.BlockPos> positions, java.util.List<Integer> tiers) implements CustomPacketPayload {
+        public static final Type<OrePulse> TYPE = new Type<>(StarfallBlueprint.id("industrial_ore_pulse"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, OrePulse> CODEC = StreamCodec.of(
+                (buf, val) -> {
+                    int n = Math.min(val.positions.size(), val.tiers.size());
+                    buf.writeVarInt(n);
+                    for (int i = 0; i < n; i++) {
+                        buf.writeBlockPos(val.positions.get(i));
+                        buf.writeByte(val.tiers.get(i));
+                    }
+                },
+                buf -> {
+                    int n = Math.clamp(buf.readVarInt(), 0, 256);
+                    var pos = new java.util.ArrayList<net.minecraft.core.BlockPos>(n);
+                    var tiers = new java.util.ArrayList<Integer>(n);
+                    for (int i = 0; i < n; i++) {
+                        pos.add(buf.readBlockPos());
+                        tiers.add((int) buf.readByte());
+                    }
+                    return new OrePulse(pos, tiers);
+                });
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
     public static void register(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(OrePulse.TYPE, OrePulse.CODEC, (payload, context) -> context.enqueueWork(() -> {
+            if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+                cn.starfall.blueprint.client.BestMechOverlayRenderer.receiveOrePulse(payload.positions(), payload.tiers());
+            }
+        }));
         event.registrar("1").playToServer(PilotInput.TYPE, PilotInput.CODEC, (payload, context) -> context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer server && server.getVehicle() instanceof BestMechEntity mech) {
                 mech.setPilotInput(server, payload.bits());
@@ -34,8 +63,11 @@ public final class BestMechNetworking {
             if (payload.action >= BestPilotLayout.EDIT && context.player().containerMenu instanceof BestMechLoadoutMenu menu) {
                 int edit = payload.action - BestPilotLayout.EDIT;
                 if (menu.stillValid(context.player())) menu.mech().editPilotSlot(context.player(), edit / 32, edit % 32);
-            } else if (payload.action == 8 && context.player().getVehicle() instanceof IndustrialMech light) {
-                HarvestMenu.open(context.player(),light);
+            } else if (context.player().getVehicle() instanceof IndustrialMech light) {
+                if (payload.action == 8) HarvestMenu.open(context.player(), light);
+                else if (payload.action == 9) light.toggleHeadlamp(context.player());
+                else if (payload.action == 12) light.triggerSonar(context.player());
+                else if (payload.action >= 200 && payload.action <= 202) light.selectMode(context.player(), payload.action - 200);
             } else if (context.player().getVehicle() instanceof BestMechEntity mech) {
                 if (payload.action >= BestPilotLayout.SELECT) {
                     int selection = payload.action - BestPilotLayout.SELECT;

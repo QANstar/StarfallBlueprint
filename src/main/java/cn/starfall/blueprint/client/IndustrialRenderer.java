@@ -1,121 +1,284 @@
 package cn.starfall.blueprint.client;
 
 import cn.starfall.blueprint.IndustrialMech;
+import cn.starfall.blueprint.StarfallBlueprint;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 
-public final class IndustrialRenderer extends EntityRenderer<IndustrialMech> {
-    private static final Block DARK = Blocks.GRAY_CONCRETE, ARMOR = Blocks.YELLOW_CONCRETE,
-            JOINT = Blocks.BLACK_CONCRETE, STEEL = Blocks.IRON_BLOCK, GLASS = Blocks.CYAN_CONCRETE,
-            LIGHT = Blocks.SEA_LANTERN;
-    public IndustrialRenderer(EntityRendererProvider.Context ctx) { super(ctx); shadowRadius = .64f; }
-    @Override public ResourceLocation getTextureLocation(IndustrialMech m) { return TextureAtlas.LOCATION_BLOCKS; }
+import static cn.starfall.blueprint.client.BestMechGeometry.Material.*;
 
-    // Sixteenths, front +Z. Keep the central sightline and tandem seats clear.
-    private record Frame(PoseStack pose, MultiBufferSource buffers, int light) {
-        void box(Block block, float x, float y, float z, float w, float h, float d) {
-            pose.pushPose();
-            pose.translate(x-w/2,y,z-d/2);
-            pose.scale(w,h,d);
-            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(block.defaultBlockState(), pose, buffers,
-                    block == LIGHT || block == GLASS ? 0xf000f0 : light, OverlayTexture.NO_OVERLAY);
-            pose.popPose();
+/** Authentic Best Engineering compact bipedal pioneer walker rendered with the unified mech material atlas. */
+public final class IndustrialRenderer extends MobRenderer<IndustrialMech, IndustrialRenderer.Model> {
+    public static final ModelLayerLocation LAYER = new ModelLayerLocation(
+            ResourceLocation.fromNamespaceAndPath(StarfallBlueprint.ID, "best_industrial_mech"), "main");
+
+    public IndustrialRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx, new Model(ctx.bakeLayer(LAYER)), 0.85f);
+    }
+
+    @Override protected void scale(IndustrialMech entity, PoseStack pose, float partialTick) {
+        pose.scale(1.48f, 1.48f, 1.48f);
+    }
+
+    @Override public ResourceLocation getTextureLocation(IndustrialMech entity) {
+        return BestMechModel.PALETTE_TEXTURE;
+    }
+
+    public static LayerDefinition createLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+
+        // Pelvis & central frame (floor is Y=24 in entity model coordinates, forward is -Z)
+        PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.offset(0, 12, 0));
+        // Chassis floor, graphite frame & side gunwales
+        part(body, "chassis_base", GRAPHITE, -6.5f, -1.5f, -6.5f, 13, 3.5f, 13);
+        part(body, "side_l", YELLOW, -7.2f, -4.5f, -5.5f, 1.8f, 4.0f, 11.0f);
+        part(body, "side_r", YELLOW, 5.4f, -4.5f, -5.5f, 1.8f, 4.0f, 11.0f);
+        part(body, "side_trim_l", GRAPHITE, -7.5f, -3.5f, -4.5f, 0.6f, 2.0f, 9.0f);
+        part(body, "side_trim_r", GRAPHITE, 6.9f, -3.5f, -4.5f, 0.6f, 2.0f, 9.0f);
+
+        // Sloped front prow cowl + recessed cyan optical sensor + hazard bumper
+        PartDefinition cowl = body.addOrReplaceChild("cowl", CubeListBuilder.create(), PartPose.offsetAndRotation(0, -1.5f, -6.5f, 0.24f, 0, 0));
+        part(cowl, "cowl_plate", YELLOW, -6.2f, -4.5f, -2.6f, 12.4f, 5.5f, 3.0f);
+        part(cowl, "cowl_bumper", BLACK, -6.6f, -0.5f, -3.2f, 13.2f, 1.8f, 1.4f);
+        part(cowl, "cowl_visor_bg", BLACK, -4.8f, -3.6f, -2.9f, 9.6f, 2.4f, 0.6f);
+        part(cowl, "cowl_visor", GLASS, -4.2f, -3.2f, -3.1f, 8.4f, 1.6f, 0.4f);
+        part(cowl, "cowl_eye", CYAN_LAMP, -3.4f, -2.7f, -3.3f, 6.8f, 0.6f, 0.3f);
+
+        // Rear power core, on-board smelter pack & modular cargo panniers
+        part(body, "back_frame", GRAPHITE, -6.0f, -10.5f, 4.5f, 12.0f, 11.0f, 4.2f);
+        part(body, "back_cap", YELLOW, -5.4f, -12.0f, 4.0f, 10.8f, 2.2f, 5.2f);
+        part(body, "core_slot", BLACK, -2.8f, -9.2f, 8.2f, 5.6f, 7.2f, 1.2f);
+        part(body, "core_glow", CYAN_LAMP, -1.8f, -8.4f, 8.8f, 3.6f, 5.6f, 0.8f);
+        part(body, "smelt_vent_l", AMBER_LAMP, -5.2f, -8.5f, 8.5f, 1.4f, 3.0f, 0.6f);
+        part(body, "smelt_vent_r", AMBER_LAMP, 3.8f, -8.5f, 8.5f, 1.4f, 3.0f, 0.6f);
+        // Compact side cargo boxes
+        part(body, "pannier_l", NAVY, -8.2f, -7.8f, 3.2f, 2.6f, 5.8f, 5.2f);
+        part(body, "pannier_r", NAVY, 5.6f, -7.8f, 3.2f, 2.6f, 5.8f, 5.2f);
+        part(body, "pannier_latch_l", SILVER, -8.5f, -5.4f, 4.8f, 0.5f, 1.4f, 2.0f);
+        part(body, "pannier_latch_r", SILVER, 8.0f, -5.4f, 4.8f, 0.5f, 1.4f, 2.0f);
+
+        // Open roll-cage pillars & overhead mining headlamp bar (hidden in 1st person to keep view 100% clear)
+        PartDefinition canopy = body.addOrReplaceChild("canopy", CubeListBuilder.create(), PartPose.ZERO);
+        part(canopy, "pillar_l", GRAPHITE, -6.2f, -16.5f, 2.2f, 1.5f, 12.5f, 2.4f);
+        part(canopy, "pillar_r", GRAPHITE, 4.7f, -16.5f, 2.2f, 1.5f, 12.5f, 2.4f);
+        part(canopy, "roof_bar", YELLOW, -6.4f, -18.0f, -2.4f, 12.8f, 1.8f, 6.8f);
+        part(canopy, "roof_rail", STEEL, -5.6f, -18.6f, -1.6f, 11.2f, 0.8f, 5.0f);
+        part(canopy, "lamp_housing_l", BLACK, -5.2f, -17.6f, -3.4f, 2.6f, 1.6f, 1.2f);
+        part(canopy, "lamp_housing_r", BLACK, 2.6f, -17.6f, -3.4f, 2.6f, 1.6f, 1.2f);
+        part(canopy, "headlamp_l", AMBER_LAMP, -4.8f, -17.3f, -3.7f, 1.8f, 1.0f, 0.5f);
+        part(canopy, "headlamp_r", AMBER_LAMP, 3.0f, -17.3f, -3.7f, 1.8f, 1.0f, 0.5f);
+
+        // Articulated bipedal industrial legs
+        buildLeg(root, "left_leg", -4.2f);
+        buildLeg(root, "right_leg", 4.2f);
+
+        // Right Arm: Rotary Rock Drill (Mode 1 primary)
+        PartDefinition rightArm = body.addOrReplaceChild("right_arm", CubeListBuilder.create(), PartPose.offset(8.2f, -6.5f, 0.0f));
+        part(rightArm, "r_shoulder", YELLOW, -0.8f, -2.4f, -2.8f, 3.8f, 4.4f, 5.6f);
+        part(rightArm, "r_joint", STEEL, 0.2f, 1.4f, -1.5f, 2.2f, 3.5f, 3.0f);
+        part(rightArm, "r_forearm", GRAPHITE, -0.4f, 3.2f, -6.8f, 3.4f, 3.4f, 7.6f);
+        part(rightArm, "r_guard", YELLOW, -0.8f, 2.8f, -7.2f, 4.2f, 1.4f, 5.5f);
+        PartDefinition drill = rightArm.addOrReplaceChild("drill", CubeListBuilder.create(), PartPose.offset(1.3f, 4.9f, -7.2f));
+        part(drill, "drill_base", STEEL, -1.6f, -1.6f, -2.0f, 3.2f, 3.2f, 2.2f);
+        part(drill, "drill_mid", SILVER, -1.1f, -1.1f, -4.2f, 2.2f, 2.2f, 2.4f);
+        part(drill, "drill_tip", STEEL, -0.6f, -0.6f, -6.2f, 1.2f, 1.2f, 2.2f);
+
+        // Left Arm: Heavy Hydraulic Utility Claw + Geological Sonar Pod (Mode 2 & 3)
+        PartDefinition leftArm = body.addOrReplaceChild("left_arm", CubeListBuilder.create(), PartPose.offset(-8.2f, -6.5f, 0.0f));
+        part(leftArm, "l_shoulder", YELLOW, -3.0f, -2.4f, -2.8f, 3.8f, 4.4f, 5.6f);
+        part(leftArm, "l_joint", STEEL, -2.4f, 1.4f, -1.5f, 2.2f, 3.5f, 3.0f);
+        part(leftArm, "l_forearm", GRAPHITE, -3.0f, 3.2f, -6.8f, 3.4f, 3.4f, 7.6f);
+        part(leftArm, "l_claw_top", SILVER, -2.5f, 2.6f, -11.4f, 2.4f, 1.2f, 4.8f);
+        part(leftArm, "l_claw_bot", STEEL, -2.5f, 5.8f, -11.0f, 2.4f, 1.2f, 4.4f);
+        part(leftArm, "sonar_pod", NAVY, -3.8f, 2.4f, -5.8f, 1.2f, 2.8f, 3.8f);
+        part(leftArm, "sonar_lens", CYAN_LAMP, -4.1f, 3.0f, -5.2f, 0.5f, 1.6f, 2.4f);
+
+        return LayerDefinition.create(mesh, 128, 128);
+    }
+
+    private static void buildLeg(PartDefinition root, String name, float xOffset) {
+        PartDefinition leg = root.addOrReplaceChild(name, CubeListBuilder.create(), PartPose.offset(xOffset, 13.0f, 0.0f));
+        part(leg, "hip", BLACK, -2.0f, -1.0f, -2.0f, 4.0f, 4.2f, 4.0f);
+        part(leg, "piston", SILVER, -1.2f, 2.5f, 0.5f, 2.4f, 5.8f, 2.0f);
+        part(leg, "shin", YELLOW, -2.2f, 3.2f, -2.4f, 4.4f, 5.5f, 3.6f);
+        part(leg, "knee_pad", GRAPHITE, -2.4f, 3.6f, -2.8f, 4.8f, 2.4f, 1.2f);
+        part(leg, "foot", RUBBER, -2.6f, 8.4f, -4.0f, 5.2f, 2.6f, 7.4f);
+        part(leg, "toe", STEEL, -2.4f, 9.2f, -4.6f, 4.8f, 1.8f, 1.2f);
+    }
+
+    private static void part(PartDefinition parent, String name, BestMechGeometry.Material mat,
+                             float x, float y, float z, float w, float h, float d) {
+        int u = mat.lamp ? 102 : 2;
+        int v = (mat == STEEL || mat == SILVER) ? 72 : 2;
+        parent.addOrReplaceChild(name, CubeListBuilder.create().texOffs(u, v).addBox(x, y, z, w, h, d), PartPose.ZERO);
+    }
+
+    public static final class Model extends EntityModel<IndustrialMech> {
+        private final ModelPart root, body, canopy, leftLeg, rightLeg, rightArm, drill, leftArm;
+        private final ModelPart headlampL, headlampR, smeltL, smeltR, coreGlow, sonarLens, cowlEye;
+        private boolean lampOn, smelting, scanning, firstPerson, powered;
+
+        public Model(ModelPart root) {
+            this.root = root;
+            this.body = root.getChild("body");
+            this.canopy = body.getChild("canopy");
+            this.leftLeg = root.getChild("left_leg");
+            this.rightLeg = root.getChild("right_leg");
+            this.rightArm = body.getChild("right_arm");
+            this.drill = rightArm.getChild("drill");
+            this.leftArm = body.getChild("left_arm");
+            this.headlampL = canopy.getChild("headlamp_l");
+            this.headlampR = canopy.getChild("headlamp_r");
+            this.smeltL = body.getChild("smelt_vent_l");
+            this.smeltR = body.getChild("smelt_vent_r");
+            this.coreGlow = body.getChild("core_glow");
+            this.sonarLens = leftArm.getChild("sonar_lens");
+            this.cowlEye = body.getChild("cowl").getChild("cowl_eye");
         }
 
-        void hull() {
-            box(JOINT,0,8,0,14,4,20);
-            box(DARK,0,11,0,13,2,19);
-            // Sloped sensor cowl, recessed cyan optics and a striped impact bumper.
-            pose.pushPose();
-            pose.translate(0,10,11);
-            pose.mulPose(Axis.XP.rotationDegrees(-18));
-            box(ARMOR,0,0,0,14.75f,10,4);
-            box(JOINT,0,3,2,13,6,1);
-            box(GLASS,0,4,2.6f,11,4,.4f);
-            box(LIGHT,0,6.6f,2.9f,9,.6f,.3f);
-            // Inset trim on every shared axis: overlapping box faces fight in the depth buffer.
-            box(DARK,0,.25f,2,14,2,1);
-            for (int x=-4;x<=4;x+=4) box(ARMOR,x,.5f,2.6f,2,1.5f,.5f);
-            pose.popPose();
-            // Rear power spine with an exposed luminous cell and heat fins.
-            box(DARK,0,9,-11,13.5f,15,4);
-            box(ARMOR,0,21,-11,11,4,5);
-            box(JOINT,0,12,-13,7,10,2);
-            box(GLASS,0,13,-14,5,8,1);
-            for (int y=14;y<=20;y+=3) box(LIGHT,0,y,-14.6f,4,.75f,.4f);
-        }
+        @Override public void setupAnim(IndustrialMech m, float limbSwing, float limbSwingAmount, float ageInTicks, float headYaw, float headPitch) {
+            var mc = Minecraft.getInstance();
+            firstPerson = mc.player != null && mc.player.getVehicle() == m && mc.options.getCameraType().isFirstPerson();
+            canopy.visible = !firstPerson;
+            powered = m.energy() > 0;
+            lampOn = m.headlampOn() && powered;
+            smelting = m.smeltProgress() > 0 && powered;
+            scanning = m.scanPulse() > 0;
 
-        void limb(int side, float stride, float reach) {
-            float lift = Math.max(0,stride)*2;
-            pose.pushPose();
-            pose.translate(side*4.5f,lift,stride*3);
-            box(JOINT,0,0,1,7,2,11);
-            box(DARK,0,1.75f,1,6,2.5f,10);
-            box(ARMOR,0,2.25f,4,6.5f,2.25f,5.5f);
-            box(STEEL,0,3.75f,-1,4,6.75f,4);
-            box(DARK,0,4,2,5.5f,6,4);
-            box(ARMOR,0,5,4,4.5f,4,2);
-            box(LIGHT,0,7,5,3,.7f,.5f);
-            pose.popPose();
+            float stride = Mth.sin(limbSwing * 0.7f) * limbSwingAmount * 0.72f;
+            leftLeg.xRot = stride;
+            rightLeg.xRot = -stride;
+            body.y = 12.0f + Math.abs(stride) * 0.85f;
+            body.xRot = limbSwingAmount * 0.08f;
 
-            // Swept pylons frame the pilot rather than crossing the camera.
-            pose.pushPose();
-            pose.translate(side*7,11,-6);
-            pose.mulPose(Axis.XP.rotationDegrees(-12));
-            box(DARK,0,0,0,2.5f,18,5);
-            box(ARMOR,0,10,0,4,7,6);
-            box(JOINT,0,12,3,3,4,1);
-            box(LIGHT,0,13,3.5f,2,2,.5f);
-            box(GLASS,side*2,11,0,.5f,5,2);
-            pose.popPose();
-            box(DARK,side*7,11,0,3,6,17);
-            box(ARMOR,side*7,16,0,3.5f,2,15);
-            box(JOINT,side*9,13,0,4,6,9);
-            pose.pushPose();
-            pose.translate(side*9,17,0);
-            pose.mulPose(Axis.ZP.rotationDegrees(-side*19));
-            box(ARMOR,0,-1,0,6,5,11);
-            box(STEEL,0,4,0,4,1,8);
-            box(GLASS,side*3,0,0,.5f,2,8);
-            pose.popPose();
-
-            float x=side*10;
-            box(STEEL,x,10,2,2.5f,5,5.5f);
-            box(JOINT,x,9,6,4,4,8+reach);
-            box(ARMOR,x,8,8+reach,5,6,6);
-            box(DARK,x,7.75f,11+reach,5.5f,6.5f,2);
-            box(LIGHT,x,13.75f,10+reach,3,1,1);
-            if (side==1) {
-                for (int i=0;i<4;i++) box(i%2==0?STEEL:DARK,x,8.5f+i*.6f,12.5f+reach+i*1.5f,5-i,5-i*1.2f,1.75f);
+            float aim = Mth.clamp(headPitch * Mth.DEG_TO_RAD * 0.45f, -0.55f, 0.55f);
+            float pulse = (m.stroke() & 1) == 1 ? 1.0f : 0.0f;
+            int mode = m.mode();
+            if (mode == IndustrialMech.MODE_MINE) {
+                rightArm.xRot = -0.35f + aim - pulse * 0.16f;
+                rightArm.z = -pulse * 1.4f;
+                drill.zRot = ageInTicks * (0.45f + pulse * 0.9f);
+                leftArm.xRot = 0.12f - stride * 0.25f;
+                leftArm.z = 0f;
+            } else if (mode == IndustrialMech.MODE_SCAN) {
+                rightArm.xRot = 0.15f + stride * 0.25f;
+                rightArm.z = 0f;
+                drill.zRot = ageInTicks * 0.08f;
+                leftArm.xRot = -0.45f + aim - (scanning ? 0.15f : 0f);
+                leftArm.z = scanning ? -1.2f : -0.4f;
             } else {
-                for (int tooth=-1;tooth<=1;tooth+=2) {
-                    box(STEEL,x,10+tooth*2,14+reach,3,1.5f,5);
-                    box(DARK,x,9.75f+tooth*1.5f,16+reach,3.5f,2,1.5f);
-                }
+                rightArm.xRot = -0.18f + stride * 0.2f;
+                rightArm.z = 0f;
+                drill.zRot = ageInTicks * 0.18f;
+                leftArm.xRot = -0.55f + aim - pulse * 0.55f;
+                leftArm.z = -pulse * 2.0f;
             }
         }
-    }
-    @Override public void render(IndustrialMech m, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial,m.yRotO,m.getYRot())));
-        pose.scale(.0625f,.0625f,.0625f);
-        Frame f = new Frame(pose,buffers,light);
-        f.hull();
-        float stride = Mth.sin(m.walkAnimation.position(partial))*m.walkAnimation.speed(partial);
-        float reach = m.stroke()%2==0 ? 0 : 2;
-        f.limb(-1,-stride,reach);
-        f.limb(1,stride,reach);
-        pose.popPose();
-        super.render(m,yaw,partial,pose,buffers,light);
+
+        @Override public void renderToBuffer(PoseStack pose, VertexConsumer buf, int light, int overlay, int color) {
+            renderRecursive(root, pose, buf, light, overlay);
+        }
+
+        private void renderRecursive(ModelPart part, PoseStack pose, VertexConsumer buf, int light, int overlay) {
+            if (!part.visible) return;
+            pose.pushPose();
+            part.translateAndRotate(pose);
+            for (var entry : childMaterials(part)) {
+                var child = entry.part();
+                if (!child.visible) continue;
+                int tint = entry.color();
+                int packedLight = entry.glow() ? LightTexture.FULL_BRIGHT : light;
+                child.render(pose, buf, packedLight, overlay, tint);
+            }
+            if (part == root) {
+                renderRecursive(body, pose, buf, light, overlay);
+                renderRecursive(leftLeg, pose, buf, light, overlay);
+                renderRecursive(rightLeg, pose, buf, light, overlay);
+            } else if (part == body) {
+                renderRecursive(body.getChild("cowl"), pose, buf, light, overlay);
+                renderRecursive(canopy, pose, buf, light, overlay);
+                renderRecursive(rightArm, pose, buf, light, overlay);
+                renderRecursive(leftArm, pose, buf, light, overlay);
+            } else if (part == rightArm) {
+                renderRecursive(drill, pose, buf, light, overlay);
+            }
+            pose.popPose();
+        }
+
+        private record Piece(ModelPart part, int color, boolean glow) {}
+
+        private java.util.List<Piece> childMaterials(ModelPart part) {
+            if (part == body) return java.util.List.of(
+                    new Piece(body.getChild("chassis_base"), GRAPHITE.color, false),
+                    new Piece(body.getChild("side_l"), YELLOW.color, false),
+                    new Piece(body.getChild("side_r"), YELLOW.color, false),
+                    new Piece(body.getChild("side_trim_l"), GRAPHITE.color, false),
+                    new Piece(body.getChild("side_trim_r"), GRAPHITE.color, false),
+                    new Piece(body.getChild("back_frame"), GRAPHITE.color, false),
+                    new Piece(body.getChild("back_cap"), YELLOW.color, false),
+                    new Piece(body.getChild("core_slot"), BLACK.color, false),
+                    new Piece(coreGlow, powered ? CYAN_LAMP.color : GRAPHITE.color, powered),
+                    new Piece(smeltL, smelting ? AMBER_LAMP.color : GRAPHITE.color, smelting),
+                    new Piece(smeltR, smelting ? AMBER_LAMP.color : GRAPHITE.color, smelting),
+                    new Piece(body.getChild("pannier_l"), NAVY.color, false),
+                    new Piece(body.getChild("pannier_r"), NAVY.color, false),
+                    new Piece(body.getChild("pannier_latch_l"), SILVER.color, false),
+                    new Piece(body.getChild("pannier_latch_r"), SILVER.color, false));
+            if (part == body.getChild("cowl")) return java.util.List.of(
+                    new Piece(part.getChild("cowl_plate"), YELLOW.color, false),
+                    new Piece(part.getChild("cowl_bumper"), BLACK.color, false),
+                    new Piece(part.getChild("cowl_visor_bg"), BLACK.color, false),
+                    new Piece(part.getChild("cowl_visor"), GLASS.color, false),
+                    new Piece(cowlEye, powered ? CYAN_LAMP.color : GRAPHITE.color, powered));
+            if (part == canopy) return java.util.List.of(
+                    new Piece(canopy.getChild("pillar_l"), GRAPHITE.color, false),
+                    new Piece(canopy.getChild("pillar_r"), GRAPHITE.color, false),
+                    new Piece(canopy.getChild("roof_bar"), YELLOW.color, false),
+                    new Piece(canopy.getChild("roof_rail"), STEEL.color, false),
+                    new Piece(canopy.getChild("lamp_housing_l"), BLACK.color, false),
+                    new Piece(canopy.getChild("lamp_housing_r"), BLACK.color, false),
+                    new Piece(headlampL, lampOn ? AMBER_LAMP.color : GLASS.color, lampOn),
+                    new Piece(headlampR, lampOn ? AMBER_LAMP.color : GLASS.color, lampOn));
+            if (part == leftLeg || part == rightLeg) return java.util.List.of(
+                    new Piece(part.getChild("hip"), BLACK.color, false),
+                    new Piece(part.getChild("piston"), SILVER.color, false),
+                    new Piece(part.getChild("shin"), YELLOW.color, false),
+                    new Piece(part.getChild("knee_pad"), GRAPHITE.color, false),
+                    new Piece(part.getChild("foot"), RUBBER.color, false),
+                    new Piece(part.getChild("toe"), STEEL.color, false));
+            if (part == rightArm) return java.util.List.of(
+                    new Piece(rightArm.getChild("r_shoulder"), YELLOW.color, false),
+                    new Piece(rightArm.getChild("r_joint"), STEEL.color, false),
+                    new Piece(rightArm.getChild("r_forearm"), GRAPHITE.color, false),
+                    new Piece(rightArm.getChild("r_guard"), YELLOW.color, false));
+            if (part == drill) return java.util.List.of(
+                    new Piece(drill.getChild("drill_base"), STEEL.color, false),
+                    new Piece(drill.getChild("drill_mid"), SILVER.color, false),
+                    new Piece(drill.getChild("drill_tip"), STEEL.color, false));
+            if (part == leftArm) return java.util.List.of(
+                    new Piece(leftArm.getChild("l_shoulder"), YELLOW.color, false),
+                    new Piece(leftArm.getChild("l_joint"), STEEL.color, false),
+                    new Piece(leftArm.getChild("l_forearm"), GRAPHITE.color, false),
+                    new Piece(leftArm.getChild("l_claw_top"), SILVER.color, false),
+                    new Piece(leftArm.getChild("l_claw_bot"), STEEL.color, false),
+                    new Piece(leftArm.getChild("sonar_pod"), NAVY.color, false),
+                    new Piece(sonarLens, scanning ? 0xffffffff : powered ? CYAN_LAMP.color : GLASS.color, powered || scanning));
+            return java.util.List.of();
+        }
     }
 }

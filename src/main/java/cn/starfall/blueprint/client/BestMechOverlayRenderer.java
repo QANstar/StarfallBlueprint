@@ -30,12 +30,47 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 /** Renders continuous mech laser beams, rectangular excavation previews, and deploy footprint previews. */
 @EventBusSubscriber(modid = StarfallBlueprint.ID, value = Dist.CLIENT)
 public final class BestMechOverlayRenderer {
+    private static java.util.List<BlockPos> sonarPositions = java.util.List.of();
+    private static java.util.List<Integer> sonarTiers = java.util.List.of();
+    private static long sonarStart, sonarUntil;
+    private static Vec3 sonarOrigin = Vec3.ZERO;
+
+    /** X-ray translucent quad RenderType: renders vividly through stone walls on every GPU/driver without GL_LINES issues. */
+    private static final RenderType SONAR_XRAY_QUADS = RenderType.create(
+            "starfall_ore_sonar_quads",
+            com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR,
+            com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,
+            2097152,
+            false,
+            true,
+            RenderType.CompositeState.builder()
+                    .setShaderState(net.minecraft.client.renderer.RenderStateShard.POSITION_COLOR_SHADER)
+                    .setTransparencyState(net.minecraft.client.renderer.RenderStateShard.LIGHTNING_TRANSPARENCY)
+                    .setDepthTestState(net.minecraft.client.renderer.RenderStateShard.NO_DEPTH_TEST)
+                    .setWriteMaskState(net.minecraft.client.renderer.RenderStateShard.COLOR_WRITE)
+                    .setCullState(net.minecraft.client.renderer.RenderStateShard.NO_CULL)
+                    .createCompositeState(false));
+
+    public static void receiveOrePulse(java.util.List<BlockPos> positions, java.util.List<Integer> tiers) {
+        var mc = Minecraft.getInstance();
+        sonarPositions = java.util.List.copyOf(positions);
+        sonarTiers = java.util.List.copyOf(tiers);
+        long now = mc.level != null ? mc.level.getGameTime() : 0;
+        sonarStart = now;
+        sonarUntil = now + 140;
+        sonarOrigin = mc.player != null ? mc.player.position().add(0, 1.0, 0) : Vec3.ZERO;
+    }
+
     private BestMechOverlayRenderer() {}
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER) {
+            renderOreSonar(event, mc);
+            return;
+        }
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             renderMechEnergyEffects(event, mc);
             return;
@@ -45,6 +80,9 @@ public final class BestMechOverlayRenderer {
         BestMissileHud.project(event,mc);
         if (mc.player.getVehicle() instanceof BestMechEntity mech && mech.isAlive() && mech.armOut() && !mech.repairBeamOut()) {
             renderExcavationPreview(event.getPoseStack(), mc, mech);
+        } else if (mc.player.getVehicle() instanceof cn.starfall.blueprint.IndustrialMech light && light.isAlive()
+                && light.mode() == cn.starfall.blueprint.IndustrialMech.MODE_MINE) {
+            renderLightExcavationPreview(event.getPoseStack(), mc, light);
         } else if (!mc.player.isPassenger() && mc.player.getMainHandItem().getItem() instanceof BestMechItem item && !mc.player.isShiftKeyDown()) {
             renderDeployPreview(event.getPoseStack(), mc, item);
         }
@@ -336,6 +374,90 @@ public final class BestMechOverlayRenderer {
         buf.addVertex(m, (float) d.x, (float) d.y, (float) d.z).setColor(r2, g2, b2, al2);
     }
 
+    private static void renderOreSonar(RenderLevelStageEvent event, Minecraft mc) {
+        long now = mc.level.getGameTime();
+        if (now >= sonarUntil) {
+            if (!sonarPositions.isEmpty()) { sonarPositions = java.util.List.of(); sonarTiers = java.util.List.of(); }
+            return;
+        }
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        double elapsed = Math.max(0.0, (now - sonarStart) + partial);
+        float remaining = Math.max(0f, (sonarUntil - now - partial) / 140f);
+        float fade = Math.min(1f, remaining * 3.0f);
+        float pulse = 0.78f + 0.22f * Mth.sin((now + partial) * 0.42f);
+        Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        PoseStack pose = event.getPoseStack();
+        var buffers = mc.renderBuffers().bufferSource();
+        VertexConsumer quads = buffers.getBuffer(SONAR_XRAY_QUADS);
+        pose.pushPose();
+        pose.translate(-cam.x, -cam.y, -cam.z);
+        var m = pose.last().pose();
+
+        // Expanding 3D sonar pulse wave ring during the first 1.2 seconds (24 ticks)
+        if (elapsed < 24.0) {
+            double r = 1.5 + (elapsed / 24.0) * 20.0;
+            float ringAlpha = (float) (1.0 - elapsed / 24.0) * 0.75f;
+            BlackDogBeamRenderer.ring(quads, pose, sonarOrigin, new Vec3(1, 0, 0), new Vec3(0, 0, 1), r, 0.22, 0x52ecff, ringAlpha);
+        }
+
+        // X-ray glowing translucent ore cubes + crisp outer wireframe bars (visible through stone!)
+        for (int i = 0; i < sonarPositions.size(); i++) {
+            BlockPos pos = sonarPositions.get(i);
+            // Reveal ores progressively as the sonar wave sweeps past them
+            double dist = Math.sqrt(pos.distToCenterSqr(sonarOrigin));
+            if (elapsed < 24.0 && dist > 1.5 + (elapsed / 24.0) * 21.0) continue;
+            int tier = i < sonarTiers.size() ? sonarTiers.get(i) : 0;
+            int rgb = tier == 2 ? 0xffc838 : tier == 1 ? 0x4eeeff : 0x58e0a8;
+            float faceA = (tier == 2 ? 0.30f : tier == 1 ? 0.22f : 0.14f) * fade * pulse;
+            float edgeA = (tier == 2 ? 0.92f : tier == 1 ? 0.78f : 0.56f) * fade * pulse;
+            drawXrayOreBox(quads, m, pos.getX(), pos.getY(), pos.getZ(), rgb, faceA, edgeA);
+        }
+        pose.popPose();
+        buffers.endBatch(SONAR_XRAY_QUADS);
+    }
+
+    private static void drawXrayOreBox(VertexConsumer buf, org.joml.Matrix4f m, int bx, int by, int bz, int rgb, float faceAlpha, float edgeAlpha) {
+        float x0 = bx + 0.06f, y0 = by + 0.06f, z0 = bz + 0.06f;
+        float x1 = bx + 0.94f, y1 = by + 0.94f, z1 = bz + 0.94f;
+        int r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+        int fa = Math.clamp(Math.round(faceAlpha * 255), 0, 255);
+        int ea = Math.clamp(Math.round(edgeAlpha * 255), 0, 255);
+        // 6 translucent glowing inner faces
+        quad(buf, m, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, r, g, b, fa);
+        quad(buf, m, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, r, g, b, fa);
+        quad(buf, m, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, r, g, b, fa);
+        quad(buf, m, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, r, g, b, fa);
+        quad(buf, m, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, r, g, b, fa);
+        quad(buf, m, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, r, g, b, fa);
+        // Crisp glowing horizontal frame strips on top & bottom so silhouette pops cleanly
+        float t = 0.055f;
+        float ox0 = bx + 0.02f, oy0 = by + 0.02f, oz0 = bz + 0.02f;
+        float ox1 = bx + 0.98f, oy1 = by + 0.98f, oz1 = bz + 0.98f;
+        for (float yy : new float[]{oy0, oy1 - t}) {
+            quad(buf, m, ox0, yy, oz0, ox1, yy, oz0, ox1, yy + t, oz0, ox0, yy + t, oz0, r, g, b, ea);
+            quad(buf, m, ox0, yy, oz1, ox1, yy, oz1, ox1, yy + t, oz1, ox0, yy + t, oz1, r, g, b, ea);
+            quad(buf, m, ox0, yy, oz0, ox0, yy, oz1, ox0, yy + t, oz1, ox0, yy + t, oz0, r, g, b, ea);
+            quad(buf, m, ox1, yy, oz0, ox1, yy, oz1, ox1, yy + t, oz1, ox1, yy + t, oz0, r, g, b, ea);
+        }
+        // 4 glowing vertical corner pillars
+        for (float xx : new float[]{ox0, ox1 - t}) {
+            for (float zz : new float[]{oz0, oz1 - t}) {
+                quad(buf, m, xx, oy0, zz, xx + t, oy0, zz, xx + t, oy1, zz, xx, oy1, zz, r, g, b, ea);
+                quad(buf, m, xx, oy0, zz, xx, oy0, zz + t, xx, oy1, zz + t, xx, oy1, zz, r, g, b, ea);
+            }
+        }
+    }
+
+    private static void quad(VertexConsumer buf, org.joml.Matrix4f m,
+                             float x0, float y0, float z0, float x1, float y1, float z1,
+                             float x2, float y2, float z2, float x3, float y3, float z3,
+                             int r, int g, int b, int a) {
+        buf.addVertex(m, x0, y0, z0).setColor(r, g, b, a);
+        buf.addVertex(m, x1, y1, z1).setColor(r, g, b, a);
+        buf.addVertex(m, x2, y2, z2).setColor(r, g, b, a);
+        buf.addVertex(m, x3, y3, z3).setColor(r, g, b, a);
+    }
+
     private static void renderLaserBeam(VertexConsumer buffer, PoseStack pose, BestMechEntity mech, Vec3 muzzle, Vec3 impact, double time) {
         double pulse = 1.0 + 0.05 * Math.sin(time * 0.9);
         int outerColor = mech.hasUpgrade(BestMechProgression.TIANPU) ? 0x52f5ff : 0x30cfff;
@@ -442,6 +564,32 @@ public final class BestMechOverlayRenderer {
         for (BlockPos pos : mech.digPlane(mc.player, hit)) {
             boolean inReach = new net.minecraft.world.phys.AABB(pos).distanceToSqr(from) <= reach * reach;
             drawBlockBox(pose, lines, mc.level, pos, inReach);
+        }
+        pose.popPose();
+        buffers.endBatch(RenderType.lines());
+    }
+
+    private static void renderLightExcavationPreview(PoseStack pose, Minecraft mc, cn.starfall.blueprint.IndustrialMech mech) {
+        Vec3 from = mc.player.getEyePosition(mc.getTimer().getGameTimeDeltaPartialTick(true));
+        double reach = 8.5;
+        BlockHitResult hit = mc.level.clip(new ClipContext(from, from.add(mc.player.getLookAngle().scale(reach)),
+                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+        if (hit.getType() != HitResult.Type.BLOCK) return;
+        boolean chain = mech.isChainTarget(mc.player, hit.getBlockPos());
+        Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        var buffers = mc.renderBuffers().bufferSource();
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        pose.pushPose();
+        pose.translate(-cam.x, -cam.y, -cam.z);
+        for (BlockPos pos : mech.digPreview(mc.player, hit)) {
+            var state = mc.level.getBlockState(pos);
+            if (state.isAir()) continue;
+            boolean inReach = new AABB(pos).distanceToSqr(from) <= reach * reach;
+            if (chain && inReach) {
+                LevelRenderer.renderLineBox(pose, lines, new AABB(pos).inflate(0.005), 1.0f, 0.80f, 0.25f, 0.92f);
+            } else {
+                drawBlockBox(pose, lines, mc.level, pos, inReach);
+            }
         }
         pose.popPose();
         buffers.endBatch(RenderType.lines());

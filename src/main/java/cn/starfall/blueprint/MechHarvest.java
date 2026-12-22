@@ -54,7 +54,7 @@ final class MechHarvest {
     static boolean chainable(BlockState state) {
         if (state.is(BlockTags.LOGS) || state.is(Tags.Blocks.ORES)) return true;
         var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        return id.getNamespace().equals("starfall_blueprint") && id.getPath().endsWith("_ore");
+        return id.getNamespace().equals("starfall_blueprint") && (id.getPath().endsWith("_ore") || id.getPath().contains("ore_meteor_phase"));
     }
 
     // Only successfully harvested blocks can extend the search. The center has already been billed.

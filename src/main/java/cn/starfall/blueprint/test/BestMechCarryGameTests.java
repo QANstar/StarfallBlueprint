@@ -245,21 +245,21 @@ public final class BestMechCarryGameTests {
 
     @GameTest(template = "combat_arena")
     public static void tandemOwnerAndCrew(GameTestHelper h) {
-        var unit=BestMechs.INDUSTRIAL.get().create(h.getLevel());
-        var owner=rider(h); var crew=rider(h);
+        var unit = BestMechs.INDUSTRIAL.get().create(h.getLevel());
+        var owner = rider(h); var other = rider(h);
         unit.setPos(h.absolutePos(new BlockPos(3,1,3)).getCenter());
         h.getLevel().addFreshEntity(unit);
-        owner.setPos(unit.position()); crew.setPos(unit.position());
-        h.assertTrue(owner.startRiding(unit,true) && crew.startRiding(unit,true),"Both seats occupied");
-        var a=new cn.starfall.blueprint.HarvestMenu(11,owner.getInventory(),unit);
-        var b=new cn.starfall.blueprint.HarvestMenu(12,crew.getInventory(),unit);
-        owner.containerMenu=a; crew.containerMenu=b;
-        h.assertTrue(a.value(6)==1 && b.value(6)==0 && b.stillValid(crew),"Only owner edits equipment");
-        for(int i=0;i<20;i++) h.assertTrue(!b.getSlot(i).mayPickup(crew),"Crew cannot withdraw slot "+i);
-        h.assertTrue(!b.clickMenuButton(crew,0) && !b.clickMenuButton(crew,5),"Crew cannot self-authorize");
-        h.assertTrue(a.clickMenuButton(owner,5) && b.clickMenuButton(crew,0),"Crew can adjust authorized size");
-        h.assertTrue(!b.clickMenuButton(crew,2),"Sharing size does not share research");
-        crew.stopRiding(); h.assertTrue(!b.stillValid(crew),"Dismount revokes crew access");
+        owner.setPos(unit.position()); other.setPos(unit.position());
+        h.assertTrue(owner.startRiding(unit,true) && !other.startRiding(unit,true), "Single-pilot cockpit rejects second rider");
+        var menu = new cn.starfall.blueprint.HarvestMenu(11, owner.getInventory(), unit);
+        owner.containerMenu = menu;
+        h.assertTrue(menu.value(6) == 1 && menu.stillValid(owner), "Owner can configure terminal");
+        h.assertTrue(menu.clickMenuButton(owner, 0) && menu.value(1) == 2, "Cycle excavation span");
+        h.assertTrue(menu.clickMenuButton(owner, 3) && menu.value(0) == 1 && menu.clickMenuButton(owner, 3) && menu.value(0) == 2, "Vein mining toggles freely without late-game unlock");
+        h.assertTrue(menu.clickMenuButton(owner, 5) && !unit.autoSmeltOn() && menu.clickMenuButton(owner, 5) && unit.autoSmeltOn(), "Auto-smelt toggles cleanly");
+        h.assertTrue(menu.clickMenuButton(owner, 6) && unit.headlampOn(), "Headlamp toggles cleanly");
+        owner.stopRiding();
+        unit.discard();
         h.succeed();
     }
 
@@ -434,24 +434,21 @@ public final class BestMechCarryGameTests {
         var pos = h.absolutePos(new BlockPos(3,1,3));
         m.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
         h.getLevel().addFreshEntity(m);
-        var a = rider(h); var b = rider(h);
+        var a = rider(h);
         a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL));
         m.mobInteract(a, net.minecraft.world.InteractionHand.MAIN_HAND);
-        h.assertTrue(a.startRiding(m) && b.startRiding(m) && !rider(h).startRiding(m), "Two seats only");
-        h.assertTrue(m.getControllingPassenger() == a && m.getBbWidth()<1 && m.getBbHeight()<2, "Tunnel chassis and pilot");
-        b.moveTo(m.getX(),m.getY(),m.getZ(),0,0);
+        h.assertTrue(a.startRiding(m) && m.getControllingPassenger() == a && m.getBbWidth() < 2 && m.getBbHeight() < 3, "Two-wide tunnel chassis and pilot");
         var block = pos.offset(0,1,2);
         h.getLevel().setBlockAndUpdate(block,net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
-        m.input(b,BestMechEntity.INPUT_PRIMARY);
-        h.assertTrue(h.getLevel().getBlockState(block).isAir(), "Operator can harvest wood");
-        var tag = new CompoundTag(); m.addAdditionalSaveData(tag);
-        h.assertTrue(tag.getInt("Energy")==318000 && tag.getList("Hold",10).size()==1, "Drops collected and energy spent");
-        var copy = BestMechs.INDUSTRIAL.get().create(h.getLevel()); copy.readAdditionalSaveData(tag);
-        var saved = new CompoundTag(); copy.addAdditionalSaveData(saved);
-        h.assertTrue(tag.get("Hold").equals(saved.get("Hold")), "Hold persists");
+        m.input(a, BestMechEntity.INPUT_PRIMARY);
+        m.tick();
+        h.assertTrue(h.getLevel().getBlockState(block).isAir() && m.cargo().countItem(Items.OAK_LOG) == 1, "Pilot harvests wood into 27-slot hold");
+        m.cargo().setItem(1, new ItemStack(Items.RAW_IRON, 1));
+        for (int i = 0; i < IndustrialMech.SMELT_TICKS; i++) m.tick();
+        h.assertTrue(m.cargo().countItem(Items.IRON_INGOT) == 1, "On-board auto-smelter refines raw ore into ingots");
         a.stopRiding();
-        h.assertTrue(m.getControllingPassenger()==null && b.getVehicle()==m, "Operator never promoted");
-        b.stopRiding();
+        a.getInventory().clearContent();
+        h.assertTrue(m.pack(a) && m.isRemoved() && a.getInventory().countItem(CatalogueContent.item("best_industrial_mech")) == 1, "Lossless pack-up stores mech into item");
         h.succeed();
     }
 

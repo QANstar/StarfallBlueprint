@@ -29,7 +29,8 @@ public final class BestMechClient {
     private static final IKeyConflictContext MECH_PILOT = new IKeyConflictContext() {
         @Override public boolean isActive() {
             Minecraft mc = Minecraft.getInstance();
-            return mc.screen == null && mc.player != null && mc.player.getVehicle() instanceof BestMechEntity;
+            return mc.screen == null && mc.player != null
+                    && (mc.player.getVehicle() instanceof BestMechEntity || mc.player.getVehicle() instanceof IndustrialMech);
         }
         @Override public boolean conflicts(IKeyConflictContext other) { return other == this; }
     };
@@ -68,6 +69,11 @@ public final class BestMechClient {
         Minecraft mc = Minecraft.getInstance();
         return mc.player != null && mc.screen == null && !mc.isPaused() && mc.player.getVehicle() instanceof BestMechEntity;
     }
+    private static boolean pilotingLight() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && mc.screen == null && !mc.isPaused() && mc.player.getVehicle() instanceof IndustrialMech;
+    }
+    private static int lightCaptionTicks, lightLastMode = -1;
     private static boolean jumpDown, suppressUse, tappedAttack, tappedUse;
     private static int jumpWindow, forwardWindow;
     private static boolean forwardDown, forwardSprint;
@@ -116,12 +122,31 @@ public final class BestMechClient {
         }
     }
     @SubscribeEvent public static void scroll(InputEvent.MouseScrollingEvent event) {
-        if (!piloting() || event.getScrollDeltaY() == 0) return;
+        if (event.getScrollDeltaY() == 0) return;
+        if (pilotingLight() && Minecraft.getInstance().player.getVehicle() instanceof IndustrialMech light) {
+            int next = Math.floorMod(light.mode() + (event.getScrollDeltaY() > 0 ? -1 : 1), 3);
+            PacketDistributor.sendToServer(new BestMechNetworking.Action(200 + next));
+            lightCaptionTicks = 55;
+            event.setCanceled(true);
+            return;
+        }
+        if (!piloting()) return;
         BestPilotBar.select(Math.floorMod(BestPilotBar.slot + (event.getScrollDeltaY() > 0 ? -1 : 1), 9));
         event.setCanceled(true);
     }
 
     @SubscribeEvent public static void keysBeforeVanilla(ClientTickEvent.Pre event) {
+        if (pilotingLight()) {
+            var options = Minecraft.getInstance().options;
+            for (int i = 0; i < 3; i++) while (options.keyHotbarSlots[i].consumeClick()) {
+                PacketDistributor.sendToServer(new BestMechNetworking.Action(200 + i));
+                lightCaptionTicks = 55;
+            }
+            for (int i = 3; i < 9; i++) while (options.keyHotbarSlots[i].consumeClick()) {}
+            while (options.keyDrop.consumeClick()) {}
+            while (options.keySwapOffhand.consumeClick()) {}
+            return;
+        }
         if (!piloting()) return;
         var options = Minecraft.getInstance().options;
         for (int i = 0; i < 9; i++) while (options.keyHotbarSlots[i].consumeClick()) BestPilotBar.select(i);
@@ -133,11 +158,29 @@ public final class BestMechClient {
 
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         Minecraft game = Minecraft.getInstance();
-        if (game.player != null && game.player.getVehicle() instanceof cn.starfall.blueprint.IndustrialMech) {
-            if (game.screen == null) {
-                int input = (game.options.keyAttack.isDown() || tappedAttack ? 4 : 0)
-                        | (game.options.keyUse.isDown() || tappedUse ? 8 : 0) | (game.options.keyJump.isDown() ? 1 : 0);
-                if (input != 0) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new cn.starfall.blueprint.BestMechNetworking.PilotInput(input));
+        if (game.player != null && game.player.getVehicle() instanceof IndustrialMech light) {
+            if (lightCaptionTicks > 0) lightCaptionTicks--;
+            if (light.mode() != lightLastMode) { lightLastMode = light.mode(); lightCaptionTicks = 55; }
+            if (game.screen == null && !game.isPaused()) {
+                int input = (game.options.keyAttack.isDown() || tappedAttack ? BestMechEntity.INPUT_PRIMARY : 0)
+                        | (game.options.keyUse.isDown() || tappedUse ? BestMechEntity.INPUT_SECONDARY : 0)
+                        | (game.options.keyJump.isDown() ? BestMechEntity.INPUT_JUMP : 0)
+                        | (sprintRequested(game) ? BestMechEntity.INPUT_SPRINT : 0);
+                if (input != lastSentBits || (input != 0 && ++inputHeartbeat >= 4)) {
+                    PacketDistributor.sendToServer(new BestMechNetworking.PilotInput(input));
+                    lastSentBits = input;
+                    inputHeartbeat = 0;
+                }
+                while (CYCLE.consumeClick()) {
+                    PacketDistributor.sendToServer(new BestMechNetworking.Action(200 + (light.mode() + 1) % 3));
+                    lightCaptionTicks = 55;
+                }
+                while (FLIGHT.consumeClick()) PacketDistributor.sendToServer(new BestMechNetworking.Action(9));
+                while (FIRE_MODE.consumeClick()) PacketDistributor.sendToServer(new BestMechNetworking.Action(12));
+                while (LOADOUT.consumeClick()) PacketDistributor.sendToServer(new BestMechNetworking.Action(8));
+            } else if (lastSentBits > 0) {
+                PacketDistributor.sendToServer(new BestMechNetworking.PilotInput(0));
+                lastSentBits = 0;
             }
             tappedUse = tappedAttack = false;
             return;
@@ -241,7 +284,7 @@ public final class BestMechClient {
     @SubscribeEvent
     public static void hideVehicleHearts(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) {
         var player = Minecraft.getInstance().player;
-        if (player != null && player.getVehicle() instanceof BestMechEntity
+        if (player != null && (player.getVehicle() instanceof BestMechEntity || player.getVehicle() instanceof IndustrialMech)
                 && (event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.VEHICLE_HEALTH)
                 || event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR)
                 || event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.SELECTED_ITEM_NAME))) {
@@ -270,20 +313,75 @@ public final class BestMechClient {
     }
 
     private static void renderIndustrial(GuiGraphics g, Minecraft mc, IndustrialMech mech) {
-        int energy=mech.energy(), capacity=IndustrialMech.CAPACITY;
-        boolean low=energy<IndustrialMech.WORK_COST && !mc.player.isCreative();
-        int accent=low?0xffff8654:0xffffc44d;
-        String seat=mech.getControllingPassenger()==mc.player?"主驾":"副驾";
-        g.fill(7,7,145,low?72:59,0xd0091821);
-        g.fill(7,7,9,low?72:59,accent);
-        g.drawString(mc.font,"溪流  /  "+seat,15,12,0xff8de4ee);
-        g.drawString(mc.font,"电量",15,25,0xffd2dfe5);
-        String amount=energy+" XH · "+energy*100/capacity+"%";
-        g.drawString(mc.font,amount,138-mc.font.width(amount),25,accent);
-        g.fill(15,37,138,40,0xff3a505a);
-        if (energy>0) g.fill(15,37,15+Math.max(1,123*energy/capacity),40,accent);
-        drawFit(g,Component.literal("左键采掘 · 右键攻击"),15,45,123,0xffc2d6df);
-        if (low) drawFit(g,Component.literal("终端补能：燃料或电池"),15,58,123,accent);
+        int energy = mech.energy(), capacity = IndustrialMech.CAPACITY;
+        boolean creative = mc.player != null && mc.player.isCreative();
+        boolean low = energy < IndustrialMech.WORK_COST && !creative;
+        int color = low ? 0xffff8477 : 0xff78e5cd;
+        int amber = 0xffffc44d;
+        int w = g.guiWidth(), h = g.guiHeight(), center = w / 2;
+
+        // Top-left compact Best Engineering telemetry card (unified with BestPilotBar)
+        int hudH = 54;
+        g.fill(4, 4, 141, 5 + hudH, 0xff365066);
+        g.fill(5, 5, 140, 4 + hudH, 0xde0c1824);
+        g.fill(5, 5, 140, 21, 0xe8183044);
+        g.fill(5, 21, 140, 22, 0xff273d50);
+        g.fill(5, 5, 7, 21, color);
+        HangarGlyph.ENGINEER.draw(g, 9, 5, false);
+        drawFit(g, Component.literal("溪流 · 拓荒机甲"), 27, 9, 76, 0xffeef9fa);
+        String badge = low ? "低电" : mech.smeltProgress() > 0 ? "熔炼中" : "就绪";
+        g.drawString(mc.font, badge, 136 - mc.font.width(badge), 9, low ? 0xffff8477 : mech.smeltProgress() > 0 ? amber : color, false);
+        BestPilotBar.gauge(g, 11, 24, 56, "机体", mech.getHealth() / mech.getMaxHealth(), mech.getHealth() < mech.getMaxHealth() * 0.3f ? 0xffff8477 : color);
+        BestPilotBar.gauge(g, 78, 24, 56, "电量", (double) energy / capacity, low ? 0xffff8477 : energy < capacity / 8 ? amber : color);
+        g.drawString(mc.font, "Y " + mech.getBlockY(), 11, 44, 0xffb3c9d8, false);
+        String aux = (mech.autoSmeltOn() ? "自熔" : "熔关") + " · " + (mech.headlampOn() ? "矿灯开" : "矿灯关");
+        g.drawString(mc.font, aux, 136 - mc.font.width(aux), 44, mech.headlampOn() ? amber : 0xff8ea5b5, false);
+
+        // Bottom-center 3-slot compact mode bar matching BestPilotBar industrial aesthetic
+        int barW = 64, barH = 22, barX = center - barW / 2, barY = h - 22;
+        g.fill(barX - 1, barY, barX + barW + 1, barY + barH, 0x6602060c);
+        g.fill(barX, barY, barX + barW, barY + barH, 0xff365066);
+        g.fill(barX + 1, barY + 1, barX + barW - 1, barY + barH - 1, 0xde0c1824);
+        g.fill(barX, barY + 4, barX + 2, barY + barH - 4, color);
+        g.fill(barX + barW - 2, barY + 4, barX + barW, barY + barH - 4, color);
+
+        HangarGlyph[] glyphs = {HangarGlyph.DRILL, HangarGlyph.SCAN, HangarGlyph.BLADE};
+        int active = mech.mode();
+        for (int i = 0; i < 3; i++) {
+            int sx = barX + 2 + i * 20, sy = barY + 1;
+            if (i > 0) g.fill(sx, sy + 1, sx + 1, sy + 19, 0x99253a4d);
+            g.fill(sx + 1, sy + 1, sx + 19, sy + 19, 0x6608111a);
+            if (i == active) {
+                int selX = sx - 1, selY = barY - 1;
+                g.fill(selX, selY, selX + 22, selY + 24, color);
+                g.fill(selX + 1, selY + 1, selX + 21, selY + 23, 0xff1c364b);
+                g.fill(selX + 2, selY + 2, selX + 20, selY + 22, 0xee132738);
+                g.fill(selX + 5, selY - 1, selX + 17, selY, color);
+            }
+            glyphs[i].draw(g, sx + 2, sy + 2, false);
+            if (i == active && mech.cooldownSynced() > 0) g.fill(sx + 2, sy + 17, sx + 18, sy + 19, amber);
+            g.pose().pushPose();
+            g.pose().translate(sx + 2.5f, sy + 2.0f, 0);
+            g.pose().scale(0.65f, 0.65f, 1.0f);
+            g.drawString(mc.font, String.valueOf(i + 1), 0, 0, i == active ? color : 0xb0a6bdce, true);
+            g.pose().popPose();
+        }
+
+        // Auto-fading mode caption (only visible briefly after switching modes)
+        if (lightCaptionTicks > 0) {
+            String title = switch (active) {
+                case IndustrialMech.MODE_SCAN -> "地质勘探  ·  左键20格矿脉透视扫描 / 右键磁力拾取";
+                case IndustrialMech.MODE_DEFEND -> "工务防卫  ·  左键液压钳重击 / 右键震荡击退";
+                default -> "多功能采掘臂  ·  左键采矿伐木(自带连锁) / 右键插火把或铺路";
+            };
+            float fade = Math.min(1f, lightCaptionTicks / 12f);
+            int alpha = Math.max(8, (int) (fade * 255));
+            int half = Math.min(w / 2 - 8, mc.font.width(title) / 2 + 7);
+            int labelY = creative ? h - 38 : h - 59;
+            g.fill(center - half - 1, labelY - 1, center + half + 1, labelY + 13, ((int) (fade * 0x77) << 24) | 0x2a4356);
+            g.fill(center - half, labelY, center + half, labelY + 12, ((int) (fade * 0xde) << 24) | 0x0c1824);
+            drawFit(g, Component.literal(title), center - half + 7, labelY + 2, half * 2 - 12, (alpha << 24) | 0xeef9fa);
+        }
     }
 
     /** Futuristic dual-rail converging electromagnetic accelerator HUD (replaces the old pixel circle). */

@@ -66,12 +66,12 @@ public final class BestMechCreativeGameTests {
                         "Full charge, maximum area and vein mining");
                 h.assertTrue(BestMechArms.HEAVY_DRILL.equals(BestMechArms.key(arm)) && ToolTierUpgrades.tier(arm)==ToolTierUpgrades.NETHERITE
                         && fortune(h,state.getCompound("Book"))==3, "Netherite heavy drill and Fortune III");
-                var hold = new net.minecraft.world.SimpleContainer(18);
+                var hold = new net.minecraft.world.SimpleContainer(IndustrialMech.HOLD_SIZE);
                 hold.fromTag(state.getList("Hold",Tag.TAG_COMPOUND), level.registryAccess());
                 var reserve=ItemStack.parseOptional(level.registryAccess(),state.getCompound("Supply"));
                 h.assertTrue(hold.isEmpty() && reserve.is(Items.COAL) && reserve.getCount()==64, "Reserve coal occupies no cargo space");
-            } else h.assertTrue(state.getInt("Energy")==0 && arm.isEmpty() && state.getCompound("Book").isEmpty()
-                    && state.getList("Hold",Tag.TAG_COMPOUND).isEmpty(), "Ordinary deployer stays empty");
+            } else h.assertTrue(state.getInt("Energy")==IndustrialMech.CAPACITY / 4 && arm.isEmpty() && state.getCompound("Book").isEmpty()
+                    && state.getList("Hold",Tag.TAG_COMPOUND).isEmpty(), "Ordinary deployer ships with 25% starter charge and empty slots");
             mech.discard();
         }
         h.succeed();

@@ -364,10 +364,9 @@ public final class BestMechClient {
 
         int armType = mech.armTypeSynced();
         HangarGlyph mineGlyph = switch (armType) {
-            case IndustrialMech.ARM_HEAVY_PHASE -> HangarGlyph.HEAVY_DRILL;
-            case IndustrialMech.ARM_PHASE -> HangarGlyph.DRILL;
+            case IndustrialMech.ARM_PHASE, IndustrialMech.ARM_HEAVY_PHASE -> HangarGlyph.DRILL;
             case IndustrialMech.ARM_EXCAVATOR -> HangarGlyph.SCOOP;
-            default -> null;
+            default -> HangarGlyph.HEAVY_DRILL;
         };
         HangarGlyph[] glyphs = {mineGlyph, HangarGlyph.SCAN, HangarGlyph.BLADE};
         int active = mech.mode();
@@ -382,16 +381,7 @@ public final class BestMechClient {
                 g.fill(selX + 2, selY + 2, selX + 20, selY + 22, 0xee132738);
                 g.fill(selX + 5, selY - 1, selX + 17, selY, color);
             }
-            if (glyphs[i] != null) {
-                glyphs[i].draw(g, sx + 2, sy + 2, false);
-            } else {
-                var pick = switch (mech.tierSynced()) {
-                    case cn.starfall.blueprint.ToolTierUpgrades.NETHERITE -> net.minecraft.world.item.Items.NETHERITE_PICKAXE;
-                    case cn.starfall.blueprint.ToolTierUpgrades.DIAMOND -> net.minecraft.world.item.Items.DIAMOND_PICKAXE;
-                    default -> net.minecraft.world.item.Items.IRON_PICKAXE;
-                };
-                g.renderItem(new net.minecraft.world.item.ItemStack(pick), sx + 2, sy + 2);
-            }
+            glyphs[i].draw(g, sx + 2, sy + 2, false);
             if (i == active && mech.cooldownSynced() > 0) g.fill(sx + 2, sy + 17, sx + 18, sy + 19, amber);
             g.pose().pushPose();
             g.pose().translate(sx + 2.5f, sy + 2.0f, 0);

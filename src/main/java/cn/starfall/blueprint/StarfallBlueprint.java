@@ -117,9 +117,9 @@ public final class StarfallBlueprint {
             o.accept(FurnaceWarden.EGG.get());
             FusionPlant.items.values().forEach(i->o.accept(i.get()));
             o.accept(MechMaintenancePlatforms.ITEM.get());
-            // Keep the three complete mechs together before their optional equipment.
-            var mechs=java.util.List.of("best_mech","best_combat_mech","best_universal_mech");
+            var mechs=java.util.List.of("best_industrial_mech","best_mech","best_combat_mech","best_universal_mech");
             mechs.forEach(key->o.accept(CatalogueContent.item(key)));
+            o.accept(IndustrialMech.Deployer.creativeStack());
             for(String type : java.util.List.of(BestMechProgression.ENGINEERING, BestMechProgression.COMBAT, BestMechProgression.UNIVERSAL))
                 o.accept(BestMechItem.creativeStack(type, p.holders()));
             CatalogueContent.ITEMS.forEach((k,v)->{if(k.startsWith("best_")&&!mechs.contains(k)&&!k.equals("best_frame") && (BestMechArms.sanitize(k).isEmpty() || BestMechArms.DRILL.equals(k)))o.accept(v.get());});

@@ -1,6 +1,5 @@
 package cn.starfall.blueprint.client;
 
-import cn.starfall.blueprint.BestMechProgression;
 import cn.starfall.blueprint.CatalogueContent;
 import cn.starfall.blueprint.StarfallBlueprint;
 import cn.starfall.blueprint.FroststringBow;
@@ -93,8 +92,8 @@ public final class ClientSetup {
         },entry.type().get()));
     }
     private static void registerMechItemModels() {
-        for (String type : java.util.List.of(BestMechProgression.ENGINEERING, BestMechProgression.COMBAT, BestMechProgression.UNIVERSAL)) {
-            ItemProperties.register(CatalogueContent.item(BestMechProgression.itemKey(type)), StarfallBlueprint.id("creative_loadout"),
+        for (String key : java.util.List.of("best_industrial_mech", "best_mech", "best_combat_mech", "best_universal_mech")) {
+            ItemProperties.register(CatalogueContent.item(key), StarfallBlueprint.id("creative_loadout"),
                     (stack, level, entity, seed) -> {
                         var name = stack.get(DataComponents.ITEM_NAME);
                         return name != null && name.getContents() instanceof TranslatableContents translation

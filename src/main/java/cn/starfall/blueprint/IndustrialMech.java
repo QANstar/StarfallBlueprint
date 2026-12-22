@@ -26,6 +26,7 @@ import net.minecraft.world.phys.*;
 public final class IndustrialMech extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DRIVER = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STROKE = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
+    private static final int MAX_FUEL = 16_000;
     private int fuel, nextFront, nextRear;
     int chainMode, span = 1;
     final SimpleContainer optics = new SimpleContainer(2);
@@ -123,8 +124,8 @@ public final class IndustrialMech extends PathfinderMob {
         if (p.isSpectator() || !level().mayInteract(p, blockPosition())) return InteractionResult.FAIL;
         ItemStack stack = p.getItemInHand(hand);
         if (stack.is(Items.COAL) || stack.is(Items.CHARCOAL)) {
-            if (fuel <= 14400) { fuel += 1600; stack.consume(1, p); }
-            p.displayClientMessage(Component.literal("燃料 " + fuel + "/16000"), true);
+            if (fuel <= MAX_FUEL-1600) { fuel += 1600; stack.consume(1, p); }
+            p.displayClientMessage(Component.literal("燃料 " + fuel + "/" + MAX_FUEL), true);
         } else if (p.isShiftKeyDown()) {
             HarvestMenu.open(p,this);
         } else if (!p.startRiding(this)) return InteractionResult.FAIL;
@@ -192,6 +193,11 @@ public final class IndustrialMech extends PathfinderMob {
     }
     public static final class Deployer extends Item {
         public Deployer(Properties props) { super(props.stacksTo(1)); }
+        public static ItemStack creativeStack() {
+            var stack = CatalogueContent.stack("best_industrial_mech", 1);
+            BestMechItem.markPreset(stack);
+            return stack;
+        }
         @Override public InteractionResult useOn(UseOnContext ctx) {
             var world = ctx.getLevel(); var p = ctx.getPlayer(); var pos = ctx.getClickedPos().relative(ctx.getClickedFace());
             if (p == null || !world.mayInteract(p, pos) || !p.mayUseItemAt(pos, ctx.getClickedFace(), ctx.getItemInHand())) return InteractionResult.FAIL;
@@ -199,11 +205,21 @@ public final class IndustrialMech extends PathfinderMob {
             var mech = new IndustrialMech(BestMechs.INDUSTRIAL.get(), world);
             mech.proprietor=p.getUUID();
             mech.moveTo(pos.getX()+.5, pos.getY(), pos.getZ()+.5, p.getYRot(), 0);
-            if (!world.noCollision(mech) || !world.isUnobstructed(mech) || !world.addFreshEntity(mech)) return InteractionResult.FAIL;
+            if (!world.noCollision(mech) || !world.isUnobstructed(mech)) return InteractionResult.FAIL;
+            if (BestMechItem.isPreset(ctx.getItemInHand())) {
+                mech.optics.setItem(0, BestMechItem.maxArm(BestMechArms.HEAVY_DRILL));
+                mech.optics.setItem(1, BestMechItem.fortuneBook(world.registryAccess()));
+                mech.fuel = MAX_FUEL;
+                mech.span = mech.maxSpan();
+                mech.chainMode = MechHarvest.ON;
+                mech.hold.setItem(0, new ItemStack(Items.COAL, 64));
+            }
+            if (!world.addFreshEntity(mech)) return InteractionResult.FAIL;
             ctx.getItemInHand().consume(1, p);
             return InteractionResult.CONSUME;
         }
         @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            if (BestMechItem.isPreset(stack)) BestMechItem.presetHint(lines, "industrial");
             lines.add(Component.translatable("item.starfall_blueprint.best_industrial_mech.guide"));
             lines.add(Component.translatable("mech.starfall_blueprint.light_arm"));
             lines.add(Component.translatable("mech.starfall_blueprint.light_book"));

@@ -46,6 +46,32 @@ public final class BestMechItem extends Item {
         setState(stack, tag);
         return stack;
     }
+    static void markPreset(ItemStack stack) {
+        var data = CatalogueEquipment.getData(stack);
+        data.putBoolean("MechPreset", true);
+        CatalogueEquipment.setData(stack, data);
+        stack.set(DataComponents.ITEM_NAME, Component.translatable("item.starfall_blueprint.creative_mech", stack.getHoverName()));
+    }
+    static boolean isPreset(ItemStack stack) {
+        return CatalogueEquipment.getData(stack).getBoolean("MechPreset");
+    }
+    static void presetHint(List<Component> lines, String type) {
+        lines.add(Component.translatable("mech.starfall_blueprint.preset." + type).withStyle(net.minecraft.ChatFormatting.GOLD));
+    }
+    static ItemStack maxArm(String key) {
+        var arm = CatalogueContent.stack(key, 1);
+        ToolTierUpgrades.applyTier(arm, ToolTierUpgrades.NETHERITE);
+        return arm;
+    }
+    static ItemStack fortuneBook(HolderLookup.Provider registries) {
+        // Model previews can have only static registries, without world enchantments.
+        var fortune = registries.lookup(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .flatMap(r -> r.get(net.minecraft.world.item.enchantment.Enchantments.FORTUNE));
+        if (fortune.isEmpty()) return ItemStack.EMPTY;
+        var book = new ItemStack(Items.ENCHANTED_BOOK);
+        book.enchant(fortune.get(), 3);
+        return book;
+    }
     public static ItemStack creativeStack(String type) {
         return creativeStack(type, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
     }
@@ -70,17 +96,21 @@ public final class BestMechItem extends Item {
             tag.putInt("CoreFuelTicks", BestMechCores.MAX_FUEL_TICKS);
         }
 
-        // Populate every compatible slot in the 15-slot unified rack to maximum tier/count.
+        tag.putBoolean("UnifiedCollector", true);
         ListTag rack = new ListTag();
         putSlot(rack, BestMechEntity.RACK_RADIATOR, CatalogueContent.stack(BestMechModules.RADIATOR, 4), registries);
         putSlot(rack, BestMechEntity.RACK_DRIVE, CatalogueContent.stack(BestMechModules.DRIVE, 2), registries);
         if(!combat) {
             putSlot(rack, BestMechEntity.RACK_MAINT_DRONE, CatalogueContent.stack(BestMechSupport.MAINTENANCE_DRONE, BestMechDrones.LIMIT), registries);
             putSlot(rack, BestMechEntity.RACK_HEAL_DRONE, CatalogueContent.stack(BestMechSupport.HEALING_DRONE, BestMechDrones.LIMIT), registries);
-            for(int i = BestMechEntity.RACK_DRILL; i <= BestMechEntity.RACK_HEAVY_EXCAVATOR; i++) {
-                ItemStack arm = CatalogueContent.stack(BestMechLoadoutMenu.RACK_KEYS[i], 1);
-                ToolTierUpgrades.applyTier(arm, ToolTierUpgrades.NETHERITE);
-                putSlot(rack, i, arm, registries);
+            putSlot(rack, BestMechEntity.RACK_DRILL, maxArm(BestMechArms.HEAVY_DRILL), registries);
+            tag.putInt("ChainMode", MechHarvest.ON);
+            tag.putInt("DigWidth", 9);
+            tag.putInt("DigLength", 9);
+            // Universal's built-in Fortune/Silk switch requires an empty book slot.
+            if (eng) {
+                var book = fortuneBook(registries);
+                if (!book.isEmpty()) tag.put("HarvestBook", book.save(registries));
             }
         }
         if(!eng) {
@@ -96,15 +126,18 @@ public final class BestMechItem extends Item {
         ListTag cargo = new ListTag();
         int c = 0;
         c = putFull(cargo, c, CatalogueContent.item("steel"), registries);
+        c = putFull(cargo, c, CatalogueContent.item("steel"), registries);
+        if (!combat) {
+            for (String spare : List.of(BestMechArms.DRILL, BestMechArms.EXCAVATOR, BestMechArms.HEAVY_EXCAVATOR))
+                putSlot(cargo, c++, maxArm(spare), registries);
+        }
         if(!eng) {
-            c = putFull(cargo, c, CatalogueContent.item(BestMechCombatSystems.BULLET), registries);
+            for (int i=0; i<4; i++) c = putFull(cargo, c, CatalogueContent.item(BestMechCombatSystems.BULLET), registries);
             c = putFull(cargo, c, CatalogueContent.item(BestMechCombatSystems.SNIPER_ROUND), registries);
-            c = putFull(cargo, c, CatalogueContent.item(BestMechCombatSystems.EXPLOSIVE_ROUND), registries);
-            c = putFull(cargo, c, Haijia.item("hj_cluster_missile"), registries);
-            c = putFull(cargo, c, Haijia.item("hj_missile"), registries);
+            for (var round : BestMissileMode.Round.values()) c = putFull(cargo, c, round.item(), registries);
         }
         if(univ) {
-            putFull(cargo, c, CatalogueContent.item("best_mech_heavy_fusion_fuel"), registries);
+            putFull(cargo, c, CatalogueContent.item(BestMechPowerSystems.FUEL), registries);
         } else {
             putFull(cargo, c, Items.COAL_BLOCK, registries);
         }
@@ -113,7 +146,7 @@ public final class BestMechItem extends Item {
         tag.putInt("Energy", BestMechProgression.capacity(type, tag));
         tag.putFloat("Health", BestMechProgression.maxHealth(type, tag));
         setState(stack, tag);
-        stack.set(DataComponents.ITEM_NAME, Component.translatable("item.starfall_blueprint.creative_mech", stack.getHoverName()));
+        markPreset(stack);
         return stack;
     }
     private static void putSlot(ListTag list, int slot, ItemStack stack, HolderLookup.Provider registries) {
@@ -194,7 +227,8 @@ public final class BestMechItem extends Item {
         if(!centerSturdy && sturdyCols * 5 < totalCols * 3) return rejectDeploy(player, "下方地面支撑不足，请选择较平坦地面");
         for(BlockPos foliage : replaceable) level.destroyBlock(foliage, true, player);
         if(!level.addFreshEntity(mech)) return InteractionResult.FAIL;
-        stack.shrink(1); return InteractionResult.CONSUME;
+        if (!player.isCreative() || !isPreset(stack)) stack.shrink(1);
+        return InteractionResult.CONSUME;
     }
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
@@ -223,6 +257,7 @@ public final class BestMechItem extends Item {
     @Override public int getBarColor(ItemStack stack) { return 0x49bca3; }
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         var tag = state(stack);
+        if (isPreset(stack)) presetHint(lines, platformType);
         lines.add(Component.literal("右键地面部署 · " + energy(stack).getEnergyStored() + "/" + energy(stack).getMaxEnergyStored() + " XH")
                 .withStyle(net.minecraft.ChatFormatting.AQUA));
         lines.add(Component.literal("充能：潜行按住右键瞄准发电机/储能块，或放入发电机充能槽")
@@ -249,7 +284,7 @@ public final class BestMechItem extends Item {
             lines.add(Component.literal("无线充能：已安装").withStyle(net.minecraft.ChatFormatting.AQUA));
         int rackUsed = tag.getList("Rack", Tag.TAG_COMPOUND).size();
         int cargoUsed = tag.getList("Cargo", Tag.TAG_COMPOUND).size();
-        lines.add(Component.literal("扩展槽：已挂载 " + rackUsed + "/" + BestMechEntity.RACK_SIZE + " · 货舱：" + cargoUsed + " 格")
+        lines.add(Component.literal("已挂载 " + rackUsed + " 组设备 · 货舱：" + cargoUsed + " 格")
                 .withStyle(net.minecraft.ChatFormatting.GRAY));
         lines.add(Component.literal("潜行空手右键或驾驶按 E/I 打开机甲终端").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
     }

@@ -1,1 +1,7 @@
-{"parent":"minecraft:item/generated","textures":{"layer0":"starfall_blueprint:item/best_industrial_mech"}}
+{
+  "parent": "minecraft:item/generated",
+  "textures": {"layer0": "starfall_blueprint:item/best_industrial_mech"},
+  "overrides": [
+    {"predicate": {"starfall_blueprint:creative_loadout": 1}, "model": "starfall_blueprint:item/best_industrial_mech_loaded"}
+  ]
+}

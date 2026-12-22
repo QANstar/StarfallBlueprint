@@ -131,14 +131,60 @@ public final class FusionBattleGameTests {
         h.succeed();
     }
 
+    @GameTest(template="combat_arena",batch="warden_ordnance")
+    public static void turretAndMissileHitDefenders(GameTestHelper h) {
+        var level=h.getLevel();
+        var boss=h.spawn(FurnaceWarden.TYPE.get(),2,2,2);
+        var turret=h.spawn(FurnaceWarden.TURRET.get(),4,2,5);
+        turret.owner=boss.getUUID(); turret.setNoGravity(true);
+        var iron=h.spawn(EntityType.IRON_GOLEM,9,2,5);
+        for(int i=0;i<56;i++) turret.tick();
+        h.assertTrue(turret.getTarget()==iron && iron.getHealth()<iron.getMaxHealth(),"Turret acquires and hits defender");
+        var nearby=h.spawn(EntityType.IRON_GOLEM,9,2,7);
+        var missile=BlackDogWeapons.MISSILE.get().create(level);
+        missile.setOwner(boss);
+        missile.setPos(iron.position().add(-1.4,1,0));
+        missile.setDeltaMovement(1.5,0,0);
+        level.addFreshEntity(missile);
+        iron.invulnerableTime=0;
+        float before=iron.getHealth();
+        missile.tick();
+        h.assertTrue(missile.isRemoved() && iron.getHealth()<before,"Missile direct damage");
+        h.assertTrue(nearby.getHealth()<nearby.getMaxHealth(),"Missile splash hits second defender");
+        h.succeed();
+    }
+
+    @GameTest(template="combat_arena",batch="warden_defenders")
+    public static void defendersAndBystanders(GameTestHelper h) {
+        var level=h.getLevel();
+        var boss=h.spawn(FurnaceWarden.TYPE.get(),2,2,2);
+        var cow=h.spawn(EntityType.COW,4,2,2);
+        var villager=h.spawn(EntityType.VILLAGER,4,2,3);
+        var iron=h.spawn(EntityType.IRON_GOLEM,6,2,2);
+        var snow=h.spawn(EntityType.SNOW_GOLEM,2,2,7);
+        var battle=boss.battle;
+        battle.cooldown=0; battle.tick(level);
+        h.assertTrue(boss.getTarget()==iron && battle.move==FurnaceBattle.Move.SWEEP,"Select nearest defender, not civilians");
+        for(int i=0;i<16;i++) battle.tick(level);
+        h.assertTrue(iron.getHealth()<iron.getMaxHealth() && !snow.isAlive(),"Sweep damages both golems");
+        h.assertTrue(cow.getHealth()==cow.getMaxHealth() && villager.getHealth()==villager.getMaxHealth(),"Bystanders unharmed");
+        iron.discard();
+        var replacement=h.spawn(EntityType.SNOW_GOLEM,6,2,2);
+        battle.tick(level);
+        h.assertTrue(boss.getTarget()==replacement,"Reacquire snow golem after target loss");
+        h.succeed();
+    }
+
     @GameTest(template="combat_arena")
     public static void threePhasesAndCounterplay(GameTestHelper h) {
         var level=h.getLevel(); var boss=h.spawn(FurnaceWarden.TYPE.get(),2,2,2);
-        var target=h.spawn(EntityType.IRON_GOLEM,9,2,2); boss.setTarget(target);
+        var target=h.spawn(EntityType.IRON_GOLEM,9,2,2);
         var battle=boss.battle; battle.cooldown=0; battle.tick(level);
+        h.assertTrue(boss.getTarget()==target,"Auto-acquire iron golem without a player");
         h.assertTrue(battle.move==FurnaceBattle.Move.CANNON,"Distant targets must receive a cannon warning");
         h.assertTrue(battle.remaining==12,"Short cannon tell");
         for(int i=0;i<12;i++) battle.tick(level);
+        h.assertTrue(target.getHealth()<target.getMaxHealth(),"Cannon hits iron golem");
         battle.cooldown=0; battle.tick(level);
         h.assertTrue(battle.move==FurnaceBattle.Move.BARRAGE,"Second attack launches barrage");
         double floor=boss.getY();
@@ -180,6 +226,19 @@ public final class FusionBattleGameTests {
         boss.hurt(level.damageSources().generic(),4); h.assertTrue(boss.getHealth()==53,"Exposed core takes amplified damage");
         for(int i=0;i<60;i++) battle.tick(level);
         h.assertTrue(battle.move==FurnaceBattle.Move.READY && !boss.isNoAi(),"Boss recovers after exposure");
+        h.succeed();
+    }
+
+    @GameTest(template="combat_arena")
+    public static void breachBudgetSharedByAttacks(GameTestHelper h) {
+        var level=h.getLevel();
+        var boss=h.spawn(FurnaceWarden.TYPE.get(),2,2,2);
+        var center=h.absolutePos(new BlockPos(6,5,6));
+        for(var pos:BlockPos.betweenClosed(center.offset(-2,-2,-2),center.offset(2,2,2)))
+            level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+        int first=boss.battle.breachSphere(level,center,3,17,center.getY()-2);
+        int next=boss.battle.breachSphere(level,center,3,17,center.getY()-2);
+        h.assertTrue(first==17 && next==7,"Default 24-block budget shared across simultaneous attacks");
         h.succeed();
     }
 

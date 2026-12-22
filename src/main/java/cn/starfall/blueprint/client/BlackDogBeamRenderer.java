@@ -86,7 +86,13 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
         Vec3 side=Math.abs(axis.y)>.995 ? new Vec3(1,0,0) : axis.cross(new Vec3(0,1,0)).normalize();
         Vec3 up=side.cross(axis);
         double seed=shot.getId()*2.399963;
+        double distance=net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(shot.position());
         var glow=source.getBuffer(ADDITIVE_ENERGY);
+        if (distance>64*64 && age<flight) {
+            double head=length*age/flight;
+            tube(glow,pose,axis.scale(Math.max(0,head-1.4)),axis.scale(head),.06,0xffc55b,.9f,4);
+            return;
+        }
         if (age<1.6f) {
             float power=1-age/1.6f;
             Vec3 center=axis.scale(.18);
@@ -117,14 +123,32 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
             }
         }
         // Tumble an inert brass case locally, without creating item entities.
-        if (Math.sin(seed)>0 && age<7.8) {
+        if (distance<32*32 && Math.sin(seed)>0 && age<7.8) {
             Vec3 center=axis.scale(-.55-.06*age).add(side.scale(.18+.17*age)).add(0,.16*age-.048*age*age,0);
+            if (age>3 && !shot.level().getBlockState(net.minecraft.core.BlockPos.containing(shot.position().add(center))).isAir()) return;
             Vec3 spin=axis.scale(Math.cos(age*1.5)).add(up.scale(Math.sin(age*1.5)));
             var brass=source.getBuffer(ALPHA_ENERGY);
             float opacity=Math.min(1,7.8f-age);
             tube(brass,pose,center,center.add(spin.scale(.19)),.045,0xc78331,opacity,6);
             tube(brass,pose,center,center.subtract(spin.scale(.035)),.054,0xffd579,opacity,6);
         }
+    }
+    // Local effects never participate in server tracking or item drops.
+    private static int localId=Integer.MIN_VALUE;
+    public static void receive(cn.starfall.blueprint.BlackDogNetworking.Tracer shot) {
+        var mc=net.minecraft.client.Minecraft.getInstance();
+        var level=mc.level;
+        if(level==null || shot.style()<11 || shot.style()>13 || !shot.delta().isFinite()) return;
+        var camera=mc.gameRenderer.getMainCamera().getPosition();
+        double distance=camera.distanceToSqr(shot.start());
+        if(distance>128*128 && camera.distanceToSqr(shot.start().add(new Vec3(shot.delta())))>96*96) return;
+        var beam=cn.starfall.blueprint.BlackDogWeapons.BEAM.get().create(level);
+        if(beam==null || !level.hasChunkAt(net.minecraft.core.BlockPos.containing(shot.start()))) return;
+        while(level.getEntity(localId)!=null) localId++;
+        beam.setId(localId++);
+        beam.moveTo(shot.start());
+        beam.configure(new Vec3(shot.delta()),shot.style());
+        level.addEntity(beam);
     }
     private static void vertex(VertexConsumer b,PoseStack p,Vec3 v,int color,float alpha){b.addVertex(p.last().pose(),(float)v.x,(float)v.y,(float)v.z).setColor((color>>16&255)/255f,(color>>8&255)/255f,(color&255)/255f,alpha);}
     public static void tube(VertexConsumer b,PoseStack p,Vec3 from,Vec3 to,double radius,int color,float alpha,int sides){

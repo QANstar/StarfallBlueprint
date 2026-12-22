@@ -14,19 +14,24 @@ public final class HarvestMenu extends AbstractContainerMenu {
     public final boolean light;
     private final Entity unit;
     private final Player owner;
-    private final SimpleContainerData values = new SimpleContainerData(6);
+    private final SimpleContainerData values = new SimpleContainerData(8);
+    private boolean manages() {
+        if (owner.level().isClientSide) return value(6)!=0;
+        return access(owner,unit) && (!(unit instanceof IndustrialMech small) || small.manages(owner));
+    }
     private final int start;
 
     public static void open(Player p, Entity unit) {
         if (!(p instanceof ServerPlayer server) || !access(p,unit)) return;
         server.openMenu(new SimpleMenuProvider((id,inv,user) -> new HarvestMenu(id,inv,unit),
-                Component.literal("机甲终端  /  采集设置")), buf -> buf.writeVarInt(unit.getId()));
+                Component.translatable("harvest.starfall_blueprint.title")), buf -> buf.writeVarInt(unit.getId()));
     }
     private static boolean access(Player p, Entity unit) {
         if (unit == null || !unit.isAlive() || p.isSpectator() || !p.mayBuild() || p.level()!=unit.level()
                 || p.distanceToSqr(unit)>64 || !p.level().mayInteract(p,unit.blockPosition())
                 || unit.isVehicle() && p.getVehicle()!=unit) return false;
-        return unit instanceof IndustrialMech || unit instanceof BestMechEntity m && m.canEditHardware(p);
+        return unit instanceof IndustrialMech small && (small.manages(p) || p.getVehicle()==unit)
+                || unit instanceof BestMechEntity m && m.canEditHardware(p);
     }
     public HarvestMenu(int id, Inventory inv, RegistryFriendlyByteBuf buf) {
         this(id,inv,inv.player.level().getEntity(buf.readVarInt()));
@@ -42,16 +47,21 @@ public final class HarvestMenu extends AbstractContainerMenu {
         Container tools=client ? new SimpleContainer(15) : light ? small.optics : large.rack();
         Container books=client ? new SimpleContainer(2) : light ? small.optics : large.optics;
         addSlot(new Slot(tools,light ? 0 : BestMechEntity.RACK_DRILL,12,30) {
-            public boolean mayPlace(ItemStack stack) { return !BestMechArms.key(stack).isEmpty(); }
+            public boolean mayPickup(Player p) { return p==owner && manages(); }
+            public boolean mayPlace(ItemStack stack) { return manages() && !BestMechArms.key(stack).isEmpty(); }
             public int getMaxStackSize() { return 1; }
         });
         addSlot(new Slot(books,light ? 1 : 0,116,30) {
-            public boolean mayPlace(ItemStack stack) { return MechHarvest.validBook(owner.level(),stack); }
+            public boolean mayPickup(Player p) { return p==owner && manages(); }
+            public boolean mayPlace(ItemStack stack) { return manages() && MechHarvest.validBook(owner.level(),stack); }
             public int getMaxStackSize() { return 1; }
         });
         if (light) {
             Container cargo=client ? new SimpleContainer(18) : small.cargo();
-            for (int i=0;i<18;i++) addSlot(new Slot(cargo,i,30+i%9*18,100+i/9*18));
+            for (int i=0;i<18;i++) addSlot(new Slot(cargo,i,30+i%9*18,100+i/9*18) {
+                public boolean mayPickup(Player p) { return p==owner && manages(); }
+                public boolean mayPlace(ItemStack stack) { return manages(); }
+            });
         }
         start=slots.size();
         int y=light ? 141 : 104;
@@ -61,6 +71,8 @@ public final class HarvestMenu extends AbstractContainerMenu {
     }
     private void sync() {
         if (owner.level().isClientSide) return;
+        values.set(6,manages()?1:0);
+        values.set(7,unit instanceof IndustrialMech lightUnit && lightUnit.shareSpan ? 1 : 0);
         if (unit instanceof IndustrialMech m) {
             values.set(0,m.chainMode); values.set(1,Math.min(m.span,m.maxSpan())); values.set(2,values.get(1));
             values.set(3,m.maxSpan()); values.set(4,ToolTierUpgrades.tier(m.optics.getItem(0))); values.set(5,90);
@@ -75,6 +87,11 @@ public final class HarvestMenu extends AbstractContainerMenu {
     @Override public boolean clickMenuButton(Player p,int action) {
         if (p.level().isClientSide || p.containerMenu!=this || !stillValid(p) || !getCarried().isEmpty()) return false;
         sync();
+        if (!manages() && !(action==0 && value(7)!=0)) return false;
+        if (action==5 && unit instanceof IndustrialMech small) {
+            small.shareSpan=!small.shareSpan;
+            sync(); return true;
+        }
         if (action==0 || action==1) {
             if (unit instanceof IndustrialMech m) m.span=value(1)%m.maxSpan()+1;
             else ((BestMechEntity)unit).cycleDigSize(action==0);
@@ -87,7 +104,7 @@ public final class HarvestMenu extends AbstractContainerMenu {
                     int count=0;
                     for (var stack:inv.items) if (stack.is(parts[i])) count+=stack.getCount();
                     if (count<costs[i]) {
-                        p.displayClientMessage(Component.literal("共振扫描材料不足，未消耗材料"),true);
+                        p.displayClientMessage(Component.translatable("harvest.starfall_blueprint.missing"),true);
                         return false;
                     }
                 }
@@ -105,7 +122,7 @@ public final class HarvestMenu extends AbstractContainerMenu {
         sync(); return true;
     }
     @Override public ItemStack quickMoveStack(Player p,int i) {
-        if (!stillValid(p) || i<0 || i>=slots.size()) return ItemStack.EMPTY;
+        if (!stillValid(p) || !manages() || i<0 || i>=slots.size()) return ItemStack.EMPTY;
         var slot=slots.get(i); var stack=slot.getItem(); var old=stack.copy();
         if (stack.isEmpty() || !slot.mayPickup(p)) return ItemStack.EMPTY;
         if (i<start ? !moveItemStackTo(stack,start,slots.size(),true) : !moveItemStackTo(stack,0,start,false)) return ItemStack.EMPTY;

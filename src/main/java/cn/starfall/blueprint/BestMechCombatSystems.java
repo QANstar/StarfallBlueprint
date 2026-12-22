@@ -109,7 +109,7 @@ public final class BestMechCombatSystems {
         Vec3 to=target.getEyePosition();
         if(!visible(from,to)) return false;
         for(var body:mech.level().getEntitiesOfClass(LivingEntity.class,new AABB(from,to).inflate(.3),e->e!=mech && e!=pilot && e!=target && e!=sourceBody && e.isAlive()))
-            if(body.getBoundingBox().inflate(.1).clip(from,to).isPresent()) return false;
+            if(!ShieldFire.passes(body,pilot,from,to) && body.getBoundingBox().inflate(.1).clip(from,to).isPresent()) return false;
         return true;
     }
     private boolean permitted(Player p, LivingEntity e) { return hostile(p,e) && mech.level().getWorldBorder().isWithinBounds(e.blockPosition()) && mech.level().mayInteract(p,e.blockPosition()); }
@@ -167,6 +167,7 @@ public final class BestMechCombatSystems {
         Vec3 result = end;
         for (var e : mech.level().getEntitiesOfClass(LivingEntity.class, new AABB(eye,end).inflate(.15),
                 e -> e != pilot && e != mech && e.isAlive() && !e.isSpectator())) {
+            if (ShieldFire.passes(e,pilot,eye,end)) continue;
             var hit = e.getBoundingBox().clip(eye,end);
             if (hit.isPresent() && eye.distanceToSqr(hit.get()) < eye.distanceToSqr(result)) result = hit.get();
         }
@@ -193,6 +194,7 @@ public final class BestMechCombatSystems {
         double nearest = eye.distanceToSqr(end);
         Vec3 impact = end;
         for (var e : mech.level().getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(.35), e -> e != mech && e != p && e.isAlive())) {
+            if (ShieldFire.passes(e,p,eye,end)) continue;
             var hit = e.getBoundingBox().inflate(.15).clip(eye, end);
             if (hit.isPresent() && eye.distanceToSqr(hit.get()) < nearest) {
                 nearest = eye.distanceToSqr(hit.get());
@@ -345,8 +347,9 @@ public final class BestMechCombatSystems {
         double nearest = eye.distanceToSqr(end);
         Vec3 impact = end;
         double hitPad = MELEE.equals(w) ? 0.55 : 0.1;
-        // Every living body stops the ray, including friends: shots never tunnel through allies.
+        // Ordinary allies still obstruct fire. Only an outward shot through an allied shield is exempt.
         for (var e : mech.level().getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(MELEE.equals(w) ? 0.85 : .3), e -> e != mech && e != p && e.isAlive())) {
+            if (!MELEE.equals(w) && ShieldFire.passes(e,p,eye,end)) continue;
             var hit = e.getBoundingBox().inflate(hitPad).clip(eye, end);
             if (hit.isPresent() && eye.distanceToSqr(hit.get()) < nearest) { nearest = eye.distanceToSqr(hit.get()); target = e; impact = hit.get(); }
         }
@@ -387,11 +390,13 @@ public final class BestMechCombatSystems {
         if (target != null && permitted(p, target) && (mech.hasUpgrade(BestMechProgression.FIRE_CONTROL) || tianpu))
             for (var marked : mech.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(6), e -> permitted(p, e) && visible(mech.getEyePosition(), e.getEyePosition())))
                 marked.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 100, 0));
-        if (MACHINE_GUN.equals(w) && mech.level() instanceof ServerLevel world) {
+        if (MACHINE_GUN.equals(w) && mech.level() instanceof ServerLevel) {
             BestMechSounds.weapon(mech, w);
             int style = target != null ? BlackDogBeam.TRACER_HIT : block.getType() == HitResult.Type.BLOCK
                     ? BlackDogBeam.TRACER_BLOCK : BlackDogBeam.TRACER_MISS;
-            BlackDogWeapons.beam(world, muzzlePosition(p,w), impact, style);
+            var start=muzzlePosition(p,w);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(mech,
+                    new BlackDogNetworking.Tracer(start,impact.subtract(start).toVector3f(),style));
         } else shotEffect(w, p, impact, false);
         return true;
     }
@@ -426,6 +431,7 @@ public final class BestMechCombatSystems {
         var struck = new java.util.HashSet<LivingEntity>();
         Vec3 impact = end;
         for (var e : mech.level().getEntitiesOfClass(LivingEntity.class, new AABB(muzzle, end).inflate(pad), e -> damageAllowed(p, e, true))) {
+            if (ShieldFire.passes(e,p,muzzle,end)) continue;
             var hit = e.getBoundingBox().inflate(pad).clip(muzzle, end);
             if (hit.isEmpty() || !visible(hit.get(), e.getBoundingBox().getCenter())) continue;
             if (muzzle.distanceToSqr(hit.get()) < muzzle.distanceToSqr(impact)) impact = hit.get();

@@ -84,6 +84,9 @@ public final class BestMechCarryGameTests {
         book.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH),1);
         p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.COAL));
         m.mobInteract(p,InteractionHand.MAIN_HAND);
+        h.assertTrue(!new cn.starfall.blueprint.HarvestMenu(2,p.getInventory(),m).stillValid(p),"Unclaimed unit requires first driver");
+        h.assertTrue(p.startRiding(m,true),"Claim legacy unit as driver");
+        p.stopRiding(); p.setPos(m.position());
         var menu = new cn.starfall.blueprint.HarvestMenu(1,p.getInventory(),m);
         p.containerMenu=menu;
         p.getInventory().add(CatalogueContent.stack("board",4));
@@ -195,6 +198,107 @@ public final class BestMechCarryGameTests {
     }
 
     @GameTest(template = "combat_arena")
+    public static void tandemOwnerAndCrew(GameTestHelper h) {
+        var unit=BestMechs.INDUSTRIAL.get().create(h.getLevel());
+        var owner=rider(h); var crew=rider(h);
+        unit.setPos(h.absolutePos(new BlockPos(3,1,3)).getCenter());
+        h.getLevel().addFreshEntity(unit);
+        owner.setPos(unit.position()); crew.setPos(unit.position());
+        h.assertTrue(owner.startRiding(unit,true) && crew.startRiding(unit,true),"Both seats occupied");
+        var a=new cn.starfall.blueprint.HarvestMenu(11,owner.getInventory(),unit);
+        var b=new cn.starfall.blueprint.HarvestMenu(12,crew.getInventory(),unit);
+        owner.containerMenu=a; crew.containerMenu=b;
+        h.assertTrue(a.value(6)==1 && b.value(6)==0 && b.stillValid(crew),"Only owner edits equipment");
+        for(int i=0;i<20;i++) h.assertTrue(!b.getSlot(i).mayPickup(crew),"Crew cannot withdraw slot "+i);
+        h.assertTrue(!b.clickMenuButton(crew,0) && !b.clickMenuButton(crew,5),"Crew cannot self-authorize");
+        h.assertTrue(a.clickMenuButton(owner,5) && b.clickMenuButton(crew,0),"Crew can adjust authorized size");
+        h.assertTrue(!b.clickMenuButton(crew,2),"Sharing size does not share research");
+        crew.stopRiding(); h.assertTrue(!b.stillValid(crew),"Dismount revokes crew access");
+        h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void collectorMigrationIsIdempotent(GameTestHelper h) {
+        var mech=BestMechs.COMBAT_TYPE.get().create(h.getLevel());
+        var old=cn.starfall.blueprint.CatalogueContent.stack("best_mech_excavator_arm",1);
+        var heavy=cn.starfall.blueprint.CatalogueContent.stack("best_mech_heavy_drill_arm",1);
+        mech.rack().setItem(7,old.copy()); mech.rack().setItem(8,heavy.copy());
+        var tag=mech.stateTag(); tag.remove("UnifiedCollector");
+        mech.loadState(tag); mech.loadState(mech.stateTag());
+        h.assertTrue(mech.rack().getItem(6).is(heavy.getItem()) && mech.cargo().countItem(old.getItem())==1,"Strongest mounted, spare returned once");
+        h.assertTrue(mech.rack().getItem(7).isEmpty() && mech.rack().getItem(8).isEmpty(),"No duplicate legacy stacks");
+        h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void strictShieldAccess(GameTestHelper h) {
+        var f=fixture(h);
+        var state=f.mech.stateTag(); state.putBoolean("ShieldTeamOnly",true); f.mech.loadState(state);
+        f.mech.selectGear(f.pilot,2,BestPilotLayout.SHIELD);
+        var from=f.mech.position().add(0,1,-3); var to=from.add(0,0,10);
+        var other=rider(h); other.setPos(from);
+        h.assertTrue(f.mech.shielding() && f.mech.stateTag().getBoolean("ShieldTeamOnly"),"Strict shield policy persisted");
+        h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to),"Unaffiliated shooter denied");
+        h.assertTrue(cn.starfall.blueprint.ShieldFire.passes(f.mech,f.pilot,from,to),"Pilot retains outbound fire");
+        h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void alliedArrowCrossesOnlyOutwards(GameTestHelper h) {
+        var f=fixture(h);
+        f.mech.selectGear(f.pilot,2,BestPilotLayout.SHIELD);
+        var ally=rider(h);
+        var from=f.mech.position().add(0,1,-3);
+        var to=from.add(0,0,10);
+        ally.setPos(from);
+        h.assertTrue(cn.starfall.blueprint.ShieldFire.passes(f.pilot,ally,from,to),"Crew does not intercept allied fire");
+        h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,ally,to,from),"No inbound exemption");
+        h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,f.target,from,to),"Hostile shots still collide");
+        var arrow=EntityType.ARROW.create(h.getLevel());
+        arrow.setOwner(ally);
+        arrow.setPos(from);
+        arrow.setDeltaMovement(0,0,1.6);
+        int energy=f.mech.energy();
+        float hp=f.target.getHealth();
+        for(int i=0;i<7 && arrow.isAlive();i++) arrow.tick();
+        h.assertTrue(f.target.getHealth()<hp && f.mech.energy()==energy,"Arrow reaches exterior target without shield drain");
+        var fast=EntityType.ARROW.create(h.getLevel());
+        fast.setOwner(ally); fast.setPos(from); fast.setDeltaMovement(0,0,12);
+        f.target.invulnerableTime=0; hp=f.target.getHealth();
+        fast.tick();
+        h.assertTrue(f.target.getHealth()<hp && f.mech.energy()==energy,"Same-tick shield and exterior target collision");
+        var wall=net.minecraft.core.BlockPos.containing(from.add(0,0,5));
+        h.getLevel().setBlockAndUpdate(wall,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        var blocked=EntityType.ARROW.create(h.getLevel());
+        blocked.setOwner(ally); blocked.setPos(from); blocked.setDeltaMovement(0,0,12); blocked.tick();
+        h.assertTrue(blocked.getZ()<wall.getZ()+1 && f.mech.energy()==energy,"Same-tick cover still stops arrows");
+        f.mech.toggleWeaponMode(f.pilot);
+        h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,ally,from,to),"Lowered shield restores normal collision");
+        h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void shieldContactRespectsObstacles(GameTestHelper h) {
+        var f=fixture(h);
+        f.mech.selectGear(f.pilot,2,BestPilotLayout.SHIELD);
+        var wall=f.mech.blockPosition().offset(0,0,3);
+        h.getLevel().setBlockAndUpdate(wall,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        var cow=EntityType.COW.create(h.getLevel());
+        cow.setPos(f.mech.position().add(2,0,5));
+        h.getLevel().addFreshEntity(cow);
+        var other=EntityType.ZOMBIE.create(h.getLevel());
+        other.setPos(f.mech.position().add(-2,0,5));
+        h.getLevel().addFreshEntity(other);
+        float hp=f.target.getHealth();
+        h.assertTrue(f.mech.startShieldRush(f.pilot,40),"Rush available");
+        h.assertTrue(f.target.getHealth()==hp && cow.getHealth()==cow.getMaxHealth(),"Wall and neutral protected");
+        h.assertTrue(other.getHealth()<other.getMaxHealth(),"Adjacent unobstructed enemy hit");
+        h.getLevel().removeBlock(wall,false);
+        f.mech.cancelShieldRush(true);
+        h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
     public static void directionalShieldAndEngineeringPermissions(GameTestHelper h) {
         var f = fixture(h);
         f.mech.selectGear(f.pilot, 2, BestPilotLayout.SHIELD);
@@ -212,18 +316,32 @@ public final class BestMechCarryGameTests {
         h.assertTrue(f.mech.toggleWeaponMode(f.pilot) && !f.mech.shielding(), "R key toggles shield off");
         h.assertTrue(f.mech.toggleWeaponMode(f.pilot) && f.mech.shielding(), "R key toggles shield back on");
         f.target.setPos(f.mech.position().add(0, 0, 3.2));
+        // Keep the target alive through the 20 damage bash and several contact hits.
+        f.target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+        f.target.setHealth(100);
         float targetHp = f.target.getHealth();
         h.assertTrue(f.mech.shieldBash(f.pilot) && f.target.getHealth() < targetHp, "Left-click shield bash damages frontal target");
         f.target.setPos(f.mech.position().add(0, 0, 5.2));
+        f.target.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         float rushHp = f.target.getHealth();
         h.assertTrue(f.mech.startShieldRush(f.pilot, 40) && f.mech.shieldRushing(), "Right-click rush starts");
-        for (int i = 0; i < 8; i++) {
+        h.assertTrue(f.target.getHealth() < rushHp, "Rush damages on initial contact");
+        rushHp = f.target.getHealth();
+        for (int i = 1; i <= 8; i++) {
             f.mech.tick();
+            float hpAfter = f.target.getHealth();
+            h.assertTrue(i % 3 == 0 ? hpAfter < rushHp : hpAfter == rushHp, "Unexpected contact damage at rush tick " + i);
+            rushHp = hpAfter;
             f.target.tick();
         }
-        h.assertTrue(f.target.getHealth() <= rushHp - 15f, "Rush deals continuous contact damage while bulldozing");
+        f.target.setPos(f.mech.position().add(12,0,0));
+        for (int i = 0; i < 3; i++) f.mech.tick();
+        h.assertTrue(f.target.getHealth() == rushHp, "No further damage after leaving the shield");
         f.mech.cancelShieldRush(true);
         h.assertTrue(!f.mech.shieldRushing(), "Rush cancels immediately on demand");
+        f.target.setPos(f.mech.position().add(0,0,4));
+        f.mech.tick();
+        h.assertTrue(f.target.getHealth() == rushHp, "Cancelled rush cannot hit a returning target");
         f.target.setPos(f.mech.position().add(0,0,-4));
         h.assertTrue(f.mech.hurt(sources.mobAttack(f.target), 10) && f.mech.getHealth() < hp, "Back exposed");
         var eng = BestMechs.TYPE.get().create(h.getLevel());

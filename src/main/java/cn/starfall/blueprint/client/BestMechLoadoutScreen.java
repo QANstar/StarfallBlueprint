@@ -39,7 +39,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     private static final String[] DRONE_SHORT = {"攻击", "防御", "维护", "治疗"};
     private float previewYaw = 32f;
     private boolean draggingPreview, packing, lastRackMode, settings;
-    private HangarIcon friendly, terrain, hudStyle, collector;
+    private HangarIcon friendly, terrain, hudStyle, collector, shieldAccess;
     private final HangarIcon[] droneToggles = new HangarIcon[4];
     static boolean renderingPreview;
     private int editing = -1;
@@ -81,7 +81,8 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
                 droneToggles[i] = button(bx, by, 124, DRONE, DRONE_NAMES[i], () -> send(BestMechLoadoutMenu.ACTION_DRONE_BASE + idx));
                 droneToggles[i].setHeight(18);
             }
-            collector=button(24,198,172,CONTROL,"相位采集设置",()->send(26));
+            collector=button(24,198,93,CONTROL,"采集设置",()->send(26));
+            shieldAccess=button(120,198,80,CONTROL,"穿盾权限",()->send(27));
             button(202,198,78,BACK,"返回终端",()->view(-1,false)).selected=true;
         } else if (editing>=0) {
             for (int i=0;i<9;i++) {
@@ -321,8 +322,10 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             StarfallUi.divider(g,x+24,y+134,256);
             g.drawString(font,"无人机开关",x+24,y+140,CYAN,false);
             g.drawString(font,"关闭后对应无人机收回停用",x+96,y+140,MUTED,false);
-            collector.active=access;
-            collector.setMessage(Component.literal("相位采集设置  ·  "+mech.digWidth()+"×"+mech.digLength()));
+            collector.active=shieldAccess.active=access;
+            shieldAccess.setMessage(Component.literal(mech.shieldTeamOnly()?"穿盾:队伍":"穿盾:协作"));
+            shieldAccess.hint(Component.literal("队伍：仅同队可从盾后射出。协作：关闭友伤时也允许双方无队伍。"));
+            collector.setMessage(Component.literal("采集 "+mech.digWidth()+"×"+mech.digLength()));
             collector.hint(Component.literal("相位采集器 · 范围、共振扫描与附魔书"));
         } else if (packing) {
             frame(g,font,x+44,y+72,216,100,"BEST");

@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "cn.starfall.blueprint.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": ["ProjectileShieldMixin"],
   "client": [
     "client.EntityRenderDispatcherMixin",
     "client.GameRendererMixin"

@@ -143,7 +143,7 @@ public final class BestMechOverlayRenderer {
         int pulse = mech.shieldPulseSynced();
         int chargeRaw = mech.shieldChargeSynced();
         double lunge = 0.0;
-        if (pulse > 0) {
+        if (pulse > 0 && chargeRaw<=100) {
             double t = Mth.clamp(1.0 - (pulse - partial) / 10.0, 0.0, 1.0);
             lunge = Math.sin(Math.pow(t, 0.55) * Math.PI) * 1.65;
         }
@@ -176,6 +176,8 @@ public final class BestMechOverlayRenderer {
         float flash = Math.max(bashFlash, blockFlash);
 
         float baseAlpha = firstPerson ? 0.11f : 0.26f;
+        if (mech.energy()<3500 && !(mech.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player pilot && pilot.isCreative()))
+            baseAlpha *= .72f+.28f*(float)Math.sin(time*.56);
         float bodyAlpha = Math.min(firstPerson ? 0.28f : 0.52f, baseAlpha + chargeFrac * 0.10f + flash * 0.22f);
         float edgeAlpha = Math.min(firstPerson ? 0.36f : 0.62f, bodyAlpha * 1.42f);
         int coreColor = bashFlash > 0.25f ? 0x9cf8ff : rushing ? 0x62ecff : blockFlash > 0.2f ? 0x7ef2ff : 0x2aa8ef;
@@ -226,6 +228,23 @@ public final class BestMechOverlayRenderer {
         final int segments = 24;
         var matrix = pose.last().pose();
         double waveH = 0.12 + ((time * (rushing ? 0.08 : 0.025)) % 0.76);
+        if (blockFlash>0) {
+            int hit=mech.shieldHit();
+            double x=((hit&2047)/1000d-1)*halfW, y=((hit>>>11)&1023)*h/1000d;
+            double radius=(.26+1-blockFlash)*((hit&(1<<21))!=0 ? 1.9 : 1);
+            Vec3[] ring=new Vec3[6];
+            for(int i=0;i<6;i++) {
+                double a=i*Math.PI/3;
+                double side=Math.clamp((x+radius*Math.cos(a))/halfW,-.99,.99);
+                ring[i]=shieldArcPoint(origin,fwd,right,Math.asin(side)*2/Math.PI,fwdBase,bowDepth,halfW)
+                        .add(0,Math.clamp(y+radius*Math.sin(a),.1*h,h),0);
+            }
+            for(int i=0;i<6;i++) {
+                Vec3 p=ring[i], q=ring[(i+1)%6];
+                Vec3 normal=q.subtract(p).cross(fwd).normalize().scale(.09);
+                shieldQuad(buf,matrix,p,q,q.add(normal),p.add(normal),0xffffff,blockFlash,0x82eaff,.14f*blockFlash);
+            }
+        }
         float waveAlpha = Math.min(0.75f, (firstPerson ? 0.12f : 0.24f) + chargeFrac * 0.24f + flash * 0.35f);
 
         for (int i = 0; i < segments; i++) {

@@ -87,6 +87,8 @@ public final class BestMechEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> SHIELD_ENABLED = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> SHIELD_CHARGE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SHIELD_PULSE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> SHIELD_HIT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> TEAM_ONLY = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> REPAIR_BEAMING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<org.joml.Vector3f> REPAIR_END = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.VECTOR3);
     private static final EntityDataAccessor<Integer> REPAIR_TARGET = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
@@ -110,7 +112,7 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean engineeringCapable() { return !BestMechProgression.COMBAT.equals(platformType()); }
     private boolean enhancedDigging() {
         return engineeringCapable() && (hasUpgrade(BestMechProgression.ENGINEERING_EXTENSION)
-                || hasUpgrade(BestMechProgression.ZHENYUAN) || (supportsAreaTools() && (hasRack(RACK_HEAVY_DRILL) || hasRack(RACK_HEAVY_EXCAVATOR))));
+                || hasUpgrade(BestMechProgression.ZHENYUAN) || (supportsAreaTools() && (rackMask() & (1<<RACK_SIZE))!=0));
     }
     final SimpleContainer optics = new SimpleContainer(1);
     int chainMode() { return entityData.get(CHAIN_MODE); }
@@ -187,6 +189,8 @@ public final class BestMechEntity extends PathfinderMob {
         builder.define(SHIELD_ENABLED, true);
         builder.define(SHIELD_CHARGE, 0);
         builder.define(SHIELD_PULSE, 0);
+        builder.define(SHIELD_HIT, 0);
+        builder.define(TEAM_ONLY,false);
         builder.define(REPAIR_TARGET, -1);
         builder.define(TUBES, 0);
         builder.define(RAIL_DELAY, 38);
@@ -325,6 +329,7 @@ public final class BestMechEntity extends PathfinderMob {
         if (level().isClientSide) return entityData.get(RACK_MASK);
         int mask = 0;
         for (int i = 0; i < RACK_SIZE; i++) if (!rack.getItem(i).isEmpty()) mask |= (1 << i);
+        if(BestMechArms.areaWork(BestMechArms.key(rack.getItem(RACK_DRILL)))) mask |= 1<<RACK_SIZE;
         return mask;
     }
     public boolean hasRack(int slot) { return slot >= 0 && slot < RACK_SIZE && (rackMask() & (1 << slot)) != 0; }
@@ -443,10 +448,8 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public int effectiveArmTier() {
         int best = hasUpgrade(BestMechProgression.ZHENYUAN) ? ToolTierUpgrades.NETHERITE : enhancedDigging() ? ToolTierUpgrades.DIAMOND : ToolTierUpgrades.IRON;
-        for (int i=RACK_DRILL; i<=RACK_HEAVY_EXCAVATOR; i++) {
-            var stack = rack.getItem(i);
-            if (!BestMechArms.key(stack).isEmpty()) best = Math.max(best, ToolTierUpgrades.tier(stack));
-        }
+        var stack = rack.getItem(RACK_DRILL);
+        if (!BestMechArms.key(stack).isEmpty()) best = Math.max(best, ToolTierUpgrades.tier(stack));
         return best;
     }
     public boolean handToolsOut() { return entityData.get(ACTIVE_GEAR) >= 9; }
@@ -554,7 +557,8 @@ public final class BestMechEntity extends PathfinderMob {
                 && (player.getVehicle() == this || distanceToSqr(player) <= 64);
     }
     public boolean canEditHardware(Player player) {
-        return canAccessLoadout(player) && !workbenchServiceCommit && level().mayInteract(player, blockPosition());
+        return canAccessLoadout(player) && (!isVehicle() || getControllingPassenger()==player)
+                && !player.isSpectator() && player.mayBuild() && !workbenchServiceCommit && level().mayInteract(player, blockPosition());
     }
     void guiSetHardwareSlot(int slot, String key, int count, Player player) {
         if (!canEditHardware(player)) return;
@@ -1234,6 +1238,8 @@ public final class BestMechEntity extends PathfinderMob {
             entry.put("Item", cargo.getItem(i).save(registryAccess())); items.add(entry);
         }
         tag.put("Cargo", items);
+        tag.putBoolean("UnifiedCollector",true);
+        tag.putBoolean("ShieldTeamOnly",shieldTeamOnly());
         tag.putUUID("MechId",mechId);
         if(engineeringSource!=null) tag.putUUID("EngineeringSource",engineeringSource);
         if(combatSource!=null) tag.putUUID("CombatSource",combatSource);
@@ -1275,6 +1281,8 @@ public final class BestMechEntity extends PathfinderMob {
             // Only active cargo cells belong to this configured platform.
             if(slot >= 0 && slot < cargoSlots() && !(stack.getItem() instanceof BestMechItem)) cargo.setItem(slot, stack);
         }
+        migrateCollector(!tag.getBoolean("UnifiedCollector"));
+        entityData.set(TEAM_ONLY,tag.getBoolean("ShieldTeamOnly"));
         entityData.set(HEAT, Math.clamp(tag.getInt("Heat"), 0, MAX_HEAT)); entityData.set(WEAR, Math.clamp(tag.getInt("Wear"), 0, MAX_WEAR));
         entityData.set(ISOLATED, false); entityData.set(LOCKED, tag.getBoolean("ThermalLock") || heat() >= MAX_HEAT);
         entityData.set(SUPPORT_DEPLOYED, !hasUpgrade(BestMechProgression.ZHENYUAN) && supportsParkingSupport() && tag.getBoolean("SupportDeployed"));
@@ -1490,6 +1498,30 @@ public final class BestMechEntity extends PathfinderMob {
     void hurtOccupant(DamageSource source, float damage) {
         if (!duplicateImpact(source, true)) hurtHull(source, damage);
     }
+    /** Preserve components. Overflow remains in legacy slots until there is free cargo space. */
+    private void migrateCollector(boolean chooseActive) {
+        int strongest=RACK_DRILL, score=-1;
+        if(chooseActive) for(int i=RACK_DRILL;i<=RACK_HEAVY_EXCAVATOR;i++) {
+            var part=rack.getItem(i);
+            String key=BestMechArms.key(part);
+            if(key.isEmpty()) continue;
+            int rank=ToolTierUpgrades.tier(part)*2+(BestMechArms.areaWork(key)?1:0);
+            if(rank>score) { score=rank; strongest=i; }
+        }
+        if(strongest!=RACK_DRILL) {
+            var old=rack.removeItemNoUpdate(RACK_DRILL);
+            rack.setItem(RACK_DRILL,rack.removeItemNoUpdate(strongest));
+            rack.setItem(strongest,old);
+        }
+        for(int i=RACK_EXCAVATOR;i<=RACK_HEAVY_EXCAVATOR;i++) {
+            if(BestMechArms.key(rack.getItem(i)).isEmpty()) continue;
+            for(int j=0;j<cargoSlots();j++) if(cargo.getItem(j).isEmpty()) {
+                cargo.setItem(j,rack.removeItemNoUpdate(i)); break;
+            }
+        }
+        syncRackMask();
+    }
+
     public boolean shieldSelected() { return entityData.get(ACTIVE_GEAR) == BestPilotLayout.SHIELD; }
     public boolean shieldEnabled() { return entityData.get(SHIELD_ENABLED); }
     public boolean shieldRaised() {
@@ -1505,6 +1537,9 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean shieldRushing() { return shieldChargeSynced() > 100; }
     /** Positive 1..8 = bash lunge animation; negative -6..-1 = block impact flash. */
     public int shieldPulseSynced() { return entityData.get(SHIELD_PULSE); }
+    public int shieldHit() { return entityData.get(SHIELD_HIT); }
+    public boolean shieldTeamOnly() { return entityData.get(TEAM_ONLY); }
+    void toggleShieldTeam() { entityData.set(TEAM_ONLY,!shieldTeamOnly()); }
 
     private void tickShield(Player pilot, boolean left, boolean right) {
         if (!shielding() || supportDeployed()) {
@@ -1577,15 +1612,31 @@ public final class BestMechEntity extends PathfinderMob {
                 || !target.isAlive() || target.isSpectator() || target.isInvulnerable()) return false;
         if (!level().hasChunkAt(target.blockPosition()) || !level().getWorldBorder().isWithinBounds(target.blockPosition())
                 || !level().mayInteract(pilot, target.blockPosition())) return false;
-        if (target instanceof Player || target instanceof net.minecraft.world.entity.TamableAnimal
-                || isAlliedTo(target) || pilot.isAlliedTo(target)) {
-            return combatSystems.damageAllowed(pilot, target, true);
-        }
-        return true;
+        if (!combatSystems.damageAllowed(pilot,target,true)) return false;
+        Vec3 hit = target.getBoundingBox().getCenter();
+        Vec3 start = new Vec3(getX(), Math.clamp(hit.y,getY()+.2,getY()+getBbHeight()), getZ());
+        return level().clip(new net.minecraft.world.level.ClipContext(start,hit,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,this))
+                .getType()==net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    private static double shieldMobility(LivingEntity e) {
+        if (e instanceof FurnaceWarden || e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) return 0;
+        if (e instanceof BestMechEntity) return .18;
+        if (e instanceof net.minecraft.world.entity.boss.wither.WitherBoss) return .08;
+        return Math.min(1, 3.0 / Math.max(1,e.getBbWidth()*e.getBbHeight()))
+                * (1-Math.clamp(e.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE),0,1));
+    }
+
+    private static void shieldPush(LivingEntity target, Vec3 forward, double speed, double lift) {
+        double factor = shieldMobility(target);
+        if (factor <= 0) return;
+        target.push(forward.x*speed*factor,lift*factor,forward.z*speed*factor);
+        target.hurtMarked=true;
     }
 
     public boolean shieldBash(Player pilot) {
-        if (level().isClientSide || !shielding() || shieldBashCooldown > 0 || shieldRushTicks > 0) return false;
+        if (level().isClientSide || pilot!=getControllingPassenger() || !shielding() || shieldBashCooldown > 0 || shieldRushTicks > 0) return false;
         boolean creative = pilot.isCreative();
         int cost = creative ? 0 : 1200;
         if (!creative && !ready(cost)) return false;
@@ -1606,11 +1657,10 @@ public final class BestMechEntity extends PathfinderMob {
             Vec3 delta = e.getBoundingBox().getCenter().subtract(center);
             double ahead = delta.x * fwd.x + delta.z * fwd.z;
             double lateral = Math.abs(delta.x * right.x + delta.z * right.z);
-            if (ahead < -0.4 || ahead > maxFwd + e.getBbWidth() * 0.5 || lateral > halfW + e.getBbWidth() * 0.6) continue;
+            if (ahead <= 0 || ahead > w*1.22+1.65 + e.getBbWidth() * 0.5 || lateral > halfW + e.getBbWidth() * 0.5) continue;
             e.invulnerableTime = 0;
             e.hurt(damageSources().playerAttack(pilot), dmg);
-            e.push(fwd.x * 1.65, 0.46, fwd.z * 1.65);
-            e.hurtMarked = true;
+            shieldPush(e,fwd,1.65,.46);
             e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 36, 1));
         }
         level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
@@ -1637,7 +1687,7 @@ public final class BestMechEntity extends PathfinderMob {
     }
 
     public boolean startShieldRush(Player pilot, int duration) {
-        if (level().isClientSide || !shielding() || supportDeployed()) return false;
+        if (level().isClientSide || pilot!=getControllingPassenger() || !shielding() || supportDeployed() || shieldRushTicks>0) return false;
         boolean creative = pilot.isCreative();
         int cost = creative ? 0 : 2000;
         if (!creative && !ready(cost)) return false;
@@ -1676,7 +1726,7 @@ public final class BestMechEntity extends PathfinderMob {
         Vec3 fwd = Vec3.directionFromRotation(0, getYRot()).normalize();
         Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
         double w = getBbWidth(), h = getBbHeight();
-        double halfW = w * 1.38;
+        double halfW = w * 1.32;
         double shieldFrontDist = w * 1.24;
         double maxFwd = shieldFrontDist + 3.2;
         Vec3 center = position();
@@ -1690,11 +1740,15 @@ public final class BestMechEntity extends PathfinderMob {
             Vec3 rel = e.getBoundingBox().getCenter().subtract(center);
             double ahead = rel.x * fwd.x + rel.z * fwd.z;
             double lat = rel.x * right.x + rel.z * right.z;
-            if (ahead < -1.5 || ahead > maxFwd + e.getBbWidth() * 0.6 || Math.abs(lat) > halfW + e.getBbWidth() * 0.6) continue;
+            double radius=e.getBbWidth()*.5;
+            double arc=w*(.86+.36*Math.sqrt(Math.max(0,1-lat*lat/(halfW*halfW))))+.55;
+            // Sweep the last movement step as well as the current shield surface.
+            if (ahead<=0 || ahead < arc-1.85-radius || ahead > arc+.55+radius || Math.abs(lat)>halfW+radius) continue;
             // Deal continuous contact damage FIRST, then override vanilla knockback so targets stay pinned on the shield instead of flying out of range!
-            int last = shieldRushHits.getOrDefault(e.getId(), Integer.MIN_VALUE);
-            if (tickCount - last >= 3) {
-                shieldRushHits.put(e.getId(), tickCount);
+            // The rush countdown decreases once per active tick. A new target takes damage immediately.
+            Integer previousRemaining = shieldRushHits.get(e.getId());
+            if (previousRemaining == null || previousRemaining - shieldRushTicks >= 3) {
+                shieldRushHits.put(e.getId(), shieldRushTicks);
                 e.invulnerableTime = 0;
                 e.hurt(damageSources().playerAttack(pilot), dmg);
                 level().playSound(null, e.blockPosition(), net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_CRIT,
@@ -1705,15 +1759,16 @@ public final class BestMechEntity extends PathfinderMob {
                     server.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, c.x, c.y, c.z, 6, .35, .35, .35, .15);
                 }
             }
-            if (e.isAlive()) {
+            double mobility=shieldMobility(e);
+            if (e.isAlive() && mobility>0) {
                 double lateralPull = Math.clamp(-lat * 0.08, -0.22, 0.22);
                 double vy = Math.clamp(e.getDeltaMovement().y, -0.15, 0.14);
-                e.setDeltaMovement(fwd.x * carrySpeed + right.x * lateralPull, vy, fwd.z * carrySpeed + right.z * lateralPull);
+                e.setDeltaMovement((fwd.x * carrySpeed + right.x * lateralPull)*mobility, vy, (fwd.z * carrySpeed + right.z * lateralPull)*mobility);
                 e.hurtMarked = true;
-                double targetAhead = shieldFrontDist + e.getBbWidth() * 0.45;
+                double targetAhead = arc + e.getBbWidth() * 0.45;
                 if (ahead < targetAhead) {
-                    double shift = Math.min(targetAhead - ahead, 1.4);
-                    e.move(MoverType.SHULKER_BOX, fwd.scale(shift).add(0, 0.08, 0));
+                    double shift = Math.min(targetAhead - ahead, 1.4)*mobility;
+                    e.move(MoverType.SHULKER_BOX, fwd.scale(shift).add(0, 0.08*mobility, 0));
                 }
             }
         }
@@ -1739,9 +1794,8 @@ public final class BestMechEntity extends PathfinderMob {
             Vec3 rel = e.getBoundingBox().getCenter().subtract(center);
             double ahead = rel.x * fwd.x + rel.z * fwd.z;
             double lat = Math.abs(rel.x * right.x + rel.z * right.z);
-            if (ahead < -1.0 || ahead > maxFwd || lat > halfW + 0.6) continue;
-            e.push(fwd.x * 1.25, 0.35, fwd.z * 1.25);
-            e.hurtMarked = true;
+            if (!shieldRushHits.containsKey(e.getId()) || ahead<=0 || ahead > maxFwd || lat > halfW + 0.6) continue;
+            shieldPush(e,fwd,1.25,.35);
         }
     }
 
@@ -1758,11 +1812,20 @@ public final class BestMechEntity extends PathfinderMob {
             Vec3 rel = e.position().subtract(center);
             double ahead = rel.x * fwd.x + rel.z * fwd.z;
             double lat = Math.abs(rel.x * right.x + rel.z * right.z);
-            if (ahead < -0.5 || ahead > maxFwd || lat > halfW + 0.6) continue;
+            if (!shieldRushHits.containsKey(e.getId()) || ahead<=0 || ahead > maxFwd || lat > halfW + 0.6) continue;
             e.invulnerableTime = 0;
             e.hurt(damageSources().playerAttack(pilot), dmg);
-            e.push(fwd.x * 1.1, 0.42, fwd.z * 1.1);
-            e.hurtMarked = true;
+            shieldPush(e,fwd,1.1,.42);
+        }
+        if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+            var ground=server.getBlockState(blockPosition().below());
+            for(int i=0;i<12;i++) {
+                double a=i*Math.PI/6;
+                var point=center.add(Math.cos(a)*3,.25,Math.sin(a)*3);
+                server.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD,point.x,point.y,point.z,3,.3,.08,.3,.12);
+                if(!ground.isAir()) server.sendParticles(new net.minecraft.core.particles.BlockParticleOption(
+                        net.minecraft.core.particles.ParticleTypes.BLOCK,ground),point.x,point.y,point.z,4,.3,.2,.3,.15);
+            }
         }
         level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_LAND,
                 net.minecraft.sounds.SoundSource.PLAYERS, 0.75f, 0.68f);
@@ -1790,7 +1853,13 @@ public final class BestMechEntity extends PathfinderMob {
                     net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 0.95f + random.nextFloat() * 0.2f);
             if (level() instanceof net.minecraft.server.level.ServerLevel server) {
                 Vec3 fwd = Vec3.directionFromRotation(0, getYRot());
-                Vec3 hitPos = position().add(fwd.scale(getBbWidth() * 0.72)).add(0, getBbHeight() * 0.55, 0);
+                Vec3 right=new Vec3(-fwd.z,0,fwd.x);
+                Vec3 local=origin.subtract(position());
+                double side=Math.clamp(local.dot(right)/(getBbWidth()*1.32),-.95,.95);
+                double height=Math.clamp(local.y/getBbHeight(),.12,.98);
+                entityData.set(SHIELD_HIT, (int)((side+1)*1000) | ((int)(height*1000)<<11) | (damage>=20 ? 1<<21 : 0));
+                Vec3 hitPos = position().add(fwd.scale(getBbWidth()*(.86+.36*Math.sqrt(1-side*side))))
+                        .add(right.scale(side*getBbWidth()*1.32)).add(0,height*getBbHeight(),0);
                 server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, hitPos.x, hitPos.y, hitPos.z, 10, .45, .5, .45, .14);
             }
         }
@@ -1838,7 +1907,7 @@ public final class BestMechEntity extends PathfinderMob {
         return Component.literal("工程机甲 · " + energy() + "/" + capacity() + " XH · 热 " + heat() + "/1000 · 磨损 " + wear() + "/2400 · 结构 "
                 + hullHealth() + "/" + getMaxHealth() + " · " + (isolated() ? "已隔离" : "已接通") + (entityData.get(LOCKED) ? " · 热锁定（400恢复）" : "")
                 + " · 工时 " + workTicks + "/100 · 相位采集器冷却 " + drillCooldown + "/" + Math.max(20, Math.max(workCooldown(), drillCooldown)) + "t")
-                .append(Component.literal(" · 扩展槽 " + Integer.bitCount(rackMask()) + "/" + RACK_SIZE))
+                .append(Component.literal(" · 扩展槽 " + Integer.bitCount(rackMask() & ((1<<RACK_SIZE)-1)) + "/" + RACK_SIZE))
                 .append(Component.literal(" · ")).append(supportsBody() ? BestMechBodies.installed(bodyKey()) : getName())
                 .append(Component.literal(" · ")).append(supportsBody() ? BestMechBodies.controls() : Component.empty())
                 .append(Component.literal(" · ")).append(BestMechCores.installed(coreKey()))

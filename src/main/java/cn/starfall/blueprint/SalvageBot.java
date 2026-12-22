@@ -52,7 +52,8 @@ public final class SalvageBot extends Monster implements RangedAttackMob {
         goalSelector.addGoal(2,new WaterAvoidingRandomStrollGoal(this,0.85));
         goalSelector.addGoal(3,new LookAtPlayerGoal(this,Player.class,12));
         targetSelector.addGoal(1,new HurtByTargetGoal(this,SalvageBot.class));
-        targetSelector.addGoal(2,new NearestAttackableTargetGoal<>(this,Player.class,true));
+        targetSelector.addGoal(2,new NearestAttackableTargetGoal<>(this,LivingEntity.class,true,
+                target -> CombatTargets.allowed(this,target)));
     }
     @Override public void performRangedAttack(LivingEntity target,float distanceFactor) {
         if (level().isClientSide || !hasLineOfSight(target)) return;

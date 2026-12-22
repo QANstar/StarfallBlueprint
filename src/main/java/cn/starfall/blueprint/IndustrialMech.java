@@ -29,6 +29,9 @@ public final class IndustrialMech extends PathfinderMob {
     private int fuel, nextFront, nextRear;
     int chainMode, span = 1;
     final SimpleContainer optics = new SimpleContainer(2);
+    private java.util.UUID proprietor;
+    boolean shareSpan;
+    boolean manages(Player player) { return player.getUUID().equals(proprietor) || player.hasPermissions(2); }
     int maxSpan() { return ToolTierUpgrades.tier(optics.getItem(0)) >= ToolTierUpgrades.DIAMOND ? 5 : 3; }
     SimpleContainer cargo() { return hold; }
     private final SimpleContainer hold = new SimpleContainer(18) {
@@ -48,6 +51,8 @@ public final class IndustrialMech extends PathfinderMob {
     }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if(proprietor!=null) tag.putUUID("HarvestOwner",proprietor);
+        tag.putBoolean("ShareSpan",shareSpan);
         tag.putInt("Fuel", fuel);
         tag.putInt("ChainMode", chainMode);
         tag.putInt("Span", span);
@@ -57,6 +62,8 @@ public final class IndustrialMech extends PathfinderMob {
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        proprietor=tag.hasUUID("HarvestOwner") ? tag.getUUID("HarvestOwner") : null;
+        shareSpan=tag.getBoolean("ShareSpan");
         fuel = tag.getInt("Fuel");
         chainMode = Math.clamp(tag.getInt("ChainMode"),0,2);
         optics.setItem(0,ItemStack.parseOptional(registryAccess(),tag.getCompound("Arm")));
@@ -70,10 +77,16 @@ public final class IndustrialMech extends PathfinderMob {
         Containers.dropContents(level(), this, hold);
         Containers.dropContents(level(), this, optics);
     }
-    @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size() < 2; }
+    @Override protected boolean canAddPassenger(Entity e) {
+        return e instanceof Player p && getPassengers().size()<2 && (level().isClientSide || proprietor==null
+                || getControllingPassenger()!=null || manages(p));
+    }
     @Override protected void addPassenger(Entity e) {
         super.addPassenger(e);
-        if (!level().isClientSide && entityData.get(DRIVER) == -1) entityData.set(DRIVER, e.getId());
+        if (!level().isClientSide && entityData.get(DRIVER) == -1) {
+            entityData.set(DRIVER,e.getId());
+            if (proprietor==null && e instanceof Player p) proprietor=p.getUUID();
+        }
     }
     @Override protected void removePassenger(Entity e) {
         super.removePassenger(e);
@@ -184,6 +197,7 @@ public final class IndustrialMech extends PathfinderMob {
             if (p == null || !world.mayInteract(p, pos) || !p.mayUseItemAt(pos, ctx.getClickedFace(), ctx.getItemInHand())) return InteractionResult.FAIL;
             if (world.isClientSide) return InteractionResult.SUCCESS;
             var mech = new IndustrialMech(BestMechs.INDUSTRIAL.get(), world);
+            mech.proprietor=p.getUUID();
             mech.moveTo(pos.getX()+.5, pos.getY(), pos.getZ()+.5, p.getYRot(), 0);
             if (!world.noCollision(mech) || !world.isUnobstructed(mech) || !world.addFreshEntity(mech)) return InteractionResult.FAIL;
             ctx.getItemInHand().consume(1, p);

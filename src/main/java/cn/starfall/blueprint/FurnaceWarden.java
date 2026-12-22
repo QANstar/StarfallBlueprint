@@ -7,9 +7,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
@@ -111,7 +109,7 @@ public final class FurnaceWarden extends Monster {
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.12, true));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, false));
+        // FurnaceBattle owns target selection at both ground and hover ranges.
     }
 
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {

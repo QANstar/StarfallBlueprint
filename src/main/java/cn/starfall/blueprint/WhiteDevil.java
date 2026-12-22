@@ -70,7 +70,8 @@ public final class WhiteDevil extends Monster implements RangedAttackMob {
         goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 16));
         goalSelector.addGoal(3, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, true,
+                target -> CombatTargets.allowed(this,target)));
     }
 
     @Override

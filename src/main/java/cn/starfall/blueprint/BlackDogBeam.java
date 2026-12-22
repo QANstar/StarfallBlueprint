@@ -24,7 +24,7 @@ public final class BlackDogBeam extends Entity {
     public int lifetime(){return style()==10?34:style()==9?26:style()==7?20:style()==8?18:style()==6?16:style()==5?10:style()==1?16:style()==3?18:8;}
     @Override public void tick(){
         super.tick();
-        if(!level().isClientSide && tickCount>=lifetime()) discard();
+        if((!level().isClientSide || tracer()) && tickCount>=lifetime()) { discard(); return; }
         if(!level().isClientSide || !tracer()) return;
         if(tickCount==3 || tickCount==6) level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
                 getX(),getY(),getZ(),0,.04,0);

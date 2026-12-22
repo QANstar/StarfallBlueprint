@@ -134,6 +134,7 @@ public final class BestMechMissile extends Entity {
         Entity hit=null;
         for (Entity candidate:world.getEntities(this,getBoundingBox().expandTowards(step).inflate(.3),
                 e->e!=mech && e!=pilot && !e.isPassengerOfSameVehicle(mech) && e.isAlive() && e.isPickable())) {
+            if (ShieldFire.passes(candidate,pilot,from,to)) continue;
             var bounds=candidate.getBoundingBox().inflate(.1);
             var crossing=bounds.contains(from)?java.util.Optional.of(from):bounds.clip(from,to);
             if (crossing.isPresent() && from.distanceToSqr(crossing.get())<nearest) { collision=crossing.get(); nearest=from.distanceToSqr(collision); hit=candidate; }
@@ -171,7 +172,7 @@ public final class BestMechMissile extends Entity {
         if (world.clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).getType()!=HitResult.Type.MISS) return false;
         for (LivingEntity body:world.getEntitiesOfClass(LivingEntity.class,new AABB(from,to).inflate(.3),
                 e->e!=pilot && e!=mech && e!=target && e!=direct && e.isAlive()))
-            if (body.getBoundingBox().inflate(.1).clip(from,to).isPresent()) return false;
+            if (!ShieldFire.passes(body,pilot,from,to) && body.getBoundingBox().inflate(.1).clip(from,to).isPresent()) return false;
         return true;
     }
     private void impact(ServerLevel world, ServerPlayer pilot, BestMechEntity mech, Entity hit, Vec3 origin) {

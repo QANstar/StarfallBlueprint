@@ -131,7 +131,8 @@ public final class StarfallBlueprint {
             CatalogueContent.ITEMS.forEach((k,v)->{if(Lingchuan.isContent(k)&&!k.equals("lc_research_station")&&!k.startsWith("blackdog_armor_")&&!Lingchuan.legacy(k))o.accept(v.get());});
         }).build());
 
-    public StarfallBlueprint(IEventBus bus) {
+    public StarfallBlueprint(IEventBus bus, net.neoforged.fml.ModContainer container) {
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER,FurnaceBreachConfig.SPEC);
         Outpost.register();
         AirWeapons.register(bus);
         SalvageBot.register(bus);

@@ -46,23 +46,21 @@ public final class BlackDogMissile extends Projectile {
                     int minY = boss.battle.site != null ? boss.battle.site.getY() : boss.getBlockY();
                     boss.battle.breachSphere(server, blockHit.getBlockPos(), 1, 5, minY);
                 }
-                if (hit instanceof EntityHitResult direct && direct.getEntity() instanceof BestMechEntity mech)
-                    mech.hurt(damageSources().thrown(this,boss),FurnaceBattle.RANGED_DAMAGE);
+                Entity direct = hit instanceof EntityHitResult impact ? impact.getEntity() : null;
+                if (direct instanceof net.minecraft.world.entity.LivingEntity victim && (CombatTargets.allowed(boss,victim)
+                        || victim instanceof BestMechEntity && !boss.isAlliedTo(victim)))
+                    victim.hurt(damageSources().thrown(this,boss),FurnaceBattle.RANGED_DAMAGE);
                 Vec3 burst = position().subtract(motion.normalize().scale(.08));
-                for (var player : server.players()) {
-                    if (!FurnaceBattle.eligible(player)) continue;
-                    if (hit instanceof EntityHitResult direct && direct.getEntity()==player) {
-                        player.hurt(damageSources().thrown(this,boss), FurnaceBattle.RANGED_DAMAGE);
-                        continue;
-                    }
-                    if (player.distanceToSqr(burst)>16.0) continue;
-                    Vec3 center = player.getBoundingBox().getCenter();
+                for (var victim : server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                        new net.minecraft.world.phys.AABB(burst,burst).inflate(4), e -> e!=direct && CombatTargets.allowed(boss,e))) {
+                    if (victim.distanceToSqr(burst)>16.0) continue;
+                    Vec3 center = victim.getBoundingBox().getCenter();
                     double dist = center.distanceTo(burst);
                     boolean clear = server.clip(new net.minecraft.world.level.ClipContext(burst,center,
                             net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,this)).getType()==HitResult.Type.MISS;
                     float dmg = (float)(FurnaceBattle.RANGED_DAMAGE - 6.5 * dist);
                     if (!clear) dmg *= 0.65f; // Shockwave bleeds through thin remaining cover
-                    if (dmg > 2f) player.hurt(damageSources().thrown(this,boss), dmg);
+                    if (dmg > 2f) victim.hurt(damageSources().thrown(this,boss), dmg);
                 }
                 server.sendParticles(ParticleTypes.EXPLOSION,getX(),getY(),getZ(),2,.3,.3,.3,0);
                 playSound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),1,1.4f);

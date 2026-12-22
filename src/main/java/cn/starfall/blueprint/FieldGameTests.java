@@ -58,7 +58,6 @@ public final class FieldGameTests {
         boss.setPos(Vec3.atBottomCenterOf(p));
         l.addFreshEntity(target);
         l.addFreshEntity(boss);
-        boss.setTarget(target);
         h.succeedWhen(()->h.assertTrue(boss.dashTime()<0 && target.getHealth()<target.getMaxHealth()
                 && boss.getX()>p.getX()+4,"Dash hits along the swept path"));
     }

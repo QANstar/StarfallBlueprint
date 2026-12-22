@@ -7,6 +7,13 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** Requests carry only controls; the server owns equipment, targets, power and cooldowns. */
 public final class BlackDogNetworking {
+    public record Tracer(net.minecraft.world.phys.Vec3 start,org.joml.Vector3f delta,int style) implements CustomPacketPayload {
+        static final Type<Tracer> TYPE=new Type<>(StarfallBlueprint.id("mech_tracer"));
+        static final StreamCodec<RegistryFriendlyByteBuf,Tracer> CODEC=StreamCodec.of((buf,shot)->{
+            buf.writeVec3(shot.start); buf.writeVector3f(shot.delta); buf.writeByte(shot.style);
+        },buf->new Tracer(buf.readVec3(),buf.readVector3f(),buf.readUnsignedByte()));
+        public Type<Tracer> type(){return TYPE;}
+    }
     /** Private targeting feedback, sent exclusively to the player operating the terminal. */
     public record TargetLock(int entityId,java.util.UUID target,int ticks) implements CustomPacketPayload {
         public static final Type<TargetLock> TYPE=new Type<>(StarfallBlueprint.id("blackdog_target_lock"));
@@ -26,6 +33,7 @@ public final class BlackDogNetworking {
     }
     public static void register(RegisterPayloadHandlersEvent event){
         var registrar=event.registrar("1");
+        registrar.playToClient(Tracer.TYPE,Tracer.CODEC,(p,c)->c.enqueueWork(()->cn.starfall.blueprint.client.BlackDogBeamRenderer.receive(p)));
         registrar.playToClient(TargetLock.TYPE,TargetLock.CODEC,(p,c)->c.enqueueWork(()->cn.starfall.blueprint.client.BlackDogLockMarker.receive(p)));
         registrar.playToServer(Control.TYPE,Control.CODEC,(p,c)->c.enqueueWork(()->BlackDogArmor.selectSystem(c.player(),p.action)));
         registrar.playToServer(Flight.TYPE,Flight.CODEC,(p,c)->c.enqueueWork(()->BlackDogArmor.flightRequest(c.player(),p.flying,p.cruise,p.takeoff)));

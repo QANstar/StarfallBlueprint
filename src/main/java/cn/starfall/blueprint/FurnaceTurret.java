@@ -40,6 +40,7 @@ public final class FurnaceTurret extends PathfinderMob {
         level.sendParticles(ParticleTypes.REVERSE_PORTAL,point.x,point.y+1,point.z,48,.65,1,.65,.12);
         turret.playSound(SoundEvents.BEACON_ACTIVATE, 2, 1.3f);
     }
+    private int scanDelay;
     @Override public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel server) || !isAlive()) return;
@@ -48,15 +49,19 @@ public final class FurnaceTurret extends PathfinderMob {
             return;
         }
         missingOwner = 0;
-        var player = server.getNearestPlayer(getX(), getY(), getZ(), 32, entity -> entity instanceof net.minecraft.world.entity.player.Player p && FurnaceBattle.eligible(p));
-        if (player == null || !hasLineOfSight(player)) return;
-        lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
+        if (scanDelay--<=0) {
+            scanDelay=9;
+            setTarget(CombatTargets.nearest(server,boss,this,32,true));
+        }
+        var victim=getTarget();
+        if (!CombatTargets.allowed(boss,victim) || distanceToSqr(victim)>32*32 || !hasLineOfSight(victim)) return;
+        lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, victim.getEyePosition());
         int beat = ++clock % 56;
         Vec3 muzzle = getEyePosition();
-        if (beat == 48) FurnaceBattle.beam(server,muzzle,player.getEyePosition(),ParticleTypes.ELECTRIC_SPARK);
+        if (beat == 48) FurnaceBattle.beam(server,muzzle,victim.getEyePosition(),ParticleTypes.ELECTRIC_SPARK);
         if (beat == 0) {
-            FurnaceBattle.beam(server,muzzle,player.getEyePosition(),ParticleTypes.END_ROD);
-            player.hurt(damageSources().mobAttack(this), 12);
+            FurnaceBattle.beam(server,muzzle,victim.getEyePosition(),ParticleTypes.END_ROD);
+            victim.hurt(damageSources().mobAttack(this), 12);
             playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 1, 1.6f);
         }
     }

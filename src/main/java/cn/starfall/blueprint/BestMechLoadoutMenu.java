@@ -250,6 +250,9 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                 || player.level().isClientSide || player != owner || player.containerMenu != this || !stillValid(player)) {
             return false;
         }
+        if (action==27 && !rackMode && getCarried().isEmpty() && mech.canEditHardware(player)) {
+            mech.toggleShieldTeam(); return true;
+        }
         if (action == 26 && !rackMode && getCarried().isEmpty()) {
             HarvestMenu.open(player, mech);
             return true;

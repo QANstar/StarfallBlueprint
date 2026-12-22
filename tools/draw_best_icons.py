@@ -1,8 +1,7 @@
-"""Draw the Best terminal glyph sheet and inventory sprites. Run with Pillow from any directory."""
-from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+"""Bake Best chassis, drones and terminal sprites from any directory with Pillow."""
+from PIL import Image, ImageDraw, ImageOps
+from hangar_art import bake
 
-ROOT = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/starfall_blueprint/textures'
 W, S, T, D, A, Y, B, R = '#efffff', '#a8cedb', '#53738b', '#102237', '#54f9db', '#ffc266', '#70bfff', '#ff8179'
 
 def new(n=16):
@@ -15,23 +14,10 @@ def line(c, *p): d.line(p, c)
 def poly(c, *p): d.polygon(p, c)
 def ring(c, *p): d.ellipse(p, outline=c)
 
-def border(src):
-    out = Image.new('RGBA', src.size, D)
-    out.putalpha(src.getchannel('A').filter(ImageFilter.MaxFilter(3)))
-    out.alpha_composite(src)
-    return out
-
-# Indexed in HangarGlyph. Keep navigation and hardware silhouettes distinct at GUI scale 1.
-sheet = Image.new('RGBA', (256,128))
+# Compact navigation and status marks; the atlas baker adds relief and outlines.
 icons = []
 def save():
-    i = len(icons)
     icons.append(im.copy())
-    x, y = i%16*16, i//16*16
-    sheet.alpha_composite(im, (x,y))
-    muted = Image.new('RGBA', im.size, '#7394a7')
-    muted.putalpha(im.getchannel('A').point(lambda a: a*0.58))
-    sheet.alpha_composite(muted, (x,y+64))
     new()
 
 new()
@@ -136,58 +122,5 @@ for c in (A,B):
 for i,k in enumerate([11,41,36,15,35,40,3,5,4,2,45,40]):
     c = [A,B,Y,S][i//3];box(T,1,3,14,12);box(D,3,2,12,13);box(c,3,1,12,2);box(c,3,13,12,14)
     im.alpha_composite(icons[k].resize((10,10),Image.Resampling.NEAREST),(3,3));save()
-assert len(icons)==60
-(ROOT/'gui').mkdir(exist_ok=True)
-sheet.save(ROOT/'gui/best_glyphs.png')
-
-# Full inventory silhouettes have dark keylines to stay legible on light vanilla slots.
-def item(name, sprite):
-    path = ROOT/'item'/('best_'+name+'.png')
-    assert path.exists(), name
-    border(sprite).save(path)
-
-# Bench: raised diagnostic display above a split, illuminated assembly bed.
-new()
-box(T,2,2,13,8);box(D,3,3,12,7);line(A,4,6,6,6,7,4,9,6,11,6)
-poly(S,3,8,12,8,14,10,1,10);box(W,2,9,6,9);box(W,9,9,13,9)
-box(T,2,11,13,13);box(D,5,11,10,13);box(A,6,11,9,11)
-for x in (2,11):box(S,x,11,x+1,13);box(Y,x,12,x+1,12)
-item('workbench',im)
-
-for i,name in enumerate(('mech','combat_mech','universal_mech')):
-    new(32)
-    c, body = [(A,'#397e88'),(B,'#3d5895'),(Y,'#947047')][i]
-    for side in range(2):
-        if i: poly(body,2,3,11,9,9,17,5,11);line(c,2,3,8,8)
-        if i==2:poly(Y,1,12,7,15,4,22);line(W,1,12,3,18)
-        box(T,9,16,15,21);box(D,8,20,13,25);poly(S,8,21,13,22,12,27,6,28)
-        box(body,6,26,12,28);line(W,8,21,12,22);box(c,8,23,9,25)
-        poly(T,4,10,10,10,8,19,4,20);box(D,4,18,7,21);box(c,4,15,5,18)
-        poly(body,3,13,5,7,10,7,13,11,8,14);poly(S,3,12,5,7,10,7,8,11);line(W,5,7,10,7);line(c,4,12,8,12)
-        poly(D,9,9,15,11,15,19,11,17);poly(S,9,10,15,13,15,16,11,14);line(W,10,10,15,12);line(c,12,16,15,17)
-        im=ImageOps.mirror(im);d=ImageDraw.Draw(im)
-    box(D,12,5,19,10);box(W,13,4,18,6);box(S,12,6,19,7);box(c,14,8,17,9);box(c,15,13,16,15)
-    if i==0:poly(Y,2,17,7,17,2,25);line(D,2,19,5,20);line(D,2,22,4,22)
-    else:line(c,10,2,14,7);line(c,21,2,17,7)
-    item(name,im)
-    box(D,21,21,30,30);box(c,22,22,29,29);box(D,23,23,28,28);line(W,23,26,25,28,28,24)
-    item(name+'_loaded',im)
-
-for k,n in enumerate('drill_arm excavator_arm heavy_drill_arm heavy_excavator_arm melee_weapon machine_gun sniper laser explosive_launcher'.split()):
-    item('mech_'+n,icons[k+9])
-for k,n in enumerate('canglan_engineering canglan_mobility canglan_endurance nutao_fire_control nutao_armor nutao_sustained zhenyuan_module tianpu_module changchuan_module fire_control load_armor weapon_radiator'.split()):
-    item(n,icons[k+48])
-for k,n in {45:'frame',42:'diagnostic_tool',46:'engineering_confluence',47:'combat_confluence',
-            19:'service_kit',1:'cutter',5:'stride_module',35:'mech_reinforced_body',36:'mech_generator_core',
-            37:'mech_cruise_wheels',39:'mech_wireless_charger',40:'mech_radiator',41:'mech_drive'}.items():
-    item(n,icons[k])
-for n,k,c in [('attack',2,R),('healing',28,A),('maintenance',19,Y),('defense',35,B)]:
-    new();im.alpha_composite(icons[38]);box(c,1,3,5,4);box(c,10,3,14,4)
-    im.alpha_composite(border(icons[k].resize((9,9),Image.Resampling.NEAREST)),(4,6));item('mech_'+n+'_drone',im)
-for n,k,c in [('heavy_fusion_core',36,B),('heavy_fusion_fuel',4,Y)]:
-    new();box(T,2,3,13,12);box(S,4,1,11,14);box(D,3,3,12,12);box(c,1,5,2,10);box(c,13,5,14,10)
-    im.alpha_composite(icons[k].resize((10,10),Image.Resampling.NEAREST),(3,3));item('mech_'+n,im)
-for i,n in enumerate(('bullet','sniper_round','explosive_round')):
-    new();x=6-i
-    poly([Y,B,R][i],x,6,7,1,8,1,15-x,6);box(T,x,6,15-x,13);box(S,x,6,7,13);line(W,x,6,x,11);box(Y,x-1,12,16-x,13)
-    item('mech_'+n,im)
+assert len(icons) == 60
+bake(icons)

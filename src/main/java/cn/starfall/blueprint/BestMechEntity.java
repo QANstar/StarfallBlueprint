@@ -590,12 +590,26 @@ public final class BestMechEntity extends PathfinderMob {
             }
         }
     }
-    boolean quickServiceFromPlayer(ServerPlayer player) {
-        if (wrecked()) { player.displayClientMessage(repairHint(), true); return false; }
-        if (!canServiceAtRest(player)) {
-            player.displayClientMessage(Component.literal("须下车并停稳在地面后才能现场整备"), true);
-            return false;
-        }
+    public enum ServiceResult {
+        WRECK(false,"机体损坏：请在 6 格内用贝斯特装配台整备"),
+        UNQUALIFIED(false,"尚未掌握该机型的驾驶技术"),
+        OCCUPIED(false,"请所有乘员下车，再点击维修"),
+        MOVING(false,"请将机甲停稳在干燥地面上"),
+        READY(false,"机体完好，无需维修或降温"),
+        STEEL(false,"背包缺少普通钢 ×1"), WATER(false,"背包需要水桶 ×1，并需能收回空桶"),
+        BOTH(false,"请在背包放入普通钢和水桶，各需 1 个"),
+        REPAIRED(true,"已维修 · 消耗普通钢 ×1"), COOLED(true,"已水冷 · 已返还空桶"),
+        PART_REPAIR(true,"已维修 · 需要水桶才能降温"), PART_COOL(true,"已水冷 · 缺普通钢，未修复"),
+        COMPLETE(true,"维修和水冷完成 · 已返还空桶");
+        public final boolean success;
+        public final String message;
+        ServiceResult(boolean success,String message) { this.success=success; this.message=message; }
+    }
+    ServiceResult quickServiceFromPlayer(ServerPlayer player) {
+        if (wrecked()) return ServiceResult.WRECK;
+        if (!qualifiedFor(player)) return ServiceResult.UNQUALIFIED;
+        if (!getPassengers().isEmpty()) return ServiceResult.OCCUPIED;
+        if (!canServiceAtRest(player)) return ServiceResult.MOVING;
         var inventory = player.getInventory();
         java.util.List<ItemStack> plan = new java.util.ArrayList<>();
         for (int i = 0; i < 36; i++) plan.add(inventory.getItem(i).copy());
@@ -620,8 +634,8 @@ public final class BestMechEntity extends PathfinderMob {
             }
         }
         if (!repaired && !cooled) {
-            player.displayClientMessage(Component.literal(repairNeeded || coolNeeded ? "背包缺少普通钢或水桶（或无空位返还空桶）" : "机体状态完好，无需整备"), true);
-            return false;
+            if (repairNeeded) return coolNeeded ? ServiceResult.BOTH : ServiceResult.STEEL;
+            return coolNeeded ? ServiceResult.WATER : ServiceResult.READY;
         }
         for (int i = 0; i < 36; i++) inventory.setItem(i, plan.get(i));
         if (cooled) {
@@ -633,8 +647,9 @@ public final class BestMechEntity extends PathfinderMob {
             setHealth(Math.min(getMaxHealth(), getHealth() + 5));
         }
         inventory.setChanged();
-        player.displayClientMessage(Component.literal((repaired ? "已维修结构/磨损 " : "") + (cooled ? "已水冷降温" : "")), true);
-        return true;
+        if (repaired && cooled) return ServiceResult.COMPLETE;
+        if (repaired) return coolNeeded ? ServiceResult.PART_REPAIR : ServiceResult.REPAIRED;
+        return repairNeeded ? ServiceResult.PART_COOL : ServiceResult.COOLED;
     }
     int upgradeIndex(int slot) {
         int base = switch (platformType()) { case BestMechProgression.COMBAT -> 3; case BestMechProgression.UNIVERSAL -> 6; default -> 0; };
@@ -1677,7 +1692,6 @@ public final class BestMechEntity extends PathfinderMob {
                 server.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 6, .4, .75, .4, .28);
                 if ((i & 1) == 0) {
                     server.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, p.x, p.y - h * 0.25, p.z, 4, .45, .3, .45, .14);
-                    server.sendParticles(net.minecraft.core.particles.ParticleTypes.SWEEP_ATTACK, p.x, p.y, p.z, 1, .2, .2, .2, 0);
                 }
             }
             Vec3 mid = center.add(fwd.scale(frontDist + 0.4)).add(0, h * 0.58, 0);

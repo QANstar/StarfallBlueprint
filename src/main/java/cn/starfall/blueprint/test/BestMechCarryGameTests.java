@@ -16,6 +16,9 @@ import cn.starfall.blueprint.BestMechCombatSystems;
 import cn.starfall.blueprint.CatalogueContent;
 import cn.starfall.blueprint.BestMechLifting;
 import cn.starfall.blueprint.BestMechs;
+import cn.starfall.blueprint.IndustrialMech;
+import cn.starfall.blueprint.HarvestMenu;
+import cn.starfall.blueprint.PowerCell;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -72,6 +75,48 @@ public final class BestMechCarryGameTests {
     }
 
     @GameTest(template = "combat_arena")
+    public static void industrialPowerBay(GameTestHelper h) {
+        var p=rider(h);
+        var m=BestMechs.INDUSTRIAL.get().create(h.getLevel());
+        var pos=h.absolutePos(new BlockPos(4,2,4));
+        m.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
+        h.getLevel().addFreshEntity(m);
+        p.moveTo(m.position()); p.startRiding(m,true); p.stopRiding(); p.setPos(m.position());
+        var menu=new HarvestMenu(1,p.getInventory(),m);
+        p.containerMenu=menu;
+        var bay=menu.getSlot(20);
+        h.assertTrue(menu.slots.size()==57 && !bay.mayPlace(new ItemStack(Items.STONE)),"Dedicated filtered power slot");
+        for (int i=2;i<20;i++) menu.getSlot(i).set(new ItemStack(Items.COAL,32));
+        p.getInventory().setItem(9,new ItemStack(Items.OAK_LOG,2));
+        menu.quickMoveStack(p,21);
+        h.assertTrue(bay.getItem().getCount()==2 && bay.getItem().is(Items.OAK_LOG),"Shift-click sends logs to generator");
+        m.tick();
+        h.assertTrue(m.energy()==2000 && bay.getItem().getCount()==1,"One log begins generating");
+        for (int i=2;i<20;i++) h.assertTrue(menu.getSlot(i).getItem().getCount()==32,"Power bay never draws from cargo");
+        var save=new CompoundTag(); m.addAdditionalSaveData(save);
+        m.readAdditionalSaveData(save);
+        m.tick();
+        h.assertTrue(m.energy()==4000 && bay.getItem().getCount()==1,"Stored fuel and residual heat survive reload");
+        for (int i=2;i<20;i++) h.assertTrue(menu.getSlot(i).getItem().is(Items.COAL) && menu.getSlot(i).getItem().getCount()==32,"All 18 cargo stacks retain their slots on reload");
+        save.putInt("Energy",IndustrialMech.CAPACITY); save.putInt("GeneratorReserve",0);
+        m.readAdditionalSaveData(save); m.tick();
+        h.assertTrue(bay.getItem().getCount()==1,"Full charge preserves fuel");
+        var cell=new ItemStack(PowerCell.ITEM.get());
+        var source=cell.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);
+        source.receiveEnergy(500,false);
+        int initial=source.getEnergyStored();
+        save.putInt("Energy",IndustrialMech.CAPACITY-100); m.readAdditionalSaveData(save);
+        h.assertTrue(initial>100 && bay.mayPlace(cell),"Charged cell compatible");
+        bay.set(cell); m.tick();
+        h.assertTrue(m.energy()==IndustrialMech.CAPACITY && source.getEnergyStored()==initial-100 && bay.getItem()==cell,
+                "Cell transfers only headroom and stays in bay");
+        save.putInt("Energy",0); m.readAdditionalSaveData(save);
+        bay.set(new ItemStack(Items.LAVA_BUCKET)); m.tick();
+        h.assertTrue(bay.getItem().is(Items.BUCKET) && m.energy()>0,"Bucket returned to dedicated slot");
+        m.discard(); h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
     public static void industrialHarvestUpgrades(GameTestHelper h) {
         var p = rider(h);
         var m = BestMechs.INDUSTRIAL.get().create(h.getLevel());
@@ -79,7 +124,7 @@ public final class BestMechCarryGameTests {
         m.moveTo(origin.getX()+.5,origin.getY(),origin.getZ()+.5,0,0);
         h.getLevel().addFreshEntity(m);
         p.moveTo(m.position());
-        p.setShiftKeyDown(true);
+        p.setShiftKeyDown(false);
         var book = new ItemStack(Items.ENCHANTED_BOOK);
         book.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH),1);
         p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.COAL));
@@ -112,14 +157,15 @@ public final class BestMechCarryGameTests {
             m.input(p,BestMechEntity.INPUT_PRIMARY);
             var after = new CompoundTag(); m.addAdditionalSaveData(after);
             int count = block==Blocks.OBSIDIAN ? 25 : 24;
-            h.assertTrue(after.getInt("Fuel")==1600-count*10,"Fuel and batch limit for "+block+" remaining "+after.getInt("Fuel"));
+            h.assertTrue(after.getInt("Energy")==320000-count*2000,"Energy and batch limit for "+block+" remaining "+after.getInt("Energy"));
             var cargo = new net.minecraft.world.SimpleContainer(18);
             cargo.fromTag(after.getList("Hold",10),h.getLevel().registryAccess());
             h.assertTrue(cargo.countItem(block.asItem())==count,"Silk drops enter cargo for "+block);
             p.stopRiding();
         }
-        save.putInt("Fuel",25);
+        save.remove("Energy"); save.putInt("Fuel",25);
         m.readAdditionalSaveData(save);
+        h.assertTrue(m.energy()==5000,"Legacy fuel retains its full driving range");
         p.setShiftKeyDown(true);
         var fortune = new ItemStack(Items.ENCHANTED_BOOK);
         fortune.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.FORTUNE),3);
@@ -134,7 +180,7 @@ public final class BestMechCarryGameTests {
         var end = new CompoundTag(); m.addAdditionalSaveData(end);
         var drops = new net.minecraft.world.SimpleContainer(18);
         drops.fromTag(end.getList("Hold",10),h.getLevel().registryAccess());
-        h.assertTrue(end.getInt("Fuel")==5 && drops.countItem(Items.DIAMOND)>=2 && h.getLevel().getBlockState(vein.south(2)).is(Blocks.DIAMOND_ORE),"Fortune replaces silk and fuel stops chain");
+        h.assertTrue(end.getInt("Energy")==1000 && drops.countItem(Items.DIAMOND)>=2 && h.getLevel().getBlockState(vein.south(2)).is(Blocks.DIAMOND_ORE),"Fortune replaces silk and low charge stops chain");
         p.stopRiding(); m.discard(); h.succeed();
     }
 
@@ -399,7 +445,7 @@ public final class BestMechCarryGameTests {
         m.input(b,BestMechEntity.INPUT_PRIMARY);
         h.assertTrue(h.getLevel().getBlockState(block).isAir(), "Operator can harvest wood");
         var tag = new CompoundTag(); m.addAdditionalSaveData(tag);
-        h.assertTrue(tag.getInt("Fuel")==1590 && tag.getList("Hold",10).size()==1, "Drops collected and fuel spent");
+        h.assertTrue(tag.getInt("Energy")==318000 && tag.getList("Hold",10).size()==1, "Drops collected and energy spent");
         var copy = BestMechs.INDUSTRIAL.get().create(h.getLevel()); copy.readAdditionalSaveData(tag);
         var saved = new CompoundTag(); copy.addAdditionalSaveData(saved);
         h.assertTrue(tag.get("Hold").equals(saved.get("Hold")), "Hold persists");

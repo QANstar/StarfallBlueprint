@@ -1,6 +1,7 @@
 package cn.starfall.blueprint.client;
 
 import cn.starfall.blueprint.BestMechEntity;
+import cn.starfall.blueprint.IndustrialMech;
 import cn.starfall.blueprint.BestMechArms;
 import cn.starfall.blueprint.BestMechNetworking;
 import cn.starfall.blueprint.StarfallBlueprint;
@@ -250,10 +251,14 @@ public final class BestMechClient {
 
     private static void render(GuiGraphics graphics) {
         Minecraft mc=Minecraft.getInstance();
-        if(mc.options.hideGui || mc.player==null || !(mc.player.getVehicle() instanceof BestMechEntity mech))return;
+        if(mc.options.hideGui || mc.player==null || mc.screen!=null)return;
+        if (mc.player.getVehicle() instanceof IndustrialMech light) {
+            renderIndustrial(graphics,mc,light);
+            return;
+        }
+        if (!(mc.player.getVehicle() instanceof BestMechEntity mech)) return;
         Snapshot sample = new Snapshot(mech.hullHealth(), mech.getMaxHealth(), mech.energy(), mech.heat(), mech.wear(),
                 mech.isAlive(), mech.isolated(), mech.thermalLocked(), mech.operatorQualified(), mech.drillCooldown(), BestMechEntity.actionEnergy(mech.movementCost()), mech.engineeringCapable() ? mech.workArmKey() : "combat", BestMechEntity.actionEnergy(mech.engineeringCapable() ? mech.workCost() : 12000), mech.capacity(), mech.supportsAreaTools(), mech.supportDeployed());
-        if (mc.screen != null) return;
         BestPilotBar.draw(graphics, mech);
         var alert = status(sample);
         if (!alert.key().equals("ready")) drawFit(graphics, label(alert.key()), 9, 71, 130, alert.color());
@@ -262,6 +267,23 @@ public final class BestMechClient {
         renderTelemetry(graphics, mc, mech);
         if (mech.railgunCharging()) renderRailgunChargeBar(graphics, mc, mech.railgunChargeSynced());
         else if (mech.shieldChargeSynced() > 0) renderShieldChargeHud(graphics, mc, mech.shieldChargeSynced());
+    }
+
+    private static void renderIndustrial(GuiGraphics g, Minecraft mc, IndustrialMech mech) {
+        int energy=mech.energy(), capacity=IndustrialMech.CAPACITY;
+        boolean low=energy<IndustrialMech.WORK_COST && !mc.player.isCreative();
+        int accent=low?0xffff8654:0xffffc44d;
+        String seat=mech.getControllingPassenger()==mc.player?"主驾":"副驾";
+        g.fill(7,7,145,low?72:59,0xd0091821);
+        g.fill(7,7,9,low?72:59,accent);
+        g.drawString(mc.font,"溪流  /  "+seat,15,12,0xff8de4ee);
+        g.drawString(mc.font,"电量",15,25,0xffd2dfe5);
+        String amount=energy+" XH · "+energy*100/capacity+"%";
+        g.drawString(mc.font,amount,138-mc.font.width(amount),25,accent);
+        g.fill(15,37,138,40,0xff3a505a);
+        if (energy>0) g.fill(15,37,15+Math.max(1,123*energy/capacity),40,accent);
+        drawFit(g,Component.literal("左键采掘 · 右键攻击"),15,45,123,0xffc2d6df);
+        if (low) drawFit(g,Component.literal("终端补能：燃料或电池"),15,58,123,accent);
     }
 
     /** Futuristic dual-rail converging electromagnetic accelerator HUD (replaces the old pixel circle). */
@@ -500,14 +522,21 @@ public final class BestMechClient {
         if (m.repairBeamOut()) {
             g.fill(x-6,y-1,x+7,y+2,0xff6dffc0); g.fill(x-1,y-6,x+2,y+7,0xff6dffc0);
             g.drawCenteredString(mc.font,"钢材 ×"+m.syncedAmmo(),x,y+15,0xff92fbd4);
-            if (m.repairBeaming() && mc.level.getEntity(m.repairTarget()) instanceof BestMechEntity target) {
+            var inspected = m.repairBeaming() && mc.level.getEntity(m.repairTarget()) instanceof net.minecraft.world.entity.LivingEntity active
+                    ? active : cn.starfall.blueprint.BestMechSupport.inspectRepairTarget(m,mc.player);
+            if (inspected != null) {
                 int left=g.guiWidth()-118;
-                g.fill(left-4,7,left+112,74,0xc00b2029);
-                drawFit(g,target.getName(),left,11,108,0xff80ffdb);
-                String[] labels={"结构","磨损","热量","能量"};
-                float[] values={target.hullHealth()/target.getMaxHealth(),target.wear()/(float)BestMechEntity.MAX_WEAR,
-                        target.heat()/(float)BestMechEntity.MAX_HEAT,target.energy()/(float)target.capacity()};
-                for (int i=0;i<4;i++) {
+                float[] values=inspected instanceof BestMechEntity target
+                        ? new float[]{target.hullHealth()/target.getMaxHealth(),target.wear()/(float)BestMechEntity.MAX_WEAR,
+                            target.heat()/(float)BestMechEntity.MAX_HEAT,target.energy()/(float)target.capacity()}
+                        : new float[]{inspected.getHealth()/inspected.getMaxHealth()};
+                int statusY=24+values.length*12;
+                g.fill(left-4,7,left+112,statusY+13,0xc00b2029);
+                drawFit(g,inspected.getName(),left,11,108,0xff80ffdb);
+                boolean needs=cn.starfall.blueprint.BestMechSupport.needsService(inspected);
+                g.drawString(mc.font,!needs?"状态完好":m.repairBeaming()?"正在维修":"按住左键维修",left,statusY,0xff80ffdb);
+                String[] labels={values.length==1?"生命":"结构","磨损","热量","能量"};
+                for (int i=0;i<values.length;i++) {
                     int row=24+i*12, color=i==0?0xff60ffc1:i==3?0xff74cfff:0xffffaf58;
                     g.drawString(mc.font,labels[i],left,row,color);
                     g.fill(left+24,row+2,left+76,row+6,0xff314957);

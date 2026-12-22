@@ -11,20 +11,24 @@ enum HangarGlyph {
     EMPTY, SERVICE, PACK, UNLOAD, BAR, BACK, NEXT, APPLY, RESET, CLEAR, INSTALL, REMOVE, UPGRADE, CHIP,
     ENGINEER, COMBAT, UNIVERSAL, BODY, CORE, LEGS, DRONE, RADIO, COOL, DRIVE, SCAN, OFF, ON, FRAME, BUS, COMBAT_BUS,
     EXTENSION, MOBILITY, ENDURANCE, CONTROL, ARMOR, SUSTAIN, ABYSS, SKY, RIVER, TARGET, PLATE, RADIATOR,
-    RAILGUN, REPAIR_BEAM;
+    RAILGUN, REPAIR_BEAM, SHIELD, SETTINGS,
+    ATTACK_DRONE, DEFENSE_DRONE, MAINTENANCE_DRONE, HEALING_DRONE, WIDTH, LENGTH, CHAIN, ACCESS;
 
     private static final ResourceLocation SHEET = ResourceLocation.fromNamespaceAndPath(StarfallBlueprint.ID, "textures/gui/best_glyphs.png");
     private static final HangarGlyph[] ALL = values();
     static HangarGlyph pilot(int id) {
         if (id == 18) return RAILGUN;
         if (id == 19) return REPAIR_BEAM;
-        if (id == 20) return ARMOR;
+        if (id == 20) return SHIELD;
         if (id == 21) return EMPTY;
         return ALL[id];
     }
     static HangarGlyph upgrade(int index) { return ALL[EXTENSION.ordinal()+index]; }
 
     void draw(GuiGraphics g, int x, int y, boolean muted) {
-        g.blit(SHEET, x, y, ordinal()%16*16, ordinal()/16*16 + (muted ? 64 : 0), 16, 16, 256, 128);
+        // 32 px sprites occupy a single vanilla slot, including at GUI scale 1.
+        int rows = (ALL.length + 15) / 16;
+        int row = ordinal() / 16 + (muted ? rows : 0);
+        g.blit(SHEET, x, y, 16, 16, ordinal() % 16 * 32, row * 32, 32, 32, 512, rows * 64);
     }
 }

@@ -17,6 +17,8 @@ import net.minecraft.world.item.ItemStack;
 
 /** Unified live mech terminal: 4 core chassis slots, 3 upgrade chips, 27-45 cargo slots, 15-slot rack and quick service actions. */
 public final class BestMechLoadoutMenu extends AbstractContainerMenu {
+    private final DataSlot serviceNotice = DataSlot.standalone();
+    public int serviceNotice() { return serviceNotice.get(); }
     public static final int SLOT_BODY = 0, SLOT_CORE = 1, SLOT_LEGS = 2, SLOT_WIRELESS = 3;
     public static final int SLOT_FIRST_UPGRADE = 4, HARDWARE_SLOTS = 7;
 
@@ -136,6 +138,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             @Override public int get() { return rackMode ? 1 : 0; }
             @Override public void set(int value) { rackMode = value != 0; }
         });
+        addDataSlot(serviceNotice);
     }
 
     public static void open(Player player, BestMechEntity mech) {
@@ -283,9 +286,12 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             return true;
         }
         if (action == ACTION_QUICK_SERVICE) {
-            boolean ok = mech.quickServiceFromPlayer(server);
+            var result = mech.quickServiceFromPlayer(server);
+            // Toggle a sequence bit so repeated attempts refresh the in-menu notice.
+            serviceNotice.set(((serviceNotice.get() ^ 256) & 256) | (result.ordinal()+1));
+            server.displayClientMessage(Component.literal(result.message), true);
             broadcastChanges();
-            return ok;
+            return result.success;
         }
         if (action == ACTION_TRANSFER_CARGO) {
             for (int i = HARDWARE_SLOTS; i < HARDWARE_SLOTS + cargoSlots; i++) quickMoveStack(player, i);

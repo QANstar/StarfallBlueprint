@@ -58,17 +58,26 @@ public final class HarvestMenu extends AbstractContainerMenu {
         });
         if (light) {
             Container cargo=client ? new SimpleContainer(18) : small.cargo();
-            for (int i=0;i<18;i++) addSlot(new Slot(cargo,i,30+i%9*18,100+i/9*18) {
+            for (int i=0;i<18;i++) addSlot(new Slot(cargo,i,30+i%9*18,114+i/9*18) {
                 public boolean mayPickup(Player p) { return p==owner && manages(); }
                 public boolean mayPlace(ItemStack stack) { return manages(); }
             });
+            addSlot(new Slot(client ? new SimpleContainer(1) : small.supply,0,12,93) {
+                public boolean mayPickup(Player p) { return p==owner && manages(); }
+                public boolean mayPlace(ItemStack stack) { return manages() && IndustrialMech.acceptsPower(stack); }
+                public int getMaxStackSize(ItemStack stack) {
+                    return stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM)!=null
+                            || !stack.getCraftingRemainingItem().isEmpty() ? 1 : super.getMaxStackSize(stack);
+                }
+            });
         }
         start=slots.size();
-        int y=light ? 141 : 104;
+        int y=light ? 155 : 104;
         for (int i=0;i<36;i++) addSlot(new Slot(inv,(i+9)%36,30+i%9*18,y+i/9*18+(i>=27?4:0)));
         sync();
         addDataSlots(values);
     }
+    public int energy() { return unit instanceof IndustrialMech m ? m.energy() : 0; }
     private void sync() {
         if (owner.level().isClientSide) return;
         values.set(6,manages()?1:0);
@@ -125,7 +134,11 @@ public final class HarvestMenu extends AbstractContainerMenu {
         if (!stillValid(p) || !manages() || i<0 || i>=slots.size()) return ItemStack.EMPTY;
         var slot=slots.get(i); var stack=slot.getItem(); var old=stack.copy();
         if (stack.isEmpty() || !slot.mayPickup(p)) return ItemStack.EMPTY;
-        if (i<start ? !moveItemStackTo(stack,start,slots.size(),true) : !moveItemStackTo(stack,0,start,false)) return ItemStack.EMPTY;
+        boolean moved;
+        if (i<start) moved=moveItemStackTo(stack,start,slots.size(),true);
+        else if (light && IndustrialMech.acceptsPower(stack)) moved=moveItemStackTo(stack,start-1,start,false);
+        else moved=moveItemStackTo(stack,0,light?start-1:start,false);
+        if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
         slot.onTake(p,stack); return old;
     }

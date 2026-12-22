@@ -21,13 +21,53 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.capabilities.Capabilities;
 
 /** Tandem seats. The operator stays in the rear even when the driver leaves. */
 public final class IndustrialMech extends PathfinderMob {
     private static final EntityDataAccessor<Integer> DRIVER = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STROKE = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
-    private static final int MAX_FUEL = 16_000;
-    private int fuel, nextFront, nextRear;
+    private static final EntityDataAccessor<Integer> ENERGY = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
+    private static final int MOVE_COST = 200;
+    public static final int WORK_COST = 10 * MOVE_COST, CAPACITY = 16_000 * MOVE_COST;
+    final SimpleContainer supply = new SimpleContainer(1);
+    private int reserve;
+    private int nextFront, nextRear;
+    public int energy() { return entityData.get(ENERGY); }
+    private void setEnergy(int value) { entityData.set(ENERGY, Math.clamp(value, 0, CAPACITY)); }
+    public static boolean acceptsPower(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        var port=stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        return port!=null ? port.canExtract() : GeneratorFuel.isFuel(stack);
+    }
+    @Override public void tick() {
+        super.tick();
+        if (level().isClientSide || !isAlive() || energy()>=CAPACITY) return;
+        int limit=Math.min(CAPACITY-energy(), WORK_COST);
+        if (reserve==0) {
+            var stack=supply.getItem(0);
+            if (stack.isEmpty()) return;
+            var port=stack.getCapability(Capabilities.EnergyStorage.ITEM);
+            if (port!=null) {
+                if (stack.getCount()!=1 || !port.canExtract()) return;
+                int amount=port.extractEnergy(limit,false);
+                if (amount>0) { setEnergy(energy()+amount); supply.setChanged(); }
+                return;
+            }
+            var unit=stack.copyWithCount(1);
+            int heat=GeneratorFuel.heat(unit);
+            if (heat<=0) return;
+            var remainder=unit.getCraftingRemainingItem();
+            if (!remainder.isEmpty() && stack.getCount()>1) return;
+            supply.removeItem(0,1);
+            if (!remainder.isEmpty()) supply.setItem(0,remainder);
+            reserve=heat;
+        }
+        // Keep unused heat across full charge and chunk unloads.
+        int generated=Math.min(limit,reserve);
+        reserve-=generated;
+        setEnergy(energy()+generated);
+    }
     int chainMode, span = 1;
     final SimpleContainer optics = new SimpleContainer(2);
     private java.util.UUID proprietor;
@@ -49,34 +89,54 @@ public final class IndustrialMech extends PathfinderMob {
         super.defineSynchedData(data);
         data.define(DRIVER, -1);
         data.define(STROKE, 0);
+        data.define(ENERGY, 0);
     }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if(proprietor!=null) tag.putUUID("HarvestOwner",proprietor);
         tag.putBoolean("ShareSpan",shareSpan);
-        tag.putInt("Fuel", fuel);
+        tag.putInt("Energy", energy());
+        tag.putInt("GeneratorReserve", reserve);
+        tag.put("Supply", supply.getItem(0).saveOptional(registryAccess()));
         tag.putInt("ChainMode", chainMode);
         tag.putInt("Span", span);
         tag.put("Arm", optics.getItem(0).saveOptional(registryAccess()));
         tag.put("Book", optics.getItem(1).saveOptional(registryAccess()));
-        tag.put("Hold", hold.createTag(registryAccess()));
+        // SimpleContainer.fromTag merges partial stacks; preserve the player's slot layout.
+        var cargo=new net.minecraft.nbt.ListTag();
+        for (int i=0;i<hold.getContainerSize();i++) {
+            var stack=hold.getItem(i);
+            if (stack.isEmpty()) continue;
+            var entry=(CompoundTag)stack.save(registryAccess());
+            entry.putInt("Slot",i);
+            cargo.add(entry);
+        }
+        tag.put("Hold",cargo);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         proprietor=tag.hasUUID("HarvestOwner") ? tag.getUUID("HarvestOwner") : null;
         shareSpan=tag.getBoolean("ShareSpan");
-        fuel = tag.getInt("Fuel");
+        setEnergy(tag.contains("Energy") ? tag.getInt("Energy") : Math.clamp(tag.getInt("Fuel"),0,16_000)*MOVE_COST);
+        reserve=Math.max(0,tag.getInt("GeneratorReserve"));
+        supply.setItem(0,ItemStack.parseOptional(registryAccess(),tag.getCompound("Supply")));
         chainMode = Math.clamp(tag.getInt("ChainMode"),0,2);
         optics.setItem(0,ItemStack.parseOptional(registryAccess(),tag.getCompound("Arm")));
         optics.setItem(1,ItemStack.parseOptional(registryAccess(),tag.getCompound("Book")));
         span = Math.clamp(tag.getInt("Span"),1,maxSpan());
         hold.clearContent();
-        hold.fromTag(tag.getList("Hold", 10), registryAccess());
+        var cargo=tag.getList("Hold",10);
+        for (int i=0;i<cargo.size();i++) {
+            var entry=cargo.getCompound(i);
+            int slot=entry.contains("Slot") ? entry.getInt("Slot") : i;
+            if (slot>=0 && slot<hold.getContainerSize()) hold.setItem(slot,ItemStack.parseOptional(registryAccess(),entry));
+        }
     }
     @Override protected void dropEquipment() {
         super.dropEquipment();
         Containers.dropContents(level(), this, hold);
         Containers.dropContents(level(), this, optics);
+        Containers.dropContents(level(), this, supply);
     }
     @Override protected boolean canAddPassenger(Entity e) {
         return e instanceof Player p && getPassengers().size()<2 && (level().isClientSide || proprietor==null
@@ -100,34 +160,28 @@ public final class IndustrialMech extends PathfinderMob {
     @Override protected void positionRider(Entity e, Entity.MoveFunction move) {
         if (!hasPassenger(e)) return;
         Vec3 seat = position().add(Vec3.directionFromRotation(0, getYRot()).scale(e == getControllingPassenger() ? .32 : -.32));
-        move.accept(e, seat.x, seat.y + .08, seat.z);
+        move.accept(e, seat.x, seat.y + .25, seat.z);
     }
     @Override public boolean isControlledByLocalInstance() { return !level().isClientSide; }
     @Override protected Vec3 getRiddenInput(Player p, Vec3 input) {
-        return fuel > 0 || p.isCreative() ? new Vec3(p.xxa * .75, 0, p.zza) : Vec3.ZERO;
+        return energy() >= MOVE_COST || p.isCreative() ? new Vec3(p.xxa * .75, 0, p.zza) : Vec3.ZERO;
     }
     @Override protected float getRiddenSpeed(Player p) { return .235f; }
     @Override protected void tickRidden(Player p, Vec3 input) {
         if (level().isClientSide) return;
         setYRot(p.getYRot()); yBodyRot = yHeadRot = getYRot();
-        if (!p.isCreative() && fuel > 0 && (p.xxa != 0 || p.zza != 0)) fuel--;
-    }
-    @Override public void tick() {
-        super.tick();
-        if (level().isClientSide || tickCount % 20 != 0) return;
-        for (Entity e : getPassengers()) if (e instanceof Player p)
-            p.displayClientMessage(Component.literal((p == getControllingPassenger() ? "主驾" : "副驾") + " · 燃料 " + fuel
-                    + " · 左键采掘 / 右键攻击" + (fuel == 0 ? " · 下车手持煤或木炭补充" : "")), true);
+        if (!p.isCreative() && energy() >= MOVE_COST && (p.xxa != 0 || p.zza != 0)) setEnergy(energy()-MOVE_COST);
     }
     @Override public InteractionResult mobInteract(Player p, InteractionHand hand) {
         if (level().isClientSide) return InteractionResult.SUCCESS;
         if (p.isSpectator() || !level().mayInteract(p, blockPosition())) return InteractionResult.FAIL;
         ItemStack stack = p.getItemInHand(hand);
-        if (stack.is(Items.COAL) || stack.is(Items.CHARCOAL)) {
-            if (fuel <= MAX_FUEL-1600) { fuel += 1600; stack.consume(1, p); }
-            p.displayClientMessage(Component.literal("燃料 " + fuel + "/" + MAX_FUEL), true);
-        } else if (p.isShiftKeyDown()) {
+        if (p.isShiftKeyDown()) {
             HarvestMenu.open(p,this);
+        } else if (stack.is(Items.COAL) || stack.is(Items.CHARCOAL)) {
+            int charge=GeneratorFuel.heat(stack.copyWithCount(1));
+            if (charge>0 && charge<=CAPACITY-energy()) { setEnergy(energy()+charge); stack.consume(1,p); }
+            p.displayClientMessage(Component.literal(energy()+" / "+CAPACITY+" XH"),true);
         } else if (!p.startRiding(this)) return InteractionResult.FAIL;
         return InteractionResult.CONSUME;
     }
@@ -135,7 +189,7 @@ public final class IndustrialMech extends PathfinderMob {
     public void input(ServerPlayer p, int bits) {
         if (!hasPassenger(p) || !isAlive() || !p.isAlive() || p.isSpectator() || !p.mayBuild()) return;
         boolean front = p == getControllingPassenger();
-        if (!p.isCreative() && fuel < 10 || tickCount < (front ? nextFront : nextRear)) return;
+        if (!p.isCreative() && energy() < WORK_COST || tickCount < (front ? nextFront : nextRear)) return;
         boolean attack = (bits & BestMechEntity.INPUT_SECONDARY) != 0;
         if (!attack && (bits & BestMechEntity.INPUT_PRIMARY) == 0) return;
         int next = tickCount + (attack ? 12 : 6);
@@ -150,7 +204,7 @@ public final class IndustrialMech extends PathfinderMob {
                     || !target.getEntity().hurt(damageSources().playerAttack(p), 6)) return;
         } else if (!mine(p, hit)) return;
         entityData.set(STROKE, stroke() + 1);
-        if (attack && !p.isCreative()) fuel -= 10;
+        if (attack && !p.isCreative()) setEnergy(energy()-WORK_COST);
     }
     private boolean mine(ServerPlayer p, BlockHitResult hit) {
         if (hit.getType() != HitResult.Type.BLOCK) return false;
@@ -162,11 +216,11 @@ public final class IndustrialMech extends PathfinderMob {
         int size = Math.min(span,maxSpan());
         if (p.isShiftKeyDown()) return true;
         if (chainMode == MechHarvest.ON && MechHarvest.chainable(source)) {
-            MechHarvest.chain(level(),center,source,24,() -> p.isCreative() || fuel >= 10,
+            MechHarvest.chain(level(),center,source,24,() -> p.isCreative() || energy() >= WORK_COST,
                     pos -> harvest(p,pos));
         } else if (size > 1) {
             for (var pos : MechHarvest.plane(p,hit,size,size)) {
-                if (!p.isCreative() && fuel < 10) break;
+                if (!p.isCreative() && energy() < WORK_COST) break;
                 if (!pos.equals(center)) harvest(p,pos.immutable());
             }
         }
@@ -187,7 +241,7 @@ public final class IndustrialMech extends PathfinderMob {
             p.setItemInHand(InteractionHand.MAIN_HAND, tool);
             if (!p.gameMode.destroyBlock(pos) || level().getBlockState(pos).equals(state)) return false;
         } finally { p.setItemInHand(InteractionHand.MAIN_HAND, held); }
-        if (!p.isCreative()) fuel -= 10;
+        if (!p.isCreative()) setEnergy(energy()-WORK_COST);
         loot.collect(hold, hold.getContainerSize());
         return true;
     }
@@ -209,10 +263,10 @@ public final class IndustrialMech extends PathfinderMob {
             if (BestMechItem.isPreset(ctx.getItemInHand())) {
                 mech.optics.setItem(0, BestMechItem.maxArm(BestMechArms.HEAVY_DRILL));
                 mech.optics.setItem(1, BestMechItem.fortuneBook(world.registryAccess()));
-                mech.fuel = MAX_FUEL;
+                mech.setEnergy(CAPACITY);
                 mech.span = mech.maxSpan();
                 mech.chainMode = MechHarvest.ON;
-                mech.hold.setItem(0, new ItemStack(Items.COAL, 64));
+                mech.supply.setItem(0, new ItemStack(Items.COAL, 64));
             }
             if (!world.addFreshEntity(mech)) return InteractionResult.FAIL;
             ctx.getItemInHand().consume(1, p);
@@ -221,9 +275,7 @@ public final class IndustrialMech extends PathfinderMob {
         @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
             if (BestMechItem.isPreset(stack)) BestMechItem.presetHint(lines, "industrial");
             lines.add(Component.translatable("item.starfall_blueprint.best_industrial_mech.guide"));
-            lines.add(Component.translatable("mech.starfall_blueprint.light_arm"));
-            lines.add(Component.translatable("mech.starfall_blueprint.light_book"));
-            lines.add(Component.translatable("mech.starfall_blueprint.chain_guide"));
+            lines.add(Component.translatable("mech.starfall_blueprint.light_arm").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
     }
 }

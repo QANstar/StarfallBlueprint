@@ -62,14 +62,15 @@ public final class BestMechCreativeGameTests {
             h.assertTrue(player.getUUID().equals(state.getUUID("HarvestOwner")), "Deployer owns the mech");
             var arm = ItemStack.parseOptional(level.registryAccess(), state.getCompound("Arm"));
             if (stack == preset) {
-                h.assertTrue(state.getInt("Fuel")==16000 && state.getInt("Span")==5 && state.getInt("ChainMode")==2,
-                        "Full fuel, maximum area and vein mining");
+                h.assertTrue(state.getInt("Energy")==IndustrialMech.CAPACITY && state.getInt("Span")==5 && state.getInt("ChainMode")==2,
+                        "Full charge, maximum area and vein mining");
                 h.assertTrue(BestMechArms.HEAVY_DRILL.equals(BestMechArms.key(arm)) && ToolTierUpgrades.tier(arm)==ToolTierUpgrades.NETHERITE
                         && fortune(h,state.getCompound("Book"))==3, "Netherite heavy drill and Fortune III");
                 var hold = new net.minecraft.world.SimpleContainer(18);
                 hold.fromTag(state.getList("Hold",Tag.TAG_COMPOUND), level.registryAccess());
-                h.assertTrue(hold.countItem(Items.COAL)==64, "One stack of reserve coal");
-            } else h.assertTrue(state.getInt("Fuel")==0 && arm.isEmpty() && state.getCompound("Book").isEmpty()
+                var reserve=ItemStack.parseOptional(level.registryAccess(),state.getCompound("Supply"));
+                h.assertTrue(hold.isEmpty() && reserve.is(Items.COAL) && reserve.getCount()==64, "Reserve coal occupies no cargo space");
+            } else h.assertTrue(state.getInt("Energy")==0 && arm.isEmpty() && state.getCompound("Book").isEmpty()
                     && state.getList("Hold",Tag.TAG_COMPOUND).isEmpty(), "Ordinary deployer stays empty");
             mech.discard();
         }

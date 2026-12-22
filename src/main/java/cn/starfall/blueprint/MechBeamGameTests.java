@@ -22,8 +22,16 @@ public final class MechBeamGameTests {
         p.startRiding(source,true);p.moveTo(source.position());p.setXRot(0);p.setYRot(0);source.selectGear(p,1,19);
         source.cargo().setItem(0,CatalogueContent.stack("steel",2));
         for(int y=1;y<=5;y++) h.setBlock(new BlockPos(4,y,5),Blocks.STONE);
+        h.assertTrue(BestMechSupport.inspectRepairTarget(source,p)==null,"inspection respects walls");
         h.assertTrue(!BestMechSupport.sustainRepairBeam(source,p,false) && source.energy()==40000000,"wall blocks beam and payment");
         for(int y=1;y<=5;y++) h.setBlock(new BlockPos(4,y,5),Blocks.AIR);
+        ally.setHealth(ally.getMaxHealth());
+        var full=ally.stateTag();full.putInt("Energy",ally.capacity());ally.loadState(full);
+        h.assertTrue(!BestMechSupport.needsService(ally) && BestMechSupport.inspectRepairTarget(source,p)==ally,
+                "healthy ally visible without firing");
+        h.assertTrue(!BestMechSupport.sustainRepairBeam(source,p,false) && source.energy()==40000000
+                && !source.repairBeaming(),"inspection does not activate beam or pay");
+        full.putInt("Energy",0);ally.loadState(full);ally.setHealth(5);
         for(int i=1;i<=6;i++) {
             source.tickCount=i*4;
             h.assertTrue(BestMechSupport.sustainRepairBeam(source,p,false) && source.repairTarget()==ally.getId(),"visible damaged ally");

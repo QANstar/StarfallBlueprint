@@ -226,6 +226,33 @@ public final class BestMechBodyGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void terminalServiceReportsActualPayment(GameTestHelper h) {
+        var p = player(h); var m = mech(h);
+        try {
+            service(p,m);
+            set(m,"Heat",400);
+            m.setHealth(m.getMaxHealth()-5);
+            BestMechLoadoutMenu.open(p,m);
+            var menu = (BestMechLoadoutMenu)p.containerMenu;
+            int button = BestMechLoadoutMenu.ACTION_QUICK_SERVICE;
+            h.assertTrue(!menu.clickMenuButton(p,button) && m.heat()==400 && menu.serviceNotice()!=0,
+                    "missing materials produce feedback without cooling");
+            int previous=menu.serviceNotice();
+            h.assertTrue(!menu.clickMenuButton(p,button) && previous!=menu.serviceNotice(),"repeat click refreshes feedback");
+            p.getInventory().setItem(0,CatalogueContent.stack("steel",1));
+            h.assertTrue(menu.clickMenuButton(p,button) && m.getHealth()==m.getMaxHealth() && m.heat()==400
+                    && p.getInventory().isEmpty() && (menu.serviceNotice()&255)==BestMechEntity.ServiceResult.PART_REPAIR.ordinal()+1,
+                    "steel alone repairs and reports missing coolant");
+            p.getInventory().setItem(0,new ItemStack(Items.WATER_BUCKET));
+            h.assertTrue(menu.clickMenuButton(p,button) && m.heat()==0 && p.getInventory().getItem(0).is(Items.BUCKET),
+                    "water cools and returns an empty bucket");
+            h.assertTrue(!menu.clickMenuButton(p,button) && (menu.serviceNotice()&255)==BestMechEntity.ServiceResult.READY.ordinal()+1,
+                    "fully serviced machine needs no additional materials");
+        } finally { clear(p); m.discard(); }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void cargoButtonRejectsForgedAndInvalidMenus(GameTestHelper h) {
         var p = player(h); var other = player(h); var m = mech(h);
         var fake = net.neoforged.neoforge.common.util.FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "CargoFake"));

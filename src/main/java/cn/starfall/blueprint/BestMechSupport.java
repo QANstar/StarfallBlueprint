@@ -44,9 +44,12 @@ public final class BestMechSupport {
     public static boolean isModule(String key) {
         return MAINTENANCE_DRONE.equals(key) || HEALING_DRONE.equals(key);
     }
-    /** No neutral mobs, unoccupied mechs or ownerless pets qualify as allies. */
+    /** Pilot qualification is authoritative on the server, not mirrored to the HUD. */
     public static boolean isFriendly(BestMechEntity source, LivingEntity target) {
         if (!(source.getControllingPassenger() instanceof Player pilot) || !source.qualifiedFor(pilot)) return false;
+        return friendlyToPilot(source,pilot,target);
+    }
+    private static boolean friendlyToPilot(BestMechEntity source, Player pilot, LivingEntity target) {
         if (target == source || target == pilot) return true;
         if (target instanceof BestMechEntity other) {
             if (other.getControllingPassenger() instanceof Player driver) return allied(pilot, driver);
@@ -139,11 +142,40 @@ public final class BestMechSupport {
         }
     }
 
+    public static boolean needsService(LivingEntity target) {
+        return target.getHealth() < target.getMaxHealth() || target instanceof BestMechEntity m
+                && (m.wear() > 0 || m.heat() > 0 || m.energy() < m.capacity());
+    }
     private static boolean eligible(BestMechEntity source, Player pilot, LivingEntity target) {
         return target != source && target != pilot && target.isAlive() && !target.isSpectator()
-                && (target.getHealth() < target.getMaxHealth() || target instanceof BestMechEntity m
-                    && (m.wear() > 0 || m.heat() > 0 || m.energy() < m.capacity()))
+                && needsService(target)
                 && isFriendly(source, target) && target.level().mayInteract(pilot, target.blockPosition());
+    }
+    private static final double REPAIR_RANGE = 14;
+    private record Aim(LivingEntity target, net.minecraft.world.phys.Vec3 point) {}
+    /** Inspection is a direct sightline only. Never start a beam or spend resources. */
+    public static LivingEntity inspectRepairTarget(BestMechEntity mech, Player pilot) {
+        if (mech.getControllingPassenger()!=pilot) return null;
+        return aim(pilot, e -> e!=mech && e!=pilot && e.isAlive() && !e.isSpectator()
+                && friendlyToPilot(mech,pilot,e)).target();
+    }
+    private static Aim aim(Player pilot, java.util.function.Predicate<LivingEntity> filter) {
+        var level=pilot.level();
+        var eye=pilot.getEyePosition();
+        var end=eye.add(pilot.getLookAngle().scale(REPAIR_RANGE));
+        var block=level.clip(new net.minecraft.world.level.ClipContext(eye,end,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,pilot));
+        if (block.getType()!=net.minecraft.world.phys.HitResult.Type.MISS) end=block.getLocation();
+        LivingEntity target=null;
+        var point=end;
+        for (var e:level.getEntitiesOfClass(LivingEntity.class,new net.minecraft.world.phys.AABB(eye,end).inflate(1.2),filter)) {
+            var hit=e.getBoundingBox().clip(eye,end);
+            if (hit.isPresent() && eye.distanceToSqr(hit.get())<eye.distanceToSqr(point)) {
+                point=hit.get();
+                target=e;
+            }
+        }
+        return new Aim(target,point);
     }
     /** Active Engineering Mech repair welder: left-hold repairs aimed allied mech, right-hold self-repairs. */
     static boolean sustainRepairBeam(BestMechEntity mech, Player pilot, boolean selfMode) {
@@ -170,24 +202,10 @@ public final class BestMechSupport {
         }
 
         net.minecraft.world.phys.Vec3 eye = pilot.getEyePosition();
-        double reach = 14.0;
-        net.minecraft.world.phys.Vec3 end = eye.add(pilot.getLookAngle().scale(reach));
-        var block = level.clip(new net.minecraft.world.level.ClipContext(eye, end,
-                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, pilot));
-        if (block.getType() != net.minecraft.world.phys.HitResult.Type.MISS) end = block.getLocation();
-
-        LivingEntity bestTarget = null;
-        double nearest = eye.distanceToSqr(end);
-        net.minecraft.world.phys.Vec3 hitPos = end;
-        for (var e : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(eye, end).inflate(1.2),
-                c -> eligible(mech, pilot, c))) {
-            var clip = e.getBoundingBox().clip(eye, end);
-            if (clip.isPresent() && eye.distanceToSqr(clip.get()) < nearest) {
-                nearest = eye.distanceToSqr(clip.get());
-                bestTarget = e;
-                hitPos = clip.get();
-            }
-        }
+        double reach = REPAIR_RANGE;
+        var direct=aim(pilot,e -> eligible(mech,pilot,e));
+        LivingEntity bestTarget=direct.target();
+        var hitPos=direct.point();
         // Fallback: prefer nearest friendly damaged mech in front cone within 14 blocks.
         if (bestTarget == null) {
             net.minecraft.world.phys.Vec3 look = pilot.getLookAngle().normalize();

@@ -30,10 +30,10 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             "近战", "机枪", "狙击", "激光", "爆破"
     };
     private static final HangarGlyph[] RACK_GLYPHS = {
-            DRONE, DRONE, DRONE, DRONE,
-            CHIP, CHIP,
-            TOOLS, TOOLS, TOOLS, TOOLS,
-            WEAPONS, WEAPONS, WEAPONS, WEAPONS, WEAPONS
+            ATTACK_DRONE, DEFENSE_DRONE, MAINTENANCE_DRONE, HEALING_DRONE,
+            COOL, DRIVE,
+            DRILL, SCOOP, HEAVY_DRILL, HEAVY_SCOOP,
+            BLADE, BURST, SCOPE, BEAM, BLAST
     };
     private static final String[] DRONE_NAMES = {"攻击无人机", "防御无人机", "维护无人机", "治疗无人机"};
     private static final String[] DRONE_SHORT = {"攻击", "防御", "维护", "治疗"};
@@ -78,11 +78,11 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
                 final int idx = i;
                 int bx = (i % 2 == 0) ? 24 : 156;
                 int by = 152 + (i / 2) * 21;
-                droneToggles[i] = button(bx, by, 124, DRONE, DRONE_NAMES[i], () -> send(BestMechLoadoutMenu.ACTION_DRONE_BASE + idx));
+                droneToggles[i] = button(bx, by, 124, RACK_GLYPHS[i], DRONE_NAMES[i], () -> send(BestMechLoadoutMenu.ACTION_DRONE_BASE + idx));
                 droneToggles[i].setHeight(18);
             }
-            collector=button(24,198,93,CONTROL,"采集设置",()->send(26));
-            shieldAccess=button(120,198,80,CONTROL,"穿盾权限",()->send(27));
+            collector=button(24,198,93,DRILL,"采集设置",()->send(26));
+            shieldAccess=button(120,198,80,SHIELD,"穿盾权限",()->send(27));
             button(202,198,78,BACK,"返回终端",()->view(-1,false)).selected=true;
         } else if (editing>=0) {
             for (int i=0;i<9;i++) {
@@ -115,13 +115,14 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         } else if (menu.rackMode()) {
             button(8,204,118,BACK,"返回终端总览",() -> send(BestMechLoadoutMenu.ACTION_TOGGLE_RACK)).selected=true;
         } else {
-            button(104,204,21,CONTROL,"终端设置",()->{ settings=true; hoveredSlot=null; draggingPreview=false; rebuildWidgets(); })
+            button(104,204,21,SETTINGS,"终端设置",()->{ settings=true; hoveredSlot=null; draggingPreview=false; rebuildWidgets(); })
                     .hint(Component.literal("终端设置 · 挖掘范围、战斗开关、无人机与仪表"));
             var rackBtn = button(7,204,47,CHIP,"扩展槽",() -> send(BestMechLoadoutMenu.ACTION_TOGGLE_RACK));
             rackBtn.hint(Component.literal("统一管理无人机、功能模块、采集器与武器挂载"));
             rackBtn.selected = menu.rackInstalledCount() > 0;
             button(55,204,48,BAR,"快捷栏",() -> view(BestPilotBar.slot,false)).hint(Component.literal("自定义驾驶快捷栏与装备轮盘"));
-            button(134,126,51,SERVICE,"维修",() -> send(BestMechLoadoutMenu.ACTION_QUICK_SERVICE)).hint(Component.literal("维修机体并降温"));
+            button(134,126,51,SERVICE,"维修",() -> send(BestMechLoadoutMenu.ACTION_QUICK_SERVICE))
+                    .hint(Component.literal("全员下车，停稳在干燥地面后点击\n按需从玩家背包消耗，每次最多：\n普通钢 ×1：结构 +5，磨损 −200\n水桶 ×1：热量 −400，返还空桶\n只带一种也可单独使用"));
             var pack=button(189,126,51,PACK,"收纳",() -> view(-1,true));
             pack.active=menu.mech()!=null && menu.mech().getPassengers().isEmpty();
             pack.hint(Component.literal(pack.active?"将机甲收纳为物品":"请先离舱再收纳机甲"));
@@ -358,9 +359,22 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             BestPilotBar.drawSlot(g,mech,i,sx+10,y+30);
         }
     }
+    private int lastNotice;
+    private long noticeUntil;
     @Override public void render(GuiGraphics g,int mx,int my,float partial) {
         if (modal() && menu.mech()!=null) { submenu(g,mx,my,partial); return; }
         super.render(g,mx,my,partial);
+        long now=net.minecraft.Util.getMillis();
+        if (lastNotice!=menu.serviceNotice()) {
+            lastNotice=menu.serviceNotice();
+            noticeUntil=now+3500;
+        }
+        if (lastNotice!=0 && now<noticeUntil && !menu.rackMode()) {
+            var result=BestMechEntity.ServiceResult.values()[(lastNotice & 255)-1];
+            int x=leftPos+imageWidth/2, y=topPos+5;
+            g.fill(leftPos+4,y-2,leftPos+imageWidth-4,y+12,0xff0b2029);
+            g.drawCenteredString(font,result.message,x,y+1,result.success?CYAN:0xffffbd72);
+        }
         renderTooltip(g,mx,my);
         if (menu.getCarried().isEmpty() && hoveredSlot!=null && !hoveredSlot.hasItem() && menu.mech()!=null) {
             if (!menu.rackMode() && hoveredSlot.index<BestMechLoadoutMenu.HARDWARE_SLOTS) {

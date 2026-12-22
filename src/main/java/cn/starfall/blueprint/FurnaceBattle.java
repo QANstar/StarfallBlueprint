@@ -9,6 +9,7 @@ import net.minecraft.server.level.*;
 import net.minecraft.sounds.*;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 
@@ -33,6 +34,8 @@ public final class FurnaceBattle {
     private Vec3 sky = SKY_OFFSET;
     Vec3 aim = Vec3.ZERO, origin = Vec3.ZERO, lastReadyPos = Vec3.ZERO;
     final Set<UUID> struck = new HashSet<>();
+    private final List<UUID> locks = new ArrayList<>(3);
+    private int rotation, extraPlayers, rosterDelay;
 
     FurnaceBattle(FurnaceWarden boss) {
         this.boss = boss;
@@ -50,6 +53,7 @@ public final class FurnaceBattle {
         enter(Move.DROP, DROP_TICKS);
     }
     void enter(Move next, int ticks) {
+        locks.clear();
         move = next; remaining = ticks;
         boss.syncPose(next, ticks);
         boss.setNoAi(next != Move.READY);
@@ -76,7 +80,21 @@ public final class FurnaceBattle {
         return level.getEntitiesOfClass(LivingEntity.class,area,e -> CombatTargets.allowed(boss,e));
     }
 
+    void refreshRoster(List<? extends Player> players) {
+        extraPlayers=0;
+        if (!FurnaceBreachConfig.SCALING.get()) return;
+        int count=0;
+        for (Player p : players) {
+            if (p instanceof net.neoforged.neoforge.common.util.FakePlayer || !CombatTargets.allowed(boss,p)
+                    || boss.distanceToSqr(p)>48*48) continue;
+            if (++count==4) break;
+        }
+        extraPlayers=Math.max(0,count-1);
+    }
+    float incomingMultiplier() { return 1f-.08f*extraPlayers; }
+
     void tick(ServerLevel level) {
+        if (rosterDelay--<=0) { refreshRoster(level.players()); rosterDelay=9; }
         phase = Math.max(phase, boss.getHealth() <= boss.getMaxHealth()*.30 ? 3 : boss.getHealth() <= boss.getMaxHealth()*.65 ? 2 : 1);
         bar.setProgress(boss.getHealth()/boss.getMaxHealth());
         bar.setColor(phase == 1 ? BossEvent.BossBarColor.BLUE : phase == 2 ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.RED);
@@ -176,6 +194,7 @@ public final class FurnaceBattle {
                 double t = (33-remaining)/32.0;
                 Vec3 side = aim.subtract(origin).cross(new Vec3(0,1,0)).normalize().scale(4*Math.sin(Math.PI*t));
                 fly(origin.add(side).add(0,9*Math.sin(Math.PI*t),0));
+                if (remaining == 29) lockVolley(level,48);
                 if (remaining == 17) volley(level);
                 if (remaining == 1) impact(level);
             }
@@ -192,8 +211,9 @@ public final class FurnaceBattle {
                 if (validTarget()) {
                     if (beat < 19 || beat > 24) aim = boss.getTarget().getBoundingBox().getCenter();
                     if (beat >= 13 && beat <= 24) cannon(level,25-beat);
-                    if (beat == 42) volley(level);
                 }
+                if (beat == 30) lockVolley(level,64);
+                if (beat == 42) volley(level);
                 return;
             }
             case DESCEND -> {
@@ -249,7 +269,7 @@ public final class FurnaceBattle {
                 if (remaining%5 == 0) level.sendParticles(ParticleTypes.ELECTRIC_SPARK,boss.getX(),boss.getY()+5,boss.getZ(),12,1,.65,1,.1);
             }
         }
-        if (--remaining == 0) { enter(Move.READY,0); cooldown = phase == 3 ? 9 : 14; }
+        if (--remaining == 0) { enter(Move.READY,0); cooldown = (phase == 3 ? 9 : 14)-extraPlayers; }
     }
     private boolean validTarget() {
         var target = boss.getTarget();
@@ -275,14 +295,37 @@ public final class FurnaceBattle {
         for (var id : turrets.keySet()) if (level.getEntity(id) instanceof FurnaceTurret t && boss.getUUID().equals(t.owner)) t.discard();
         turrets.clear();
     }
+    private void lockVolley(ServerLevel level,int range) {
+        locks.clear();
+        var candidates=victims(level,boss.getBoundingBox().inflate(range));
+        candidates.removeIf(e -> boss.distanceToSqr(e)>range*range);
+        if (candidates.isEmpty()) return;
+        // Stable order across movement. Rotate each group so summons cannot monopolize locks.
+        candidates.sort(Comparator.comparing(LivingEntity::getUUID));
+        for (boolean players : new boolean[]{true,false}) {
+            var group=candidates.stream().filter(e -> (e instanceof Player)==players).toList();
+            for (int i=0;i<group.size() && locks.size()<3;i++) {
+                var victim=group.get(Math.floorMod(rotation+i,group.size()));
+                locks.add(victim.getUUID());
+                var center=victim.getBoundingBox().getCenter();
+                level.sendParticles(ParticleTypes.FLAME,center.x,center.y,center.z,18,.55,.65,.55,.01);
+                beam(level,boss.position().add(0,6.7,0),center,ParticleTypes.ELECTRIC_SPARK);
+                level.playSound(null,victim.blockPosition(),SoundEvents.NOTE_BLOCK_PLING.value(),SoundSource.HOSTILE,1,1.6f);
+            }
+        }
+        rotation++;
+    }
+
     private void volley(ServerLevel level) {
-        if (!validTarget()) return;
+        if (locks.isEmpty()) return;
         Vec3 side = Vec3.directionFromRotation(0,boss.yBodyRot-90);
         Vec3 forward = Vec3.directionFromRotation(0,boss.yBodyRot);
-        LivingEntity targetEntity = boss.getTarget();
-        Vec3 target = targetEntity.getBoundingBox().getCenter();
-        boolean obstructed = !boss.hasLineOfSight(targetEntity) || targetEntity.getY() > boss.getY() + 3.0;
         for (int i=0;i<6;i++) {
+            // Never redirect a lost lock to a player who did not receive the warning.
+            if (!(level.getEntity(locks.get(i%locks.size())) instanceof LivingEntity targetEntity)
+                    || !CombatTargets.allowed(boss,targetEntity) || boss.distanceToSqr(targetEntity)>64*64) continue;
+            Vec3 target = targetEntity.getBoundingBox().getCenter();
+            boolean obstructed = !boss.hasLineOfSight(targetEntity) || targetEntity.getY() > boss.getY() + 3.0;
             var missile = BlackDogWeapons.MISSILE.get().create(level);
             if (missile == null) continue;
             double lane = i-2.5;
@@ -302,6 +345,7 @@ public final class FurnaceBattle {
             }
             level.addFreshEntity(missile);
         }
+        locks.clear();
         sound(level,SoundEvents.FIREWORK_ROCKET_LAUNCH,.7f);
     }
 
@@ -489,6 +533,9 @@ public final class FurnaceBattle {
         if (site != null) tag.putLong("Site",site.asLong());
         tag.putBoolean("TurretsDeployed", turretsDeployed);
         tag.putInt("HoverTicks",hoverTicks); tag.putInt("Attacks",attacks);
+        tag.putInt("VolleyRotation",rotation);
+        tag.putInt("VolleyLocks",locks.size());
+        for(int i=0;i<locks.size();i++) tag.putUUID("VolleyTarget"+i,locks.get(i));
         putPosition(tag,"Sky",sky);
         CompoundTag guns = new CompoundTag();
         turrets.forEach((id,pos) -> guns.putLong(id.toString(),pos.asLong()));
@@ -508,6 +555,10 @@ public final class FurnaceBattle {
         turrets.clear();
         for (String key : guns.getAllKeys()) turrets.put(UUID.fromString(key),BlockPos.of(guns.getLong(key)));
         enter(Move.valueOf(tag.getString("Move")),tag.getInt("Ticks"));
+        rotation=tag.getInt("VolleyRotation");
+        for(int i=0;i<Math.min(3,tag.getInt("VolleyLocks"));i++)
+            if(tag.hasUUID("VolleyTarget"+i)) locks.add(tag.getUUID("VolleyTarget"+i));
+        rosterDelay=extraPlayers=0;
         cooldown=tag.getInt("Cooldown"); phase=tag.getInt("Phase"); calls=tag.getInt("Calls");
         aim=position(tag,"Aim"); origin=position(tag,"Origin");
         for (String key : tag.getAllKeys()) if (key.startsWith("Hit_")) struck.add(UUID.fromString(key.substring(4)));

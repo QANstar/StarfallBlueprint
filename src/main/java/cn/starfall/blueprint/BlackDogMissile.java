@@ -9,6 +9,7 @@ import net.minecraft.world.phys.*;
 /** Fast physical missile with its own model, exhaust and impact. */
 public final class BlackDogMissile extends Projectile {
     private LivingEntity target;
+    LivingEntity trackedTarget() { return target; }
     private int loftTicks;
     public void track(LivingEntity target){this.target=target;}
     public void launchTopAttack(LivingEntity target, int loft){this.target=target;this.loftTicks=Math.max(0,loft);}
@@ -22,7 +23,7 @@ public final class BlackDogMissile extends Projectile {
     @Override public void tick(){
         super.tick();
         if(!level().isClientSide&&target!=null){
-            if(!target.isAlive()||target.level()!=level()){discard();return;}
+            if(!target.isAlive()||target.level()!=level() || getOwner() instanceof FurnaceWarden boss && !CombatTargets.allowed(boss,target)){discard();return;}
             if (loftTicks > 0) {
                 loftTicks--;
                 // Climb into a high top-attack arc above cover before diving onto the target.

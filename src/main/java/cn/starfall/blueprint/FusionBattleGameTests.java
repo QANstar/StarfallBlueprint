@@ -3,6 +3,10 @@ package cn.starfall.blueprint;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -128,6 +132,95 @@ public final class FusionBattleGameTests {
         ledger.checkAttendance(level,squad,300);
         ledger.checkAttendance(level,squad,400);
         h.assertTrue(fresh.isRemoved(), "Leaving the arena also resets the fight");
+        h.succeed();
+    }
+
+    private static ServerPlayer challenger(GameTestHelper h, int index) {
+        var level=h.getLevel();
+        var profile=new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"Raid"+index);
+        var p=new ServerPlayer(level.getServer(),level,profile,ClientInformation.createDefault());
+        var link=new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(link);
+        p.connection=new ServerGamePacketListenerImpl(level.getServer(),link,p,CommonListenerCookie.createInitial(profile,false));
+        p.moveTo(h.absolutePos(new BlockPos(8,2,2+index)),0,0);
+        level.addNewPlayer(p);
+        return p;
+    }
+
+    @GameTest(template="combat_arena",batch="warden_party")
+    public static void partyScalingAndLocks(GameTestHelper h) {
+        var level=h.getLevel();
+        var boss=h.spawn(FurnaceWarden.TYPE.get(),2,2,2);
+        var battle=boss.battle;
+        var party=new java.util.ArrayList<ServerPlayer>();
+        try {
+            h.spawn(EntityType.IRON_GOLEM,5,2,2);
+            for(int n=1;n<=5;n++) {
+                party.add(challenger(h,n));
+                battle.refreshRoster(level.players());
+                h.assertTrue(Math.abs(battle.incomingMultiplier()-(1-.08*Math.min(3,n-1)))<.001,"Player scaling and cap: "+n);
+            }
+            party.getLast().setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            float hp=boss.getHealth();
+            boss.hurt(level.damageSources().generic(),25);
+            h.assertTrue(Math.abs(boss.getHealth()-(hp-19))<.01,"Party mitigation applies to ordinary damage");
+            boss.invulnerableTime=0;
+            battle.enter(FurnaceBattle.Move.EXPOSED,1);
+            boss.hurt(level.damageSources().generic(),4);
+            h.assertTrue(Math.abs(boss.getHealth()-(hp-26))<.01,"Exposed core still takes full 175% damage");
+            battle.tick(level);
+            h.assertTrue(battle.cooldown==11,"Capped recovery reduction");
+            var seen=new java.util.HashSet<Player>();
+            for(int round=0;round<2;round++) {
+                battle.origin=boss.position(); battle.aim=party.getFirst().position();
+                battle.enter(FurnaceBattle.Move.BARRAGE,32);
+                for(int i=0;i<4;i++) battle.tick(level);
+                var saved=new CompoundTag(); battle.save(saved); battle.load(saved);
+                for(int i=0;i<12;i++) battle.tick(level);
+                var shots=level.getEntitiesOfClass(BlackDogMissile.class,boss.getBoundingBox().inflate(10),m->m.getOwner()==boss);
+                h.assertTrue(shots.size()==6,"Six missiles after lock reload");
+                for(var shot:shots) {
+                    var target=shot.trackedTarget();
+                    h.assertTrue(target instanceof Player && party.contains(target) && target!=party.getLast(),"Active players take priority over summons and creative observers");
+                    h.assertTrue(shots.stream().filter(m->m.trackedTarget()==target).count()==2,"Two missiles per lock");
+                    seen.add((Player)target); shot.discard();
+                }
+                for(int i=0;i<16;i++) battle.tick(level);
+            }
+            h.assertTrue(seen.size()==4,"Rotate through all four challengers");
+            for(int i=1;i<4;i++) party.get(i).setPos(boss.position().add(60,0,0));
+            for(int i=0;i<10;i++) battle.tick(level);
+            h.assertTrue(battle.incomingMultiplier()==1,"Restore solo balance when others leave");
+        } finally { party.forEach(Player::discard); }
+        h.succeed();
+    }
+
+    @GameTest(template="combat_arena",batch="warden_wave")
+    public static void groupWaveAndLostLock(GameTestHelper h) {
+        var level=h.getLevel();
+        var boss=h.spawn(FurnaceWarden.TYPE.get(),2,2,2);
+        var battle=boss.battle;
+        var left=h.spawn(EntityType.IRON_GOLEM,6,2,2);
+        var right=h.spawn(EntityType.IRON_GOLEM,2,2,6);
+        battle.aim=boss.position();
+        battle.enter(FurnaceBattle.Move.RING,24);
+        for(int tick=0;tick<24;tick++) {
+            left.invulnerableTime=right.invulnerableTime=0;
+            battle.tick(level);
+        }
+        h.assertTrue(left.getHealth()==left.getMaxHealth()-FurnaceBattle.RANGED_DAMAGE && right.getHealth()==left.getHealth(),
+                "Wave strikes each defender exactly once even without damage immunity");
+        battle.origin=boss.position(); battle.aim=left.position();
+        battle.enter(FurnaceBattle.Move.BARRAGE,32);
+        for(int tick=0;tick<4;tick++) battle.tick(level);
+        right.discard();
+        var late=h.spawn(EntityType.IRON_GOLEM,2,2,8);
+        for(int tick=0;tick<12;tick++) battle.tick(level);
+        var shots=level.getEntitiesOfClass(BlackDogMissile.class,boss.getBoundingBox().inflate(10),m->m.getOwner()==boss);
+        h.assertTrue(shots.size()==3 && shots.stream().allMatch(m->m.trackedTarget()==left),
+                "Only three missiles remain: no redirects to survivor or unwarned late arrival");
+        shots.forEach(BlackDogMissile::discard);
+        late.discard();
         h.succeed();
     }
 

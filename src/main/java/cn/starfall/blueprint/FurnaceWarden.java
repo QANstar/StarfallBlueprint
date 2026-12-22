@@ -114,7 +114,10 @@ public final class FurnaceWarden extends Monster {
 
     @Override public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (battle.move == FurnaceBattle.Move.DROP && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-        return super.hurt(source, battle.move == FurnaceBattle.Move.EXPOSED ? amount * 1.75f : amount);
+        if (battle.move == FurnaceBattle.Move.EXPOSED) amount *= 1.75f;
+        else if (!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_RESISTANCE)) amount *= battle.incomingMultiplier();
+        return super.hurt(source, amount);
     }
     @Override public void startSeenByPlayer(net.minecraft.server.level.ServerPlayer player) { super.startSeenByPlayer(player); battle.bar.addPlayer(player); }
     @Override public void stopSeenByPlayer(net.minecraft.server.level.ServerPlayer player) { super.stopSeenByPlayer(player); battle.bar.removePlayer(player); }

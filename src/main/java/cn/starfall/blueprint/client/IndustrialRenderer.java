@@ -86,7 +86,7 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
         buildLeg(root, "left_leg", -4.2f);
         buildLeg(root, "right_leg", 4.2f);
 
-        // Right Arm: Interchangeable Tool Mount (Rotary Drill / Phase Harvester / Excavator)
+        // Right Arm: Interchangeable Tool Mount (Rotary Drill / Phase Collector)
         PartDefinition rightArm = body.addOrReplaceChild("right_arm", CubeListBuilder.create(), PartPose.offset(8.2f, -6.5f, 0.0f));
         part(rightArm, "r_shoulder", YELLOW, -0.8f, -2.4f, -2.8f, 3.8f, 4.4f, 5.6f);
         part(rightArm, "r_joint", STEEL, 0.2f, 1.4f, -1.5f, 2.2f, 3.5f, 3.0f);
@@ -101,7 +101,7 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
         part(drill, "drill_flute_a", GRAPHITE, -1.9f, -0.4f, -3.4f, 3.8f, 0.8f, 1.4f);
         part(drill, "drill_flute_b", GRAPHITE, -0.4f, -1.9f, -3.4f, 0.8f, 3.8f, 1.4f);
 
-        // Head 2: Phase Harvester / Heavy Phase Harvester Emitter (replaces drill when installed!)
+        // Head 2: Phase Collector (replaces drill when installed!)
         PartDefinition phase = rightArm.addOrReplaceChild("phase_emitter", CubeListBuilder.create(), PartPose.offset(1.3f, 4.9f, -7.2f));
         part(phase, "phase_shroud", NAVY, -2.1f, -2.1f, -3.2f, 4.2f, 4.2f, 3.6f);
         part(phase, "phase_collar", GRAPHITE, -1.8f, -1.8f, -4.4f, 3.6f, 3.6f, 1.4f);
@@ -111,20 +111,6 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
         part(phase, "phase_prong_r", SILVER, 1.65f, -0.65f, -8.4f, 0.85f, 1.3f, 5.4f);
         part(phase, "phase_tip_l", CYAN_LAMP, -2.4f, -0.45f, -8.8f, 0.65f, 0.9f, 0.7f);
         part(phase, "phase_tip_r", CYAN_LAMP, 1.75f, -0.45f, -8.8f, 0.65f, 0.9f, 0.7f);
-        PartDefinition heavyPhase = phase.addOrReplaceChild("heavy_phase", CubeListBuilder.create(), PartPose.ZERO);
-        part(heavyPhase, "heavy_rail_t", YELLOW, -1.4f, -2.75f, -9.2f, 2.8f, 0.85f, 6.4f);
-        part(heavyPhase, "heavy_rail_b", STEEL, -1.4f, 1.9f, -9.2f, 2.8f, 0.85f, 6.4f);
-        part(heavyPhase, "heavy_cap_l", AMBER_LAMP, -2.9f, -1.6f, -5.2f, 0.7f, 3.2f, 2.8f);
-        part(heavyPhase, "heavy_cap_r", AMBER_LAMP, 2.2f, -1.6f, -5.2f, 0.7f, 3.2f, 2.8f);
-
-        // Head 3: Industrial Excavator Bucket (when excavator arm is installed)
-        PartDefinition excavator = rightArm.addOrReplaceChild("excavator", CubeListBuilder.create(), PartPose.offset(1.3f, 4.9f, -7.2f));
-        part(excavator, "scoop_back", GRAPHITE, -2.6f, -2.0f, -1.8f, 5.2f, 4.0f, 1.8f);
-        part(excavator, "scoop_bot", YELLOW, -2.6f, 1.2f, -6.0f, 5.2f, 0.9f, 4.4f);
-        part(excavator, "scoop_side_l", YELLOW, -2.8f, -1.8f, -5.6f, 0.8f, 3.8f, 4.0f);
-        part(excavator, "scoop_side_r", YELLOW, 2.0f, -1.8f, -5.6f, 0.8f, 3.8f, 4.0f);
-        part(excavator, "scoop_teeth", SILVER, -2.4f, 1.4f, -7.0f, 4.8f, 0.7f, 1.2f);
-
         // Left Arm: Heavy Hydraulic Utility Claw + Geological Sonar Pod (Mode 2 & 3)
         PartDefinition leftArm = body.addOrReplaceChild("left_arm", CubeListBuilder.create(), PartPose.offset(-8.2f, -6.5f, 0.0f));
         part(leftArm, "l_shoulder", YELLOW, -3.0f, -2.4f, -2.8f, 3.8f, 4.4f, 5.6f);
@@ -156,7 +142,7 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
     }
 
     public static final class Model extends EntityModel<IndustrialMech> {
-        private final ModelPart root, body, canopy, leftLeg, rightLeg, rightArm, drill, phaseEmitter, heavyPhase, excavator, leftArm;
+        private final ModelPart root, body, canopy, leftLeg, rightLeg, rightArm, drill, phaseEmitter, leftArm;
         private final ModelPart headlampL, headlampR, smeltL, smeltR, coreGlow, sonarLens, cowlEye, phaseCore, phaseRing, phaseTipL, phaseTipR;
         private boolean lampOn, smelting, scanning, powered, drilling;
 
@@ -169,8 +155,6 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
             this.rightArm = body.getChild("right_arm");
             this.drill = rightArm.getChild("drill");
             this.phaseEmitter = rightArm.getChild("phase_emitter");
-            this.heavyPhase = phaseEmitter.getChild("heavy_phase");
-            this.excavator = rightArm.getChild("excavator");
             this.leftArm = body.getChild("left_arm");
             this.headlampL = canopy.getChild("headlamp_l");
             this.headlampR = canopy.getChild("headlamp_r");
@@ -196,9 +180,7 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
             // Swap right-arm attachment geometry to match installed tool
             int armType = m.armTypeSynced();
             drill.visible = armType == IndustrialMech.ARM_DRILL;
-            phaseEmitter.visible = armType == IndustrialMech.ARM_PHASE || armType == IndustrialMech.ARM_HEAVY_PHASE;
-            heavyPhase.visible = armType == IndustrialMech.ARM_HEAVY_PHASE;
-            excavator.visible = armType == IndustrialMech.ARM_EXCAVATOR;
+            phaseEmitter.visible = armType == IndustrialMech.ARM_PHASE;
 
             float stride = Mth.sin(limbSwing * 0.7f) * limbSwingAmount * 0.72f;
             leftLeg.xRot = stride;
@@ -295,9 +277,6 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
             } else if (part == rightArm) {
                 renderRecursive(drill, pose, buf, light, overlay);
                 renderRecursive(phaseEmitter, pose, buf, light, overlay);
-                renderRecursive(excavator, pose, buf, light, overlay);
-            } else if (part == phaseEmitter) {
-                renderRecursive(heavyPhase, pose, buf, light, overlay);
             }
             pose.popPose();
         }
@@ -367,17 +346,6 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
                         new Piece(phaseTipL, phaseGlow, glow),
                         new Piece(phaseTipR, phaseGlow, glow));
             }
-            if (part == heavyPhase) return java.util.List.of(
-                    new Piece(heavyPhase.getChild("heavy_rail_t"), YELLOW.color, false),
-                    new Piece(heavyPhase.getChild("heavy_rail_b"), STEEL.color, false),
-                    new Piece(heavyPhase.getChild("heavy_cap_l"), drilling ? 0xffffffff : AMBER_LAMP.color, powered || drilling),
-                    new Piece(heavyPhase.getChild("heavy_cap_r"), drilling ? 0xffffffff : AMBER_LAMP.color, powered || drilling));
-            if (part == excavator) return java.util.List.of(
-                    new Piece(excavator.getChild("scoop_back"), GRAPHITE.color, false),
-                    new Piece(excavator.getChild("scoop_bot"), YELLOW.color, false),
-                    new Piece(excavator.getChild("scoop_side_l"), YELLOW.color, false),
-                    new Piece(excavator.getChild("scoop_side_r"), YELLOW.color, false),
-                    new Piece(excavator.getChild("scoop_teeth"), SILVER.color, false));
             if (part == leftArm) return java.util.List.of(
                     new Piece(leftArm.getChild("l_shoulder"), YELLOW.color, false),
                     new Piece(leftArm.getChild("l_joint"), STEEL.color, false),

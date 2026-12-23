@@ -148,7 +148,7 @@ public final class BestMechVisualCheck {
                 if (equipped) {
                     var state = BestMechItem.state(item);
                     var combat = state.getCompound(cn.starfall.blueprint.BestMechCombatSystems.STATE);
-                    model.posePreview(platforms[i], BestMechProgression.mask(state), cn.starfall.blueprint.BestMechArms.read(state),
+                    model.posePreview(platforms[i], BestMechProgression.mask(state), cn.starfall.blueprint.BestMechArms.DRILL,
                             cn.starfall.blueprint.BestMechLegs.read(state), cn.starfall.blueprint.BestMechBodies.read(state),
                             cn.starfall.blueprint.BestMechCores.read(state), state.getString(cn.starfall.blueprint.BestMechModules.STATE),
                             combat.getString("Weapon"), combat.getString("Drone"), state.getBoolean(cn.starfall.blueprint.BestMechPowerSystems.WIRELESS_STATE));
@@ -187,7 +187,7 @@ public final class BestMechVisualCheck {
     private static final class ItemPreview extends Screen {
         private static final String[] LABELS = {"ENGINEERING / CANG LAN", "COMBAT / NU TAO", "UNIVERSAL / FINAL UPGRADES", "SUPPORT / FACILITIES"};
         private static final String[][] ITEMS = {
-                {"best_mech", "best_canglan_engineering", "best_canglan_mobility", "best_canglan_endurance", "best_mech_drill_arm", "best_mech_heavy_excavator_arm", "best_engineering_confluence"},
+                {"best_mech", "best_canglan_engineering", "best_canglan_mobility", "best_canglan_endurance", "best_mech_drill_arm", "best_mech_drive", "best_engineering_confluence"},
                 {"best_combat_mech", "best_nutao_fire_control", "best_nutao_armor", "best_nutao_sustained", "best_mech_machine_gun", "best_mech_explosive_launcher", "best_combat_confluence"},
                 {"best_universal_mech", "best_zhenyuan_module", "best_tianpu_module", "best_changchuan_module", "best_mech_heavy_fusion_core", "best_mech_wireless_charger", "best_mech_laser"},
                 {"best_mech_maintenance_drone", "best_mech_healing_drone", "best_mech_defense_drone", "best_mech_attack_drone", "best_mech_radiator", "best_workbench", "mech_maintenance_platform"}

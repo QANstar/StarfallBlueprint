@@ -223,8 +223,8 @@ public final class StarfallJeiPlugin implements IModPlugin {
         }
         Map<Integer,String> basic = Map.ofEntries(Map.entry(2,"best_industrial_mech"), Map.entry(3,"best_cutter"), Map.entry(6,"best_service_kit"), Map.entry(9,"best_stride_module"),
                 Map.entry(14,"best_diagnostic_tool"), Map.entry(18,"best_mech"), Map.entry(19,"best_mech_radiator"), Map.entry(20,"best_mech_drive"),
-                Map.entry(21,"best_mech_drill_arm"), Map.entry(22,"best_mech_excavator_arm"), Map.entry(23,"best_mech_reinforced_body"),
-                Map.entry(24,"best_mech_generator_core"), Map.entry(25,"best_mech_cruise_wheels"), Map.entry(27,"best_mech_heavy_drill_arm"), Map.entry(28,"best_mech_heavy_excavator_arm"));
+                Map.entry(21,"best_mech_drill_arm"), Map.entry(23,"best_mech_reinforced_body"),
+                Map.entry(24,"best_mech_generator_core"), Map.entry(25,"best_mech_cruise_wheels"));
         basic.forEach((action, output) -> add(displays, "best_workbench", output, costs(BestEngineering.cost(action)), List.of(Slot.item(CatalogueContent.stack(output, 1), OUTPUT)), 0, 0, "在贝斯特装配台确认操作，材料从玩家背包扣除。"));
         for (int index = 0; index < BestMechAssembly.MODULES.size(); index++) {
             String module = BestMechAssembly.MODULES.get(index);

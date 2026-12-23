@@ -122,7 +122,7 @@ public final class StarfallBlueprint {
             o.accept(IndustrialMech.Deployer.creativeStack());
             for(String type : java.util.List.of(BestMechProgression.ENGINEERING, BestMechProgression.COMBAT, BestMechProgression.UNIVERSAL))
                 o.accept(BestMechItem.creativeStack(type, p.holders()));
-            CatalogueContent.ITEMS.forEach((k,v)->{if(k.startsWith("best_")&&!mechs.contains(k)&&!k.equals("best_frame") && (BestMechArms.sanitize(k).isEmpty() || BestMechArms.DRILL.equals(k)))o.accept(v.get());});
+            CatalogueContent.ITEMS.forEach((k,v)->{if(k.startsWith("best_")&&!mechs.contains(k)&&!k.equals("best_frame"))o.accept(v.get());});
         }).build());
     public static final DeferredHolder<CreativeModeTab,CreativeModeTab> LINGCHUAN_TAB=TABS.register("lingchuan",()->CreativeModeTab.builder()
         .title(net.minecraft.network.chat.Component.translatable("itemGroup.starfall_blueprint.lingchuan"))

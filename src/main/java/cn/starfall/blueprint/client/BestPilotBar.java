@@ -156,7 +156,7 @@ final class BestPilotBar {
             if (rightClick) send(7);
             return left ? BestMechEntity.INPUT_PRIMARY : 0;
         }
-        if (id >= 9 && id < 13) return left ? BestMechEntity.INPUT_PRIMARY : 0;
+        if (id == 9) return left ? BestMechEntity.INPUT_PRIMARY : 0;
         if (id == 19) {
             int bits = 0;
             if (left) bits |= BestMechEntity.INPUT_PRIMARY;
@@ -312,7 +312,7 @@ final class BestPilotBar {
                                               BestMechEntity m, int index, int sx, int sy, int color, boolean active) {
         int id = choice(m, index);
         drawSlot(g, m, index, sx + 2, sy + 2);
-        if (id >= 9 && id < BestPilotLayout.EMPTY_ID && (id < 13 ? m.drillCooldown() : m.weaponCooldownSynced()) > 0) {
+        if (id >= 9 && id < BestPilotLayout.EMPTY_ID && (id == 9 ? m.drillCooldown() : m.weaponCooldownSynced()) > 0) {
             g.fill(sx + 2, sy + 17, sx + 18, sy + 19, GOLD);
         } else if (id == BestPilotLayout.SHIELD) {
             g.fill(sx + 14, sy + 15, sx + 17, sy + 18, m.shieldEnabled() ? 0xff5ce6ff : 0xff556470);

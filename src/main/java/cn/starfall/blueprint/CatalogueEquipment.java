@@ -37,7 +37,7 @@ public final class CatalogueEquipment {
                 else ItemTooltips.hintShift(lines);
             }
         };
-        if(key.equals("best_mech_drill_arm")||key.equals("best_mech_excavator_arm")||key.equals("best_mech_heavy_drill_arm")||key.equals("best_mech_heavy_excavator_arm"))return new Item(p.stacksTo(1)){
+        if(BestMechArms.DRILL.equals(key))return new Item(p.stacksTo(1)){
             @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
                 ToolTierUpgrades.appendTierLine(s,lines);
                 lines.add(Component.literal("机甲工程臂 · 放入机甲终端配装").withStyle(net.minecraft.ChatFormatting.AQUA));

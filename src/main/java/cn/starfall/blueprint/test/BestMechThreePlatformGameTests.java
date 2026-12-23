@@ -59,8 +59,7 @@ public final class BestMechThreePlatformGameTests {
     @GameTest(template="combat_arena")
     public static void universalCanMineAndFireIndependently(GameTestHelper h) {
         var p=pilot(h);knowledge(p,"confluence");var m=vehicle(h,BestMechs.UNIVERSAL_TYPE.get(),p);
-        var t=m.stateTag();t.putString(BestMechArms.STATE,"");m.loadState(t);
-        h.assertTrue(m.workArmKey().equals(BestMechArms.DRILL),"empty universal arm retains built in drill");
+        h.assertTrue(m.workArmKey().equals(BestMechArms.DRILL) && m.digLimit()==9 && m.effectiveArmTier()==ToolTierUpgrades.DIAMOND,"Universal collector supports area work without Zhenyuan");
         var block=new net.minecraft.core.BlockPos(4,2,5);h.setBlock(block,net.minecraft.world.level.block.Blocks.STONE);
         m.selectGear(p,1,Integer.numberOfTrailingZeros(BestPilotLayout.bit(m.workArmKey()))); h.assertTrue(m.work(p)&&h.getBlockState(block).isAir(),"universal engineering action must really mine");
         m.selectGear(p,2,16);var cow=target(h,net.minecraft.world.entity.EntityType.ZOMBIE);p.setXRot(8);float before=cow.getHealth();
@@ -69,14 +68,14 @@ public final class BestMechThreePlatformGameTests {
         p.stopRiding();m.discard();cow.discard();h.succeed();
     }
     @GameTest(template="combat_arena")
-    public static void engineeringExpansionProvidesConsumedDrill(GameTestHelper h) {
+    public static void engineeringExpansionEnhancesBuiltInCollector(GameTestHelper h) {
         var p=pilot(h);p.getPersistentData().putInt("BestEngineeringResearch",3);
         for(String key:java.util.List.of("BestMechOperation","BestDiagnostics","BestLightMobility"))p.getPersistentData().putBoolean(key,true);
         var m=vehicle(h,BestMechs.TYPE.get(),p);var t=m.stateTag();t.putInt("UpgradeMask",1);m.loadState(t);
-        h.assertTrue(!m.hasRack(BestMechEntity.RACK_HEAVY_DRILL)&&m.workArmKey().equals(BestMechArms.DRILL) && m.digLimit()==9 && m.effectiveArmTier()>=1,"expansion enhances the single collector without duplicating a tool");
+        h.assertTrue(!m.hasRack(BestMechEntity.RACK_DRILL)&&m.workArmKey().equals(BestMechArms.DRILL) && m.digLimit()==9 && m.effectiveArmTier()>=1,"expansion enhances the single collector without duplicating a tool");
         var block=new net.minecraft.core.BlockPos(4,2,5);h.setBlock(block,net.minecraft.world.level.block.Blocks.STONE);
         m.selectGear(p,1,Integer.numberOfTrailingZeros(BestPilotLayout.bit(m.workArmKey()))); h.assertTrue(m.work(p)&&h.getBlockState(block).isAir(),"engineering component must perform work without separate arm");
-        h.assertTrue(!m.hasRack(BestMechEntity.RACK_HEAVY_DRILL),"internal arm must not turn into removable inventory arm");p.stopRiding();m.discard();h.succeed();
+        h.assertTrue(!m.hasRack(BestMechEntity.RACK_DRILL),"internal arm must not turn into removable inventory arm");p.stopRiding();m.discard();h.succeed();
     }
     @GameTest(template="combat_arena")
     public static void reinforcedBodyAndEngineeringComponentSurviveDeployment(GameTestHelper h) {

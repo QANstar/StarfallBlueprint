@@ -34,21 +34,20 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public static final int[] RACK_X = {
             18, 51, 84, 117,                  // 0..3: drones
             186, 246,                         // 4..5: utility modules
-            18, 51, 84, 117,                  // 6..9: engineering arms
-            161, 183, 205, 227, 249, 271      // 10..15: weapons (incl. energy shield)
+            18,                               // 6: phase collector
+            161, 183, 205, 227, 249, 271      // 7..12: weapons (incl. energy shield)
     };
     public static final int[] RACK_Y = {
             53, 53, 53, 53,
             53, 53,
-            115, 115, 115, 115,
+            115,
             115, 115, 115, 115, 115, 115
     };
     public static final String[] RACK_KEYS = {
             BestMechCombatSystems.ATTACK_DRONE, BestMechCombatSystems.DEFENSE_DRONE,
             BestMechSupport.MAINTENANCE_DRONE, BestMechSupport.HEALING_DRONE,
             BestMechModules.RADIATOR, BestMechModules.DRIVE,
-            BestMechArms.DRILL, BestMechArms.EXCAVATOR,
-            BestMechArms.HEAVY_DRILL, BestMechArms.HEAVY_EXCAVATOR,
+            BestMechArms.DRILL,
             BestMechCombatSystems.MELEE, BestMechCombatSystems.MACHINE_GUN,
             BestMechCombatSystems.SNIPER, BestMechCombatSystems.LASER, BestMechCombatSystems.EXPLOSIVE,
             BestMechCombatSystems.SHIELD
@@ -56,7 +55,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public static final int[] RACK_LIMITS = {
             BestMechDrones.LIMIT, BestMechDrones.LIMIT, BestMechDrones.LIMIT, BestMechDrones.LIMIT,
             4, 2,
-            1, 1, 1, 1,
+            1,
             1, 1, 1, 1, 1, 1
     };
 
@@ -127,7 +126,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         for (int i = 0; i < BestMechEntity.RACK_SIZE; i++) {
             final int rackIdx = i;
             addSlot(new Slot(rack, i, RACK_X[i], RACK_Y[i]) {
-                @Override public boolean isActive() { return rackMode && (rackIdx < 7 || rackIdx > 9 || hasItem()); }
+                @Override public boolean isActive() { return rackMode; }
                 @Override public int getMaxStackSize() { return RACK_LIMITS[rackIdx]; }
                 @Override public int getMaxStackSize(ItemStack stack) { return Math.min(RACK_LIMITS[rackIdx], stack.getMaxStackSize()); }
                 @Override public boolean mayPlace(ItemStack stack) { return rackMode && canInsertRack(rackIdx, stack); }
@@ -184,7 +183,6 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
 
     private boolean canInsertRack(int rackIdx, ItemStack stack) {
         if (stack.isEmpty() || !canEditRack(owner) || !rackSlotSupported(rackIdx)) return false;
-        if (rackIdx == BestMechEntity.RACK_DRILL) return !BestMechArms.key(stack).isEmpty();
         return stack.is(CatalogueContent.item(RACK_KEYS[rackIdx]));
     }
 

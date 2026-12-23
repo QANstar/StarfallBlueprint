@@ -254,7 +254,6 @@ def bake(symbols):
         sprites[role+'_DRONE'] = im
     # Reuse the actual inventory hardware, not generic stars or identical upgrade frames.
     for glyph,key in {
-        # Legacy arm textures alias the unified collector. Keep their distinct silhouettes.
         'DRILL':'mech_drill_arm', 'BLADE':'mech_melee_weapon', 'BURST':'mech_machine_gun',
         'BEAM':'mech_laser', 'BLAST':'mech_explosive_launcher', 'BODY':'mech_reinforced_body',
         'CORE':'mech_generator_core', 'RADIO':'mech_wireless_charger', 'COOL':'mech_radiator',

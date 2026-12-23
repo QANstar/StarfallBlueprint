@@ -43,14 +43,9 @@ for x in (1,9):
     box(W,x,3,x+5,11);box(T,x,12,x+5,12);line(D,x+1,5,x+4,5);line(T,x+1,7,x+3,7)
 box(A,7,4,8,13);save()
 d.arc((1,2,14,15),155,385,W,2);line(A,7,10,11,5);box(A,6,9,8,11);line(T,4,13,11,13);save()
-for heavy in (False,True):
-    poly(T,2,13,5,4,11,10);poly(W,2,13,5,4,8,7);line(D,4,8,7,11);line(T,3,10,5,12)
-    poly(Y if heavy else A,4,4,7,1,14,8,11,11);line(W,7,1,14,8);line(D,5,4,11,10);line(T,9,1,14,6)
-    if heavy: box(Y,1,2,2,6);box(Y,3,1,5,2)
-    save()
-    poly(S,2,7,7,2,13,4,13,6,7,5,5,8);poly(T,2,7,6,7,10,12,8,14,3,13);poly(Y if heavy else A,2,7,5,8,8,12,3,11);line(W,2,12,8,13,11,11);box(W,11,3,13,4)
-    if heavy: line(Y,9,8,13,8,13,11);line(Y,4,14,8,14)
-    save()
+poly(T,2,13,5,4,11,10);poly(W,2,13,5,4,8,7);line(D,4,8,7,11);line(T,3,10,5,12)
+poly(A,4,4,7,1,14,8,11,11);line(W,7,1,14,8);line(D,5,4,11,10);line(T,9,1,14,6)
+save()
 poly(W,4,9,11,2,14,1,13,5,7,11);line(B,6,10,13,3);line(S,2,13,5,10);line(Y,3,8,8,13);save()
 for x in (2,6,10):
     poly(S,x,10,x,5,x+2,2,x+2,10);box(Y,x,11,x+2,12);line(W,x,6,x,9)
@@ -61,7 +56,7 @@ box(A,3,9,6,12);box(W,4,10,5,11);save()
 for size,c in [(7,Y),(5,R),(2,W)]:
     s=size;poly(c,8,8-s,9,6,8+s,8-s,10,7,8+s,8,10,9,8+s,8+s,9,10,8,8+s,7,10,8-s,8+s,6,9,8-s,8,6,7,8-s,8-s,7,6)
 save()
-# 18..31  slot, maintenance, packaging, transfer, bar, navigation, component actions
+# 15..28  slot, maintenance, packaging, transfer, bar, navigation, component actions
 for x in (2,11):
     for y in (2,11):box(S,x,y,x+2,y+2)
 save()
@@ -89,7 +84,7 @@ save()
 box(S,2,3,13,12);box(D,4,5,11,10);box(A,6,6,9,9)
 for i in (4,7,10):box(W,i,1,i+1,2);box(W,i,13,i+1,14)
 save()
-# 32..47 chassis, hardware, energy and diagnostics
+# 29..44 chassis, hardware, energy and diagnostics
 for c in (A,B,Y):
     poly(S,1,8,2,4,5,4,6,10,3,10,3,8);poly(W,14,8,13,4,10,4,9,10,12,10,12,8)
     box(T,5,5,10,10);box(W,6,2,9,4);box(D,6,4,9,5);line(c,6,4,9,4);poly(c,5,7,10,7,8,9,7,9)
@@ -118,9 +113,9 @@ poly(S,2,2,6,4,9,4,13,2,12,9,10,13,9,13,9,9,6,9,6,13,5,13,3,9);box(D,5,6,10,8);b
 for c in (A,B):
     for i in range(3):line(c,2,3+i*4,5,3+i*4,8,7,13,7)
     box(W,10,5,13,9);box(D,11,6,12,8);save()
-# 48..59  upgrade badges
-for i,k in enumerate([11,41,36,15,35,40,3,5,4,2,45,40]):
+# 45..56  upgrade badges
+for i,k in enumerate([9,38,33,12,32,37,3,5,4,2,42,37]):
     c = [A,B,Y,S][i//3];box(T,1,3,14,12);box(D,3,2,12,13);box(c,3,1,12,2);box(c,3,13,12,14)
     im.alpha_composite(icons[k].resize((10,10),Image.Resampling.NEAREST),(3,3));save()
-assert len(icons) == 60
+assert len(icons) == 57
 bake(icons)

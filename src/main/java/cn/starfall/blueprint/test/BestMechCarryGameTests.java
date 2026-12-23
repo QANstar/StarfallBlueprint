@@ -4,6 +4,7 @@ import cn.starfall.blueprint.BestMechEntity;
 import cn.starfall.blueprint.BestPilotLayout;
 import cn.starfall.blueprint.BestMechLoadoutMenu;
 import cn.starfall.blueprint.BestMechArms;
+import cn.starfall.blueprint.ToolTierUpgrades;
 import cn.starfall.blueprint.BestMechProgression;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.Items;
@@ -193,9 +194,8 @@ public final class BestMechCarryGameTests {
             state.putInt("Energy",1_000_000); state.putFloat("Health",100);
             if (size>3) state.putInt("UpgradeMask",BestMechProgression.ENGINEERING_EXTENSION);
             m.loadState(state); m.setOnGround(true);
-            m.rack().setItem(size==3 ? BestMechEntity.RACK_DRILL : BestMechEntity.RACK_HEAVY_DRILL,
-                    CatalogueContent.stack(size==3 ? BestMechArms.DRILL : BestMechArms.HEAVY_DRILL,1));
-            m.selectGear(p,1,size==3 ? 9 : 11);
+            m.rack().setItem(BestMechEntity.RACK_DRILL, CatalogueContent.stack(BestMechArms.DRILL,1));
+            m.selectGear(p,1,9);
             h.assertTrue(m.digWidth()==3 && m.digLength()==3 && m.digLimit()==(size==3?3:9),"Default range and limit");
             int length = size==4 ? 2 : size;
             var menu = new BestMechLoadoutMenu(1,p.getInventory(),m); p.containerMenu=menu;
@@ -287,15 +287,17 @@ public final class BestMechCarryGameTests {
     }
 
     @GameTest(template = "combat_arena")
-    public static void collectorMigrationIsIdempotent(GameTestHelper h) {
+    public static void collectorAndShieldRoundTrip(GameTestHelper h) {
         var mech=BestMechs.COMBAT_TYPE.get().create(h.getLevel());
-        var old=cn.starfall.blueprint.CatalogueContent.stack("best_mech_excavator_arm",1);
-        var heavy=cn.starfall.blueprint.CatalogueContent.stack("best_mech_heavy_drill_arm",1);
-        mech.rack().setItem(7,old.copy()); mech.rack().setItem(8,heavy.copy());
-        var tag=mech.stateTag(); tag.remove("UnifiedCollector");
+        var collector=ToolTierUpgrades.upgrade(CatalogueContent.stack(BestMechArms.DRILL,1),ToolTierUpgrades.DIAMOND);
+        mech.rack().setItem(BestMechEntity.RACK_DRILL,collector.copy());
+        mech.rack().setItem(BestMechEntity.RACK_SHIELD,CatalogueContent.stack(BestMechCombatSystems.SHIELD,1));
+        var tag=mech.stateTag();
+        h.assertTrue(tag.getList("Rack",10).getCompound(1).getInt("Slot")==15,"Shield save ID is stable");
         mech.loadState(tag); mech.loadState(mech.stateTag());
-        h.assertTrue(mech.rack().getItem(6).is(heavy.getItem()) && mech.cargo().countItem(old.getItem())==1,"Strongest mounted, spare returned once");
-        h.assertTrue(mech.rack().getItem(7).isEmpty() && mech.rack().getItem(8).isEmpty(),"No duplicate legacy stacks");
+        h.assertTrue(ToolTierUpgrades.tier(mech.rack().getItem(BestMechEntity.RACK_DRILL))==ToolTierUpgrades.DIAMOND,"Collector keeps diamond tier");
+        h.assertTrue(mech.rack().countItem(collector.getItem())==1 && mech.cargo().countItem(collector.getItem())==0,"Exactly one collector survives reload");
+        h.assertTrue(mech.rack().getItem(BestMechEntity.RACK_SHIELD).is(CatalogueContent.item(BestMechCombatSystems.SHIELD)),"Shield stays mounted");
         h.succeed();
     }
 

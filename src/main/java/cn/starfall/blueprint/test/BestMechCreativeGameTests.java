@@ -64,8 +64,8 @@ public final class BestMechCreativeGameTests {
             if (stack == preset) {
                 h.assertTrue(state.getInt("Energy")==IndustrialMech.CAPACITY && state.getInt("Span")==5 && state.getInt("ChainMode")==2,
                         "Full charge, maximum area and vein mining");
-                h.assertTrue(BestMechArms.HEAVY_DRILL.equals(BestMechArms.key(arm)) && ToolTierUpgrades.tier(arm)==ToolTierUpgrades.DIAMOND && mech.toolTier()==ToolTierUpgrades.DIAMOND
-                        && fortune(h,state.getCompound("Book"))==3, "Diamond heavy drill and Fortune III");
+                h.assertTrue(BestMechArms.isCollector(arm) && ToolTierUpgrades.tier(arm)==ToolTierUpgrades.DIAMOND && mech.toolTier()==ToolTierUpgrades.DIAMOND
+                        && fortune(h,state.getCompound("Book"))==3, "Diamond phase collector and Fortune III");
                 var hold = new net.minecraft.world.SimpleContainer(IndustrialMech.HOLD_SIZE);
                 hold.fromTag(state.getList("Hold",Tag.TAG_COMPOUND), level.registryAccess());
                 var reserve=ItemStack.parseOptional(level.registryAccess(),state.getCompound("Supply"));
@@ -130,9 +130,9 @@ public final class BestMechCreativeGameTests {
                     h.assertTrue(mech.cargo().countItem(CatalogueContent.item("steel"))==128, "Two stacks of repair steel");
                     if (mech.engineeringCapable()) {
                         h.assertTrue(mech.digWidth()==9 && mech.digLength()==9 && tag.getInt("ChainMode")==2
-                                && BestMechArms.HEAVY_DRILL.equals(BestMechArms.key(mech.rack().getItem(BestMechEntity.RACK_DRILL))), "Unified heavy drill");
-                        for (String key : List.of(BestMechArms.DRILL, BestMechArms.EXCAVATOR, BestMechArms.HEAVY_EXCAVATOR))
-                            h.assertTrue(mech.cargo().countItem(CatalogueContent.item(key))==0, "No spare " + key);
+                                && BestMechArms.isCollector(mech.rack().getItem(BestMechEntity.RACK_DRILL))
+                                && ToolTierUpgrades.tier(mech.rack().getItem(BestMechEntity.RACK_DRILL)) == ToolTierUpgrades.DIAMOND, "Diamond phase collector");
+                        h.assertTrue(mech.cargo().countItem(CatalogueContent.item(BestMechArms.DRILL))==0, "No spare collector");
                         var book = mech.stateTag().getCompound("HarvestBook");
                         h.assertTrue(mech.combatCapable() ? book.isEmpty() : fortune(h,book)==3, "Preserve built-in collection switch or install Fortune III");
                     }

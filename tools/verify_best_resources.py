@@ -7,7 +7,8 @@ def main():
     verify_resources()
     catalogue=json.loads((ART/'catalogue.json').read_text(encoding='utf-8'))
     assert 'best_heavy_mech' not in catalogue['items'], 'Removed chassis must not return to the catalogue'
-    for key in ('best_mech','best_mech_heavy_drill_arm','best_mech_heavy_excavator_arm'):
+    assert {key for key in catalogue['items'] if key.startswith('best_mech_') and key.endswith('_arm')} == {'best_mech_drill_arm'}
+    for key in ('best_mech','best_mech_drill_arm'):
         assert key in catalogue['items'], key
         model=json.loads((ART/f'models/item/{key}.json').read_text(encoding='utf-8'))
         for texture in model.get('textures',{}).values():

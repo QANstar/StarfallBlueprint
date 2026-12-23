@@ -220,7 +220,7 @@ public final class BestCockpitCheck {
             phase=33; ticks=0;
         } else if (phase == 33 && ++ticks > 8) {
             var active=(BestMechEntity)mc.player.getVehicle();
-            if (!active.armOut() || !active.workArmKey().equals(cn.starfall.blueprint.BestMechArms.EXCAVATOR)) throw new IllegalStateException("Wheel selection did not synchronize");
+            if (!active.armOut() || !active.workArmKey().equals(cn.starfall.blueprint.BestMechArms.DRILL)) throw new IllegalStateException("Wheel selection did not synchronize");
             net.minecraft.client.KeyMapping.click(mc.options.keyInventory.getKey()); phase=19; ticks=0;
         } else if (phase == 19 && ++ticks > 12) {
             if (!(mc.screen instanceof BestMechLoadoutScreen)) throw new IllegalStateException("Inventory key did not open mech terminal: " + mc.screen);

@@ -29,21 +29,17 @@ public final class ToolTierUpgrades {
         if (stack.isEmpty()) return false;
         return stack.is(CatalogueContent.item("best_cutter"))
                 || stack.is(CatalogueContent.item("sample_pick"))
-                || !BestMechArms.key(stack).isEmpty();
-    }
-
-    public static int baseTier(ItemStack stack) {
-        return BestMechArms.HEAVY_DRILL.equals(BestMechArms.key(stack)) ? DIAMOND : IRON;
+                || BestMechArms.isCollector(stack);
     }
 
     private static int maxTier(ItemStack stack) {
-        return BestMechArms.key(stack).isEmpty() ? NETHERITE : DIAMOND;
+        return BestMechArms.isCollector(stack) ? DIAMOND : NETHERITE;
     }
 
     public static int tier(ItemStack stack) {
         if (!supports(stack)) return IRON;
         int stored = CatalogueEquipment.getData(stack).getInt(KEY);
-        return Math.clamp(stored, baseTier(stack), maxTier(stack));
+        return Math.clamp(stored, IRON, maxTier(stack));
     }
 
     public static boolean canUpgradeTo(ItemStack stack, int targetTier) {
@@ -60,7 +56,7 @@ public final class ToolTierUpgrades {
     }
 
     public static void applyTier(ItemStack stack, int targetTier) {
-        int clamped = Math.clamp(targetTier, baseTier(stack), maxTier(stack));
+        int clamped = Math.clamp(targetTier, IRON, maxTier(stack));
         var data = CatalogueEquipment.getData(stack);
         data.putInt(KEY, clamped);
         CatalogueEquipment.setData(stack, data);
@@ -88,17 +84,6 @@ public final class ToolTierUpgrades {
             }
             stack.set(DataComponents.ATTRIBUTE_MODIFIERS, builder.build());
         }
-    }
-
-    public static ItemStack mechToolFor(String armKey, int armTier, boolean zhenyuan) {
-        int effective = zhenyuan ? NETHERITE : Math.clamp(armTier, BestMechArms.HEAVY_DRILL.equals(armKey) ? DIAMOND : IRON, DIAMOND);
-        boolean excavator = BestMechArms.EXCAVATOR.equals(armKey) || BestMechArms.HEAVY_EXCAVATOR.equals(armKey);
-        if (excavator) {
-            return new ItemStack(effective >= NETHERITE ? Items.NETHERITE_SHOVEL
-                    : effective == DIAMOND ? Items.DIAMOND_SHOVEL : Items.IRON_SHOVEL);
-        }
-        return new ItemStack(effective >= NETHERITE ? Items.NETHERITE_PICKAXE
-                : effective == DIAMOND ? Items.DIAMOND_PICKAXE : Items.IRON_PICKAXE);
     }
 
     public static int cutterCost(ItemStack stack) {

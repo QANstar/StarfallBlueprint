@@ -44,25 +44,25 @@ public final class ManualGameTests {
     public static void onlyZhenyuanEnablesNetheriteHarvesting(GameTestHelper h) {
         var p = player(h);
         var smithing = new ToolTierSmithingRecipe(ToolTierUpgrades.NETHERITE);
-        for (String key : java.util.List.of(BestMechArms.DRILL, BestMechArms.HEAVY_DRILL,
-                BestMechArms.EXCAVATOR, BestMechArms.HEAVY_EXCAVATOR)) {
-            var arm = CatalogueContent.stack(key, 1);
-            if (ToolTierUpgrades.tier(arm) == ToolTierUpgrades.IRON) arm = ToolTierUpgrades.upgrade(arm, ToolTierUpgrades.DIAMOND);
-            h.assertTrue(!arm.isEmpty() && ToolTierUpgrades.tier(arm) == ToolTierUpgrades.DIAMOND, key + " reaches diamond");
-            h.assertTrue(!smithing.isBaseIngredient(arm) && ToolTierUpgrades.upgrade(arm, ToolTierUpgrades.NETHERITE).isEmpty(), key + " smithing cap");
-            p.getInventory().clearContent();
-            p.getInventory().setItem(p.getInventory().selected, arm);
-            BestEngineering.cost(31).forEach((k, n) -> p.getInventory().add(CatalogueContent.stack(k, n)));
-            h.assertTrue(!BestEngineering.perform(p, 31) && p.getInventory().countItem(Items.NETHERITE_INGOT) == 1, key + " bench cap");
-            var data = CatalogueEquipment.getData(arm);
-            data.putInt(ToolTierUpgrades.KEY, ToolTierUpgrades.NETHERITE);
-            CatalogueEquipment.setData(arm, data);
-            h.assertTrue(ToolTierUpgrades.tier(arm) == ToolTierUpgrades.DIAMOND, key + " stored tier cap");
-        }
+        var arm = CatalogueContent.stack(BestMechArms.DRILL, 1);
+        h.assertTrue(ToolTierUpgrades.tier(arm) == ToolTierUpgrades.IRON, "Base collector starts at iron");
+        arm = ToolTierUpgrades.upgrade(arm, ToolTierUpgrades.DIAMOND);
+        h.assertTrue(!arm.isEmpty() && ToolTierUpgrades.tier(arm) == ToolTierUpgrades.DIAMOND, "Collector reaches diamond");
+        h.assertTrue(!smithing.isBaseIngredient(arm) && ToolTierUpgrades.upgrade(arm, ToolTierUpgrades.NETHERITE).isEmpty(), "Collector smithing cap");
+        p.getInventory().clearContent();
+        p.getInventory().setItem(p.getInventory().selected, arm);
+        BestEngineering.cost(31).forEach((k, n) -> p.getInventory().add(CatalogueContent.stack(k, n)));
+        h.assertTrue(!BestEngineering.perform(p, 31) && p.getInventory().countItem(Items.NETHERITE_INGOT) == 1, "Collector bench cap");
+        var data = CatalogueEquipment.getData(arm);
+        data.putInt(ToolTierUpgrades.KEY, ToolTierUpgrades.NETHERITE);
+        CatalogueEquipment.setData(arm, data);
+        h.assertTrue(ToolTierUpgrades.tier(arm) == ToolTierUpgrades.DIAMOND, "Collector stored tier cap");
         for (String key : java.util.List.of("best_cutter", "sample_pick")) {
             var handTool = ToolTierUpgrades.upgrade(CatalogueContent.stack(key, 1), ToolTierUpgrades.DIAMOND);
             h.assertTrue(smithing.isBaseIngredient(handTool), key + " remains upgradeable");
         }
+        h.assertTrue(MechHarvest.tool(h.getLevel(), Blocks.DIRT.defaultBlockState(), ToolTierUpgrades.IRON, ItemStack.EMPTY).is(Items.IRON_SHOVEL)
+                && MechHarvest.tool(h.getLevel(), Blocks.OAK_LOG.defaultBlockState(), ToolTierUpgrades.DIAMOND, ItemStack.EMPTY).is(Items.DIAMOND_AXE), "Collector adapts to soil and logs");
         var stone = Blocks.STONE.defaultBlockState();
         h.assertTrue(MechHarvest.tool(h.getLevel(), stone, ToolTierUpgrades.DIAMOND, ItemStack.EMPTY).is(Items.DIAMOND_PICKAXE)
                 && MechHarvest.tool(h.getLevel(), stone, ToolTierUpgrades.NETHERITE, ItemStack.EMPTY).is(Items.NETHERITE_PICKAXE), "Mining respects effective tier");

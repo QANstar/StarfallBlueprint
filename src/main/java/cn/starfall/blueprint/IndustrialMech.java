@@ -47,7 +47,7 @@ import net.neoforged.neoforge.common.Tags;
  */
 public final class IndustrialMech extends PathfinderMob {
     public static final int MODE_MINE = 0, MODE_SCAN = 1, MODE_DEFEND = 2;
-    public static final int ARM_DRILL = 0, ARM_PHASE = 1, ARM_HEAVY_PHASE = 2, ARM_EXCAVATOR = 3;
+    public static final int ARM_DRILL = 0, ARM_PHASE = 1;
     public static final int HAND_NONE = 0, HAND_RIGHT = 1, HAND_LEFT = 2, HAND_BOTH = 3;
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ARM_TYPE = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
@@ -136,10 +136,9 @@ public final class IndustrialMech extends PathfinderMob {
     private void setEnergy(int value) { entityData.set(ENERGY, Math.clamp(value, 0, CAPACITY)); }
     public int mode() { return entityData.get(MODE); }
     public int armTypeSynced() { return entityData.get(ARM_TYPE); }
-    public boolean hasPhaseHarvester() { int t = armTypeSynced(); return t == ARM_PHASE || t == ARM_HEAVY_PHASE; }
+    public boolean hasPhaseHarvester() { return armTypeSynced() == ARM_PHASE; }
     public double mineReach() {
         return switch (armTypeSynced()) {
-            case ARM_HEAVY_PHASE -> 9.5;
             case ARM_PHASE -> 8.5;
             default -> 5.0;
         };
@@ -174,11 +173,7 @@ public final class IndustrialMech extends PathfinderMob {
         return probe.isCorrectToolForDrops(state);
     }
     private int computeArmType() {
-        String key = BestMechArms.key(optics.getItem(0));
-        if (BestMechArms.HEAVY_DRILL.equals(key)) return ARM_HEAVY_PHASE;
-        if (BestMechArms.DRILL.equals(key)) return ARM_PHASE;
-        if (BestMechArms.EXCAVATOR.equals(key) || BestMechArms.HEAVY_EXCAVATOR.equals(key)) return ARM_EXCAVATOR;
-        return ARM_DRILL;
+        return BestMechArms.isCollector(optics.getItem(0)) ? ARM_PHASE : ARM_DRILL;
     }
     private void triggerSwing(int hand, int ticks) {
         entityData.set(SWING_HAND, hand);
@@ -219,7 +214,7 @@ public final class IndustrialMech extends PathfinderMob {
     public int toolTier() {
         ItemStack tool = optics.getItem(0);
         if (tool.isEmpty()) return ToolTierUpgrades.IRON;
-        if (!BestMechArms.key(tool).isEmpty()) return ToolTierUpgrades.tier(tool);
+        if (BestMechArms.isCollector(tool)) return ToolTierUpgrades.tier(tool);
         if (tool.is(Items.DIAMOND_PICKAXE)) return ToolTierUpgrades.DIAMOND;
         if (tool.getItem() instanceof TieredItem tiered) {
             float speed = tiered.getTier().getSpeed();
@@ -232,7 +227,7 @@ public final class IndustrialMech extends PathfinderMob {
     public int chainLimit() { return toolTier() >= ToolTierUpgrades.DIAMOND ? 36 : 20; }
 
     public static boolean acceptsUpgrade(ItemStack stack) {
-        return !stack.isEmpty() && (!BestMechArms.key(stack).isEmpty() || stack.getItem() instanceof PickaxeItem);
+        return !stack.isEmpty() && (BestMechArms.isCollector(stack) || stack.getItem() instanceof PickaxeItem);
     }
 
     public static boolean acceptsPower(ItemStack stack) {
@@ -979,18 +974,13 @@ public final class IndustrialMech extends PathfinderMob {
                 .getLevel(enchReg.getHolderOrThrow(Enchantments.EFFICIENCY));
         if (eff > 0 && speed > 1f) speed += eff * eff + 1;
         int arm = computeArmType();
-        float boost = switch (arm) {
-            case ARM_HEAVY_PHASE -> 2.60f;
-            case ARM_PHASE -> 2.15f;
-            case ARM_EXCAVATOR -> state.is(BlockTags.MINEABLE_WITH_SHOVEL) ? 2.30f : 1.75f;
-            default -> 1.65f;
-        };
+        float boost = arm == ARM_PHASE ? 2.15f : 1.65f;
         float delta = (hardness <= 0f || p.isCreative()) ? 1.0f : (speed * boost) / hardness / 30.0f;
         digProgress += delta;
         entityData.set(DIG_PROGRESS, Math.clamp((int) (digProgress * 100f), 1, 100));
 
         if (level() instanceof ServerLevel server) {
-            boolean phase = arm == ARM_PHASE || arm == ARM_HEAVY_PHASE;
+            boolean phase = arm == ARM_PHASE;
             if (phase) {
                 if ((digSoundTicks & 1) == 0) emitPhaseBeam(server, hit.getLocation());
                 if (digSoundTicks % 7 == 0) {
@@ -1119,7 +1109,7 @@ public final class IndustrialMech extends PathfinderMob {
             CompoundTag custom = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             if (BestMechItem.isPreset(stack)) {
                 mech.proprietor = p.getUUID();
-                mech.optics.setItem(0, BestMechItem.maxArm(BestMechArms.HEAVY_DRILL));
+                mech.optics.setItem(0, BestMechItem.diamondCollector());
                 mech.optics.setItem(1, BestMechItem.fortuneBook(world.registryAccess()));
                 mech.setEnergy(CAPACITY);
                 mech.span = mech.maxSpan();

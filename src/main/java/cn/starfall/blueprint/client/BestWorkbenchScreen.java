@@ -78,8 +78,8 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
             case 2 -> ENGINEER; case 3 -> TOOLS; case 4,6,29 -> SERVICE; case 7,19 -> COOL;
             case 9 -> FLIGHT; case 10 -> INSTALL; case 11,25 -> LEGS; case 12 -> REMOVE;
             case 14 -> SCAN; case 15 -> OFF; case 16 -> ON; case 18 -> ENGINEER; case 20 -> DRIVE;
-            case 21 -> DRILL; case 22 -> SCOOP; case 23 -> BODY; case 24 -> CORE;
-            case 27 -> HEAVY_DRILL; case 28 -> HEAVY_SCOOP; case 30,31 -> UPGRADE; case 52 -> BUS; case 53 -> COMBAT_BUS;
+            case 21 -> DRILL; case 23 -> BODY; case 24 -> CORE;
+            case 30,31 -> UPGRADE; case 52 -> BUS; case 53 -> COMBAT_BUS;
             case 54 -> COMBAT; case 55 -> UNIVERSAL;
             default -> throw new IllegalArgumentException("Unknown workbench action "+a);
         };

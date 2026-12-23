@@ -22,17 +22,17 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     private static final HangarGlyph[] SOCKETS = {BODY, CORE, LEGS, RADIO};
     private static final int[] ACTION_IDS = {0, 1, 2, 4, 5, 6};
     private static final String[] ACTION_NAMES = {"机械手", "全部工具", "全部武器", "采集模式", "飞行", "终端"};
-    private static final String[] GEAR = {"采集器", "", "", "", "近战", "机枪", "狙击", "激光", "爆破", "轨道炮", "维修仪", "护盾"};
+    private static final String[] GEAR = {"采集器", "近战", "机枪", "狙击", "激光", "爆破", "轨道炮", "维修仪", "护盾"};
     private static final String[] RACK_LABELS = {
             "攻击", "防御", "维修", "医疗",
             "散热", "驱动",
-            "相位", "", "", "",
+            "相位",
             "近战", "机枪", "狙击", "激光", "爆破", "护盾"
     };
     private static final HangarGlyph[] RACK_GLYPHS = {
             ATTACK_DRONE, DEFENSE_DRONE, MAINTENANCE_DRONE, HEALING_DRONE,
             COOL, DRIVE,
-            DRILL, SCOOP, HEAVY_DRILL, HEAVY_SCOOP,
+            DRILL,
             BLADE, BURST, SCOPE, BEAM, BLAST, SHIELD
     };
     private static final String[] DRONE_NAMES = {"攻击无人机", "防御无人机", "维护无人机", "治疗无人机"};
@@ -91,10 +91,8 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
                 slots[i].setHeight(25);
             }
             for (int i=0;i<GEAR.length;i++) {
-                if (i >= 1 && i <= 3) continue;
-                int gearId = 9 + i;
-                int index = i==0 ? 0 : i-3;
-                int row = index / 5, col = index % 5;
+                int gearId = BestPilotLayout.gearId(i);
+                int row = i / 5, col = i % 5;
                 int w = 55, step = 57;
                 choices[gearId]=button(9+col*step,146+row*22,w,pilot(gearId),GEAR[i],() -> edit(gearId))
                         .hint(Component.translatable("item.starfall_blueprint."+BestPilotLayout.key(gearId)));

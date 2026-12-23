@@ -4,10 +4,10 @@ import cn.starfall.blueprint.StarfallBlueprint;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
-/** Rows in tools/draw_best_icons.py. Pilot IDs and upgrade indices map directly into the sheet. */
+/** Rows in tools/draw_best_icons.py. Pilot IDs are stable independently of atlas order. */
 enum HangarGlyph {
     HAND, TOOLS, WEAPONS, LIFT, MINING, FLIGHT, TERMINAL, GUIDE, GAUGE,
-    DRILL, SCOOP, HEAVY_DRILL, HEAVY_SCOOP, BLADE, BURST, SCOPE, BEAM, BLAST,
+    DRILL, BLADE, BURST, SCOPE, BEAM, BLAST,
     EMPTY, SERVICE, PACK, UNLOAD, BAR, BACK, NEXT, APPLY, RESET, CLEAR, INSTALL, REMOVE, UPGRADE, CHIP,
     ENGINEER, COMBAT, UNIVERSAL, BODY, CORE, LEGS, DRONE, RADIO, COOL, DRIVE, SCAN, OFF, ON, FRAME, BUS, COMBAT_BUS,
     EXTENSION, MOBILITY, ENDURANCE, CONTROL, ARMOR, SUSTAIN, ABYSS, SKY, RIVER, TARGET, PLATE, RADIATOR,
@@ -21,7 +21,7 @@ enum HangarGlyph {
         if (id == 19) return REPAIR_BEAM;
         if (id == 20) return SHIELD;
         if (id == 21) return EMPTY;
-        return ALL[id];
+        return ALL[id >= 13 ? id - 3 : id];
     }
     static HangarGlyph upgrade(int index) { return ALL[EXTENSION.ordinal()+index]; }
 

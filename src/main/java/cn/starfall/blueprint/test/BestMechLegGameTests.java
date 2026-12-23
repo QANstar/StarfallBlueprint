@@ -90,7 +90,7 @@ public final class BestMechLegGameTests {
             for(var cost : costs.entrySet()) h.assertTrue(p.getInventory().items.stream().filter(s -> s.is(CatalogueContent.item(cost.getKey())))
                     .mapToInt(ItemStack::getCount).sum() == cost.getValue(), "Exact assembly cost: " + cost.getKey());
             clear(p); service(p, m); var t = m.stateTag(); t.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED);
-            t.putString(BestMechArms.STATE, BestMechArms.EXCAVATOR); t.putString(BestMechModules.STATE, BestMechModules.DRIVE);
+            t.putString(BestMechModules.STATE, BestMechModules.DRIVE);
             t.putString(BestMechCores.STATE, BestMechCores.GENERATOR); t.putInt("CoreFuelTicks", 131); t.putInt("CoreWorkTicks", 731);
             t.putInt("Energy", 123456); t.putInt("Heat", 678); t.putInt("Wear", 321); t.putInt("WorkTicks", 87);
             t.putInt("DrillCooldown", 13); t.putFloat("Health", 42.25f); t.putBoolean("ThermalLock", true);
@@ -143,7 +143,7 @@ public final class BestMechLegGameTests {
             h.assertTrue(m.removeLegs(p) && Math.abs(step.getValue() - 1.40) < 1e-6 && step.hasModifier(other), "Removal preserves unrelated modifier");
             step.removeModifier(other); clear(p); service(p, m); t = m.stateTag(); t.putString(BestMechLegs.STATE, BestMechLegs.CRUISE);
             t.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED); t.putString(BestMechCores.STATE, BestMechCores.GENERATOR);
-            t.putString(BestMechArms.STATE, BestMechArms.EXCAVATOR); t.putString(BestMechModules.STATE, BestMechModules.RADIATOR);
+            t.putString(BestMechModules.STATE, BestMechModules.RADIATOR);
             t.putInt("Energy", 123456); t.putInt("Heat", 678); t.putInt("Wear", 321); t.putInt("WorkTicks", 87);
             t.putInt("CoreFuelTicks", 131); t.putInt("CoreWorkTicks", 731); t.putInt("DrillCooldown", 13); t.putFloat("Health", 42.25f);
             t.putLong("ChargeTick", h.getLevel().getGameTime()); t.putInt("ChargeUsed", 123); m.loadState(t);

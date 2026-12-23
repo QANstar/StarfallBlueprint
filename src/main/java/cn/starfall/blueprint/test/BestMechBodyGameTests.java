@@ -94,7 +94,7 @@ public final class BestMechBodyGameTests {
             for(var cost : costs.entrySet()) h.assertTrue(p.getInventory().items.stream().filter(s -> s.is(CatalogueContent.item(cost.getKey())))
                     .mapToInt(ItemStack::getCount).sum() == cost.getValue(), "Exact body cost: " + cost.getKey());
             clear(p); service(p, m); var t = m.stateTag(); t.putString(BestMechModules.STATE, BestMechModules.DRIVE);
-            t.putString(BestMechArms.STATE, BestMechArms.EXCAVATOR); t.putInt("Heat", 678); t.putInt("Wear", 321);
+            t.putInt("Heat", 678); t.putInt("Wear", 321);
             t.putInt("WorkTicks", 87); t.putInt("DrillCooldown", 13); t.putFloat("Health", 42.25f);
             t.putLong("ChargeTick", h.getLevel().getGameTime()); t.putInt("ChargeUsed", 123); m.loadState(t);
             m.setCustomName(Component.literal("Used body")); m.cargo().setItem(0, new ItemStack(Items.DIAMOND, 7));

@@ -56,7 +56,7 @@ public final class HarvestMenu extends AbstractContainerMenu {
             Container tools = client ? new SimpleContainer(2) : small.optics;
             Container supply = client ? new SimpleContainer(1) : small.supply;
             Container cargo = client ? new SimpleContainer(IndustrialMech.HOLD_SIZE) : small.cargo();
-            // Slot 0: Tool upgrade (Best drill arm OR vanilla/modded pickaxe)
+            // Slot 0: Tool upgrade (Phase Collector or pickaxe)
             addSlot(new Slot(tools, 0, 12, 30) {
                 public boolean isActive() { return !settingsPage; }
                 public boolean mayPickup(Player p) { return p == owner && manages(); }
@@ -97,7 +97,7 @@ public final class HarvestMenu extends AbstractContainerMenu {
             Container books = client ? new SimpleContainer(2) : large.optics;
             addSlot(new Slot(tools, BestMechEntity.RACK_DRILL, 12, 30) {
                 public boolean mayPickup(Player p) { return p == owner && manages(); }
-                public boolean mayPlace(ItemStack stack) { return manages() && !BestMechArms.key(stack).isEmpty(); }
+                public boolean mayPlace(ItemStack stack) { return manages() && BestMechArms.isCollector(stack); }
                 public int getMaxStackSize() { return 1; }
             });
             addSlot(new Slot(books, 0, 116, 30) {

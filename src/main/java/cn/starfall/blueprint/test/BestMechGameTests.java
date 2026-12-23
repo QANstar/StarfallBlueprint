@@ -211,7 +211,7 @@ public final class BestMechGameTests {
             h.assertTrue(packed.getItem() instanceof BestMechItem && packed.getMaxStackSize() == 1 && port != null
                     && port.getEnergyStored() == BestMechItem.STARTER_ENERGY && port.getMaxEnergyStored() == 20_000_000 && !port.canExtract()
                     && !BestMechItem.state(packed).getList("Rack", 10).isEmpty(),
-                    "The actual catalogue factory yields a single-stack 20MXH chassis with starter energy and drill arm");
+                    "The actual catalogue factory yields a single-stack 20MXH chassis with starter energy and phase collector");
         } finally { clear(p); }
         h.succeed();
     }

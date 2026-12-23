@@ -2,7 +2,6 @@ package cn.starfall.blueprint.client;
 
 import cn.starfall.blueprint.BestMechEntity;
 import cn.starfall.blueprint.IndustrialMech;
-import cn.starfall.blueprint.BestMechArms;
 import cn.starfall.blueprint.BestMechNetworking;
 import cn.starfall.blueprint.StarfallBlueprint;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -267,34 +266,10 @@ public final class BestMechClient {
     /** Immutable synchronized inputs. requestTicks is only the local request throttle, never drill cooldown. */
     static record Snapshot(float health, float maxHealth, int energy, int heat, int wear,
                            boolean alive, boolean isolated, boolean thermalLocked, boolean qualified,
-                           int requestTicks, int movementCost, String armKey, int workCost, int capacity, boolean areaTools, boolean supportDeployed) {
-        Snapshot(float health, float maxHealth, int energy, int heat, int wear,
-                 boolean alive, boolean isolated, boolean thermalLocked, boolean qualified,
-                 int requestTicks, int movementCost, String armKey, int workCost, int capacity, boolean areaTools) {
-            this(health, maxHealth, energy, heat, wear, alive, isolated, thermalLocked, qualified,
-                    requestTicks, movementCost, armKey, workCost, capacity, areaTools, false);
-        }
-        Snapshot(float health, float maxHealth, int energy, int heat, int wear,
-                 boolean alive, boolean isolated, boolean thermalLocked, boolean qualified,
-                 int requestTicks, int movementCost, String armKey, int workCost, int capacity) {
-            this(health, maxHealth, energy, heat, wear, alive, isolated, thermalLocked, qualified,
-                    requestTicks, movementCost, armKey, workCost, capacity, false);
-        }
-        Snapshot(float health, float maxHealth, int energy, int heat, int wear,
-                 boolean alive, boolean isolated, boolean thermalLocked, boolean qualified,
-                 int requestTicks, int movementCost, String armKey, int workCost) {
-            this(health, maxHealth, energy, heat, wear, alive, isolated, thermalLocked, qualified,
-                    requestTicks, movementCost, armKey, workCost, BestMechEntity.CAPACITY);
-        }
-        Snapshot(float health, float maxHealth, int energy, int heat, int wear,
-                 boolean alive, boolean isolated, boolean thermalLocked, boolean qualified,
-                 int requestTicks, int movementCost) {
-            this(health, maxHealth, energy, heat, wear, alive, isolated, thermalLocked, qualified,
-                    requestTicks, movementCost, BestMechArms.DRILL, 32000);
-        }
+                           int requestTicks, int movementCost, int workCost, int capacity, boolean supportDeployed) {
         Snapshot(float health, float maxHealth, int energy, int heat, int wear,
                  boolean alive, boolean isolated, boolean thermalLocked, boolean qualified, int requestTicks) {
-            this(health, maxHealth, energy, heat, wear, alive, isolated, thermalLocked, qualified, requestTicks, 400);
+            this(health, maxHealth, energy, heat, wear, alive, isolated, thermalLocked, qualified, requestTicks, 400, 3200, BestMechEntity.CAPACITY, false);
         }
     }
 
@@ -318,7 +293,7 @@ public final class BestMechClient {
         }
         if (!(mc.player.getVehicle() instanceof BestMechEntity mech)) return;
         Snapshot sample = new Snapshot(mech.hullHealth(), mech.getMaxHealth(), mech.energy(), mech.heat(), mech.wear(),
-                mech.isAlive(), mech.isolated(), mech.thermalLocked(), mech.operatorQualified(), mech.drillCooldown(), BestMechEntity.actionEnergy(mech.movementCost()), mech.engineeringCapable() ? mech.workArmKey() : "combat", BestMechEntity.actionEnergy(mech.engineeringCapable() ? mech.workCost() : 12000), mech.capacity(), mech.supportsAreaTools(), mech.supportDeployed());
+                mech.isAlive(), mech.isolated(), mech.thermalLocked(), mech.operatorQualified(), mech.drillCooldown(), BestMechEntity.actionEnergy(mech.movementCost()), BestMechEntity.actionEnergy(mech.engineeringCapable() ? mech.workCost() : 12000), mech.capacity(), mech.supportDeployed());
         BestPilotBar.draw(graphics, mech);
         var alert = status(sample);
         if (!alert.key().equals("ready")) drawFit(graphics, label(alert.key()), 9, 71, 130, alert.color());
@@ -371,12 +346,7 @@ public final class BestMechClient {
         g.fill(barX, barY + 4, barX + 2, barY + barH - 4, color);
         g.fill(barX + barW - 2, barY + 4, barX + barW, barY + barH - 4, color);
 
-        int armType = mech.armTypeSynced();
-        HangarGlyph mineGlyph = switch (armType) {
-            case IndustrialMech.ARM_PHASE, IndustrialMech.ARM_HEAVY_PHASE -> HangarGlyph.DRILL;
-            case IndustrialMech.ARM_EXCAVATOR -> HangarGlyph.SCOOP;
-            default -> HangarGlyph.HEAVY_DRILL;
-        };
+        HangarGlyph mineGlyph = HangarGlyph.DRILL;
         HangarGlyph[] glyphs = {mineGlyph, HangarGlyph.SCAN, HangarGlyph.BLADE};
         int active = mech.mode();
         for (int i = 0; i < 3; i++) {
@@ -869,8 +839,6 @@ public final class BestMechClient {
         if(sample.wear() >= BestMechEntity.MAX_WEAR) return new PanelStatus("worn_out", WORN);
         if(!sample.qualified()) return new PanelStatus("unqualified", ISOLATED);
         if(sample.energy() < sample.movementCost()) return new PanelStatus("no_power", DANGER);
-        if(sample.armKey().isEmpty()) return new PanelStatus("no_arm", WARNING);
-        if(BestMechArms.areaWork(sample.armKey()) && !sample.areaTools()) return new PanelStatus("incompatible_arm", WARNING);
         if(sample.energy() < sample.workCost()) return new PanelStatus("work_power", WARNING);
         if(sample.heat() >= 800) return new PanelStatus("hot", WARNING);
         if(sample.energy() < sample.capacity() / 10) return new PanelStatus("low_power", WARNING);

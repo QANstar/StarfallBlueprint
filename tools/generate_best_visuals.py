@@ -248,10 +248,8 @@ def chip(style, palette):
     return s.image
 
 
-def tool_arm(style):
-    heavy = style.startswith('heavy')
-    dig = style.endswith('excavator')
-    dark, body, light = YELLOW if not heavy else CYAN
+def phase_collector():
+    dark, body, light = YELLOW
     s = Sprite()
     s.poly(STEEL[0], (4, 4), (11, 3), (15, 7), (14, 13), (19, 15), (21, 20), (17, 25), (11, 24), (7, 18), (4, 14), (2, 9))
     s.poly(body, (4, 5), (11, 4), (14, 7), (12, 10), (5, 10), (3, 8), edge=None)
@@ -260,29 +258,11 @@ def tool_arm(style):
     s.oval(dark, (11, 14, 20, 23))
     s.oval(body, (13, 15, 18, 20))
     s.dot(light, (15, 16), (16, 16))
-    if dig and heavy:
-        s.poly(STEEL[0], (18, 17), (24, 13), (30, 16), (30, 24), (28, 28), (22, 30), (17, 25))
-        s.poly(STEEL[1], (20, 19), (26, 15), (29, 17), (27, 23), (23, 27), (19, 24), edge=None)
-        s.line(light, (21, 19), (26, 16), (28, 17))
-        for x, y in ((21, 26), (24, 24), (27, 21)):
-            s.line(STEEL[2], (x, y), (x + 1, y + 2))
-    elif dig:
-        s.poly(STEEL[1], (18, 18), (22, 16), (27, 17), (29, 21), (27, 27), (20, 29), (17, 25))
-        s.poly(STEEL[2], (19, 24), (24, 23), (28, 20), (26, 26), (21, 28), edge=None)
-        s.line(light, (20, 19), (24, 18), (27, 19))
-        s.line(BLACK, (20, 25), (23, 25), (26, 23))
-    elif heavy:
-        s.poly(NAVY[0], (14, 21), (19, 16), (26, 16), (30, 20), (30, 25), (25, 30), (19, 30), (15, 27))
-        s.line(STEEL[2], (16, 22), (20, 18), (26, 18), (28, 20))
-        for x, y in ((19, 21), (25, 21), (22, 26)):
-            s.poly(CYAN[1], (x - 1, y - 2), (x + 2, y), (x + 1, y + 3), (x - 2, y + 1))
-            s.dot(CYAN[2], (x, y))
-    else:
-        s.poly(STEEL[2], (18, 17), (23, 17), (28, 23), (30, 28), (25, 28), (18, 25), (16, 22))
-        s.poly(STEEL[1], (21, 19), (29, 27), (25, 27), (19, 23), edge=None)
-        s.line(INK, (18, 21), (23, 20))
-        s.line(INK, (21, 24), (26, 23))
-        s.dot(light, (19, 19))
+    s.poly(STEEL[2], (18, 17), (23, 17), (28, 23), (30, 28), (25, 28), (18, 25), (16, 22))
+    s.poly(STEEL[1], (21, 19), (29, 27), (25, 27), (19, 23), edge=None)
+    s.line(INK, (18, 21), (23, 20))
+    s.line(INK, (21, 24), (26, 23))
+    s.dot(light, (19, 19))
     return s.image
 
 
@@ -731,10 +711,7 @@ def render_items():
         'best_service_kit': pack('service'),
         'best_stride_module': pistons(stride=True),
         'best_diagnostic_tool': pack('diagnostic'),
-        'best_mech_drill_arm': tool_arm('drill'),
-        'best_mech_excavator_arm': tool_arm('excavator'),
-        'best_mech_heavy_drill_arm': tool_arm('heavy_drill'),
-        'best_mech_heavy_excavator_arm': tool_arm('heavy_excavator'),
+        'best_mech_drill_arm': phase_collector(),
         'best_mech_radiator': radiator(),
         'best_mech_drive': pistons(),
         'best_mech_reinforced_body': armor(),

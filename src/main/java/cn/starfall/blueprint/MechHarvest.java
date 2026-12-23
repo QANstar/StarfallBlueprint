@@ -30,11 +30,13 @@ final class MechHarvest {
         return book.is(Items.ENCHANTED_BOOK) && ((rank(level,book,Enchantments.SILK_TOUCH)>0) != (rank(level,book,Enchantments.FORTUNE)>0));
     }
     static ItemStack tool(Level level, BlockState state, int tier, ItemStack book) {
-        var item = state.is(BlockTags.MINEABLE_WITH_AXE) ? new ItemStack(switch (tier) {
-            case ToolTierUpgrades.NETHERITE -> Items.NETHERITE_AXE;
-            case ToolTierUpgrades.DIAMOND -> Items.DIAMOND_AXE;
-            default -> Items.IRON_AXE;
-        }) : ToolTierUpgrades.mechToolFor(state.is(BlockTags.MINEABLE_WITH_SHOVEL) ? BestMechArms.EXCAVATOR : BestMechArms.DRILL, tier, tier == ToolTierUpgrades.NETHERITE);
+        boolean axe = state.is(BlockTags.MINEABLE_WITH_AXE);
+        boolean shovel = state.is(BlockTags.MINEABLE_WITH_SHOVEL);
+        var item = new ItemStack(switch (tier) {
+            case ToolTierUpgrades.NETHERITE -> axe ? Items.NETHERITE_AXE : shovel ? Items.NETHERITE_SHOVEL : Items.NETHERITE_PICKAXE;
+            case ToolTierUpgrades.DIAMOND -> axe ? Items.DIAMOND_AXE : shovel ? Items.DIAMOND_SHOVEL : Items.DIAMOND_PICKAXE;
+            default -> axe ? Items.IRON_AXE : shovel ? Items.IRON_SHOVEL : Items.IRON_PICKAXE;
+        });
         if (!book.isEmpty()) {
             var key = rank(level,book,Enchantments.SILK_TOUCH)>0 ? Enchantments.SILK_TOUCH : Enchantments.FORTUNE;
             int n = rank(level,book,key);

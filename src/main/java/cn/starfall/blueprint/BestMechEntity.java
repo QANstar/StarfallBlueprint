@@ -34,11 +34,14 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public static final int CAPACITY = 20_000_000, MAX_HEAT = 1000, RECOVER_HEAT = 400, MAX_WEAR = 2400;
     public static final int INPUT_JUMP = 1, INPUT_SPRINT = 2, INPUT_PRIMARY = 4, INPUT_SECONDARY = 8, INPUT_DESCEND = 16, INPUT_ALT_FIRE = 32;
-    public static final int RACK_SIZE = 16;
+    public static final int RACK_SIZE = 13;
+    // Persisted weapon slots start at 10. Keep their IDs independent of the compact UI.
+    static int rackSlotId(int index) { return index < RACK_MELEE ? index : 10 + index - RACK_MELEE; }
+    private static int rackIndex(int id) { return id >= 10 ? RACK_MELEE + id - 10 : id < RACK_MELEE ? id : -1; }
     public static final int RACK_ATTACK_DRONE = 0, RACK_DEFENSE_DRONE = 1, RACK_MAINT_DRONE = 2, RACK_HEAL_DRONE = 3,
             RACK_RADIATOR = 4, RACK_DRIVE = 5,
-            RACK_DRILL = 6, RACK_EXCAVATOR = 7, RACK_HEAVY_DRILL = 8, RACK_HEAVY_EXCAVATOR = 9,
-            RACK_MELEE = 10, RACK_MACHINE_GUN = 11, RACK_SNIPER = 12, RACK_LASER = 13, RACK_EXPLOSIVE = 14, RACK_SHIELD = 15;
+            RACK_DRILL = 6,
+            RACK_MELEE = 7, RACK_MACHINE_GUN = 8, RACK_SNIPER = 9, RACK_LASER = 10, RACK_EXPLOSIVE = 11, RACK_SHIELD = 12;
     private static final EntityDataAccessor<Integer> ENERGY = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HEAT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> WEAR = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
@@ -112,14 +115,10 @@ public final class BestMechEntity extends PathfinderMob {
     public int upgradeMask() { return entityData.get(UPGRADES); }
     public boolean hasUpgrade(int bit) { return (upgradeMask()&bit)!=0; }
     public boolean engineeringCapable() { return !BestMechProgression.COMBAT.equals(platformType()); }
-    private boolean enhancedDigging() {
-        return engineeringCapable() && (hasUpgrade(BestMechProgression.ENGINEERING_EXTENSION)
-                || hasUpgrade(BestMechProgression.ZHENYUAN) || (supportsAreaTools() && (rackMask() & (1<<RACK_SIZE))!=0));
-    }
     final SimpleContainer optics = new SimpleContainer(1);
     int chainMode() { return entityData.get(CHAIN_MODE); }
     void chainMode(int mode) { entityData.set(CHAIN_MODE,mode); }
-    public int digLimit() { return enhancedDigging() ? 9 : 3; }
+    public int digLimit() { return supportsAreaTools() ? 9 : 3; }
     public int digWidth() { return Math.min(digLimit(), entityData.get(DIG_WIDTH)); }
     public int digLength() { return Math.min(digLimit(), entityData.get(DIG_LENGTH)); }
     void cycleDigSize(boolean width) {
@@ -331,7 +330,6 @@ public final class BestMechEntity extends PathfinderMob {
         if (level().isClientSide) return entityData.get(RACK_MASK);
         int mask = 0;
         for (int i = 0; i < RACK_SIZE; i++) if (!rack.getItem(i).isEmpty()) mask |= (1 << i);
-        if(BestMechArms.areaWork(BestMechArms.key(rack.getItem(RACK_DRILL)))) mask |= 1<<RACK_SIZE;
         return mask;
     }
     public boolean hasRack(int slot) { return slot >= 0 && slot < RACK_SIZE && (rackMask() & (1 << slot)) != 0; }
@@ -449,9 +447,9 @@ public final class BestMechEntity extends PathfinderMob {
         return Math.min(2, rackCount(RACK_DRIVE));
     }
     public int effectiveArmTier() {
-        int best = hasUpgrade(BestMechProgression.ZHENYUAN) ? ToolTierUpgrades.NETHERITE : enhancedDigging() ? ToolTierUpgrades.DIAMOND : ToolTierUpgrades.IRON;
+        int best = hasUpgrade(BestMechProgression.ZHENYUAN) ? ToolTierUpgrades.NETHERITE : supportsAreaTools() ? ToolTierUpgrades.DIAMOND : ToolTierUpgrades.IRON;
         var stack = rack.getItem(RACK_DRILL);
-        if (!BestMechArms.key(stack).isEmpty()) best = Math.max(best, ToolTierUpgrades.tier(stack));
+        if (BestMechArms.isCollector(stack)) best = Math.max(best, ToolTierUpgrades.tier(stack));
         return best;
     }
     public boolean handToolsOut() { return entityData.get(ACTIVE_GEAR) >= 9; }
@@ -729,18 +727,16 @@ public final class BestMechEntity extends PathfinderMob {
         player.getInventory().setItem(slot, CatalogueContent.stack(BestMechBodies.REINFORCED, 1));
         player.getInventory().setChanged(); return true;
     }
-    public boolean armCompatible() { return true; }
     public String workArmKey() { return baseArm(); }
-    private String effectiveArm() { return baseArm(); }
     public String baseArm() { return BestMechArms.DRILL; }
-    public int workCost() { int cost=BestMechArms.workCost(effectiveArm()); return hasUpgrade(BestMechProgression.ZHENYUAN)?Math.max(1,cost*3/4):cost; }
+    public int workCost() { int cost=4000; return hasUpgrade(BestMechProgression.ZHENYUAN)?Math.max(1,cost*3/4):cost; }
     public int workHeat() {
-        int heat = BestMechArms.workHeat(effectiveArm());
+        int heat = 20;
         if (hasUpgrade(BestMechProgression.ZHENYUAN)) heat = Math.max(1, heat * 3 / 4);
         // A cold chassis can finish one full rectangle. Existing heat can still interrupt the cut.
         return Math.min(heat, MAX_HEAT / (digWidth() * digLength()));
     }
-    public int workCooldown() { int cooldown=BestMechArms.cooldown(effectiveArm()); return hasUpgrade(BestMechProgression.ZHENYUAN)?Math.max(1,cooldown*3/4):cooldown; }
+    public int workCooldown() { int cooldown=10; return hasUpgrade(BestMechProgression.ZHENYUAN)?Math.max(1,cooldown*3/4):cooldown; }
     public float movementSpeed() {
         int drives = driveCount();
         float base = supportsAreaTools() ? (drives > 0 ? .34f : .26f) : bodyKey().isEmpty() ? (drives > 0 ? .28f : .22f) : drives > 0 ? .23f : .18f;
@@ -1247,7 +1243,7 @@ public final class BestMechEntity extends PathfinderMob {
         tag.putString(BestMechLegs.STATE, legsKey());
         ListTag rackItems = new ListTag();
         for (int i = 0; i < RACK_SIZE; i++) if (!rack.getItem(i).isEmpty()) {
-            CompoundTag entry = new CompoundTag(); entry.putInt("Slot", i);
+            CompoundTag entry = new CompoundTag(); entry.putInt("Slot", rackSlotId(i));
             entry.put("Item", rack.getItem(i).save(registryAccess())); rackItems.add(entry);
         }
         tag.put("Rack", rackItems);
@@ -1258,7 +1254,6 @@ public final class BestMechEntity extends PathfinderMob {
         }
         tag.put("Cargo", items);
         tag.putBoolean("PublicShield", allowsOtherShooters());
-        tag.putBoolean("UnifiedCollector",true);
         tag.putUUID("MechId",mechId);
         if(engineeringSource!=null) tag.putUUID("EngineeringSource",engineeringSource);
         if(combatSource!=null) tag.putUUID("CombatSource",combatSource);
@@ -1282,7 +1277,7 @@ public final class BestMechEntity extends PathfinderMob {
         rack.clearContent();
         ListTag rackItems = tag.getList("Rack", Tag.TAG_COMPOUND);
         for (int i = 0; i < rackItems.size(); i++) {
-            CompoundTag entry = rackItems.getCompound(i); int slot = entry.getInt("Slot");
+            CompoundTag entry = rackItems.getCompound(i); int slot = rackIndex(entry.getInt("Slot"));
             ItemStack stack = ItemStack.parseOptional(registryAccess(), entry.getCompound("Item"));
             if (slot >= 0 && slot < RACK_SIZE && !(stack.getItem() instanceof BestMechItem)) rack.setItem(slot, stack);
         }
@@ -1301,7 +1296,6 @@ public final class BestMechEntity extends PathfinderMob {
             if(slot >= 0 && slot < cargoSlots() && !(stack.getItem() instanceof BestMechItem)) cargo.setItem(slot, stack);
         }
         entityData.set(PUBLIC_SHIELD, tag.getBoolean("PublicShield"));
-        migrateCollector(!tag.getBoolean("UnifiedCollector"));
         entityData.set(HEAT, Math.clamp(tag.getInt("Heat"), 0, MAX_HEAT)); entityData.set(WEAR, Math.clamp(tag.getInt("Wear"), 0, MAX_WEAR));
         entityData.set(ISOLATED, false); entityData.set(LOCKED, tag.getBoolean("ThermalLock") || heat() >= MAX_HEAT);
         entityData.set(SUPPORT_DEPLOYED, !hasUpgrade(BestMechProgression.ZHENYUAN) && supportsParkingSupport() && tag.getBoolean("SupportDeployed"));
@@ -1437,7 +1431,7 @@ public final class BestMechEntity extends PathfinderMob {
         if(weaponOut()) return fireWeapon(player);
         if(!armOut()) return false;
         boolean creative = player.isCreative();
-        if(wrecked() || effectiveArm().isEmpty() || !armCompatible() || !(player instanceof ServerPlayer server) || player.getVehicle() != this || getControllingPassenger() != player
+        if(wrecked() || !(player instanceof ServerPlayer server) || player.getVehicle() != this || getControllingPassenger() != player
                 || !qualifiedFor(player) || !isAlive() || isolated() || workbenchServiceCommit || drillCooldown > 0
                 || (!onGround() && !isInWater()) || isInLava() || !player.mayBuild()) return false;
         if(!creative && !ready(workCost())) {
@@ -1462,7 +1456,7 @@ public final class BestMechEntity extends PathfinderMob {
                 net.minecraft.core.particles.ParticleTypes.BLOCK, cutMaterial), contact.x, contact.y, contact.z,
                 areaWork ? 24 : 12, .24, .16, .24, .11);
         int effectTier = hasUpgrade(BestMechProgression.ZHENYUAN) ? 2 :
-                BestMechArms.areaWork(effectiveArm()) || hasUpgrade(BestMechProgression.ENGINEERING_EXTENSION) ? 1 : 0;
+                supportsAreaTools() ? 1 : 0;
         BestMechFlare.rings(server.serverLevel(), contact, Vec3.atLowerCornerOf(hit.getDirection().getNormal()), effectTier);
         BestMechSounds.drill(this, areaWork);
         // Cooldown belongs to the action. Candidate breaks deliberately do not re-enter work().
@@ -1517,30 +1511,6 @@ public final class BestMechEntity extends PathfinderMob {
     void hurtOccupant(DamageSource source, float damage) {
         if (!duplicateImpact(source, true)) hurtHull(source, damage);
     }
-    /** Preserve components. Overflow remains in legacy slots until there is free cargo space. */
-    private void migrateCollector(boolean chooseActive) {
-        int strongest=RACK_DRILL, score=-1;
-        if(chooseActive) for(int i=RACK_DRILL;i<=RACK_HEAVY_EXCAVATOR;i++) {
-            var part=rack.getItem(i);
-            String key=BestMechArms.key(part);
-            if(key.isEmpty()) continue;
-            int rank=ToolTierUpgrades.tier(part)*2+(BestMechArms.areaWork(key)?1:0);
-            if(rank>score) { score=rank; strongest=i; }
-        }
-        if(strongest!=RACK_DRILL) {
-            var old=rack.removeItemNoUpdate(RACK_DRILL);
-            rack.setItem(RACK_DRILL,rack.removeItemNoUpdate(strongest));
-            rack.setItem(strongest,old);
-        }
-        for(int i=RACK_EXCAVATOR;i<=RACK_HEAVY_EXCAVATOR;i++) {
-            if(BestMechArms.key(rack.getItem(i)).isEmpty()) continue;
-            for(int j=0;j<cargoSlots();j++) if(cargo.getItem(j).isEmpty()) {
-                cargo.setItem(j,rack.removeItemNoUpdate(i)); break;
-            }
-        }
-        syncRackMask();
-    }
-
     public boolean shieldSelected() { return entityData.get(ACTIVE_GEAR) == BestPilotLayout.SHIELD; }
     public boolean shieldEnabled() { return entityData.get(SHIELD_ENABLED); }
     public boolean shieldRaised() {

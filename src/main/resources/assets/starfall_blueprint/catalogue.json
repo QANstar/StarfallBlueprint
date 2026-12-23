@@ -10030,135 +10030,6 @@
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA+ElEQVR4nGNgoBAwwhhiYkr/SdH46tU9sF4mmOZdh3cxFDU0EdQIUgPCMAsZYZpBwM3WjQHE3rH3BE4D+hrqGGzc/BjMrEzAbBaQIEgDiAMCoZ7hcMW3Zv9mUEtlxXABSO3D6zcY4F6AAWxeABmCDFbPXYLCZ2LAAa44PcHLx2vAFacnDGyR4jhdQZQL4MB2HgM+wESJZhBgwRZAOvtkGK4wPGFgY0gC838tfwkWA4G5y6aAoxsGGEHpQFZWjUFeU4PhyK5NDCA2PvD48S0wDVIHYjOCODBDkBXgAsjqQMmZ4ryAAv7fDoIbQgwbA6wMUYBLEsMGqQMAYoNw5zoF7/UAAAAASUVORK5CYII="
     },
-    "best_mech_heavy_drill_arm": {
-      "id": "best_mech_heavy_drill_arm",
-      "name": "相位采集器",
-      "unit": "件",
-      "icon": "tool",
-      "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
-      "external": false,
-      "mass": null,
-      "english": "Canglan Area Drilling Arm",
-      "registry_id": "starfall_blueprint:best_mech_heavy_drill_arm",
-      "implementation": "图册资源与装配规格；运行时及验收以程序仓库记录为准",
-      "manual_assembly": {
-        "station": "best_workbench",
-        "personal_learning": true,
-        "automatic": false,
-        "requires": [
-          "field_servicing",
-          "light_mobility",
-          "diagnostics",
-          "mech_operation"
-        ],
-        "inputs": [
-          {
-            "item": "steel",
-            "qty": 24
-          },
-          {
-            "item": "load",
-            "qty": 12
-          },
-          {
-            "item": "conductor",
-            "qty": 8
-          },
-          {
-            "item": "head",
-            "qty": 8
-          },
-          {
-            "item": "board",
-            "qty": 4
-          },
-          {
-            "item": "steel_fix",
-            "qty": 12
-          },
-          {
-            "item": "sheath",
-            "qty": 8
-          }
-        ],
-        "output_count": 1
-      },
-      "real_item": true,
-      "item_type": "ordinary",
-      "max_stack_size": 1,
-      "max_durability": 0,
-      "attribute_modifiers": [],
-      "engineering_arm": {
-        "slot": "engineering_arm",
-        "storage_key": "EngineeringArm",
-        "max_installed": 1,
-        "variant": "heavy_drill",
-        "target": "best_universal_mech",
-        "compatible_platforms": [],
-        "manual_action": 27,
-        "networking_action": 0,
-        "key": "G",
-        "harvest_tier": "diamond",
-        "tool": "minecraft:diamond_pickaxe",
-        "mineable_tag": "minecraft:mineable/pickaxe",
-        "energy": 48000,
-        "heat": 35,
-        "wear": 1,
-        "cost_basis": "per_successful_block",
-        "cooldown_ticks": 40,
-        "cooldown_basis": "per_action_first_success",
-        "shared_cooldown": true,
-        "single_block": false,
-        "ordinary_drops": true,
-        "success_only_costs": true,
-        "targeting": {
-          "shape": "3x3_plane_perpendicular_to_hit_face",
-          "max_blocks": 9,
-          "center_first": true,
-          "center_success_required": true,
-          "invalid_center_aborts_batch": true,
-          "invalid_center_spends_nothing": true,
-          "invalid_center_sets_cooldown": false,
-          "neighbor_failures": "skip_independently",
-          "recheck_each_block": true,
-          "block_checks": [
-            "protection",
-            "BreakEvent",
-            "actual_player_reach",
-            "loaded_chunk",
-            "world_border",
-            "no_block_entity",
-            "nonfluid",
-            "breakable",
-            "correct_tool"
-          ],
-          "reach": "min(5, player_block_interaction_range)",
-          "all_nine_guaranteed": false,
-          "vein_mining": false
-        },
-        "stops_on": [
-          "insufficient_energy",
-          "thermal_lock",
-          "worn_out"
-        ],
-        "changes_movement": false,
-        "changes_utility_module": false
-      },
-      "catalogue": true,
-      "category": "装备与武器",
-      "subcategory": "贝斯特工程装备",
-      "recipes": [],
-      "uses": [],
-      "primary_recipe": "",
-      "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
-      "purpose": {
-        "summary": "所有机甲内置远程采集功能，安装升级件提升采集等级。",
-        "benefit": "在终端采集设置中调整范围、装卸附魔书。",
-        "operation": "左键采集。研发共振扫描后可连锁采集同种矿石或原木。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABuklEQVR4nN3VzSsEYRwH8JnfiVJKbQonL+G4pOQ2B7UHyb/gpJwcFBe1R0pyUkpxciNJLg5zs2pjjlZebkibEoqDdvR76pmeeTxv88yM4nt5tmeb+XznmZlnHOe/pL3fC22OgyzwyvNXaFsCssIPTk8cmxKQBY6Zbf6I5pOUgCzxjuCQjI3dLadwfhvmVqAiufKH4iTBMcFQt1EJyAs3LQF54TS6EpAnjile3JFRVgJ+A6cRlYAk+NTYOEFtcEx9uMflX1FQ4U2FvtAbGIxwGltctGOCCicnG/Wcxstr7L80OL9jgg5fXV8mc/vHe7FRhInwt1JJuWO6Jjib+blFMt6UF6I5XAkZ7tcuHdkD/HTlu2CDY2qPS8or7y2vaHH8DTb40cz7jxI8vrazocVjBWiCMz+GyXAavkQSPFbgs37tikqocMzEZgtBbXBMbILeBhq8HTqcTVIco9yIcCVscH7HlOEY6WtIc789osXZEuyOiVHhRgX4EjKcrlZrW5cxjjH6GnZOV41wFjXBMUYrIHooRTj7JpkG+AnVSVgsC1xYQBeKZoFjtAeqbkla3KiAqkha3Dq6VflT+QZQzV24Y146vQAAAABJRU5ErkJggg=="
-    },
     "best_mech_cruise_wheels": {
       "id": "best_mech_cruise_wheels",
       "name": "伺服腿组",
@@ -10591,12 +10462,9 @@
         "radiator": 19,
         "drive": 20,
         "drill_arm": 21,
-        "excavator_arm": 22,
         "reinforced_body": 23,
         "generator_core": 24,
-        "cruise_wheels": 25,
-        "heavy_drill_arm": 27,
-        "heavy_excavator_arm": 28
+        "cruise_wheels": 25
       },
       "tabs": [
         "workshop",
@@ -10633,9 +10501,8 @@
       ],
       "arms_page_actions": [
         21,
-        22,
-        27,
-        28
+        30,
+        31
       ],
       "catalogue": true,
       "category": "机器与设施",
@@ -10735,7 +10602,7 @@
           "thermal_lock",
           "charge_budget",
           "UtilityModule",
-          "EngineeringArm",
+          "Rack",
           "Body",
           "Cargo",
           "Core",
@@ -10850,22 +10717,6 @@
         "unmanned_consumption": false,
         "idle_consumption": false
       },
-      "drill": {
-        "key": "G",
-        "networking_action": 0,
-        "targeting": "single_block",
-        "harvest_tier": "iron",
-        "energy": 32000,
-        "heat": 120,
-        "wear": 1,
-        "cooldown_ticks": 20,
-        "ordinary_drops": true,
-        "deny": [
-          "block_entities",
-          "unbreakable",
-          "protected_blocks"
-        ]
-      },
       "field_service": {
         "diagnostics": "noncrouching_diagnostic_tool_read_only",
         "isolation": "crouching_diagnostic_tool",
@@ -10888,219 +10739,34 @@
         }
       },
       "engineering_arm_slot": {
+        "storage_key": "Rack",
+        "slot": 6,
         "max_installed": 1,
-        "storage_key": "EngineeringArm",
-        "independent_of": "UtilityModule",
-        "allowed_items": [
-          "best_mech_drill_arm",
-          "best_mech_excavator_arm"
-        ],
-        "factory_default": "drill",
-        "missing_legacy_value": "drill",
-        "explicit_empty": "none",
-        "unknown_value": "none",
-        "persistence": [
-          "entity_nbt",
-          "packed_item",
-          "deploy",
-          "death_drop"
-        ],
-        "minimum_research_level": 3,
-        "requires": [
-          "field_servicing",
-          "light_mobility",
-          "diagnostics",
-          "mech_operation"
-        ],
-        "conditions": [
-          "isolated",
-          "unoccupied",
-          "alive",
-          "stationary",
-          "grounded",
-          "nonfluid"
-        ],
-        "install": {
-          "activation": "crouch_main_hand_arm_use_on_actual_mech",
-          "consumes": 1,
-          "require_empty_slot": true,
-          "hot_swap": false,
-          "failure_changes_nothing": true,
-          "platform_compatibility_required": true
-        },
-        "remove": {
-          "activation": "crouch_main_hand_diagnostic_offhand_minecraft_iron_pickaxe_use_on_actual_mech",
-          "returns_installed_arm": 1,
-          "consumes_pickaxe": false,
-          "damages_pickaxe": false,
-          "require_empty_main_inventory_slot": true,
-          "inventory_slots": 36,
-          "failure_changes_nothing": true,
-          "failure_falls_through_to_isolation": false
-        },
-        "preserves": [
-          "Energy",
-          "Heat",
-          "Wear",
-          "Health",
-          "WorkTicks",
-          "DrillCooldown",
-          "ThermalLock",
-          "charge_budget",
-          "custom_name",
-          "UtilityModule",
-          "all_other_state"
-        ],
-        "known_items": [
-          "best_mech_drill_arm",
-          "best_mech_excavator_arm",
-          "best_mech_heavy_drill_arm",
-          "best_mech_heavy_excavator_arm"
-        ],
-        "heavy_only_items": [
-          "best_mech_heavy_drill_arm",
-          "best_mech_heavy_excavator_arm"
-        ],
-        "light_loaded_heavy_arm": {
-          "retain_identity": true,
-          "removable": true,
-          "allows_install": false,
-          "allows_work": false,
-          "free_conversion": false
-        }
+        "accepted_items": [
+          "best_mech_drill_arm"
+        ]
       },
       "engineering_work": {
-        "key": "G",
-        "networking_action": 0,
-        "server_chooses_installed_arm": true,
-        "targeting": "single_block",
-        "harvest_tier": "iron",
-        "ordinary_drops": true,
-        "success_only_costs": true,
-        "requires": [
-          "grounded",
-          "actual_controlling_rider",
-          "personal_mech_knowledge",
-          "permission",
-          "range"
+        "built_in": true,
+        "tool_by_block_tag": [
+          "pickaxe",
+          "shovel",
+          "axe"
         ],
-        "deny": [
-          "block_entities",
-          "fluids",
-          "unbreakable",
-          "protected_blocks"
+        "default_range_limit": 3,
+        "expanded_range_limit": 9,
+        "area_upgrades": [
+          "engineering_extension",
+          "universal"
         ],
-        "no_arm_allows_movement": true,
-        "no_arm_allows_work": false,
-        "automatic_area_operation": false,
-        "snapshot_fields": [
-          "arm_key",
-          "work_cost"
-        ],
-        "right_arm_mesh_follows_installed_arm": true,
-        "heavy_arm_variant": "heavy_drill",
-        "shared_cooldown_max_ticks": 40,
-        "cooldown_persistence": [
-          "arm_swap",
-          "entity_nbt",
-          "packed_item",
-          "deploy",
-          "death_drop"
-        ],
-        "drop_collection": {
-          "source": "actual_successful_engineering_block_drops",
-          "event": "BlockDropsEvent",
-          "after_all_listeners_and_spawn": true,
-          "require_uncanceled_event": true,
-          "require_live_spawned_item_entity": true,
-          "match": [
-            "server_level",
-            "breaker",
-            "block_position",
-            "tool_identity"
-          ],
-          "active_cargo_only": true,
-          "slots_by_profile": {
-            "standard": 9,
-            "reinforced": 18,
-            "heavy": 27
-          },
-          "insertion_order": [
-            "merge_same_item_and_components",
-            "empty_active_slots"
-          ],
-          "respect_stack_limits": true,
-          "overflow": "remain_on_ground",
-          "ambient_pickup": false,
-          "packed_mech_nesting": false,
-          "experience": "unchanged_vanilla",
-          "drop_gamerules": "unchanged",
-          "protection_checks": "unchanged",
-          "costs": "actual_success_only"
-        },
-        "heavy_area_excavation": {
-          "slot": "engineering_arm",
-          "storage_key": "EngineeringArm",
-          "max_installed": 1,
-          "variant": "heavy_excavator",
-          "target": "best_universal_mech",
-          "compatible_platforms": [],
-          "manual_action": 28,
-          "networking_action": 0,
-          "key": "G",
-          "harvest_tier": "iron",
-          "tool": "minecraft:iron_shovel",
-          "mineable_tag": "minecraft:mineable/shovel",
-          "energy": 18000,
-          "heat": 18,
-          "wear": 1,
-          "cost_basis": "per_successful_block",
-          "cooldown_ticks": 40,
-          "cooldown_basis": "per_action_first_success",
-          "shared_cooldown": true,
-          "single_block": false,
-          "ordinary_drops": true,
-          "success_only_costs": true,
-          "targeting": {
-            "shape": "3x3_plane_perpendicular_to_hit_face",
-            "max_blocks": 9,
-            "center_first": true,
-            "center_success_required": true,
-            "invalid_center_aborts_batch": true,
-            "invalid_center_spends_nothing": true,
-            "invalid_center_sets_cooldown": false,
-            "neighbor_failures": "skip_independently",
-            "recheck_each_block": true,
-            "block_checks": [
-              "protection",
-              "BreakEvent",
-              "actual_player_reach",
-              "loaded_chunk",
-              "world_border",
-              "no_block_entity",
-              "nonfluid",
-              "breakable",
-              "correct_tool"
-            ],
-            "reach": "min(5, player_block_interaction_range)",
-            "all_nine_guaranteed": false,
-            "vein_mining": false
-          },
-          "stops_on": [
-            "insufficient_energy",
-            "thermal_lock",
-            "worn_out"
-          ],
-          "changes_movement": false,
-          "changes_utility_module": false
-        }
+        "netherite_requires": "zhenyuan"
       },
       "body_slot": {
         "storage_key": "Body",
         "max_installed": 1,
         "independent_of": [
           "UtilityModule",
-          "EngineeringArm"
+          "Rack"
         ],
         "default": "",
         "missing_legacy_value": "",
@@ -11173,7 +10839,7 @@
           "charge_budget",
           "custom_name",
           "UtilityModule",
-          "EngineeringArm",
+          "Rack",
           "Cargo",
           "all_other_state"
         ]
@@ -11286,7 +10952,7 @@
         "independent_of": [
           "UtilityModule",
           "Body",
-          "EngineeringArm"
+          "Rack"
         ],
         "allowed_items": [
           "best_mech_generator_core"
@@ -11348,7 +11014,7 @@
           "charge_budget",
           "UtilityModule",
           "Body",
-          "EngineeringArm",
+          "Rack",
           "Cargo",
           "all_other_state"
         ]
@@ -11409,7 +11075,7 @@
         "max_installed": 1,
         "independent_of": [
           "Body",
-          "EngineeringArm",
+          "Rack",
           "UtilityModule",
           "Core"
         ],
@@ -11474,7 +11140,7 @@
           "charge_budget",
           "custom_name",
           "Body",
-          "EngineeringArm",
+          "Rack",
           "UtilityModule",
           "Core",
           "CoreFuelTicks",
@@ -11530,7 +11196,7 @@
       "purpose": {
         "summary": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
         "benefit": "本人三级与独立轻载、诊断、机甲驾驶后人工装配；20MXH空电出厂，无公共配方，收纳保存生命、电热和磨损。标准100生命／9货格；独立Body强化为30MXH／160生命／18货格，未知或缺失Body按标准。独立Legs轮组提升巡航运输效率，空／缺失／未知维持步行。",
-        "operation": "WASD基础速度0.22，仅实际地面移动400XH／刻、热4、每100工作刻磨损1。单个互斥UtilityModule槽：散热模组自然冷4／刻；强化驱动速度0.28、实际移动600XH／刻热6、冷2。模组随NBT收纳部署死亡掉落保留；隔离空载停稳落地非流体时潜行主手模组安装，诊断器主手＋钢固定件副手潜行拆回且不耗固定件，需主背包空间；无固定件潜行诊断仍切换隔离。独立EngineeringArm槽最多1件：新机／旧缺字段默认钻臂，明确空与未知值保持空；随收纳部署死亡掉落保留。G服务端选臂：钻切32000XH热120；挖掘仅铁铲标签12000XH热45，均磨损1冷却20刻且仅成功计费；无臂仍驾驶。潜行主手臂装空槽，诊断主手＋原版铁镐副手拆回，铁镐不耗不损且36格主背包须空格，隔离空载存活停稳落地非流体；失败不切隔离。空手骑乘／Shift下车；隔离空载静止落地、空手潜行收纳且须背包空格。隔离空载钢修／水冷；接通空载s01补512XH／刻。收纳物主手、副手诊断器对空气右键接通，再潜行对基地储能方块按住右键补能≤5000XH／刻。强化机体基础／驱动速度0.18／0.23，移动600／900XH、热6／8；不改变臂作业与磨损、热阈值及冷却。潜行主手普通箱子打开真实9／18格货舱，需本人驾驶全知识、距离≤8、机甲隔离空载存活停稳落地非流体，箱子不耗；禁止收纳机甲嵌套，无自动拾取。收纳保存部署保留货物；死亡遵实体掉落规则单独掉货并清空死亡收纳物货舱，防困货与复制。轮组标准基础／驱动速度0.275／0.35、移动300／450XH热3／5；强化基础／驱动0.225／0.2875、450／675XH热5／7；跨步1.0降0.6保留外部修饰，冷却作业磨损不变。完整装拆与保留状态见巡航轮组条目。",
+        "operation": "WASD基础速度0.22，仅实际地面移动400XH／刻、热4、每100工作刻磨损1。单个互斥UtilityModule槽：散热模组自然冷4／刻；强化驱动速度0.28、实际移动600XH／刻热6、冷2。模组随NBT收纳部署死亡掉落保留；隔离空载停稳落地非流体时潜行主手模组安装，诊断器主手＋钢固定件副手潜行拆回且不耗固定件，需主背包空间；无固定件潜行诊断仍切换隔离。在终端采集槽安装相位采集器，按方块自动选择镐、铲或斧。工程扩展或归海可设置最大9×9范围；归海安装镇渊后可进行下界合金级采掘。空手骑乘／Shift下车；隔离空载静止落地、空手潜行收纳且须背包空格。隔离空载钢修／水冷；接通空载s01补512XH／刻。收纳物主手、副手诊断器对空气右键接通，再潜行对基地储能方块按住右键补能≤5000XH／刻。强化机体基础／驱动速度0.18／0.23，移动600／900XH、热6／8；不改变臂作业与磨损、热阈值及冷却。潜行主手普通箱子打开真实9／18格货舱，需本人驾驶全知识、距离≤8、机甲隔离空载存活停稳落地非流体，箱子不耗；禁止收纳机甲嵌套，无自动拾取。收纳保存部署保留货物；死亡遵实体掉落规则单独掉货并清空死亡收纳物货舱，防困货与复制。轮组标准基础／驱动速度0.275／0.35、移动300／450XH热3／5；强化基础／驱动0.225／0.2875、450／675XH热5／7；跨步1.0降0.6保留外部修饰，冷却作业磨损不变。完整装拆与保留状态见巡航轮组条目。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABnklEQVR4nGNkwAHExJT+I/NfvbrHiE0dIy7Nuw7vYtix9wRcrK+hDqshjLg0NzVPQRE3szLBaggLjKGiagR28qePH1BshoHVc5egqLtz+xzCIBVVo////3/+f+nm9f8gFxgbe/xPPvoHBYPEQHIgNSAMM4gFxLh96yDD5HnbwIbx8QswPH58i4Ehz4fh/pt/DIoiTGBxkBhI7sCRS2D+ui1LGYJ8ov+DbY9MKPtvXH7sP8wlk+au/C8k7wa2GUSDbAaJwWwGqQXpAbFZoH75b2rNwHCagYHh8q0nDA1NcxkuPdgJ8d+ybQzro7zAzPb2+WBa7eUGhtNH94DDgREW8iDngcC7XyJgzf4VxxkM/MwYLmw6xfDu9EGGj3f3M7g7GoA1wgIbFCNMsIBMKSwC0yBFegruYE3ImhvqkuGBzs8nBmczIUeVnrkd2AaQISBNyDYfP3wWLAdSg5GQxNCSLbJ3hNjewMVBzkYGIC+wwDjYku67V+cY3+FJ2uB0ABMASZ46dgbMfnj9BopN+OThBsCSKi6ASx6engllX1zyALP/BC6qmmwBAAAAAElFTkSuQmCC"
@@ -11592,7 +11258,7 @@
         "manual_action": 23,
         "independent_of": [
           "UtilityModule",
-          "EngineeringArm"
+          "Rack"
         ],
         "compatible_platforms": [
           "best_mech"
@@ -11622,19 +11288,14 @@
       "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "external": false,
       "mass": null,
-      "english": "Drilling arm",
+      "english": "Phase Collector",
       "registry_id": "starfall_blueprint:best_mech_drill_arm",
       "implementation": "图册资源与装配规格；运行时及验收以程序仓库记录为准",
       "manual_assembly": {
         "station": "best_workbench",
-        "personal_learning": true,
+        "personal_learning": false,
         "automatic": false,
-        "requires": [
-          "field_servicing",
-          "light_mobility",
-          "diagnostics",
-          "mech_operation"
-        ],
+        "requires": [],
         "inputs": [
           {
             "item": "steel",
@@ -11665,27 +11326,9 @@
       "item_type": "ordinary",
       "attribute_modifiers": [],
       "engineering_arm": {
-        "slot": "engineering_arm",
-        "storage_key": "EngineeringArm",
         "max_installed": 1,
-        "variant": "drill",
-        "target": "best_mech",
-        "networking_action": 0,
-        "energy": 32000,
-        "heat": 120,
-        "wear": 1,
-        "cooldown_ticks": 20,
         "harvest_tier": "iron",
-        "tool": "minecraft:iron_pickaxe",
-        "mineable_tag": "minecraft:mineable/pickaxe",
-        "single_block": true,
-        "ordinary_drops": true,
-        "success_only_costs": true,
-        "changes_movement": false,
-        "changes_utility_module": false,
-        "compatible_platforms": [
-          "best_mech"
-        ]
+        "max_tier": "diamond"
       },
       "catalogue": true,
       "category": "装备与武器",
@@ -11695,97 +11338,9 @@
       "primary_recipe": "",
       "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "purpose": {
-        "summary": "所有机甲内置远程采集功能，安装升级件提升采集等级。",
+        "summary": "相位采集器从铁级升至钻石级。归海安装镇渊后，机体可进行下界合金级采掘。",
         "benefit": "在终端采集设置中调整范围、装卸附魔书。",
-        "operation": "左键采集。研发共振扫描后可连锁采集同种矿石或原木。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABuklEQVR4nN3VzSsEYRwH8JnfiVJKbQonL+G4pOQ2B7UHyb/gpJwcFBe1R0pyUkpxciNJLg5zs2pjjlZebkibEoqDdvR76pmeeTxv88yM4nt5tmeb+XznmZlnHOe/pL3fC22OgyzwyvNXaFsCssIPTk8cmxKQBY6Zbf6I5pOUgCzxjuCQjI3dLadwfhvmVqAiufKH4iTBMcFQt1EJyAs3LQF54TS6EpAnjile3JFRVgJ+A6cRlYAk+NTYOEFtcEx9uMflX1FQ4U2FvtAbGIxwGltctGOCCicnG/Wcxstr7L80OL9jgg5fXV8mc/vHe7FRhInwt1JJuWO6Jjib+blFMt6UF6I5XAkZ7tcuHdkD/HTlu2CDY2qPS8or7y2vaHH8DTb40cz7jxI8vrazocVjBWiCMz+GyXAavkQSPFbgs37tikqocMzEZgtBbXBMbILeBhq8HTqcTVIco9yIcCVscH7HlOEY6WtIc789osXZEuyOiVHhRgX4EjKcrlZrW5cxjjH6GnZOV41wFjXBMUYrIHooRTj7JpkG+AnVSVgsC1xYQBeKZoFjtAeqbkla3KiAqkha3Dq6VflT+QZQzV24Y146vQAAAABJRU5ErkJggg=="
-    },
-    "best_mech_excavator_arm": {
-      "id": "best_mech_excavator_arm",
-      "name": "相位采集器",
-      "unit": "件",
-      "icon": "tool",
-      "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
-      "external": false,
-      "mass": null,
-      "english": "Excavator arm",
-      "registry_id": "starfall_blueprint:best_mech_excavator_arm",
-      "implementation": "图册资源与装配规格；运行时及验收以程序仓库记录为准",
-      "manual_assembly": {
-        "station": "best_workbench",
-        "personal_learning": true,
-        "automatic": false,
-        "requires": [
-          "field_servicing",
-          "light_mobility",
-          "diagnostics",
-          "mech_operation"
-        ],
-        "inputs": [
-          {
-            "item": "steel",
-            "qty": 8
-          },
-          {
-            "item": "load",
-            "qty": 4
-          },
-          {
-            "item": "conductor",
-            "qty": 2
-          },
-          {
-            "item": "steel_fix",
-            "qty": 4
-          },
-          {
-            "item": "sheath",
-            "qty": 2
-          }
-        ],
-        "output_count": 1
-      },
-      "real_item": true,
-      "max_stack_size": 1,
-      "max_durability": 0,
-      "item_type": "ordinary",
-      "attribute_modifiers": [],
-      "engineering_arm": {
-        "slot": "engineering_arm",
-        "storage_key": "EngineeringArm",
-        "max_installed": 1,
-        "variant": "excavator",
-        "target": "best_mech",
-        "networking_action": 0,
-        "energy": 12000,
-        "heat": 45,
-        "wear": 1,
-        "cooldown_ticks": 20,
-        "harvest_tier": "iron",
-        "tool": "minecraft:iron_shovel",
-        "mineable_tag": "minecraft:mineable/shovel",
-        "single_block": true,
-        "ordinary_drops": true,
-        "success_only_costs": true,
-        "changes_movement": false,
-        "changes_utility_module": false,
-        "compatible_platforms": [
-          "best_mech"
-        ]
-      },
-      "catalogue": true,
-      "category": "装备与武器",
-      "subcategory": "贝斯特工程装备",
-      "recipes": [],
-      "uses": [],
-      "primary_recipe": "",
-      "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
-      "purpose": {
-        "summary": "所有机甲内置远程采集功能，安装升级件提升采集等级。",
-        "benefit": "在终端采集设置中调整范围、装卸附魔书。",
-        "operation": "左键采集。研发共振扫描后可连锁采集同种矿石或原木。",
+        "operation": "左键采集，按方块自动选择镐、铲或斧。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABuklEQVR4nN3VzSsEYRwH8JnfiVJKbQonL+G4pOQ2B7UHyb/gpJwcFBe1R0pyUkpxciNJLg5zs2pjjlZebkibEoqDdvR76pmeeTxv88yM4nt5tmeb+XznmZlnHOe/pL3fC22OgyzwyvNXaFsCssIPTk8cmxKQBY6Zbf6I5pOUgCzxjuCQjI3dLadwfhvmVqAiufKH4iTBMcFQt1EJyAs3LQF54TS6EpAnjile3JFRVgJ+A6cRlYAk+NTYOEFtcEx9uMflX1FQ4U2FvtAbGIxwGltctGOCCicnG/Wcxstr7L80OL9jgg5fXV8mc/vHe7FRhInwt1JJuWO6Jjib+blFMt6UF6I5XAkZ7tcuHdkD/HTlu2CDY2qPS8or7y2vaHH8DTb40cz7jxI8vrazocVjBWiCMz+GyXAavkQSPFbgs37tikqocMzEZgtBbXBMbILeBhq8HTqcTVIco9yIcCVscH7HlOEY6WtIc789osXZEuyOiVHhRgX4EjKcrlZrW5cxjjH6GnZOV41wFjXBMUYrIHooRTj7JpkG+AnVSVgsC1xYQBeKZoFjtAeqbkla3KiAqkha3Dq6VflT+QZQzV24Y146vQAAAABJRU5ErkJggg=="
@@ -12599,131 +12154,6 @@
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABEUlEQVR4nGNgIAIEqVr9J0YdhiYY/v//A5hmIBYEQTX9vx0ExitDFMAGiIkpYRjChNOUO0kM7/aeZ1hVeY5h5UUphiMfXzDsOryLAWYIzEVMxLoKpLmpeQpDUUMTWPPaW9vANAshjS4ujAxh7RIMwV5xYP6pk6cYQJpXhRowMDBIMTDiCoNw/WdgzTAg5GwIZ8O8te72MUasLgBJMDCA/PgM7gpQeGADLNgEQQFVt2URQ5MPxNkgg0CG7Nnzn7ABYmJK/2EB9pCPj+Hx41sMDBelwIaAnI3qSiyaL9y88z8opuC/sbEHSrwTTEhiYkr/b///+p/bwAZDM0EgBrUZpBmEydKMzdkkGUK2ZmRDyNEHAFqwlYcahbDkAAAAAElFTkSuQmCC"
-    },
-    "best_mech_heavy_excavator_arm": {
-      "id": "best_mech_heavy_excavator_arm",
-      "name": "相位采集器",
-      "unit": "件",
-      "icon": "tool",
-      "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
-      "external": false,
-      "mass": null,
-      "english": "Canglan Area Excavator Arm",
-      "registry_id": "starfall_blueprint:best_mech_heavy_excavator_arm",
-      "implementation": "图册资源与装配规格；运行时及验收以程序仓库记录为准",
-      "manual_assembly": {
-        "station": "best_workbench",
-        "personal_learning": true,
-        "automatic": false,
-        "requires": [
-          "field_servicing",
-          "light_mobility",
-          "diagnostics",
-          "mech_operation"
-        ],
-        "inputs": [
-          {
-            "item": "steel",
-            "qty": 16
-          },
-          {
-            "item": "load",
-            "qty": 8
-          },
-          {
-            "item": "conductor",
-            "qty": 4
-          },
-          {
-            "item": "steel_fix",
-            "qty": 8
-          },
-          {
-            "item": "sheath",
-            "qty": 4
-          },
-          {
-            "item": "head",
-            "qty": 2
-          }
-        ],
-        "output_count": 1
-      },
-      "real_item": true,
-      "item_type": "ordinary",
-      "max_stack_size": 1,
-      "max_durability": 0,
-      "attribute_modifiers": [],
-      "engineering_arm": {
-        "slot": "engineering_arm",
-        "storage_key": "EngineeringArm",
-        "max_installed": 1,
-        "variant": "heavy_excavator",
-        "target": "best_universal_mech",
-        "compatible_platforms": [],
-        "manual_action": 28,
-        "networking_action": 0,
-        "key": "G",
-        "harvest_tier": "iron",
-        "tool": "minecraft:iron_shovel",
-        "mineable_tag": "minecraft:mineable/shovel",
-        "energy": 18000,
-        "heat": 18,
-        "wear": 1,
-        "cost_basis": "per_successful_block",
-        "cooldown_ticks": 40,
-        "cooldown_basis": "per_action_first_success",
-        "shared_cooldown": true,
-        "single_block": false,
-        "ordinary_drops": true,
-        "success_only_costs": true,
-        "targeting": {
-          "shape": "3x3_plane_perpendicular_to_hit_face",
-          "max_blocks": 9,
-          "center_first": true,
-          "center_success_required": true,
-          "invalid_center_aborts_batch": true,
-          "invalid_center_spends_nothing": true,
-          "invalid_center_sets_cooldown": false,
-          "neighbor_failures": "skip_independently",
-          "recheck_each_block": true,
-          "block_checks": [
-            "protection",
-            "BreakEvent",
-            "actual_player_reach",
-            "loaded_chunk",
-            "world_border",
-            "no_block_entity",
-            "nonfluid",
-            "breakable",
-            "correct_tool"
-          ],
-          "reach": "min(5, player_block_interaction_range)",
-          "all_nine_guaranteed": false,
-          "vein_mining": false
-        },
-        "stops_on": [
-          "insufficient_energy",
-          "thermal_lock",
-          "worn_out"
-        ],
-        "changes_movement": false,
-        "changes_utility_module": false
-      },
-      "catalogue": true,
-      "category": "装备与武器",
-      "subcategory": "贝斯特工程装备",
-      "recipes": [],
-      "uses": [],
-      "primary_recipe": "",
-      "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
-      "purpose": {
-        "summary": "所有机甲内置远程采集功能，安装升级件提升采集等级。",
-        "benefit": "在终端采集设置中调整范围、装卸附魔书。",
-        "operation": "左键采集。研发共振扫描后可连锁采集同种矿石或原木。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABuklEQVR4nN3VzSsEYRwH8JnfiVJKbQonL+G4pOQ2B7UHyb/gpJwcFBe1R0pyUkpxciNJLg5zs2pjjlZebkibEoqDdvR76pmeeTxv88yM4nt5tmeb+XznmZlnHOe/pL3fC22OgyzwyvNXaFsCssIPTk8cmxKQBY6Zbf6I5pOUgCzxjuCQjI3dLadwfhvmVqAiufKH4iTBMcFQt1EJyAs3LQF54TS6EpAnjile3JFRVgJ+A6cRlYAk+NTYOEFtcEx9uMflX1FQ4U2FvtAbGIxwGltctGOCCicnG/Wcxstr7L80OL9jgg5fXV8mc/vHe7FRhInwt1JJuWO6Jjib+blFMt6UF6I5XAkZ7tcuHdkD/HTlu2CDY2qPS8or7y2vaHH8DTb40cz7jxI8vrazocVjBWiCMz+GyXAavkQSPFbgs37tikqocMzEZgtBbXBMbILeBhq8HTqcTVIco9yIcCVscH7HlOEY6WtIc789osXZEuyOiVHhRgX4EjKcrlZrW5cxjjH6GnZOV41wFjXBMUYrIHooRTj7JpkG+AnVSVgsC1xYQBeKZoFjtAeqbkla3KiAqkha3Dq6VflT+QZQzV24Y146vQAAAABJRU5ErkJggg=="
     },
     "iron_nugget": {
       "id": "iron_nugget",
@@ -27346,15 +26776,12 @@
     "fortune_3",
     "silk_touch",
     "auto_smelt",
-    "best_mech_heavy_drill_arm",
-    "best_mech_heavy_excavator_arm",
     "best_mech_cruise_wheels",
     "best_mech_generator_core",
     "best_workbench",
     "best_mech",
     "best_mech_reinforced_body",
     "best_mech_drill_arm",
-    "best_mech_excavator_arm",
     "best_mech_radiator",
     "best_mech_drive",
     "best_frame",

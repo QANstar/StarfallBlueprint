@@ -95,7 +95,7 @@ public final class BestMechCoreGameTests {
             for(var cost : costs.entrySet()) h.assertTrue(p.getInventory().items.stream().filter(s -> s.is(CatalogueContent.item(cost.getKey())))
                     .mapToInt(ItemStack::getCount).sum() == cost.getValue(), "Exact cost: " + cost.getKey());
             clear(p); service(p, m); var t = m.stateTag(); t.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED);
-            t.putString(BestMechArms.STATE, BestMechArms.EXCAVATOR); t.putString(BestMechModules.STATE, BestMechModules.DRIVE);
+            t.putString(BestMechModules.STATE, BestMechModules.DRIVE);
             t.putInt("Energy", 123456); t.putInt("Heat", 678); t.putInt("Wear", 321); t.putInt("WorkTicks", 87);
             t.putInt("CoreWorkTicks", 999); t.putInt("DrillCooldown", 13); t.putFloat("Health", 42.25f);
             t.putLong("ChargeTick", h.getLevel().getGameTime()); t.putInt("ChargeUsed", 123); m.loadState(t);
@@ -178,7 +178,7 @@ public final class BestMechCoreGameTests {
             t.putString(BestMechModules.STATE, ""); m.loadState(t); m.tick();
             h.assertTrue(m.energy() == 2000 && m.wear() == 2400 && m.coreFuelTicks() == 2 && m.getDeltaMovement().horizontalDistanceSqr() == 0, "Last wear tick operates once and stops horizontal motion");
             int energy = m.energy(); m.tick(); h.assertTrue(m.energy() == energy && m.coreFuelTicks() == 2, "Worn boundary blocks next tick");
-            service(p, m); t = m.stateTag(); t.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED); t.putString(BestMechArms.STATE, BestMechArms.EXCAVATOR);
+            service(p, m); t = m.stateTag(); t.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED);
             t.putString(BestMechModules.STATE, BestMechModules.RADIATOR); t.putInt("CoreWorkTicks", 731); t.putInt("DrillCooldown", 13);
             t.putFloat("Health", 42.25f); t.putLong("ChargeTick", h.getLevel().getGameTime()); t.putInt("ChargeUsed", 123); m.loadState(t);
             m.setCustomName(Component.literal("Persistent generator")); m.cargo().setItem(17, new ItemStack(Items.COAL, 7)); var before = m.stateTag();

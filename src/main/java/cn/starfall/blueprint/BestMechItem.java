@@ -58,8 +58,8 @@ public final class BestMechItem extends Item {
     static void presetHint(List<Component> lines, String type) {
         lines.add(Component.translatable("mech.starfall_blueprint.preset." + type).withStyle(net.minecraft.ChatFormatting.GOLD));
     }
-    static ItemStack maxArm(String key) {
-        var arm = CatalogueContent.stack(key, 1);
+    static ItemStack diamondCollector() {
+        var arm = CatalogueContent.stack(BestMechArms.DRILL, 1);
         ToolTierUpgrades.applyTier(arm, ToolTierUpgrades.DIAMOND);
         return arm;
     }
@@ -96,14 +96,13 @@ public final class BestMechItem extends Item {
             tag.putInt("CoreFuelTicks", BestMechCores.MAX_FUEL_TICKS);
         }
 
-        tag.putBoolean("UnifiedCollector", true);
         ListTag rack = new ListTag();
         putSlot(rack, BestMechEntity.RACK_RADIATOR, CatalogueContent.stack(BestMechModules.RADIATOR, 4), registries);
         putSlot(rack, BestMechEntity.RACK_DRIVE, CatalogueContent.stack(BestMechModules.DRIVE, 2), registries);
         if(!combat) {
             putSlot(rack, BestMechEntity.RACK_MAINT_DRONE, CatalogueContent.stack(BestMechSupport.MAINTENANCE_DRONE, BestMechDrones.LIMIT), registries);
             putSlot(rack, BestMechEntity.RACK_HEAL_DRONE, CatalogueContent.stack(BestMechSupport.HEALING_DRONE, BestMechDrones.LIMIT), registries);
-            putSlot(rack, BestMechEntity.RACK_DRILL, maxArm(BestMechArms.HEAVY_DRILL), registries);
+            putSlot(rack, BestMechEntity.RACK_DRILL, diamondCollector(), registries);
             tag.putInt("ChainMode", MechHarvest.ON);
             tag.putInt("DigWidth", 9);
             tag.putInt("DigLength", 9);
@@ -117,10 +116,10 @@ public final class BestMechItem extends Item {
             putSlot(rack, BestMechEntity.RACK_ATTACK_DRONE, CatalogueContent.stack(BestMechCombatSystems.ATTACK_DRONE, BestMechDrones.LIMIT), registries);
             putSlot(rack, BestMechEntity.RACK_DEFENSE_DRONE, CatalogueContent.stack(BestMechCombatSystems.DEFENSE_DRONE, BestMechDrones.LIMIT), registries);
             for(int i = BestMechEntity.RACK_MELEE; i <= BestMechEntity.RACK_SHIELD; i++) {
-                putSlot(rack, i, CatalogueContent.stack(BestMechLoadoutMenu.RACK_KEYS[i], 1), registries);
+                putSlot(rack, BestMechEntity.rackSlotId(i), CatalogueContent.stack(BestMechLoadoutMenu.RACK_KEYS[i], 1), registries);
             }
         } else {
-            putSlot(rack, BestMechEntity.RACK_SHIELD, CatalogueContent.stack(BestMechCombatSystems.SHIELD, 1), registries);
+            putSlot(rack, BestMechEntity.rackSlotId(BestMechEntity.RACK_SHIELD), CatalogueContent.stack(BestMechCombatSystems.SHIELD, 1), registries);
         }
         tag.put("Rack", rack);
 

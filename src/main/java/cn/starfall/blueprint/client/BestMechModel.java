@@ -468,7 +468,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
 
     private static String defaultArm(Platform platform, int mask) {
         if ((mask & (BestMechProgression.ENGINEERING_EXTENSION | BestMechProgression.ZHENYUAN)) != 0) {
-            return BestMechArms.HEAVY_DRILL;
+            return BestMechArms.DRILL;
         }
         return platform == Platform.UNIVERSAL ? BestMechArms.DRILL : "";
     }

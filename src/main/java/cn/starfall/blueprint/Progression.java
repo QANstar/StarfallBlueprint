@@ -55,7 +55,7 @@ public final class Progression {
     private static final Map<Integer, String> BEST = Map.of(0,"best:basic",1,"best:drilling",5,"best:servicing",
             8,"best:mobility",13,"best:diagnostics",17,"best:mech_operation");
     static {
-        best(0, "steel", 0, List.of(), List.of(new Cost("steel",2),new Cost("board",1)),
+        best(0, "best_workbench", 0, List.of(), List.of(new Cost("steel",2),new Cost("board",1)),
                 new Reward(List.of(new Cost("iron",4)),5),
                 p -> BestEngineering.researchLevel(p)>=1, p -> p.getPersistentData().putInt("BestEngineeringResearch",1));
         best(1, "best_cutter", 1, List.of(BEST.get(0)), List.of(new Cost("load",1),new Cost("conductor",1)),
@@ -64,7 +64,7 @@ public final class Progression {
         best(5, "best_service_kit", 2, List.of(BEST.get(1)), List.of(new Cost("load",2),new Cost("conductor",1),new Cost("board",1)),
                 new Reward(List.of(new Cost("best_service_kit",1)),20),
                 p -> BestEngineering.researchLevel(p)>=3, p -> p.getPersistentData().putInt("BestEngineeringResearch",3));
-        best(8, "best_stride_module", 2, List.of(BEST.get(5)), List.of(new Cost("load",2),new Cost("conductor",1),new Cost("board",1)),
+        best(8, "best_industrial_mech", 2, List.of(BEST.get(5)), List.of(new Cost("load",2),new Cost("conductor",1),new Cost("board",1)),
                 new Reward(List.of(new Cost("steel_fix",2)),15),
                 BestEngineering::hasLightMobility, p -> p.getPersistentData().putBoolean("BestLightMobility",true));
         best(13, "best_diagnostic_tool", 2, List.of(BEST.get(5)), List.of(new Cost("load",1),new Cost("conductor",2),new Cost("board",1)),
@@ -109,7 +109,7 @@ public final class Progression {
         moduleNode("changchuan","长川最终强化",BestMechAssembly.MODULES.get(8),List.of("best:confluence","best:engineering_mobility","best:combat_armor"),15);
     }
     private static void moduleNode(String key,String title,String icon,List<String> parents,int xp){
-        register(new Node("best:"+key,"best",Component.literal(title),Component.translatable("manual.starfall_blueprint.component"),parents,
+        register(new Node("best:"+key,"best",Component.literal(title),Component.translatable("manual.starfall_blueprint.best.description."+key),parents,
                 List.of(new Cost("load",xp),new Cost("conductor",4),new Cost("sensor",2),new Cost("board",4)),xp,
                 ()->CatalogueContent.stack(icon,1),
                 p->p.getPersistentData().getCompound("BestModuleKnowledge").getBoolean(key),

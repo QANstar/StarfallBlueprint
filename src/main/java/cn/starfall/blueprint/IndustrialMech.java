@@ -220,11 +220,9 @@ public final class IndustrialMech extends PathfinderMob {
         ItemStack tool = optics.getItem(0);
         if (tool.isEmpty()) return ToolTierUpgrades.IRON;
         if (!BestMechArms.key(tool).isEmpty()) return ToolTierUpgrades.tier(tool);
-        if (tool.is(Items.NETHERITE_PICKAXE)) return ToolTierUpgrades.NETHERITE;
         if (tool.is(Items.DIAMOND_PICKAXE)) return ToolTierUpgrades.DIAMOND;
         if (tool.getItem() instanceof TieredItem tiered) {
             float speed = tiered.getTier().getSpeed();
-            if (speed >= 9f) return ToolTierUpgrades.NETHERITE;
             if (speed >= 8f) return ToolTierUpgrades.DIAMOND;
         }
         return ToolTierUpgrades.IRON;
@@ -891,7 +889,7 @@ public final class IndustrialMech extends PathfinderMob {
         if (!p.isCreative() && energy() < WORK_COST) return;
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle().normalize();
         double reach = 4.8;
-        float dmg = toolTier() >= ToolTierUpgrades.NETHERITE ? 15f : toolTier() >= ToolTierUpgrades.DIAMOND ? 13f : 11f;
+        float dmg = toolTier() >= ToolTierUpgrades.DIAMOND ? 13f : 11f;
         boolean hitAny = false;
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(reach),
                 t -> t != this && t != p && !hasPassenger(t) && t.isAlive() && !t.isSpectator()

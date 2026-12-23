@@ -30,7 +30,7 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
     private boolean byFaction;
     private String query = "";
     private EditBox search;
-    private String category = "all";
+    private String category = "guide";
     private int selected = -1, listScroll, detailScroll;
 
     private Button esperSetting, blackDogSetting, previous, next;
@@ -72,7 +72,7 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
             filter();
         });
         String[] groups = byFaction ? new String[]{"all", "camp", "best", "lingchuan", "haijia"}
-                : new String[]{"all", "guide", "industry", "utilities", "gear", "vehicles"};
+                : new String[]{"all", "guide", "industry", "utilities", "gear"};
         int cell = Math.min(91, (width - 14) / groups.length);
         for (int i = 0; i < groups.length; i++) {
             String group = groups[i];
@@ -84,11 +84,15 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
     }
 
     private boolean tutorial(int index) {
-        return index >= 0 && index < articles.size() && articles.get(index).type().equals("guide");
+        if (selected < 0 || index < 0 || index >= articles.size()) return false;
+        var current = articles.get(selected);
+        var target = articles.get(index);
+        return (current.type().equals("guide") || current.type().equals("route"))
+                && current.type().equals(target.type()) && current.category().equals(target.category());
     }
     private void navigation() {
-        previous.visible = tutorial(selected) && tutorial(selected-1);
-        next.visible = tutorial(selected) && tutorial(selected+1);
+        previous.visible = tutorial(selected-1);
+        next.visible = tutorial(selected+1);
     }
     private void step(int offset) {
         int target = selected + offset;
@@ -170,7 +174,10 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
         String needle = query.strip().toLowerCase(Locale.ROOT);
         for (int i = 0; i < articles.size(); i++) {
             var article = articles.get(i);
-            if (!category.equals("all") && !category.equals(byFaction ? article.category() : article.type())) continue;
+            if (!category.equals("all")) {
+                if (byFaction ? !category.equals(article.category())
+                        : !article.category().equals("camp") || !category.equals(article.type())) continue;
+            }
             String searchable = article.title().getString() + " " + article.description().getString() + " " + article.id()
                     + " " + text("category." + article.category()).getString() + " " + text("category." + article.type()).getString();
             if (searchable.toLowerCase(Locale.ROOT).contains(needle)) visibleNodes.add(i);
@@ -264,7 +271,7 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
         y += 5;
         g.fill(x, y, end, y + 1, 0xffc6d2c8);
         g.fill(x, y, x + 26, y + 2, 0xff438c77);
-        y += 12;
+        y += 7;
         ItemStack hovered = ItemStack.EMPTY;
         if (article.id().equals("camp:0") || article.id().equals("camp:5")) {
             int gap = 14, w = (end - x - gap * 2) / 3;
@@ -277,7 +284,38 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
             }
             y += 58;
         }
-        if (!article.materials().isEmpty()) {
+        boolean best = article.category().equals("best");
+        int stage = ManualArticles.ROUTE.indexOf(article.id());
+        if (stage >= 0) {
+            int cell = (end - x) / ManualArticles.ROUTE.size();
+            for (int i = 0; i < ManualArticles.ROUTE.size(); i++) {
+                var step = articles.get(selected - stage + i);
+                int left = x + i * cell, center = left + cell / 2;
+                if (i > 0) arrow(g, left - 6, left + 6, y + 11);
+                g.fill(center - 12, y, center + 12, y + 22, i == stage ? 0xff90c8ae : 0xffdce6de);
+                g.renderItem(step.icon(), center - 8, y + 3);
+                if (mx >= center - 12 && mx < center + 12 && my >= y && my < y + 22) hovered = step.icon();
+            }
+            y += 26;
+        }
+        if (best) {
+            y = paragraphs(g, article, x, end, y) + 3;
+            int columns = Math.clamp((end - x) / (stage >= 0 ? 86 : 116), 1, 3);
+            int cell = (end - x + 3) / columns;
+            for (int i = 0; i < article.materials().size(); i++) {
+                var stack = article.materials().get(i);
+                int left = x + i % columns * cell, right = left + cell - 3, row = y + i / columns * 20;
+                boolean over = mx >= left && mx < right && my >= row && my < row + 18;
+                g.fill(left, row, right, row + 18, over ? 0xffb7e3d2 : 0xffdce6de);
+                g.renderItem(stack, left + 1, row + 1);
+                String count = "×" + stack.getCount();
+                int at = right - font.width(count) - 2;
+                fitted(g, stack.getHoverName(), left + 19, row + 5, at - left - 21, INK);
+                g.drawString(font, count, at, row + 5, LINK, false);
+                if (over) hovered = stack;
+            }
+            y += Math.ceilDiv(article.materials().size(), columns) * 20;
+        } else if (!article.materials().isEmpty()) {
             int split = x + (end - x) * 55 / 100, spine = split + 9, result = split + 24;
             int count = article.materials().size(), mid = y + (count * 22 - 2) / 2;
             g.fill(spine, y + 10, spine + 1, y + 11 + (count - 1) * 22, LINK);
@@ -290,7 +328,8 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
                 g.fill(spine - 1, row + 9, spine + 2, row + 12, LINK);
                 g.renderItem(stack, x + 2, row + 2);
                 fitted(g, stack.getHoverName(), x + 21, row + 6, split - x - 42, INK);
-                g.drawString(font, "×" + stack.getCount(), split - 17, row + 6, LINK, false);
+                String amount = "×" + stack.getCount();
+                g.drawString(font, amount, split - font.width(amount) - 2, row + 6, LINK, false);
                 if (over) hovered = stack;
             }
             arrow(g, spine, result, mid);
@@ -315,13 +354,7 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
             g.drawString(font, "→", left + 67, y + 25, INK, false);
             y += 68;
         }
-        for (String paragraph : article.description().getString().split("\n")) {
-            if (paragraph.isBlank()) { y += 6; continue; }
-            for (FormattedCharSequence line : font.split(Component.literal(paragraph), end - x)) {
-                g.drawString(font, line, x, y, INK, false);
-                y += 13;
-            }
-        }
+        if (!best) y = paragraphs(g, article, x, end, y);
         if (!article.related().isEmpty()) {
             y += 10;
             g.drawString(font, text("related"), x, y, 0xff39766a, false);
@@ -335,6 +368,17 @@ public final class ProgressionScreen extends AbstractContainerScreen<Progression
         bodyHeight = y - top + detailScroll;
         scrollbar(g, width - 4, top, bottom - top, detailScroll, bodyHeight, bottom - top, 0xff579781);
         if (!hovered.isEmpty() && my >= top && my < bottom) g.renderTooltip(font, hovered, mx, my);
+    }
+
+    private int paragraphs(GuiGraphics g, ManualArticles.Article article, int x, int end, int y) {
+        for (String paragraph : article.description().getString().split("\n")) {
+            if (paragraph.isBlank()) { y += 4; continue; }
+            for (FormattedCharSequence line : font.split(Component.literal(paragraph), end - x)) {
+                g.drawString(font, line, x, y, INK, false);
+                y += 12;
+            }
+        }
+        return y;
     }
 
     private static final int LINK = 0xff35796a;

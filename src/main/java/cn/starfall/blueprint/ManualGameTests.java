@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -40,16 +41,46 @@ public final class ManualGameTests {
         h.succeed();
     }
     @GameTest(template = "empty")
+    public static void onlyZhenyuanEnablesNetheriteHarvesting(GameTestHelper h) {
+        var p = player(h);
+        var smithing = new ToolTierSmithingRecipe(ToolTierUpgrades.NETHERITE);
+        for (String key : java.util.List.of(BestMechArms.DRILL, BestMechArms.HEAVY_DRILL,
+                BestMechArms.EXCAVATOR, BestMechArms.HEAVY_EXCAVATOR)) {
+            var arm = CatalogueContent.stack(key, 1);
+            if (ToolTierUpgrades.tier(arm) == ToolTierUpgrades.IRON) arm = ToolTierUpgrades.upgrade(arm, ToolTierUpgrades.DIAMOND);
+            h.assertTrue(!arm.isEmpty() && ToolTierUpgrades.tier(arm) == ToolTierUpgrades.DIAMOND, key + " reaches diamond");
+            h.assertTrue(!smithing.isBaseIngredient(arm) && ToolTierUpgrades.upgrade(arm, ToolTierUpgrades.NETHERITE).isEmpty(), key + " smithing cap");
+            p.getInventory().clearContent();
+            p.getInventory().setItem(p.getInventory().selected, arm);
+            BestEngineering.cost(31).forEach((k, n) -> p.getInventory().add(CatalogueContent.stack(k, n)));
+            h.assertTrue(!BestEngineering.perform(p, 31) && p.getInventory().countItem(Items.NETHERITE_INGOT) == 1, key + " bench cap");
+            var data = CatalogueEquipment.getData(arm);
+            data.putInt(ToolTierUpgrades.KEY, ToolTierUpgrades.NETHERITE);
+            CatalogueEquipment.setData(arm, data);
+            h.assertTrue(ToolTierUpgrades.tier(arm) == ToolTierUpgrades.DIAMOND, key + " stored tier cap");
+        }
+        for (String key : java.util.List.of("best_cutter", "sample_pick")) {
+            var handTool = ToolTierUpgrades.upgrade(CatalogueContent.stack(key, 1), ToolTierUpgrades.DIAMOND);
+            h.assertTrue(smithing.isBaseIngredient(handTool), key + " remains upgradeable");
+        }
+        var stone = Blocks.STONE.defaultBlockState();
+        h.assertTrue(MechHarvest.tool(h.getLevel(), stone, ToolTierUpgrades.DIAMOND, ItemStack.EMPTY).is(Items.DIAMOND_PICKAXE)
+                && MechHarvest.tool(h.getLevel(), stone, ToolTierUpgrades.NETHERITE, ItemStack.EMPTY).is(Items.NETHERITE_PICKAXE), "Mining respects effective tier");
+        h.succeed();
+    }
+    @GameTest(template = "empty")
     public static void freshPlayerCanManufactureWithoutResearch(GameTestHelper h) {
         var p = player(h);
         h.assertTrue(BestEngineering.researchLevel(p) == 3 && BestEngineering.hasMechOperation(p)
                 && Lingchuan.knowledge(p) == 65535 && Haijia.knows(p, "orbit")
                 && BestMechAssembly.knows(p, "confluence"), "All manufacturing branches are open for fresh players");
-        String[] keys = {"steel", "load", "board", "steel_fix"};
-        int[] amounts = {4, 2, 1, 2};
-        for (int i = 0; i < keys.length; i++) p.getInventory().setItem(i, CatalogueContent.stack(keys[i], amounts[i]));
-        h.assertTrue(BestEngineering.perform(p, 2), "Real frame assembly accepts an unresearched player with materials");
-        h.assertTrue(p.getInventory().contains(new ItemStack(CatalogueContent.item("best_frame"))), "Assembly grants the frame");
+        for (int action : new int[]{2, 21, 18}) {
+            BestEngineering.cost(action).forEach((key, count) -> p.getInventory().add(CatalogueContent.stack(key, count)));
+            h.assertTrue(BestEngineering.perform(p, action), "Guide recipe can be assembled: " + action);
+        }
+        for (String key : new String[]{"best_industrial_mech", "best_mech_drill_arm", "best_mech"})
+            h.assertTrue(p.getInventory().countItem(CatalogueContent.item(key)) == 1, "Guide keeps product: " + key);
+        h.assertTrue(IndustrialMech.acceptsUpgrade(CatalogueContent.stack(BestMechArms.DRILL, 1)), "Collector fits Rill");
         h.assertTrue(!Progression.learn(p, "best:basic") && p.experienceLevel == 0,
                 "Legacy research cannot charge XP or grant research rewards");
         h.succeed();

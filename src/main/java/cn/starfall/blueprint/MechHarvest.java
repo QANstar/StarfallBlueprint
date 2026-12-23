@@ -34,7 +34,7 @@ final class MechHarvest {
             case ToolTierUpgrades.NETHERITE -> Items.NETHERITE_AXE;
             case ToolTierUpgrades.DIAMOND -> Items.DIAMOND_AXE;
             default -> Items.IRON_AXE;
-        }) : ToolTierUpgrades.mechToolFor(state.is(BlockTags.MINEABLE_WITH_SHOVEL) ? BestMechArms.EXCAVATOR : BestMechArms.DRILL, tier, false);
+        }) : ToolTierUpgrades.mechToolFor(state.is(BlockTags.MINEABLE_WITH_SHOVEL) ? BestMechArms.EXCAVATOR : BestMechArms.DRILL, tier, tier == ToolTierUpgrades.NETHERITE);
         if (!book.isEmpty()) {
             var key = rank(level,book,Enchantments.SILK_TOUCH)>0 ? Enchantments.SILK_TOUCH : Enchantments.FORTUNE;
             int n = rank(level,book,key);

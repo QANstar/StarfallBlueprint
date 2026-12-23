@@ -60,7 +60,7 @@ public final class BestMechItem extends Item {
     }
     static ItemStack maxArm(String key) {
         var arm = CatalogueContent.stack(key, 1);
-        ToolTierUpgrades.applyTier(arm, ToolTierUpgrades.NETHERITE);
+        ToolTierUpgrades.applyTier(arm, ToolTierUpgrades.DIAMOND);
         return arm;
     }
     static ItemStack fortuneBook(HolderLookup.Provider registries) {

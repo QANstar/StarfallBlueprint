@@ -44,17 +44,47 @@ public final class ManualPlaytest {
                 require(screen.getMenu().slots.isEmpty(), "Reader must have no inventory slots");
                 shot("manual-articles.png");
                 press(screen, "category.guide");
-                require(screen.resultCount() == 6, "Six tutorial steps expected");
+                var entries = ManualArticles.entries();
+                require(screen.resultCount() == 8 && entries.stream().filter(a -> a.type().equals("guide"))
+                        .allMatch(a -> a.category().equals("camp")), "Only common steps belong in the introduction");
+                var best = entries.stream().filter(a -> a.category().equals("best")).toList();
+                require(best.stream().limit(4).map(ManualArticles.Article::id).toList().equals(ManualArticles.ROUTE), "Incorrect route");
+                require(best.stream().map(a -> a.description().getString()).distinct().count() == best.size(), "Duplicate Best copy");
+                for (var a : best) require(!a.icon().isEmpty() && !a.materials().isEmpty() && a.materials().stream().noneMatch(net.minecraft.world.item.ItemStack::isEmpty)
+                        && !a.description().getString().contains("manual.starfall_blueprint"), "Incomplete page: " + a.id());
+                for (String id : java.util.List.of("zhenyuan", "tianpu", "changchuan"))
+                    require(best.stream().filter(a -> a.id().equals("best:"+id)).count() == 1, "Duplicate or missing " + id);
                 press(screen, "next");
                 press(screen, "next");
                 phase=6;ticks=0;
             } else if (phase==6 && ticks>12 && mc.screen instanceof ProgressionScreen screen) {
+                for (int i=3; i<8; i++) press(screen, "next");
+                require(screen.children().stream().noneMatch(w -> w instanceof Button b && b.visible
+                        && b.getMessage().equals(ProgressionInventoryTab.text("next"))), "Do not auto-select a faction");
+                phase=14;ticks=0;
+            } else if (phase==14 && ticks>8 && mc.screen instanceof ProgressionScreen screen) {
                 shot("manual-branches.png");
-                for (int i=3; i<6; i++) press(screen, "next");
-                for (int i=1; i<6; i++) press(screen, "previous");
+                press(screen, "by_faction");
+                for (String faction : java.util.List.of("lingchuan", "haijia", "best")) {
+                    press(screen, "category." + faction);
+                    require(screen.resultCount()>0 && screen.resultCount()==ManualArticles.entries().stream()
+                            .filter(a -> a.category().equals(faction)).count(), "Wrong faction directory: " + faction);
+                }
+                phase=7;ticks=0;
+            } else if (phase>=7 && phase<=10 && ticks>8 && mc.screen instanceof ProgressionScreen screen) {
+                shot("manual-best-" + (phase-6) + ".png");
+                if (phase<10) { press(screen,"next"); phase++; ticks=0; return; }
+                for (int i=1; i<ManualArticles.ROUTE.size(); i++) press(screen, "previous");
                 press(screen, "category.all");
                 var field = screen.children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
                         .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow();
+                field.setValue("best:zhenyuan");phase=11;ticks=0;
+            } else if (phase>=11 && phase<=13 && ticks>8 && mc.screen instanceof ProgressionScreen screen) {
+                require(screen.resultCount()==1, "Final component must have exactly one page");
+                shot("manual-final-" + (phase-10) + ".png");
+                var field = screen.children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
+                        .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow();
+                if (phase<13) { field.setValue(phase==11 ? "best:tianpu" : "best:changchuan"); phase++; ticks=0; return; }
                 field.setValue("BEST:DRILLING");
                 require(screen.resultCount() == 1, "Search must match IDs regardless of case");
                 press(screen, "by_faction");
@@ -64,7 +94,7 @@ public final class ManualPlaytest {
                 require(screen.resultCount() == 1, "Query must survive changing faction");
                 press(screen, "by_type");
                 press(screen, "category.gear");
-                require(screen.resultCount() == 1, "Equipment directory must contain drilling");
+                require(screen.resultCount() == 0, "Common equipment should not include Best tools");
                 Button settings=null;
                 for(var child:screen.children()) if(child instanceof Button button && button.getMessage().equals(ProgressionInventoryTab.text("category.settings"))) settings=button;
                 require(settings!=null,"Personal settings must be present on the registered screen");settings.onPress();phase=2;ticks=0;

@@ -64,8 +64,8 @@ public final class BestMechCreativeGameTests {
             if (stack == preset) {
                 h.assertTrue(state.getInt("Energy")==IndustrialMech.CAPACITY && state.getInt("Span")==5 && state.getInt("ChainMode")==2,
                         "Full charge, maximum area and vein mining");
-                h.assertTrue(BestMechArms.HEAVY_DRILL.equals(BestMechArms.key(arm)) && ToolTierUpgrades.tier(arm)==ToolTierUpgrades.NETHERITE
-                        && fortune(h,state.getCompound("Book"))==3, "Netherite heavy drill and Fortune III");
+                h.assertTrue(BestMechArms.HEAVY_DRILL.equals(BestMechArms.key(arm)) && ToolTierUpgrades.tier(arm)==ToolTierUpgrades.DIAMOND && mech.toolTier()==ToolTierUpgrades.DIAMOND
+                        && fortune(h,state.getCompound("Book"))==3, "Diamond heavy drill and Fortune III");
                 var hold = new net.minecraft.world.SimpleContainer(IndustrialMech.HOLD_SIZE);
                 hold.fromTag(state.getList("Hold",Tag.TAG_COMPOUND), level.registryAccess());
                 var reserve=ItemStack.parseOptional(level.registryAccess(),state.getCompound("Supply"));
@@ -147,7 +147,7 @@ public final class BestMechCreativeGameTests {
                     if (!type.equals(BestMechProgression.COMBAT)) {
                         h.assertTrue(mech.droneCountOf(BestMechDrones.Kind.MAINTENANCE) == BestMechDrones.LIMIT
                                 && mech.droneCountOf(BestMechDrones.Kind.HEALING) == BestMechDrones.LIMIT
-                                && mech.effectiveArmTier() == ToolTierUpgrades.NETHERITE, type + " engineering rack is maxed");
+                                && mech.effectiveArmTier() == (mech.hasUpgrade(BestMechProgression.ZHENYUAN) ? ToolTierUpgrades.NETHERITE : ToolTierUpgrades.DIAMOND), type + " engineering rack is maxed");
                     }
                     if (!type.equals(BestMechProgression.ENGINEERING)) {
                         int builtin = type.equals(BestMechProgression.UNIVERSAL) ? 1 : 0;

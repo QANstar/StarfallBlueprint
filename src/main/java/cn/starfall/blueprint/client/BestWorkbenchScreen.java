@@ -106,7 +106,7 @@ public final class BestWorkbenchScreen extends AbstractContainerScreen<BestWorkb
             rows[i]=button(8,74+i*23,118,icon(a),name(a),() -> { selected=a; refresh(); });
             if (a==29) rows[i].hint(text("service_detail"));
             if (a==30) rows[i].hint(Component.literal("主手持铁级相位采集器、钻切器或采样镐，升级至钻石级"));
-            if (a==31) rows[i].hint(Component.literal("主手持钻石级相位采集器、钻切器或采样镐，升级至下界合金级"));
+            if (a==31) rows[i].hint(Component.literal("仅限钻石级钻切器或采样镐。机甲需安装镇渊才能达到下界合金级"));
         }
         if (ACTIONS[page].length>ROWS) {
             button(8,210,25,BACK,Component.literal("上一页"),() -> browse(page,0)).active=offset>0;

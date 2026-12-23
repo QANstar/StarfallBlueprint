@@ -92,7 +92,7 @@ public final class BestEngineering {
         if(action==30||action==31){
             int targetTier=action==30?ToolTierUpgrades.DIAMOND:ToolTierUpgrades.NETHERITE;
             if(!ToolTierUpgrades.canUpgradeTo(held,targetTier))
-                return new Plan(new Preview(Status.TARGET,Component.literal(action==30?"主手需持铁级钻切器、采样镐或相位采集器":"主手需持钻石级钻切器、采样镐或相位采集器"),materials),List.of(),0);
+                return new Plan(new Preview(Status.TARGET,Component.literal(action==30?"主手需持铁级钻切器、采样镐或相位采集器":"仅限钻石级钻切器或采样镐，采集器最高为钻石级"),materials),List.of(),0);
         }
         if(action==15||action==16){
             if(!BestEquipment.isEquipment(held))return rejected(Status.TARGET,"target_equipment",materials);
@@ -124,7 +124,7 @@ public final class BestEngineering {
         if(action==30||action==31){
             int targetTier=action==30?ToolTierUpgrades.DIAMOND:ToolTierUpgrades.NETHERITE;
             if(!ToolTierUpgrades.canUpgradeTo(held,targetTier))
-                return new Plan(new Preview(Status.TARGET,Component.literal(action==30?"主手需持铁级钻切器、采样镐或相位采集器":"主手需持钻石级钻切器、采样镐或相位采集器"),materials),List.of(),0);
+                return new Plan(new Preview(Status.TARGET,Component.literal(action==30?"主手需持铁级钻切器、采样镐或相位采集器":"仅限钻石级钻切器或采样镐，采集器最高为钻石级"),materials),List.of(),0);
         }
         if(action==15||action==16){
             ItemStack changed=plan.get(inventory.selected);

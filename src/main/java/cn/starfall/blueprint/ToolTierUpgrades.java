@@ -14,7 +14,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 
-/** Supports upgrading mod tools, light frames and mech engineering arms to Diamond (1) and Netherite (2). */
+/** Collectors stop at diamond. Zhenyuan grants netherite to the mech, never to its removable arm. */
 public final class ToolTierUpgrades {
     public static final String KEY = "StarfallToolTier";
     public static final int IRON = 0, DIAMOND = 1, NETHERITE = 2;
@@ -36,14 +36,18 @@ public final class ToolTierUpgrades {
         return BestMechArms.HEAVY_DRILL.equals(BestMechArms.key(stack)) ? DIAMOND : IRON;
     }
 
+    private static int maxTier(ItemStack stack) {
+        return BestMechArms.key(stack).isEmpty() ? NETHERITE : DIAMOND;
+    }
+
     public static int tier(ItemStack stack) {
         if (!supports(stack)) return IRON;
         int stored = CatalogueEquipment.getData(stack).getInt(KEY);
-        return Math.clamp(Math.max(stored, baseTier(stack)), IRON, NETHERITE);
+        return Math.clamp(stored, baseTier(stack), maxTier(stack));
     }
 
     public static boolean canUpgradeTo(ItemStack stack, int targetTier) {
-        if (!supports(stack)) return false;
+        if (!supports(stack) || targetTier > maxTier(stack)) return false;
         int current = tier(stack);
         return (targetTier == DIAMOND && current == IRON) || (targetTier == NETHERITE && current == DIAMOND);
     }
@@ -56,7 +60,7 @@ public final class ToolTierUpgrades {
     }
 
     public static void applyTier(ItemStack stack, int targetTier) {
-        int clamped = Math.clamp(targetTier, IRON, NETHERITE);
+        int clamped = Math.clamp(targetTier, baseTier(stack), maxTier(stack));
         var data = CatalogueEquipment.getData(stack);
         data.putInt(KEY, clamped);
         CatalogueEquipment.setData(stack, data);
@@ -87,7 +91,7 @@ public final class ToolTierUpgrades {
     }
 
     public static ItemStack mechToolFor(String armKey, int armTier, boolean zhenyuan) {
-        int effective = zhenyuan ? NETHERITE : Math.max(armTier, BestMechArms.HEAVY_DRILL.equals(armKey) ? DIAMOND : IRON);
+        int effective = zhenyuan ? NETHERITE : Math.clamp(armTier, BestMechArms.HEAVY_DRILL.equals(armKey) ? DIAMOND : IRON, DIAMOND);
         boolean excavator = BestMechArms.EXCAVATOR.equals(armKey) || BestMechArms.HEAVY_EXCAVATOR.equals(armKey);
         if (excavator) {
             return new ItemStack(effective >= NETHERITE ? Items.NETHERITE_SHOVEL

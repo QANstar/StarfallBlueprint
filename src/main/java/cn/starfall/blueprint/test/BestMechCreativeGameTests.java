@@ -115,8 +115,7 @@ public final class BestMechCreativeGameTests {
                 h.assertTrue(tag.getList("Rack", Tag.TAG_COMPOUND).size() == expectedRack,
                         type + " rack has all " + expectedRack + " compatible slots filled, got " + tag.getList("Rack", Tag.TAG_COMPOUND).size());
                 h.assertTrue(!tag.getList("Cargo", Tag.TAG_COMPOUND).isEmpty(), type + " cargo is preloaded with supplies");
-                if (type.equals(BestMechProgression.ENGINEERING))
-                    h.assertTrue(BestMechBodies.REINFORCED.equals(BestMechBodies.read(tag)), "engineering has reinforced body");
+                h.assertTrue(BestMechBodies.REINFORCED.equals(BestMechBodies.read(tag)), type + " has chassis reinforcement module");
                 h.assertTrue(BestMechItem.energy(ordinary).getEnergyStored() == 0, type + " ordinary item remains uncharged after preset creation");
                 p.moveTo(origin.getX() + .5, origin.getY(), origin.getZ() + .5, 0, 0);
                 p.setItemInHand(InteractionHand.MAIN_HAND, stack);

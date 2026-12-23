@@ -184,7 +184,7 @@ public final class EarlyMaterialsGameTests {
     @GameTest(template = "empty")
     public static void starterWorkbenchRecipesNeedOnlyAuxiliaryAndOrdinaryMaterials(GameTestHelper h) {
         for (String product : List.of("substrate", "insulation", "binder", "sheath", "finder",
-                "sample_pick", "work_goggles", "rescue_hook", "sample_case")) {
+                "sample_pick", "work_goggles", "rescue_hook")) {
             var definition = workbench(product);
             String id = definition.get("id").getAsString();
             for (var entry : definition.getAsJsonArray("inputs"))
@@ -365,7 +365,7 @@ public final class EarlyMaterialsGameTests {
         h.assertTrue(!beforeMeteor.contains("ore") && !beforeMeteor.contains("common"),
             "Ordinary recipes cannot create meteor resources from auxiliary ores");
         for (String key : List.of("prep", "alloy_furnace", "machine_frame", "finder", "sample_pick",
-                "work_goggles", "rescue_hook", "sample_case", "wear", "board", "g01", "cable",
+                "work_goggles", "rescue_hook", "wear", "board", "g01", "cable",
                 "autocrafter", "auto_furnace", "item_extractor", "s02"))
             h.assertTrue(beforeMeteor.contains(key), "Bootstrap and exploration have no reverse meteor dependency: " + key);
         for (String key : List.of("speed_1", "bulk_1", "g02", "g03", "g04"))

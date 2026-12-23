@@ -18,7 +18,7 @@ import static cn.starfall.blueprint.client.BestHangarTerminal.*;
 import static cn.starfall.blueprint.client.HangarGlyph.*;
 
 public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMechLoadoutMenu> {
-    private static final String[] SLOTS = {"机身", "动力核心", "行走部件", "无线充电"};
+    private static final String[] SLOTS = {"机体强化", "动力核心", "腿部强化", "无线充电"};
     private static final HangarGlyph[] SOCKETS = {BODY, CORE, LEGS, RADIO};
     private static final int[] ACTION_IDS = {0, 1, 2, 4, 5, 6};
     private static final String[] ACTION_NAMES = {"机械手", "全部工具", "全部武器", "采集模式", "飞行", "终端"};

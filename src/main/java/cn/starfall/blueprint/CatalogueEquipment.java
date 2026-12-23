@@ -8,7 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.*;
-import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.*;
 import net.minecraft.world.level.Level;
@@ -16,10 +15,8 @@ import net.minecraft.world.phys.*;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 public final class CatalogueEquipment {
-    public static final DeferredHolder<MenuType<?>,MenuType<MiningBagMenu>> BAG_MENU=StarfallBlueprint.MENUS.register("mining_bag",()->new MenuType<>(MiningBagMenu::new,net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
     public static void initialize(){}
     public static Item create(String key,Item.Properties p){
         if(key.equals("blackdog_fire_control"))return new BlackDogArmor.FireControl(p);
@@ -47,7 +44,7 @@ public final class CatalogueEquipment {
         };
         if(key.equals("best_mech_reinforced_body"))return new Item(p.stacksTo(1)){
             @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
-                lines.add(Component.literal("机甲强化机体 · 放入机甲终端配装").withStyle(net.minecraft.ChatFormatting.AQUA));
+                lines.add(Component.literal("机体强化组件 · 全机型通用，放入机甲终端配装").withStyle(net.minecraft.ChatFormatting.AQUA));
                 if(ItemTooltips.shiftDown())ItemTooltips.wrapped(lines,Component.translatable("tooltip.starfall_blueprint.best_mech_reinforced_body"),net.minecraft.ChatFormatting.GRAY);
                 else ItemTooltips.hintShift(lines);
             }
@@ -61,7 +58,7 @@ public final class CatalogueEquipment {
         };
         if(key.equals("best_mech_cruise_wheels"))return new Item(p.stacksTo(1)){
             @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
-                lines.add(Component.literal("机甲行走部件 · 放入机甲终端配装").withStyle(net.minecraft.ChatFormatting.AQUA));
+                lines.add(Component.literal("腿部强化组件 · 放入机甲终端配装").withStyle(net.minecraft.ChatFormatting.AQUA));
                 if(ItemTooltips.shiftDown())ItemTooltips.wrapped(lines,Component.translatable("tooltip.starfall_blueprint.best_mech_cruise_wheels"),net.minecraft.ChatFormatting.GRAY);
                 else ItemTooltips.hintShift(lines);
             }
@@ -83,7 +80,6 @@ public final class CatalogueEquipment {
         if(key.equals("lined_box")||key.equals("coated_box"))return new SealedSampleItem(p);
         if(key.equals("sample_pick"))return new SamplePick(p);
         if(key.equals("work_goggles"))return new ArmorItem(ArmorMaterials.LEATHER,ArmorItem.Type.HELMET,p.durability(120));
-        if(key.equals("sample_case"))return new MiningBagItem(p.stacksTo(1));
         if(key.equals("rescue_hook"))return new Item(p.durability(160)){
             public InteractionResult useOn(net.minecraft.world.item.context.UseOnContext c){return RopeSystem.use(c);}
             public InteractionResultHolder<ItemStack>use(Level l,Player p,InteractionHand h){return RopeSystem.useAir(l,p,h);}
@@ -137,7 +133,6 @@ public final class CatalogueEquipment {
     }
     public static void playerTick(PlayerTickEvent.Post event){
         Player p=event.getEntity();if(p.level().isClientSide)return;
-        MiningBagItem.collect(p);
         if(p.tickCount%20==0&&p.getItemBySlot(EquipmentSlot.HEAD).is(CatalogueContent.item("work_goggles"))){
             Vec3 from=p.getEyePosition(),to=from.add(p.getLookAngle().scale(4));if(!p.level().hasChunkAt(BlockPos.containing(to)))return;
             var hit=p.level().clip(new net.minecraft.world.level.ClipContext(from,to,net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p));

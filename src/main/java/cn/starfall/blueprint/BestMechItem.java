@@ -87,7 +87,7 @@ public final class BestMechItem extends Item {
         tag.putInt(BestMechProgression.STATE, upgrades);
         tag.putString(BestMechLegs.STATE, BestMechLegs.CRUISE);
         tag.putBoolean(BestMechPowerSystems.WIRELESS_STATE, true);
-        if(eng) tag.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED);
+        tag.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED);
         if(univ) {
             tag.putString(BestMechCores.STATE, BestMechCores.FUSION);
             tag.putInt("FusionFuelTicks", BestMechPowerSystems.FUEL_TICKS);

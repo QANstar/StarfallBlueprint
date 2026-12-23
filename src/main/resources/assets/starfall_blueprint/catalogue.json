@@ -101,7 +101,6 @@
         "CM-03",
         "PC-M17",
         "RT-02",
-        "RT-07",
         "RT-08",
         "AUTO-CB01",
         "SV-M01",
@@ -337,8 +336,7 @@
       "recipes": [],
       "uses": [
         "EN-G02",
-        "FX-05",
-        "RT-07"
+        "FX-05"
       ],
       "primary_recipe": "",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -1080,7 +1078,6 @@
         "PM-08",
         "PM-10",
         "RT-03",
-        "RT-07",
         "SV-SP01",
         "SV-SP02",
         "SF-PM-10",
@@ -1102,7 +1099,6 @@
           "directed",
           "boroglass",
           "work_goggles",
-          "sample_case",
           "speed_1",
           "speed_2",
           "g07"
@@ -4075,8 +4071,7 @@
       "subcategory": "普通材料",
       "recipes": [],
       "uses": [
-        "RT-03",
-        "RT-07"
+        "RT-03"
       ],
       "primary_recipe": "",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -4220,32 +4215,6 @@
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABRUlEQVR4nGNgIBKoqBr9J1YtVs3//3/+D6JhmIEYoAJVDNI8ae7K/5duXodjmCEs+DTfvnWQ4fKtJwyT521jOH74LFwOmc2CT3NUYjODpa0xWMPpo3vAciA+MmDE5wIQbWrtAtasZ27HcOnkIYZ1W5YyHDhyicHBRo8hyCeagQmXAXdun2P89PED3GaQZmTQ3j6fAS8QE1P6f+HmHXggwgIPFJiRCWX4A1FMTOn/rsO7GJqap4D5oIAEORsbYIQxzKQV4HE7a98esOaH128wfPz0ChwOyADkLZAX4S4wk1b4f3h9GMPVvZDoSXNyYfgrocHw+PEthlev7oEUoiQcmGawC8ygmhf0bIUrMDWUYMiYcpfh1NMHOGMJBphABMxmGJix5j4hfagGkKIBHbBAnAkKwO9wwQsv/hHlfBDAGgvEagapBQA67bN0mUyQdAAAAABJRU5ErkJggg=="
-    },
-    "sample_case": {
-      "id": "sample_case",
-      "name": "采矿收纳袋",
-      "unit": "件",
-      "icon": "box",
-      "note": "9格便携库存，只收矿石、矿样、晶料和采样记录；3条白名单过滤，开启后自动收纳玩家正常拾取的匹配物品。 右键打开，潜行右键配置过滤与自动收纳；不吸取远处掉落物，不增加拾取距离，不代替实体矿量或矿样标签。禁止收纳其他容器；满袋留在背包，跨袋移动不复制。",
-      "external": false,
-      "mass": null,
-      "implementation": "设计配方",
-      "catalogue": true,
-      "category": "功能物品",
-      "subcategory": "功能道具",
-      "recipes": [
-        "RT-07"
-      ],
-      "uses": [],
-      "primary_recipe": "RT-07",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "自动收纳采矿获得的矿物与矿样",
-        "benefit": "多9格矿物库存，减少整理背包与回营次数。",
-        "operation": "右键打开；潜行右键设置3条白名单和自动收纳；仅收正常拾取物。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABEUlEQVR4nGNgoBAw4pIQE1P6j8x/9eoeVrWM6AJm0gooGtHBqacPUPSwoGs+vD6M4ereszgNyJjC8B/ZEEZ0zQt6tuJzAIOpoQRDxpS7cJcwITsbn80wMGPNfbiFYAPMoDYjS4LAzvP8KBjDoBxlsCEsMJuTrbkZ5h79ysDA8J3hzScJhrW3tjEw3EmCawj2YmAQ4XvBcOHFP7BamGWM2EJdhkuKYe02CYZ3e8+D+Xv2/GdYeVGK4cm3ZxguYYE5Bxm0zPvOsKryHFZnI4cFyDUsMIHT51/AJd0NGRhWnpdC0exu+JHh9PmP2F2ADYA0EAOYQARy6JMKWCAJAhSQ30nSCPI/SC9KSiTFAPQ8QTYAAGlLdn++d7TCAAAAAElFTkSuQmCC"
     },
     "staff_blank": {
       "id": "staff_blank",
@@ -10032,7 +10001,7 @@
     },
     "best_mech_cruise_wheels": {
       "id": "best_mech_cruise_wheels",
-      "name": "伺服腿组",
+      "name": "腿部强化组件",
       "unit": "件",
       "icon": "tool",
       "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
@@ -11203,7 +11172,7 @@
     },
     "best_mech_reinforced_body": {
       "id": "best_mech_reinforced_body",
-      "name": "强化机体",
+      "name": "机体强化组件",
       "unit": "件",
       "icon": "tool",
       "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
@@ -16836,86 +16805,6 @@
             "item": "iron",
             "qty": 1
           },
-          null
-        ],
-        "tools": [],
-        "note": "按图排列；每个非空格每次消耗1件。"
-      },
-      "automatic": true
-    },
-    {
-      "id": "RT-07",
-      "name": "采矿收纳袋制作",
-      "station": "workbench",
-      "unlock": "PUB-03",
-      "inputs": [
-        {
-          "item": "leather",
-          "qty": 2
-        },
-        {
-          "item": "wool",
-          "qty": 2
-        },
-        {
-          "item": "copper",
-          "qty": 1
-        },
-        {
-          "item": "boron",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "item": "sample_case",
-          "qty": 1
-        }
-      ],
-      "kind": "装备",
-      "seconds": 0,
-      "energy": 0,
-      "tools": [],
-      "note": "9格便携库存，只收矿石、矿样、晶料和采样记录；3条白名单过滤，开启后自动收纳玩家正常拾取的匹配物品。 右键打开，潜行右键配置过滤与自动收纳；不吸取远处掉落物，不增加拾取距离，不代替实体矿量或矿样标签。禁止收纳其他容器；满袋留在背包，跨袋移动不复制。 不消耗陨相晶料；辅矿可先用普通熔炉取得。",
-      "quality": "仅普通洁净材料；无陨相Q0、P／I／O或连续性前置。",
-      "inherited": false,
-      "balance": false,
-      "reward": {
-        "category": "功能道具",
-        "benefit": "9格便携库存，只收矿石、矿样、晶料和采样记录；3条白名单过滤，开启后自动收纳玩家正常拾取的匹配物品。",
-        "limits": "右键打开，潜行右键配置过滤与自动收纳；不吸取远处掉落物，不增加拾取距离，不代替实体矿量或矿样标签。禁止收纳其他容器；满袋留在背包，跨袋移动不复制。",
-        "stage": "陨相前：钛硼与原版材料完成采矿准备。"
-      },
-      "progression_stage": "P1：陨相采掘准备",
-      "craft": {
-        "mode": "定形九宫格",
-        "cells": [
-          {
-            "item": "leather",
-            "qty": 1
-          },
-          {
-            "item": "wool",
-            "qty": 1
-          },
-          {
-            "item": "leather",
-            "qty": 1
-          },
-          {
-            "item": "wool",
-            "qty": 1
-          },
-          {
-            "item": "boron",
-            "qty": 1
-          },
-          {
-            "item": "copper",
-            "qty": 1
-          },
-          null,
-          null,
           null
         ],
         "tools": [],
@@ -26694,7 +26583,6 @@
     "sample_pick",
     "work_goggles",
     "rescue_hook",
-    "sample_case",
     "staff_blank",
     "auto_furnace",
     "speed_1",

@@ -202,8 +202,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         if (owner.level().isClientSide && !hardwareEditable()) return false;
         if (slot >= SLOT_FIRST_UPGRADE) {
             int index = mech.upgradeIndex(slot);
-            return stack.is(CatalogueContent.item(BestMechAssembly.MODULES.get(index)))
-                    && (owner.level().isClientSide || owner.isCreative() || BestMechAssembly.knows(owner, BestMechAssembly.KNOWLEDGE.get(index)));
+            return stack.is(CatalogueContent.item(BestMechAssembly.MODULES.get(index)));
         }
         return switch (slot) {
             case SLOT_BODY -> mech.supportsBody() && !BestMechBodies.key(stack).isEmpty();
@@ -222,10 +221,16 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         if (!player.level().isClientSide && !mech.canEditHardware(player)) return false;
         if (player.level().isClientSide && !hardwareEditable()) return false;
         if (slot >= SLOT_FIRST_UPGRADE) return mech.canRemoveUpgrade(mech.upgradeIndex(slot), player);
-        if (slot == SLOT_CORE && (mech.coreFuelTicks() > 0 || !mech.powerSystems().fusionCanRemove())) return false;
         if (slot == SLOT_BODY) {
-            if (mech.energy() > BestMechEntity.CAPACITY || mech.getHealth() > 100) return false;
-            for (int i = mech.hasExpandedCargo() ? mech.cargoSlots() : BestMechBodies.BASE_CARGO; i < mech.cargoSlots(); i++) if (!mech.cargo().getItem(i).isEmpty()) return false;
+            int nextCargo = BestMechBodies.cargoSlots(mech.platformType(), mech.upgradeMask(), "");
+            for (int i = nextCargo; i < mech.cargoSlots(); i++) {
+                if (!mech.cargo().getItem(i).isEmpty()) {
+                    if (!player.level().isClientSide) {
+                        player.displayClientMessage(Component.literal("请先清空超出货舱容量的物品（槽位 " + (i + 1) + "）"), true);
+                    }
+                    return false;
+                }
+            }
         }
         return true;
     }

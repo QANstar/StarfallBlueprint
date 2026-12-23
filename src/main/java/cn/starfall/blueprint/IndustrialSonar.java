@@ -62,7 +62,7 @@ final class IndustrialSonar {
             marked = ordered.size();
         }
         player.displayClientMessage(total == 0 ? Component.translatable("message.starfall_blueprint.light_sonar_none")
-                : Component.translatable("message.starfall_blueprint.light_sonar_found", total, special, marked), true);
+                : Component.translatable("message.starfall_blueprint.light_sonar_found", total), true);
         return true;
     }
 

@@ -154,7 +154,7 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public static AttributeSupplier.Builder attributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 100).add(Attributes.MOVEMENT_SPEED, 0.22)
-                .add(Attributes.STEP_HEIGHT, 1.25).add(Attributes.KNOCKBACK_RESISTANCE, 1);
+                .add(Attributes.STEP_HEIGHT, 2.1).add(Attributes.KNOCKBACK_RESISTANCE, 1);
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder); builder.define(UPGRADES,0); builder.define(ENERGY, 0); builder.define(HEAT, 0); builder.define(WEAR, 0);
@@ -497,7 +497,7 @@ public final class BestMechEntity extends PathfinderMob {
         if(!level().isClientSide) {
             var step = getAttribute(Attributes.STEP_HEIGHT);
             step.removeModifier(CRUISE_STEP);
-            if(!legsKey().isEmpty()) step.addTransientModifier(new AttributeModifier(CRUISE_STEP, .50, AttributeModifier.Operation.ADD_VALUE));
+            if(!legsKey().isEmpty()) step.addTransientModifier(new AttributeModifier(CRUISE_STEP, 1.0, AttributeModifier.Operation.ADD_VALUE));
         }
     }
     public boolean installLegs(Player player, InteractionHand hand) {
@@ -520,9 +520,13 @@ public final class BestMechEntity extends PathfinderMob {
         entityData.set(CORE, BestMechCores.key(held)); held.shrink(1); player.getInventory().setChanged(); return true;
     }
     public boolean removeCore(Player player) {
-        if(!canServiceModule(player) || coreKey().isEmpty() || coreFuelTicks() > 0 || !powerSystems.fusionCanRemove()) return false;
+        if(!canServiceModule(player) || coreKey().isEmpty()) return false;
         int slot = player.getInventory().getFreeSlot(); if(slot < 0) return false;
-        player.getInventory().setItem(slot, CatalogueContent.stack(coreKey(), 1)); entityData.set(CORE, "");
+        player.getInventory().setItem(slot, CatalogueContent.stack(coreKey(), 1));
+        entityData.set(CORE, "");
+        entityData.set(CORE_FUEL_TICKS, 0);
+        coreWorkTicks = 0;
+        powerSystems.clearFuel();
         player.getInventory().setChanged(); return true;
     }
     /** Internal generation follows cooling and latch recovery, before vanilla movement. */
@@ -551,7 +555,7 @@ public final class BestMechEntity extends PathfinderMob {
     public boolean hasExpandedCargo() { return supportsAreaTools(); }
     public int coreOutput() { return supportsAreaTools() ? 2000 : 1000; }
     public int capacity() { return BestMechProgression.capacity(platformType(),capabilityState()); }
-    public int cargoSlots() { return hasExpandedCargo() ? BestMechBodies.EXPANDED_CARGO : BestMechBodies.cargoSlots(bodyKey()); }
+    public int cargoSlots() { return BestMechBodies.cargoSlots(platformType(), upgradeMask(), bodyKey()); }
     public SimpleContainer cargo() { return cargo; }
     public boolean canAccessCargo(Player player) { return canServiceModule(player) && distanceToSqr(player) <= 64; }
     public boolean canAccessLoadout(Player player) {
@@ -574,10 +578,14 @@ public final class BestMechEntity extends PathfinderMob {
                 float hp = getHealth();
                 syncBody(key);
                 setHealth(Math.min(hp, getMaxHealth()));
+                if (energy() > capacity()) entityData.set(ENERGY, capacity());
             }
             case BestMechLoadoutMenu.SLOT_CORE -> {
                 if (key.isEmpty()) {
-                    if (coreFuelTicks() == 0 && powerSystems.fusionCanRemove()) entityData.set(CORE, "");
+                    entityData.set(CORE, "");
+                    entityData.set(CORE_FUEL_TICKS, 0);
+                    coreWorkTicks = 0;
+                    powerSystems.clearFuel();
                 } else if (!BestMechCores.FUSION.equals(key) || BestMechProgression.UNIVERSAL.equals(platformType())) {
                     entityData.set(CORE, BestMechCores.sanitize(key));
                 }
@@ -659,32 +667,25 @@ public final class BestMechEntity extends PathfinderMob {
     }
     boolean canRemoveUpgrade(int index, Player player) {
         int bit = 1 << index;
-            int newMask = upgradeMask() & ~bit;
-            CompoundTag nextCap = new CompoundTag();
-            nextCap.putInt(BestMechProgression.STATE, newMask);
-            nextCap.putString(BestMechBodies.STATE, bodyKey());
-            int nextCapEnergy = BestMechProgression.capacity(platformType(), nextCap);
-            if (energy() > nextCapEnergy) {
-                player.displayClientMessage(Component.literal("当前电量超出拆卸后上限，请先消耗部分电量"), true);
+        int newMask = upgradeMask() & ~bit;
+        int nextCargo = BestMechBodies.cargoSlots(platformType(), newMask, bodyKey());
+        for (int i = nextCargo; i < cargo.getContainerSize(); i++) {
+            if (!cargo.getItem(i).isEmpty()) {
+                if (!player.level().isClientSide) {
+                    player.displayClientMessage(Component.literal("请先清空超出货舱容量的物品（槽位 " + (i + 1) + "）"), true);
+                }
                 return false;
             }
-            int nextCargo = (BestMechProgression.UNIVERSAL.equals(platformType()) || (newMask & BestMechProgression.ENGINEERING_EXTENSION) != 0)
-                    ? BestMechBodies.EXPANDED_CARGO : BestMechBodies.cargoSlots(bodyKey());
-            for (int i = nextCargo; i < cargo.getContainerSize(); i++) {
-                if (!cargo.getItem(i).isEmpty()) {
-                    player.displayClientMessage(Component.literal("请先清空超出货舱容量的物品（槽位 " + (i + 1) + "）"), true);
-                    return false;
-                }
-            }
+        }
         return true;
     }
     private void changeUpgrade(int index, boolean installed) {
         int bit = 1 << index;
-        float oldMax = getMaxHealth();
         entityData.set(UPGRADES, installed ? upgradeMask() | bit : upgradeMask() & ~bit);
         float newMax = BestMechProgression.maxHealth(platformType(), capabilityState());
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(newMax);
-        setHealth(Math.min(newMax, getHealth() * newMax / oldMax));
+        setHealth(Math.min(newMax, getHealth()));
+        if (energy() > capacity()) entityData.set(ENERGY, capacity());
         if (!level().isClientSide) {
             entityData.set(AVAILABLE_GEAR, BestPilotLayout.available(this));
             if (installed && bit == BestMechProgression.TIANPU && BestMechProgression.UNIVERSAL.equals(platformType())) {
@@ -704,11 +705,11 @@ public final class BestMechEntity extends PathfinderMob {
             }
         }
     }
-    public boolean supportsBody() { return BestMechProgression.ENGINEERING.equals(platformType()); }
+    public boolean supportsBody() { return true; }
     private void syncBody(String key) {
         entityData.set(BODY, supportsBody() ? BestMechBodies.sanitize(key) : "");
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(BestMechProgression.maxHealth(platformType(),capabilityState()));
-        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(supportsAreaTools() ? .26 : bodyKey().isEmpty() ? .22 : .18);
+        getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(supportsAreaTools() ? .26 : .22);
     }
     public boolean installBody(Player player, InteractionHand hand) {
         if(!supportsBody()) return false;
@@ -720,10 +721,12 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public boolean removeBody(Player player) {
         if(!supportsBody()) return false;
-        if(!canServiceModule(player) || bodyKey().isEmpty() || energy() > CAPACITY || getHealth() > 100) return false;
-        for(int i = hasExpandedCargo() ? cargoSlots() : BestMechBodies.BASE_CARGO; i < cargoSlots(); i++) if(!cargo.getItem(i).isEmpty()) return false;
+        if(!canServiceModule(player) || bodyKey().isEmpty()) return false;
+        int nextCargo = BestMechBodies.cargoSlots(platformType(), upgradeMask(), "");
+        for(int i = nextCargo; i < cargoSlots(); i++) if(!cargo.getItem(i).isEmpty()) return false;
         int slot = player.getInventory().getFreeSlot(); if(slot < 0) return false;
-        float health = getHealth(); syncBody(""); setHealth(health);
+        float health = getHealth(); syncBody(""); setHealth(Math.min(health, getMaxHealth()));
+        if (energy() > capacity()) entityData.set(ENERGY, capacity());
         player.getInventory().setItem(slot, CatalogueContent.stack(BestMechBodies.REINFORCED, 1));
         player.getInventory().setChanged(); return true;
     }
@@ -739,7 +742,7 @@ public final class BestMechEntity extends PathfinderMob {
     public int workCooldown() { int cooldown=10; return hasUpgrade(BestMechProgression.ZHENYUAN)?Math.max(1,cooldown*3/4):cooldown; }
     public float movementSpeed() {
         int drives = driveCount();
-        float base = supportsAreaTools() ? (drives > 0 ? .34f : .26f) : bodyKey().isEmpty() ? (drives > 0 ? .28f : .22f) : drives > 0 ? .23f : .18f;
+        float base = supportsAreaTools() ? (drives > 0 ? .34f : .26f) : (drives > 0 ? .28f : .22f);
         if (drives > 1) base *= 1.12f;
         if (combatCapable()) base = Math.max(base, .28f);
         if (BestMechProgression.COMBAT.equals(platformType())) base *= 1.25f;
@@ -748,7 +751,7 @@ public final class BestMechEntity extends PathfinderMob {
     }
     public int movementCost() {
         boolean hasDrive = driveCount() > 0;
-        int base = supportsAreaTools() ? (hasDrive ? 2400 : 1600) : bodyKey().isEmpty() ? (hasDrive ? 600 : 400) : hasDrive ? 900 : 600;
+        int base = supportsAreaTools() ? (hasDrive ? 2400 : 1600) : (hasDrive ? 600 : 400);
         return legsKey().isEmpty() ? base : base * 3 / 4;
     }
     public int movementHeat() {
@@ -1055,7 +1058,7 @@ public final class BestMechEntity extends PathfinderMob {
                 if (!creative) spend(400, 2, 0);
                 boostingNow = true;
             } else if (onGround() && jumpCooldown == 0 && (creative || ready(2000))) {
-                vy = 0.72;
+                vy = legsKey().isEmpty() ? 0.72 : 0.92;
                 jumpCooldown = 8;
                 hasImpulse = true;
                 if (!creative) spend(2000, 15, 0);

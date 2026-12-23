@@ -13,14 +13,16 @@ public final class BestMechProgression {
     public static boolean compatible(String type,int bit) { return Integer.bitCount(bit)==1 && (bit & (ENGINEERING.equals(type)?7:COMBAT.equals(type)?56:UNIVERSAL.equals(type)?448:0))!=0; }
     public static int sanitize(String type,int mask) { return mask & (ENGINEERING.equals(type)?7:COMBAT.equals(type)?56:UNIVERSAL.equals(type)?448:0); }
     public static int capacity(String type,CompoundTag tag) {
-        if(UNIVERSAL.equals(type)) return has(tag,CHANGCHUAN)?160_000_000:120_000_000;
-        if(COMBAT.equals(type)) return has(tag,SUSTAINED_FIRE)?60_000_000:40_000_000;
-        return has(tag,ENDURANCE)?60_000_000:BestMechBodies.capacity(BestMechBodies.read(tag));
+        int base = UNIVERSAL.equals(type) ? (has(tag,CHANGCHUAN) ? 160_000_000 : 120_000_000)
+                : COMBAT.equals(type) ? (has(tag,SUSTAINED_FIRE) ? 60_000_000 : 40_000_000)
+                : (has(tag,ENDURANCE) ? 60_000_000 : 20_000_000);
+        return base + BestMechBodies.bonusCapacity(BestMechBodies.read(tag));
     }
     public static float maxHealth(String type,CompoundTag tag) {
-        if(UNIVERSAL.equals(type)) return has(tag,ZHENYUAN)?650:500;
-        if(COMBAT.equals(type)) return has(tag,ARMOR)?350:200;
-        return BestMechBodies.maxHealth(BestMechBodies.read(tag));
+        float base = UNIVERSAL.equals(type) ? (has(tag,ZHENYUAN) ? 650 : 500)
+                : COMBAT.equals(type) ? (has(tag,ARMOR) ? 350 : 200)
+                : 100;
+        return base + BestMechBodies.bonusHealth(BestMechBodies.read(tag));
     }
     public static String itemKey(String type) { return COMBAT.equals(type)?"best_combat_mech":UNIVERSAL.equals(type)?"best_universal_mech":"best_mech"; }
     private BestMechProgression() {}

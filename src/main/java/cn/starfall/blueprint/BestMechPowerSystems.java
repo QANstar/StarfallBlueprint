@@ -32,6 +32,7 @@ public final class BestMechPowerSystems {
     public int fusionFuelTicks() { return fuelTicks; }
     public int fusionWorkTicks() { return workTicks; }
     public boolean fusionCanRemove() { return fuelTicks == 0; }
+    public void clearFuel() { fuelTicks = 0; workTicks = 0; }
     public void save(CompoundTag tag) {
         tag.putBoolean(WIRELESS_STATE, wireless);
         tag.putInt("FusionFuelTicks", fuelTicks); tag.putInt("FusionWorkTicks", workTicks);

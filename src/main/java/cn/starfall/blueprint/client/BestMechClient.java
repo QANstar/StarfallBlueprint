@@ -338,21 +338,30 @@ public final class BestMechClient {
         int w = g.guiWidth(), h = g.guiHeight(), center = w / 2;
 
         // Top-left compact Best Engineering telemetry card (unified with BestPilotBar)
-        int hudH = 54;
+        int hudH = 66;
         g.fill(4, 4, 141, 5 + hudH, 0xff365066);
         g.fill(5, 5, 140, 4 + hudH, 0xde0c1824);
         g.fill(5, 5, 140, 21, 0xe8183044);
         g.fill(5, 21, 140, 22, 0xff273d50);
         g.fill(5, 5, 7, 21, color);
         HangarGlyph.ENGINEER.draw(g, 9, 5, false);
-        drawFit(g, Component.literal("溪流 · 拓荒机甲"), 27, 9, 76, 0xffeef9fa);
-        String badge = low ? "低电" : mech.smeltProgress() > 0 ? "熔炼中" : "就绪";
+        drawFit(g, Component.translatable("rill.name"), 27, 9, 76, 0xffeef9fa);
+        String badge = Component.translatable(low ? "rill.low" : mech.smeltProgress() > 0 ? "rill.furnace" : "rill.ready").getString();
         g.drawString(mc.font, badge, 136 - mc.font.width(badge), 9, low ? 0xffff8477 : mech.smeltProgress() > 0 ? amber : color, false);
-        BestPilotBar.gauge(g, 11, 24, 56, "机体", mech.getHealth() / mech.getMaxHealth(), mech.getHealth() < mech.getMaxHealth() * 0.3f ? 0xffff8477 : color);
-        BestPilotBar.gauge(g, 78, 24, 56, "电量", (double) energy / capacity, low ? 0xffff8477 : energy < capacity / 8 ? amber : color);
+        BestPilotBar.gauge(g, 11, 24, 56, Component.translatable("rill.hull").getString(), mech.getHealth() / mech.getMaxHealth(), mech.getHealth() < mech.getMaxHealth() * 0.3f ? 0xffff8477 : color);
+        BestPilotBar.gauge(g, 78, 24, 56, Component.translatable("rill.power").getString(), (double) energy / capacity, low ? 0xffff8477 : energy < capacity / 8 ? amber : color);
         g.drawString(mc.font, "Y " + mech.getBlockY(), 11, 44, 0xffb3c9d8, false);
-        String aux = (mech.autoSmeltOn() ? "自熔" : "熔关") + " · " + (mech.headlampOn() ? "矿灯开" : "矿灯关");
-        g.drawString(mc.font, aux, 136 - mc.font.width(aux), 44, mech.headlampOn() ? amber : 0xff8ea5b5, false);
+        drawFit(g, Component.translatable("rill.cargo", mech.cargoUsed()), 75, 44, 60,
+                mech.cargoUsed() >= IndustrialMech.HOLD_SIZE - 2 ? amber : color);
+        if (mech.mode() == IndustrialMech.MODE_MINE && mech.placeBlockMode()) {
+            var stack = mech.buildStack();
+            drawFit(g, stack.isEmpty() ? Component.translatable("rill.empty") : Component.translatable("rill.stack", stack.getHoverName(), stack.getCount()), 11, 56, 123, amber);
+        } else if (mech.mode() == IndustrialMech.MODE_SCAN && mech.cooldownSynced() > 0) {
+            drawFit(g, Component.translatable("rill.cooldown", (mech.cooldownSynced() + 19) / 20), 11, 56, 123, amber);
+        } else {
+            drawFit(g, Component.translatable("rill.area", mech.spanSynced(), mech.spanSynced()), 11, 56, 58, color);
+            drawFit(g, Component.translatable("rill.chain", Component.translatable(mech.chainSynced() ? "rill.on" : "rill.off")), 75, 56, 60, color);
+        }
 
         // Bottom-center 3-slot compact mode bar matching BestPilotBar industrial aesthetic
         int barW = 64, barH = 22, barX = center - barW / 2, barY = h - 22;
@@ -392,14 +401,11 @@ public final class BestMechClient {
 
         // Auto-fading mode caption (only visible briefly after switching modes)
         if (lightCaptionTicks > 0) {
-            String placeHint = mech.placeBlockMode() ? "右键长按放方块(R切火把)" : "右键长按插火把(R切方块)";
-            String title = switch (active) {
-                case IndustrialMech.MODE_SCAN -> "地质勘探  ·  左键20格矿脉透视扫描 / 右键磁力拾取";
-                case IndustrialMech.MODE_DEFEND -> "工务防卫  ·  左键液压钳重击 / 右键震荡击退";
-                default -> mech.hasPhaseHarvester()
-                        ? "相位采集臂  ·  长按左键远程采掘 / " + placeHint
-                        : "钻掘机械臂  ·  长按左键快速采掘 / " + placeHint;
-            };
+            String title = Component.translatable(switch (active) {
+                case IndustrialMech.MODE_SCAN -> "rill.scan_hint";
+                case IndustrialMech.MODE_DEFEND -> "rill.guard_hint";
+                default -> mech.hasPhaseHarvester() ? "rill.phase_hint" : "rill.mine_hint";
+            }, Component.translatable(mech.placeBlockMode() ? "rill.blocks" : "rill.torches")).getString();
             float fade = Math.min(1f, lightCaptionTicks / 12f);
             int alpha = Math.max(8, (int) (fade * 255));
             int half = Math.min(w / 2 - 8, mc.font.width(title) / 2 + 7);

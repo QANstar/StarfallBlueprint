@@ -157,7 +157,7 @@ public final class BestEngineering {
         inventory.setChanged();player.inventoryMenu.broadcastChanges();player.containerMenu.broadcastChanges();
         if(action==30||action==31){player.displayClientMessage(Component.literal(action==30?"主手装备已升级至钻石级":"主手装备已升级至下界合金级"),true);return true;}
         if(action>=13){player.displayClientMessage(Component.translatable("message.starfall_blueprint."+switch(action){case 13->"best_diagnostics_learned";case 14->"best_diagnostic_assembled";case 15->"best_battery_isolated";case 16->"best_battery_connected";case 17->"best_mech_learned";case 19->"best_mech_radiator_assembled";case 20->"best_mech_drive_assembled";case 21->"best_mech_drill_arm_assembled";case 22->"best_mech_excavator_arm_assembled";case 23->"best_mech_reinforced_body_assembled";case 24->"best_mech_generator_core_assembled";case 25->"best_mech_cruise_wheels_assembled";case 27->"best_mech_heavy_drill_arm_assembled";case 28->"best_mech_heavy_excavator_arm_assembled";default->"best_mech_assembled";}),true);return true;}
-        player.displayClientMessage(Component.literal(action==2?"溪流装配完成 · 使用煤或木炭补充燃料":nextLevel>0||action==8?"已掌握："+actionLabel(action).replace("",""):action==4?"维修完成；电量与温度保持原状":action==7?"冷却完成；已返还空桶":action==6?"整备包装配完成；主手持包、副手持受损装备右键维修":action==9?"跨步组件装配完成":"装配完成；请用已充电的工具能匣补能"),true);
+        player.displayClientMessage(Component.literal(action==2?"溪流装配完成 · 在终端补能格放入燃料或电池":nextLevel>0||action==8?"已掌握："+actionLabel(action).replace("",""):action==4?"维修完成；电量与温度保持原状":action==7?"冷却完成；已返还空桶":action==6?"整备包装配完成；主手持包、副手持受损装备右键维修":action==9?"跨步组件装配完成":"装配完成；请用已充电的工具能匣补能"),true);
         return true;
     }
     private static boolean insert(List<ItemStack> plan,ItemStack output){

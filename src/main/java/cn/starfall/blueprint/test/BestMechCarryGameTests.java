@@ -42,7 +42,8 @@ public final class BestMechCarryGameTests {
     private record Fixture(BestMechEntity mech, ServerPlayer pilot, Zombie target) {}
 
     private static ServerPlayer rider(GameTestHelper h) {
-        var profile = new GameProfile(UUID.randomUUID(), "LiftTest");
+        var id = UUID.randomUUID();
+        var profile = new GameProfile(id, "Lift" + id.toString().substring(0, 8));
         var pilot = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), profile, ClientInformation.createDefault());
         var connection = new Connection(PacketFlow.SERVERBOUND);
         new io.netty.channel.embedded.EmbeddedChannel(connection);
@@ -84,20 +85,20 @@ public final class BestMechCarryGameTests {
         p.moveTo(m.position()); p.startRiding(m,true); p.stopRiding(); p.setPos(m.position());
         var menu=new HarvestMenu(1,p.getInventory(),m);
         p.containerMenu=menu;
-        var bay=menu.getSlot(20);
-        h.assertTrue(menu.slots.size()==57 && !bay.mayPlace(new ItemStack(Items.STONE)),"Dedicated filtered power slot");
-        for (int i=2;i<20;i++) menu.getSlot(i).set(new ItemStack(Items.COAL,32));
+        var bay=menu.getSlot(2);
+        h.assertTrue(menu.slots.size()==67 && !bay.mayPlace(new ItemStack(Items.STONE)),"Dedicated filtered power slot");
+        for (int i=4;i<31;i++) menu.getSlot(i).set(new ItemStack(Items.COAL,32));
         p.getInventory().setItem(9,new ItemStack(Items.OAK_LOG,2));
-        menu.quickMoveStack(p,21);
+        menu.quickMoveStack(p,31);
         h.assertTrue(bay.getItem().getCount()==2 && bay.getItem().is(Items.OAK_LOG),"Shift-click sends logs to generator");
         m.tick();
-        h.assertTrue(m.energy()==2000 && bay.getItem().getCount()==1,"One log begins generating");
-        for (int i=2;i<20;i++) h.assertTrue(menu.getSlot(i).getItem().getCount()==32,"Power bay never draws from cargo");
+        h.assertTrue(m.energy()==4000 && bay.getItem().getCount()==1,"One log begins generating");
+        for (int i=4;i<31;i++) h.assertTrue(menu.getSlot(i).getItem().getCount()==32,"Power bay never draws from cargo");
         var save=new CompoundTag(); m.addAdditionalSaveData(save);
         m.readAdditionalSaveData(save);
         m.tick();
-        h.assertTrue(m.energy()==4000 && bay.getItem().getCount()==1,"Stored fuel and residual heat survive reload");
-        for (int i=2;i<20;i++) h.assertTrue(menu.getSlot(i).getItem().is(Items.COAL) && menu.getSlot(i).getItem().getCount()==32,"All 18 cargo stacks retain their slots on reload");
+        h.assertTrue(m.energy()==8000 && bay.getItem().getCount()==1,"Stored fuel and residual heat survive reload");
+        for (int i=4;i<31;i++) h.assertTrue(menu.getSlot(i).getItem().is(Items.COAL) && menu.getSlot(i).getItem().getCount()==32,"All 27 cargo stacks retain their slots on reload");
         save.putInt("Energy",IndustrialMech.CAPACITY); save.putInt("GeneratorReserve",0);
         m.readAdditionalSaveData(save); m.tick();
         h.assertTrue(bay.getItem().getCount()==1,"Full charge preserves fuel");
@@ -113,6 +114,12 @@ public final class BestMechCarryGameTests {
         save.putInt("Energy",0); m.readAdditionalSaveData(save);
         bay.set(new ItemStack(Items.LAVA_BUCKET)); m.tick();
         h.assertTrue(bay.getItem().is(Items.BUCKET) && m.energy()>0,"Bucket returned to dedicated slot");
+        h.assertTrue(!bay.mayPlace(new ItemStack(Items.WOODEN_PICKAXE)), "Tools are never fuel");
+        menu.getSlot(3).set(new ItemStack(Items.STONE, 12));
+        h.assertTrue(menu.clickMenuButton(p, 10) && m.cargo().isEmpty() && p.getInventory().countItem(Items.COAL) == 27 * 32,
+                "Unload transfers only cargo to player");
+        h.assertTrue(bay.getItem().is(Items.BUCKET) && menu.getSlot(3).getItem().getCount() == 12,
+                "Dedicated slots stay intact after unload");
         m.discard(); h.succeed();
     }
 
@@ -125,62 +132,29 @@ public final class BestMechCarryGameTests {
         h.getLevel().addFreshEntity(m);
         p.moveTo(m.position());
         p.setShiftKeyDown(false);
+        var menu = new HarvestMenu(2, p.getInventory(), m);
+        h.assertTrue(!menu.stillValid(p) && !m.pack(p), "Unclaimed unit requires first driver");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WOODEN_PICKAXE));
+        m.mobInteract(p, InteractionHand.MAIN_HAND);
+        h.assertTrue(m.getControllingPassenger() == p && p.getMainHandItem().is(Items.WOODEN_PICKAXE), "Mount never burns tools");
+        p.containerMenu = menu;
         var book = new ItemStack(Items.ENCHANTED_BOOK);
         book.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH),1);
-        p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.COAL));
-        m.mobInteract(p,InteractionHand.MAIN_HAND);
-        h.assertTrue(!new cn.starfall.blueprint.HarvestMenu(2,p.getInventory(),m).stillValid(p),"Unclaimed unit requires first driver");
-        h.assertTrue(p.startRiding(m,true),"Claim legacy unit as driver");
-        p.stopRiding(); p.setPos(m.position());
-        var menu = new cn.starfall.blueprint.HarvestMenu(1,p.getInventory(),m);
-        p.containerMenu=menu;
-        p.getInventory().add(CatalogueContent.stack("board",4));
-        p.getInventory().add(CatalogueContent.stack("sensor",2));
-        p.getInventory().add(new ItemStack(Items.DIAMOND,3));
-        h.assertTrue(!menu.clickMenuButton(p,2) && p.getInventory().countItem(Items.DIAMOND)==3,"Incomplete scan upgrade is atomic");
-        p.getInventory().add(new ItemStack(Items.AMETHYST_SHARD,8));
-        h.assertTrue(menu.clickMenuButton(p,2) && !menu.clickMenuButton(p,2) && p.getInventory().countItem(Items.DIAMOND)==0,"One-time unlock");
-        h.assertTrue(menu.clickMenuButton(p,3) && menu.value(0)==1 && menu.clickMenuButton(p,3),"Toggle scan");
-        menu.getSlot(0).set(CatalogueContent.stack(BestMechArms.HEAVY_DRILL,1));
-        h.assertTrue(menu.getSlot(1).mayPlace(book) && !menu.getSlot(1).mayPlace(new ItemStack(Items.BOOK)),"Filtered book slot");
+        h.assertTrue(menu.getSlot(1).mayPlace(book), "Silk Touch book accepted");
         menu.getSlot(1).set(book);
-        for(int i=0;i<4;i++) menu.clickMenuButton(p,0);
+        menu.getSlot(0).set(new ItemStack(Items.DIAMOND_PICKAXE));
+        h.assertTrue(m.maxSpan() == 5 && m.chainLimit() == 36, "Diamond upgrade expands work area");
+        var material = menu.getSlot(3);
+        h.assertTrue(material.x > menu.getSlot(2).x && material.mayPlace(new ItemStack(Items.STONE))
+                && !material.mayPlace(new ItemStack(Items.CHEST)), "Dedicated building slot right of power");
+        material.set(new ItemStack(Items.STONE, 12));
+        m.cargo().setItem(26, new ItemStack(Items.IRON_ORE));
         var save = new CompoundTag(); m.addAdditionalSaveData(save);
-        h.assertTrue(save.getInt("Span")==5 && save.getInt("ChainMode")==2,"Arm and chain installed");
-        p.setShiftKeyDown(false);
-        for (var block : java.util.List.of(Blocks.OBSIDIAN,Blocks.DIAMOND_ORE,Blocks.OAK_LOG)) {
-            m.readAdditionalSaveData(save);
-            p.startRiding(m,true); p.moveTo(m.position()); p.setYRot(0); p.setXRot(0);
-            var center = BlockPos.containing(p.getEyePosition()).south(3);
-            for(int x=-2;x<=2;x++) for(int y=-2;y<=2;y++) h.getLevel().setBlockAndUpdate(center.offset(x,y,0),block.defaultBlockState());
-            m.tickCount+=10;
-            m.input(p,BestMechEntity.INPUT_PRIMARY);
-            var after = new CompoundTag(); m.addAdditionalSaveData(after);
-            int count = block==Blocks.OBSIDIAN ? 25 : 24;
-            h.assertTrue(after.getInt("Energy")==320000-count*2000,"Energy and batch limit for "+block+" remaining "+after.getInt("Energy"));
-            var cargo = new net.minecraft.world.SimpleContainer(18);
-            cargo.fromTag(after.getList("Hold",10),h.getLevel().registryAccess());
-            h.assertTrue(cargo.countItem(block.asItem())==count,"Silk drops enter cargo for "+block);
-            p.stopRiding();
-        }
-        save.remove("Energy"); save.putInt("Fuel",25);
-        m.readAdditionalSaveData(save);
-        h.assertTrue(m.energy()==5000,"Legacy fuel retains its full driving range");
-        p.setShiftKeyDown(true);
-        var fortune = new ItemStack(Items.ENCHANTED_BOOK);
-        fortune.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.FORTUNE),3);
-        menu.quickMoveStack(p,1);
-        menu.getSlot(1).set(fortune);
-        h.assertTrue(p.getInventory().countItem(Items.ENCHANTED_BOOK)==1,"Previous book returned");
-        p.setShiftKeyDown(false); p.startRiding(m,true); p.moveTo(m.position()); p.setYRot(0); p.setXRot(0);
-        var vein = BlockPos.containing(p.getEyePosition()).south(3);
-        for(int i=0;i<4;i++) h.getLevel().setBlockAndUpdate(vein.south(i),Blocks.DIAMOND_ORE.defaultBlockState());
-        m.tickCount+=10;
-        m.input(p,BestMechEntity.INPUT_PRIMARY);
-        var end = new CompoundTag(); m.addAdditionalSaveData(end);
-        var drops = new net.minecraft.world.SimpleContainer(18);
-        drops.fromTag(end.getList("Hold",10),h.getLevel().registryAccess());
-        h.assertTrue(end.getInt("Energy")==1000 && drops.countItem(Items.DIAMOND)>=2 && h.getLevel().getBlockState(vein.south(2)).is(Blocks.DIAMOND_ORE),"Fortune replaces silk and low charge stops chain");
+        save.putInt("Energy", 30000); m.loadState(save);
+        for (int t=0; t<IndustrialMech.SMELT_TICKS; t++) m.tick();
+        h.assertTrue(material.getItem().getCount() == 12 && m.cargo().getItem(26).is(Items.IRON_ORE), "Building stack persists and silk protects ores");
+        save.remove("AutoSmelt"); m.loadState(save);
+        h.assertTrue(!m.autoSmeltOn(), "Legacy saves must opt in to processing");
         p.stopRiding(); m.discard(); h.succeed();
     }
 
@@ -244,13 +218,56 @@ public final class BestMechCarryGameTests {
     }
 
     @GameTest(template = "combat_arena")
-    public static void tandemOwnerAndCrew(GameTestHelper h) {
+    public static void industrialSmelterResume(GameTestHelper h) {
+        var m = BestMechs.INDUSTRIAL.get().create(h.getLevel());
+        m.setPos(h.absolutePos(new BlockPos(3,1,3)).getCenter());
+        h.getLevel().addFreshEntity(m);
+        var state = new CompoundTag();
+        state.putInt("Energy", IndustrialMech.SMELT_COST);
+        state.putBoolean("AutoSmelt", true);
+        m.loadState(state);
+        for (int i=1; i<IndustrialMech.HOLD_SIZE; i++) m.cargo().setItem(i, new ItemStack(Items.DIRT, 64));
+        m.cargo().setItem(0, new ItemStack(Items.RAW_IRON, 2));
+        m.tick();
+        h.assertTrue(m.smeltProgress() == 0, "Blocked output must not consume input");
+        m.cargo().removeItem(0, 1);
+        for (int i=0; i<10; i++) m.tick();
+        m.loadState(m.stateTag());
+        for (int i=10; i<IndustrialMech.SMELT_TICKS; i++) m.tick();
+        h.assertTrue(m.energy() == 0 && m.cargo().getItem(0).is(Items.IRON_INGOT), "Resume in freed input slot with exact cost");
+        m.discard(); h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void industrialMagnetAndScan(GameTestHelper h) {
+        var m = BestMechs.INDUSTRIAL.get().create(h.getLevel());
+        m.setPos(h.absolutePos(new BlockPos(3,1,3)).getCenter());
+        h.getLevel().addFreshEntity(m);
+        var state = new CompoundTag();
+        state.putInt("Energy", IndustrialMech.SCAN_COST * 2);
+        m.loadState(state);
+        var p = rider(h); p.setPos(m.position()); p.startRiding(m);
+        var drop = new net.minecraft.world.entity.item.ItemEntity(h.getLevel(), m.getX(), m.getY(), m.getZ(), new ItemStack(Items.DIAMOND));
+        drop.setTarget(UUID.randomUUID()); drop.setNoPickUpDelay();
+        h.getLevel().addFreshEntity(drop);
+        m.tickCount = 4; m.tick();
+        h.assertTrue(drop.isAlive() && m.cargo().isEmpty(), "Magnet respects reserved drops");
+        drop.setTarget(p.getUUID()); m.tickCount = 8; m.tick();
+        h.assertTrue(drop.isRemoved() && m.cargo().countItem(Items.DIAMOND) == 1, "Pilot may collect reserved item");
+        h.assertTrue(m.triggerSonar(p) && !m.triggerSonar(p), "Only one sonar operation during cooldown");
+        for (int i=0; i<8; i++) m.tick();
+        h.assertTrue(m.energy() == IndustrialMech.SCAN_COST, "One charge per scan");
+        p.stopRiding(); m.discard(); h.succeed();
+    }
+
+    @GameTest(template = "combat_arena")
+    public static void industrialOwnerAndTerminal(GameTestHelper h) {
         var unit = BestMechs.INDUSTRIAL.get().create(h.getLevel());
         var owner = rider(h); var other = rider(h);
         unit.setPos(h.absolutePos(new BlockPos(3,1,3)).getCenter());
         h.getLevel().addFreshEntity(unit);
         owner.setPos(unit.position()); other.setPos(unit.position());
-        h.assertTrue(owner.startRiding(unit,true) && !other.startRiding(unit,true), "Single-pilot cockpit rejects second rider");
+        h.assertTrue(owner.startRiding(unit) && !other.startRiding(unit), "Single-pilot cockpit rejects second rider");
         var menu = new cn.starfall.blueprint.HarvestMenu(11, owner.getInventory(), unit);
         owner.containerMenu = menu;
         h.assertTrue(menu.value(6) == 1 && menu.stillValid(owner), "Owner can configure terminal");
@@ -258,7 +275,13 @@ public final class BestMechCarryGameTests {
         h.assertTrue(menu.clickMenuButton(owner, 3) && menu.value(0) == 1 && menu.clickMenuButton(owner, 3) && menu.value(0) == 2, "Vein mining toggles freely without late-game unlock");
         h.assertTrue(menu.clickMenuButton(owner, 5) && !unit.autoSmeltOn() && menu.clickMenuButton(owner, 5) && unit.autoSmeltOn(), "Auto-smelt toggles cleanly");
         h.assertTrue(menu.clickMenuButton(owner, 6) && unit.headlampOn(), "Headlamp toggles cleanly");
+        h.assertTrue(menu.clickMenuButton(owner, 8) && menu.value(10) == 0, "Magnet disabled");
+        for (int i=0; i<36; i++) owner.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+        h.assertTrue(!unit.pack(owner) && owner.getVehicle() == unit && !unit.isRemoved(), "Full pack keeps pilot on board");
+        owner.getAbilities().instabuild = true;
+        h.assertTrue(owner.hasInfiniteMaterials() && !unit.pack(owner) && owner.getVehicle() == unit && !unit.isRemoved(), "Creative inventory cannot void packed cargo");
         owner.stopRiding();
+        h.assertTrue(!other.startRiding(unit) && !unit.pack(other), "No takeover after dismount");
         unit.discard();
         h.succeed();
     }
@@ -286,7 +309,12 @@ public final class BestMechCarryGameTests {
         var from=f.mech.position().add(0,1,-3); var to=from.add(0,0,10);
         var other=rider(h); other.setPos(from);
         h.assertTrue(f.mech.shielding(),"Shield activates once weapon item is mounted");
+        h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to), "Pilot-only by default");
+        f.mech.togglePublicShield();
         h.assertTrue(cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to),"Other player shoots through shield when friendly fire is off");
+        f.mech.togglePublicShield();
+        h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to), "Second click returns to pilot only");
+        f.mech.togglePublicShield();
         f.mech.combatSystems().setFriendlyFire(true);
         h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to),"Other player blocked when friendly fire is on");
         h.assertTrue(cn.starfall.blueprint.ShieldFire.passes(f.mech,f.pilot,from,to),"Pilot retains outbound fire");
@@ -294,15 +322,16 @@ public final class BestMechCarryGameTests {
     }
 
     @GameTest(template = "combat_arena")
-    public static void alliedArrowCrossesOnlyOutwards(GameTestHelper h) {
+    public static void publicShieldAllowsOnlyOutboundArrows(GameTestHelper h) {
         var f=fixture(h);
         f.mech.rack().setItem(BestMechEntity.RACK_SHIELD, CatalogueContent.stack(BestMechCombatSystems.SHIELD, 1));
         f.mech.selectGear(f.pilot,2,BestPilotLayout.SHIELD);
         var ally=rider(h);
+        f.mech.togglePublicShield();
         var from=f.mech.position().add(0,1,-3);
         var to=from.add(0,0,10);
         ally.setPos(from);
-        h.assertTrue(cn.starfall.blueprint.ShieldFire.passes(f.pilot,ally,from,to),"Crew does not intercept allied fire");
+        h.assertTrue(cn.starfall.blueprint.ShieldFire.passes(f.pilot,ally,from,to),"Public access allows outbound player fire");
         h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,ally,to,from),"No inbound exemption");
         h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,f.target,from,to),"Hostile shots still collide");
         var arrow=EntityType.ARROW.create(h.getLevel());
@@ -445,8 +474,10 @@ public final class BestMechCarryGameTests {
         h.getLevel().addFreshEntity(m);
         var a = rider(h);
         a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL));
+        var charge = new CompoundTag(); charge.putInt("Energy", 320000); charge.putBoolean("AutoSmelt", true);
+        m.loadState(charge);
         m.mobInteract(a, net.minecraft.world.InteractionHand.MAIN_HAND);
-        h.assertTrue(a.startRiding(m) && m.getControllingPassenger() == a && m.getBbWidth() < 2 && m.getBbHeight() < 3, "Two-wide tunnel chassis and pilot");
+        h.assertTrue(a.getVehicle() == m && m.getControllingPassenger() == a && m.getBbWidth() < 2 && m.getBbHeight() < 3, "Two-wide tunnel chassis and pilot");
         var block = pos.offset(0,2,2);
         h.getLevel().setBlockAndUpdate(block,net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
         m.input(a, BestMechEntity.INPUT_PRIMARY);

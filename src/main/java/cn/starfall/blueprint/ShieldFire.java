@@ -17,7 +17,7 @@ public final class ShieldFire {
         if (shooter instanceof BestMechEntity mech) shooter = mech.getControllingPassenger();
         if (shooter == null || shooter.isSpectator()) return false;
         boolean friendlyFire = shield.level().isClientSide ? shield.friendlyFireSynced() : shield.combatSystems().friendlyFire();
-        if (shooter != pilot && (!(shooter instanceof Player) || friendlyFire)) return false;
+        if (shooter != pilot && (!(shooter instanceof Player) || friendlyFire || !shield.allowsOtherShooters())) return false;
         Vec3 forward = Vec3.directionFromRotation(0, shield.getYRot());
         double front = shield.getBbWidth() * 1.22;
         return to.subtract(from).dot(forward) > 1e-5 && from.subtract(shield.position()).dot(forward) < front

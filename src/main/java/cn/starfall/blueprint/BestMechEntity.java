@@ -87,6 +87,9 @@ public final class BestMechEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> SHIELD_ENABLED = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> SHIELD_CHARGE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SHIELD_PULSE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> PUBLIC_SHIELD = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
+    public boolean allowsOtherShooters() { return entityData.get(PUBLIC_SHIELD); }
+    public void togglePublicShield() { entityData.set(PUBLIC_SHIELD, !allowsOtherShooters()); }
     private static final EntityDataAccessor<Integer> SHIELD_HIT = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> REPAIR_BEAMING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<org.joml.Vector3f> REPAIR_END = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.VECTOR3);
@@ -188,6 +191,7 @@ public final class BestMechEntity extends PathfinderMob {
         builder.define(SHIELD_ENABLED, true);
         builder.define(SHIELD_CHARGE, 0);
         builder.define(SHIELD_PULSE, 0);
+        builder.define(PUBLIC_SHIELD, false);
         builder.define(SHIELD_HIT, 0);
         builder.define(REPAIR_TARGET, -1);
         builder.define(TUBES, 0);
@@ -1253,6 +1257,7 @@ public final class BestMechEntity extends PathfinderMob {
             entry.put("Item", cargo.getItem(i).save(registryAccess())); items.add(entry);
         }
         tag.put("Cargo", items);
+        tag.putBoolean("PublicShield", allowsOtherShooters());
         tag.putBoolean("UnifiedCollector",true);
         tag.putUUID("MechId",mechId);
         if(engineeringSource!=null) tag.putUUID("EngineeringSource",engineeringSource);
@@ -1295,6 +1300,7 @@ public final class BestMechEntity extends PathfinderMob {
             // Only active cargo cells belong to this configured platform.
             if(slot >= 0 && slot < cargoSlots() && !(stack.getItem() instanceof BestMechItem)) cargo.setItem(slot, stack);
         }
+        entityData.set(PUBLIC_SHIELD, tag.getBoolean("PublicShield"));
         migrateCollector(!tag.getBoolean("UnifiedCollector"));
         entityData.set(HEAT, Math.clamp(tag.getInt("Heat"), 0, MAX_HEAT)); entityData.set(WEAR, Math.clamp(tag.getInt("Wear"), 0, MAX_WEAR));
         entityData.set(ISOLATED, false); entityData.set(LOCKED, tag.getBoolean("ThermalLock") || heat() >= MAX_HEAT);

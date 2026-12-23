@@ -39,7 +39,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     private static final String[] DRONE_SHORT = {"攻击", "防御", "维护", "治疗"};
     private float previewYaw = 32f;
     private boolean draggingPreview, packing, lastRackMode, settings;
-    private HangarIcon friendly, terrain, hudStyle, collector;
+    private HangarIcon shieldAccess, friendly, terrain, hudStyle, collector;
     private final HangarIcon[] droneToggles = new HangarIcon[4];
     static boolean renderingPreview;
     private int editing = -1;
@@ -70,6 +70,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         lastRackMode = menu.rackMode();
         java.util.Arrays.fill(choices, null);
         if (settings) {
+            shieldAccess=button(118,32,94,SHIELD,"",()->send(BestMechLoadoutMenu.ACTION_SHIELD_ACCESS));
             friendly=button(216,32,64,TARGET,"友伤",()->send(BestMechLoadoutMenu.ACTION_FRIENDLY));
             terrain=button(216,58,64,BLAST,"地形",()->send(BestMechLoadoutMenu.ACTION_TERRAIN));
             hudStyle=button(216,84,64,GAUGE,BestPilotBar.styleLabel(),()->BestPilotBar.cycleStyle());
@@ -290,6 +291,9 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             frame(g,font,x+14,y+10,276,216,"BEST   /   终端设置");
             boolean access=mech.getControllingPassenger()==null || mech.getControllingPassenger()==minecraft.player;
             friendly.active=terrain.active=access;
+            shieldAccess.active=access && !mech.friendlyFireSynced();
+            shieldAccess.setMessage(Component.translatable(!mech.friendlyFireSynced() && mech.allowsOtherShooters() ? "rill.shield_all" : "rill.shield_pilot"));
+            shieldAccess.hint(Component.translatable("rill.shield_hint"));
             friendly.selected=mech.friendlyFireSynced();
             terrain.selected=mech.terrainDamageSynced();
             friendly.accent=terrain.accent=AMBER;
@@ -309,7 +313,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
                 droneToggles[i].hint(Component.literal(DRONE_NAMES[i] + "（当前挂载 " + installed + " 架）· 点击切换启停"));
             }
             g.drawString(font,"友军伤害",x+24,y+32,WHITE,false);
-            g.drawString(font,"含玩家、宠物、中立生物与盾后穿射控制",x+24,y+43,MUTED,false);
+            g.drawString(font,"开启时仅驾驶员穿盾",x+24,y+43,MUTED,false);
             StarfallUi.divider(g,x+24,y+54,256);
             g.drawString(font,"地形破坏",x+24,y+58,WHITE,false);
             g.drawString(font,"允许爆破弹与重型轨道炮破坏方块",x+24,y+69,MUTED,false);

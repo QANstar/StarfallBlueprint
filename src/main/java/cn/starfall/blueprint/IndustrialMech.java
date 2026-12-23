@@ -2,7 +2,6 @@ package cn.starfall.blueprint;
 
 import java.util.*;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -36,17 +35,15 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Early-game Best Engineering compact pioneer walker ("溪流" 拓荒轻型机甲).
  * Designed specifically to accelerate early-game survival: 1x2 tunnel clearance, built-in ore/tree vein mining,
- * on-board auto-smelter, 16-block ore sonar pulse, magnetic 27-slot cargo hold, headlamp, and lossless pack-up.
+ * on-board auto-smelter, 20-block ore sonar pulse, magnetic 27-slot cargo hold, headlamp, and lossless pack-up.
  */
 public final class IndustrialMech extends PathfinderMob {
     public static final int MODE_MINE = 0, MODE_SCAN = 1, MODE_DEFEND = 2;
@@ -71,10 +68,17 @@ public final class IndustrialMech extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> PLACE_BLOCK_MODE = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.BOOLEAN);
 
     private static final int MOVE_COST = 80;
-    public static final int WORK_COST = 600, SMELT_COST = 400, SCAN_COST = 1200, CAPACITY = 3_200_000;
+    public static final int WORK_COST = 600, CHAIN_COST = 900, SMELT_COST = 1200, SCAN_COST = 5000, CAPACITY = 3_200_000;
     public static final int SMELT_TICKS = 24, HOLD_SIZE = 27;
     private static final String ITEM_STATE = "IndustrialMechState";
 
+    private static final EntityDataAccessor<Integer> CARGO_USED = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<ItemStack> BUILD_STACK = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.ITEM_STACK);
+    final SimpleContainer building = new SimpleContainer(1);
+    boolean magnet = true, rawOnly;
+    public int cargoUsed() { return entityData.get(CARGO_USED); }
+    public ItemStack buildStack() { return entityData.get(BUILD_STACK); }
+    int reserveHeat() { return reserve; }
     final SimpleContainer supply = new SimpleContainer(1);
     final SimpleContainer optics = new SimpleContainer(2); // 0 = drill/phase arm or pickaxe, 1 = enchantment book
     private final SimpleContainer hold = new SimpleContainer(HOLD_SIZE) {
@@ -95,6 +99,13 @@ public final class IndustrialMech extends PathfinderMob {
         super(type, level);
         setNoAi(true);
         setPersistenceRequired();
+        hold.addListener(c -> {
+            smeltDirty = true;
+            int used = 0;
+            for (int i = 0; i < HOLD_SIZE; i++) if (!hold.getItem(i).isEmpty()) used++;
+            entityData.set(CARGO_USED, used);
+        });
+        optics.addListener(c -> smeltDirty = true);
         setHealth(getMaxHealth());
     }
 
@@ -109,6 +120,8 @@ public final class IndustrialMech extends PathfinderMob {
         data.define(DIG_PROGRESS, 0);
         data.define(ENERGY, 0);
         data.define(HEADLAMP, false);
+        data.define(CARGO_USED, 0);
+        data.define(BUILD_STACK, ItemStack.EMPTY);
         data.define(AUTO_SMELT, true);
         data.define(SMELT_PROGRESS, 0);
         data.define(SCAN_PULSE, 0);
@@ -150,7 +163,7 @@ public final class IndustrialMech extends PathfinderMob {
         boolean next = !placeBlockMode();
         entityData.set(PLACE_BLOCK_MODE, next);
         level().playSound(null, blockPosition(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.7f, next ? 1.35f : 0.95f);
-        player.displayClientMessage(Component.literal(next ? "右键放置模式：方块" : "右键放置模式：火把"), true);
+        player.displayClientMessage(Component.translatable(next ? "rill.blocks" : "rill.torches"), true);
         return true;
     }
     public boolean canPreviewMine(BlockState state) {
@@ -194,14 +207,14 @@ public final class IndustrialMech extends PathfinderMob {
             BlockState source = level().getBlockState(center);
             var out = new ArrayList<BlockPos>();
             out.add(center);
-            MechHarvest.chain(level(), center, source, Math.min(24, chainLimit()), () -> true, pos -> { out.add(pos); return true; });
+            MechHarvest.chain(level(), center, source, tierSynced() >= ToolTierUpgrades.DIAMOND ? 36 : 20, () -> true, pos -> { out.add(pos); return true; });
             return out;
         }
         int s = Math.max(1, spanSynced());
         return s <= 1 ? List.of(center) : MechHarvest.plane(player, hit, s, s);
     }
     public SimpleContainer cargo() { return hold; }
-    boolean manages(Player player) { return proprietor == null || player.getUUID().equals(proprietor) || player.hasPermissions(2); }
+    boolean manages(Player player) { return proprietor != null && (player.getUUID().equals(proprietor) || player.hasPermissions(2)); }
 
     public int toolTier() {
         ItemStack tool = optics.getItem(0);
@@ -227,7 +240,7 @@ public final class IndustrialMech extends PathfinderMob {
     public static boolean acceptsPower(ItemStack stack) {
         if (stack.isEmpty()) return false;
         var port = stack.getCapability(Capabilities.EnergyStorage.ITEM);
-        return port != null ? port.canExtract() : GeneratorFuel.isFuel(stack);
+        return port != null ? port.canExtract() : !stack.isDamageableItem() && !stack.isEnchanted() && GeneratorFuel.isFuel(stack);
     }
 
     public void selectMode(Player player, int next) {
@@ -242,6 +255,11 @@ public final class IndustrialMech extends PathfinderMob {
         entityData.set(HEADLAMP, next);
         level().playSound(null, blockPosition(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.7f, next ? 1.4f : 0.9f);
         return true;
+    }
+
+    void toggleRawOnly() {
+        rawOnly = !rawOnly;
+        smeltDirty = true;
     }
 
     public boolean toggleAutoSmelt(Player player) {
@@ -264,6 +282,13 @@ public final class IndustrialMech extends PathfinderMob {
         tag.putInt("Energy", energy());
         tag.putInt("GeneratorReserve", reserve);
         tag.put("Supply", supply.getItem(0).saveOptional(registryAccess()));
+        tag.put("Building", building.getItem(0).saveOptional(registryAccess()));
+        tag.putBoolean("Magnet", magnet);
+        tag.putBoolean("RawOnly", rawOnly);
+        if (smeltTicks > 0 && smeltSlot >= 0 && ItemStack.isSameItemSameComponents(smeltInput, hold.getItem(smeltSlot))) {
+            tag.putInt("SmeltSlot", smeltSlot);
+            tag.putInt("SmeltTicks", smeltTicks);
+        }
         tag.putInt("ChainMode", chainMode);
         tag.putInt("Span", span);
         tag.putInt("Mode", mode());
@@ -289,6 +314,9 @@ public final class IndustrialMech extends PathfinderMob {
         setEnergy(tag.contains("Energy") ? tag.getInt("Energy") : Math.clamp(tag.getInt("Fuel"), 0, 16_000) * 200);
         reserve = Math.max(0, tag.getInt("GeneratorReserve"));
         supply.setItem(0, ItemStack.parseOptional(registryAccess(), tag.getCompound("Supply")));
+        building.setItem(0, ItemStack.parseOptional(registryAccess(), tag.getCompound("Building")));
+        magnet = !tag.contains("Magnet") || tag.getBoolean("Magnet");
+        rawOnly = tag.getBoolean("RawOnly");
         chainMode = tag.contains("ChainMode") ? Math.clamp(tag.getInt("ChainMode"), 1, 2) : MechHarvest.ON;
         optics.setItem(0, ItemStack.parseOptional(registryAccess(), tag.getCompound("Arm")));
         optics.setItem(1, ItemStack.parseOptional(registryAccess(), tag.getCompound("Book")));
@@ -299,7 +327,7 @@ public final class IndustrialMech extends PathfinderMob {
         entityData.set(TIER_SYNC, toolTier());
         entityData.set(MODE, Math.clamp(tag.getInt("Mode"), MODE_MINE, MODE_DEFEND));
         entityData.set(HEADLAMP, tag.getBoolean("Headlamp"));
-        entityData.set(AUTO_SMELT, !tag.contains("AutoSmelt") || tag.getBoolean("AutoSmelt"));
+        entityData.set(AUTO_SMELT, tag.getBoolean("AutoSmelt"));
         entityData.set(PLACE_BLOCK_MODE, tag.getBoolean("PlaceBlockMode"));
         if (tag.contains("Health")) setHealth(Math.clamp(tag.getFloat("Health"), 1f, getMaxHealth()));
         hold.clearContent();
@@ -310,6 +338,12 @@ public final class IndustrialMech extends PathfinderMob {
             if (slot >= 0 && slot < hold.getContainerSize())
                 hold.setItem(slot, ItemStack.parseOptional(registryAccess(), entry));
         }
+        smeltDirty = true;
+        smeltSlot = tag.contains("SmeltSlot") ? tag.getInt("SmeltSlot") : -1;
+        if (smeltSlot < 0 || smeltSlot >= HOLD_SIZE) smeltSlot = -1;
+        smeltInput = smeltSlot < 0 ? ItemStack.EMPTY : hold.getItem(smeltSlot).copyWithCount(1);
+        smeltTicks = smeltInput.isEmpty() ? 0 : Math.clamp(tag.getInt("SmeltTicks"), 0, SMELT_TICKS - 1);
+        entityData.set(SMELT_PROGRESS, smeltTicks * 100 / SMELT_TICKS);
     }
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
@@ -324,18 +358,21 @@ public final class IndustrialMech extends PathfinderMob {
 
     /** Losslessly pack the light mech (energy, cargo, tools, settings) back into an inventory item. */
     public boolean pack(Player player) {
-        if (level().isClientSide || !isAlive() || isRemoved() || !manages(player)) return false;
+        if (level().isClientSide || !isAlive() || isRemoved() || !manages(player) || player.isSpectator()
+                || player.level() != level() || player.distanceToSqr(this) > 64 || !level().mayInteract(player, blockPosition())) return false;
         if (isVehicle() && getControllingPassenger() != player) return false;
-        resetDig();
-        if (player.getVehicle() == this) player.stopRiding();
+        int free = player.getInventory().getFreeSlot();
         ItemStack packed = CatalogueContent.stack("best_industrial_mech", 1);
         CompoundTag state = stateTag();
         CustomData.update(DataComponents.CUSTOM_DATA, packed, root -> root.put(ITEM_STATE, state));
-        if (!player.getInventory().add(packed)) {
+        if (free < 0) {
             player.displayClientMessage(Component.translatable("message.starfall_blueprint.light_pack_full"), true);
             return false;
         }
+        player.getInventory().setItem(free, packed);
         player.getInventory().setChanged();
+        resetDig();
+        if (player.getVehicle() == this) player.stopRiding();
         level().playSound(null, blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.PLAYERS, 0.9f, 1.3f);
         discard();
         return true;
@@ -346,6 +383,7 @@ public final class IndustrialMech extends PathfinderMob {
         Containers.dropContents(level(), this, hold);
         Containers.dropContents(level(), this, optics);
         Containers.dropContents(level(), this, supply);
+        Containers.dropContents(level(), this, building);
     }
 
     @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
@@ -357,7 +395,7 @@ public final class IndustrialMech extends PathfinderMob {
     }
 
     @Override protected boolean canAddPassenger(Entity e) {
-        return e instanceof Player p && getPassengers().isEmpty() && (level().isClientSide || manages(p));
+        return e instanceof Player p && getPassengers().isEmpty() && !p.isSpectator() && (level().isClientSide || proprietor == null || manages(p));
     }
 
     @Override protected void addPassenger(Entity e) {
@@ -368,6 +406,7 @@ public final class IndustrialMech extends PathfinderMob {
     @Override protected void removePassenger(Entity e) {
         if (!level().isClientSide) {
             resetDig();
+            sonar = null;
             pilotInput = 0;
             lastInputTick = Integer.MIN_VALUE;
             prevRight = false;
@@ -507,6 +546,7 @@ public final class IndustrialMech extends PathfinderMob {
         if (!isAlive()) { resetDig(); return; }
         if (actionCooldown > 0) actionCooldown--;
         if (sonarCooldown > 0) sonarCooldown--;
+        if (sonar != null && (!(getControllingPassenger() instanceof ServerPlayer pilot) || sonar.step(pilot))) sonar = null;
         if (shockCooldown > 0) shockCooldown--;
         if (jumpCooldown > 0) jumpCooldown--;
         int pulse = entityData.get(SCAN_PULSE);
@@ -521,6 +561,7 @@ public final class IndustrialMech extends PathfinderMob {
 
         tickPower();
         tickAutoSmelt();
+        if (!ItemStack.matches(buildStack(), building.getItem(0))) entityData.set(BUILD_STACK, building.getItem(0).copy());
         tickPilotAssist();
 
         int cd = mode() == MODE_SCAN ? sonarCooldown : mode() == MODE_DEFEND ? Math.max(actionCooldown, shockCooldown) : actionCooldown;
@@ -544,6 +585,7 @@ public final class IndustrialMech extends PathfinderMob {
                 if (amount > 0) { setEnergy(energy() + amount); supply.setChanged(); }
                 return;
             }
+            if (stack.isDamageableItem() || stack.isEnchanted()) return;
             ItemStack unit = stack.copyWithCount(1);
             int heat = GeneratorFuel.heat(unit);
             if (heat <= 0) return;
@@ -558,48 +600,58 @@ public final class IndustrialMech extends PathfinderMob {
         setEnergy(energy() + generated);
     }
 
-    /** On-board early-game smelter: passively smelts raw ores, sand, clay, logs & stone in cargo into finished materials. */
+    private boolean smeltDirty = true;
+    private int smeltSlot = -1;
+    private ItemStack smeltInput = ItemStack.EMPTY;
+
     private void tickAutoSmelt() {
-        if (!autoSmeltOn() || energy() < SMELT_COST) {
-            if (smeltTicks != 0) { smeltTicks = 0; entityData.set(SMELT_PROGRESS, 0); }
-            return;
+        if (!autoSmeltOn()) return;
+        // Recheck idle inventories periodically for data pack reloads, not every tick.
+        if (smeltDirty || (smeltSlot < 0 && tickCount % 100 == 0)) {
+            smeltDirty = false;
+            int slot = findSmeltableSlot();
+            if (slot < 0 || slot != smeltSlot || !ItemStack.isSameItemSameComponents(smeltInput, hold.getItem(slot))) smeltTicks = 0;
+            smeltSlot = slot;
+            smeltInput = slot < 0 ? ItemStack.EMPTY : hold.getItem(slot).copyWithCount(1);
+            entityData.set(SMELT_PROGRESS, smeltTicks * 100 / SMELT_TICKS);
         }
-        int slot = findSmeltableSlot();
-        if (slot < 0) {
-            if (smeltTicks != 0) { smeltTicks = 0; entityData.set(SMELT_PROGRESS, 0); }
-            return;
-        }
+        if (smeltSlot < 0 || energy() < SMELT_COST) return;
         if (++smeltTicks >= SMELT_TICKS) {
-            ItemStack input = hold.getItem(slot);
-            var recipe = level().getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(input.copyWithCount(1)), level());
-            if (recipe.isPresent()) {
-                ItemStack out = recipe.get().value().assemble(new SingleRecipeInput(input.copyWithCount(1)), registryAccess());
-                if (!out.isEmpty() && canFitInHold(out)) {
-                    input.shrink(1);
-                    insertHold(out);
-                    hold.setChanged();
-                    setEnergy(energy() - SMELT_COST);
-                    if (level() instanceof ServerLevel server) {
-                        server.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.45, getZ(), 2, 0.25, 0.15, 0.25, 0.02);
-                    }
-                }
+            ItemStack input = hold.getItem(smeltSlot);
+            ItemStack output = smeltResult(smeltSlot);
+            if (!output.isEmpty() && ItemStack.isSameItemSameComponents(input, smeltInput)) {
+                input.shrink(1);
+                insertHold(output);
+                setEnergy(energy() - SMELT_COST);
+                if (level() instanceof ServerLevel server)
+                    server.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.45, getZ(), 2, 0.25, 0.15, 0.25, 0.02);
             }
+            smeltDirty = true;
             smeltTicks = 0;
         }
         entityData.set(SMELT_PROGRESS, smeltTicks * 100 / SMELT_TICKS);
     }
 
     private int findSmeltableSlot() {
-        for (int i = 0; i < hold.getContainerSize(); i++) {
-            ItemStack s = hold.getItem(i);
-            if (s.isEmpty() || !isEarlySmeltInput(s)) continue;
-            var recipe = level().getRecipeManager().getRecipeFor(RecipeType.SMELTING, new SingleRecipeInput(s.copyWithCount(1)), level());
-            if (recipe.isPresent()) {
-                ItemStack out = recipe.get().value().assemble(new SingleRecipeInput(s.copyWithCount(1)), registryAccess());
-                if (!out.isEmpty() && canFitInHold(out)) return i;
-            }
-        }
+        if (smeltSlot >= 0 && !smeltResult(smeltSlot).isEmpty()) return smeltSlot;
+        for (int i = 0; i < HOLD_SIZE; i++) if (i != smeltSlot && !smeltResult(i).isEmpty()) return i;
         return -1;
+    }
+
+    private ItemStack smeltResult(int slot) {
+        ItemStack stack = hold.getItem(slot);
+        if (stack.isEmpty() || !isEarlySmeltInput(stack)) return ItemStack.EMPTY;
+        if (rawOnly && !stack.is(Tags.Items.RAW_MATERIALS)) return ItemStack.EMPTY;
+        if (stack.is(Tags.Items.ORES) || BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().endsWith("_ore")) {
+            var silk = registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH);
+            if (optics.getItem(1).getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY).getLevel(silk) > 0
+                    || optics.getItem(0).getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).getLevel(silk) > 0) return ItemStack.EMPTY;
+        }
+        var input = new SingleRecipeInput(stack.copyWithCount(1));
+        var recipe = level().getRecipeManager().getRecipeFor(RecipeType.SMELTING, input, level());
+        if (recipe.isEmpty()) return ItemStack.EMPTY;
+        ItemStack out = recipe.get().value().assemble(input, registryAccess());
+        return !out.isEmpty() && canFitInHold(out, slot) ? out : ItemStack.EMPTY;
     }
 
     private static boolean isEarlySmeltInput(ItemStack s) {
@@ -610,15 +662,14 @@ public final class IndustrialMech extends PathfinderMob {
         return id.getNamespace().equals(StarfallBlueprint.ID) && (id.getPath().endsWith("_ore") || id.getPath().equals("mixed_steel_billet"));
     }
 
-    private boolean canFitInHold(ItemStack stack) {
+    private boolean canFitInHold(ItemStack stack, int consumed) {
         int remaining = stack.getCount();
         for (int i = 0; i < hold.getContainerSize(); i++) {
             ItemStack s = hold.getItem(i);
-            if (s.isEmpty()) return true;
-            if (ItemStack.isSameItemSameComponents(s, stack)) {
-                remaining -= (s.getMaxStackSize() - s.getCount());
-                if (remaining <= 0) return true;
-            }
+            int count = s.getCount() - (i == consumed ? 1 : 0);
+            if (count <= 0) remaining -= stack.getMaxStackSize();
+            else if (ItemStack.isSameItemSameComponents(s, stack)) remaining -= s.getMaxStackSize() - count;
+            if (remaining <= 0) return true;
         }
         return false;
     }
@@ -660,7 +711,7 @@ public final class IndustrialMech extends PathfinderMob {
             if (!creative) setEnergy(energy() - 15);
         }
         // Passive gentle cargo magnet (radius 3.5 blocks) so mined drops never get left behind
-        if (tickCount % 4 == 0 && (creative || energy() >= 20)) {
+        if (magnet && tickCount % 4 == 0 && (creative || energy() >= 20)) {
             magnetPull(pilot, 3.5, false);
         }
         // Continuous action execution from held pilot inputs
@@ -689,7 +740,8 @@ public final class IndustrialMech extends PathfinderMob {
         if (p.isSpectator() || !level().mayInteract(p, blockPosition())) return InteractionResult.FAIL;
         ItemStack stack = p.getItemInHand(hand);
         if (p.isShiftKeyDown()) {
-            if (stack.isEmpty() && manages(p) && !isVehicle()) {
+            if (!manages(p)) return InteractionResult.FAIL;
+            if (stack.isEmpty() && !isVehicle()) {
                 return pack(p) ? InteractionResult.CONSUME : InteractionResult.FAIL;
             }
             HarvestMenu.open(p, this);
@@ -700,15 +752,7 @@ public final class IndustrialMech extends PathfinderMob {
             if (level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.4, getZ(), 8, 0.6, 0.5, 0.6, 0.05);
             }
-            p.displayClientMessage(Component.literal("机体修复：" + Math.round(getHealth()) + " / " + Math.round(getMaxHealth())), true);
-        } else if (GeneratorFuel.isFuel(stack) && stack.getCraftingRemainingItem().isEmpty()) {
-            int charge = GeneratorFuel.heat(stack.copyWithCount(1));
-            if (charge > 0 && energy() < CAPACITY) {
-                setEnergy(energy() + charge);
-                if (!p.isCreative()) stack.shrink(1);
-                level().playSound(null, blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.5f, 1.3f);
-            }
-            p.displayClientMessage(Component.literal("溪流电量：" + (energy() / 1000) + " / " + (CAPACITY / 1000) + " kXH"), true);
+            p.displayClientMessage(Component.translatable("rill.repaired", Math.round(getHealth()), Math.round(getMaxHealth())), true);
         } else if (!p.startRiding(this)) {
             return InteractionResult.FAIL;
         }
@@ -752,20 +796,22 @@ public final class IndustrialMech extends PathfinderMob {
         if (!p.mayBuild() || actionCooldown > 0) return;
         var hit = (BlockHitResult) p.pick(6.5, 1, false);
         if (hit.getType() != HitResult.Type.BLOCK) return;
-        BlockPos placePos = hit.getBlockPos().relative(hit.getDirection());
-        if (!level().hasChunkAt(placePos) || !level().mayInteract(p, placePos) || !Outpost.allows(level(), placePos)) return;
         boolean blockMode = placeBlockMode();
         ItemStack source = findUtilityStack(p, !blockMode);
         if (source.isEmpty()) {
             if (notifyEmpty) {
-                p.displayClientMessage(Component.literal(blockMode ? "货舱与背包中无可用方块（按 R 切换火把）" : "货舱与背包中无火把（按 R 切换方块）"), true);
+                p.displayClientMessage(Component.translatable(blockMode ? "rill.no_blocks" : "rill.no_torches"), true);
             }
             return;
         }
         if (!(source.getItem() instanceof BlockItem blockItem)) return;
         var ctx = new BlockPlaceContext(p, InteractionHand.MAIN_HAND, source.copyWithCount(1), hit);
+        BlockPos pos = ctx.getClickedPos();
+        if (!level().hasChunkAt(pos) || !level().mayInteract(p, pos) || !Outpost.allows(level(), pos)
+                || !p.mayUseItemAt(pos, hit.getDirection(), source)) return;
         if (blockItem.place(ctx).consumesAction()) {
             if (!p.isCreative()) source.shrink(1);
+            building.setChanged();
             hold.setChanged();
             p.getInventory().setChanged();
             actionCooldown = 4;
@@ -774,42 +820,23 @@ public final class IndustrialMech extends PathfinderMob {
     }
 
     private ItemStack findUtilityStack(Player p, boolean torch) {
-        if (!torch) {
-            // Prefer common bridging/building blocks first, then any safe solid block item.
-            ItemStack preferred = findMatching(p, true, false);
-            if (!preferred.isEmpty()) return preferred;
-            return findMatching(p, false, false);
-        }
-        return findMatching(p, true, true);
-    }
-
-    private ItemStack findMatching(Player p, boolean primaryOnly, boolean torch) {
-        for (int i = 0; i < hold.getContainerSize(); i++) {
-            ItemStack s = hold.getItem(i);
-            if (matchesUtility(s, torch, primaryOnly)) return s;
-        }
-        for (int i = 0; i < p.getInventory().items.size(); i++) {
-            ItemStack s = p.getInventory().items.get(i);
-            if (matchesUtility(s, torch, primaryOnly)) return s;
-        }
+        if (!torch) return building.getItem(0);
+        for (int i = 0; i < HOLD_SIZE; i++) if (isTorch(hold.getItem(i))) return hold.getItem(i);
+        for (ItemStack stack : p.getInventory().items) if (isTorch(stack)) return stack;
         return ItemStack.EMPTY;
     }
 
-    private static boolean matchesUtility(ItemStack s, boolean torch, boolean primaryOnly) {
-        if (s.isEmpty() || !(s.getItem() instanceof BlockItem blockItem)) return false;
-        if (torch) return s.is(Items.TORCH) || s.is(Items.SOUL_TORCH) || s.is(Items.REDSTONE_TORCH);
-        if (s.is(Items.COBBLESTONE) || s.is(Items.COBBLED_DEEPSLATE) || s.is(Items.DIRT) || s.is(Items.NETHERRACK)
-                || s.is(Items.STONE) || s.is(Items.DEEPSLATE) || s.is(Items.TUFF) || s.is(Items.SANDSTONE)
-                || s.is(Items.ANDESITE) || s.is(Items.DIORITE) || s.is(Items.GRANITE) || s.is(net.minecraft.tags.ItemTags.PLANKS)) {
-            return true;
-        }
-        if (primaryOnly) return false;
-        if (s.is(Items.TORCH) || s.is(Items.SOUL_TORCH) || s.is(Items.REDSTONE_TORCH) || s.is(Tags.Items.ORES)) return false;
-        BlockState def = blockItem.getBlock().defaultBlockState();
-        return !def.hasBlockEntity() && def.isSolid();
+    private static boolean isTorch(ItemStack stack) {
+        return stack.is(Items.TORCH) || stack.is(Items.SOUL_TORCH) || stack.is(Items.REDSTONE_TORCH);
     }
 
-    /** Mode 2 Left-Click / R key: 16-block geological ore sonar pulse highlighting Starfall & vanilla ores for 6s. */
+    static boolean acceptsBuilding(ItemStack stack) {
+        if (!(stack.getItem() instanceof BlockItem item) || isTorch(stack) || stack.is(Tags.Items.ORES)) return false;
+        BlockState state = item.getBlock().defaultBlockState();
+        return !state.hasBlockEntity() && state.isSolid();
+    }
+
+    private IndustrialSonar sonar;
     public boolean triggerSonar(Player player) {
         if (level().isClientSide || !(player instanceof ServerPlayer p) || getControllingPassenger() != p) return false;
         if (sonarCooldown > 0) return false;
@@ -818,28 +845,11 @@ public final class IndustrialMech extends PathfinderMob {
             return false;
         }
         if (!p.isCreative()) setEnergy(energy() - SCAN_COST);
-        sonarCooldown = 60;
+        sonarCooldown = 100;
         entityData.set(SCAN_PULSE, 20);
         triggerRightAction(12);
         BlockPos origin = blockPosition();
-        List<BlockPos> found = new ArrayList<>();
-        List<Integer> tiers = new ArrayList<>();
-        int starfallCount = 0;
-        int radius = 20;
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    if (dx * dx + dy * dy + dz * dz > radius * radius) continue;
-                    BlockPos pos = origin.offset(dx, dy, dz);
-                    if (!level().hasChunkAt(pos)) continue;
-                    int tier = oreTier(level().getBlockState(pos));
-                    if (tier < 0) continue;
-                    if (tier == 2) starfallCount++;
-                    if (found.size() < 240) { found.add(pos); tiers.add(tier); }
-                }
-            }
-        }
-        PacketDistributor.sendToPlayer(p, new BestMechNetworking.OrePulse(found, tiers));
+        sonar = new IndustrialSonar(origin);
         level().playSound(null, origin, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.9f, 1.55f);
         if (level() instanceof ServerLevel server) {
             for (int i = 0; i < 24; i++) {
@@ -847,32 +857,23 @@ public final class IndustrialMech extends PathfinderMob {
                 server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX() + Math.cos(a) * 1.6, getY() + 1.1, getZ() + Math.sin(a) * 1.6, 1, 0, 0, 0, 0.08);
             }
         }
-        p.displayClientMessage(found.isEmpty()
-                ? Component.translatable("message.starfall_blueprint.light_sonar_none")
-                : Component.translatable("message.starfall_blueprint.light_sonar_found", found.size(), starfallCount), true);
         return true;
-    }
-
-    private static int oreTier(BlockState state) {
-        if (state.isAir()) return -1;
-        var id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        if (id.getNamespace().equals(StarfallBlueprint.ID) && (id.getPath().endsWith("_ore") || id.getPath().contains("ore_meteor_phase"))) return 2;
-        if (state.is(BlockTags.DIAMOND_ORES) || state.is(BlockTags.EMERALD_ORES) || state.is(BlockTags.GOLD_ORES)
-                || state.is(BlockTags.REDSTONE_ORES) || state.is(BlockTags.LAPIS_ORES) || state.is(Blocks.ANCIENT_DEBRIS)) return 1;
-        if (state.is(Tags.Blocks.ORES) || state.is(BlockTags.IRON_ORES) || state.is(BlockTags.COPPER_ORES) || state.is(BlockTags.COAL_ORES)
-                || id.getPath().endsWith("_ore")) return 0;
-        return -1;
     }
 
     private int magnetPull(Player pilot, double radius, boolean pullXp) {
         int count = 0;
         AABB box = getBoundingBox().inflate(radius);
         for (ItemEntity item : level().getEntitiesOfClass(ItemEntity.class, box, e -> e.isAlive() && !e.hasPickUpDelay())) {
-            ItemStack left = insertHold(item.getItem());
+            if (item.getTarget() != null && !pilot.getUUID().equals(item.getTarget())) continue;
+            if (!hold.canAddItem(item.getItem())) continue;
+            if (net.neoforged.neoforge.event.EventHooks.fireItemPickupPre(item, pilot).canPickup().isFalse() || !item.isAlive()) continue;
+            ItemStack original = item.getItem().copy();
+            ItemStack left = insertHold(original);
             if (left.getCount() != item.getItem().getCount()) {
                 count++;
+                item.setItem(left);
+                net.neoforged.neoforge.event.EventHooks.fireItemPickupPost(item, pilot, original);
                 if (left.isEmpty()) item.discard();
-                else item.setItem(left);
             }
         }
         if (pullXp) {
@@ -1040,19 +1041,19 @@ public final class IndustrialMech extends PathfinderMob {
         digProgress = 0f;
         digSoundTicks = 0;
         entityData.set(DIG_PROGRESS, 0);
-        if (!harvest(p, center)) return;
+        if (!harvest(p, center, WORK_COST)) return;
         if (hasPhaseHarvester() && level() instanceof ServerLevel server) {
             emitPhaseBeam(server, hit.getLocation());
         }
         int size = Math.min(span, maxSpan());
         if (!p.isShiftKeyDown()) {
             if (chainMode == MechHarvest.ON && MechHarvest.chainable(source)) {
-                MechHarvest.chain(level(), center, source, chainLimit(), () -> p.isCreative() || energy() >= WORK_COST,
-                        pos -> harvest(p, pos));
+                MechHarvest.chain(level(), center, source, chainLimit(), () -> p.isCreative() || energy() >= CHAIN_COST,
+                        pos -> harvest(p, pos, CHAIN_COST));
             } else if (size > 1) {
                 for (BlockPos pos : MechHarvest.plane(p, hit, size, size)) {
                     if (!p.isCreative() && energy() < WORK_COST) break;
-                    if (!pos.equals(center)) harvest(p, pos.immutable());
+                    if (!pos.equals(center)) harvest(p, pos.immutable(), WORK_COST);
                 }
             }
         }
@@ -1078,7 +1079,7 @@ public final class IndustrialMech extends PathfinderMob {
         return base;
     }
 
-    private boolean harvest(ServerPlayer p, BlockPos pos) {
+    private boolean harvest(ServerPlayer p, BlockPos pos, int cost) {
         double reach = mineReach() + 1.5;
         if (!level().hasChunkAt(pos) || !level().getWorldBorder().isWithinBounds(pos)
                 || new AABB(pos).distanceToSqr(p.getEyePosition()) > reach * reach
@@ -1093,7 +1094,7 @@ public final class IndustrialMech extends PathfinderMob {
             p.setItemInHand(InteractionHand.MAIN_HAND, tool);
             if (!p.gameMode.destroyBlock(pos) || level().getBlockState(pos).equals(state)) return false;
         } finally { p.setItemInHand(InteractionHand.MAIN_HAND, held); }
-        if (!p.isCreative()) setEnergy(energy() - WORK_COST);
+        if (!p.isCreative()) setEnergy(energy() - cost);
         loot.collect(hold, hold.getContainerSize());
         return true;
     }
@@ -1131,6 +1132,7 @@ public final class IndustrialMech extends PathfinderMob {
             } else if (custom.contains(ITEM_STATE, 10)) {
                 mech.loadState(custom.getCompound(ITEM_STATE));
                 if (mech.proprietor == null) mech.proprietor = p.getUUID();
+                if (!mech.manages(p)) return InteractionResult.FAIL;
             } else {
                 mech.proprietor = p.getUUID();
                 // Freshly built pioneer mech ships with 25% starter charge so early-game players can drive immediately!
@@ -1144,6 +1146,8 @@ public final class IndustrialMech extends PathfinderMob {
             mech.entityData.set(CHAIN_SYNC, mech.chainMode == MechHarvest.ON);
             if (!world.addFreshEntity(mech)) return InteractionResult.FAIL;
             if (!p.isCreative()) stack.shrink(1);
+            // Creative use restores the original stack count. Replace the hand for a packed (non-template) unit.
+            else if (custom.contains(ITEM_STATE, 10)) p.setItemInHand(ctx.getHand(), stack.copyWithCount(stack.getCount() - 1));
             world.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.PLAYERS, 0.85f, 1.2f);
             return InteractionResult.CONSUME;
         }
@@ -1155,7 +1159,7 @@ public final class IndustrialMech extends PathfinderMob {
                 CompoundTag st = custom.getCompound(ITEM_STATE);
                 int e = st.getInt("Energy");
                 int items = st.getList("Hold", 10).size();
-                lines.add(Component.literal("电量 " + (e * 100 / CAPACITY) + "% · 货舱 " + items + "/" + HOLD_SIZE + " 格")
+                lines.add(Component.translatable("rill.packed", e * 100 / CAPACITY, items, HOLD_SIZE)
                         .withStyle(net.minecraft.ChatFormatting.AQUA));
             }
             lines.add(Component.translatable("item.starfall_blueprint.best_industrial_mech.guide").withStyle(net.minecraft.ChatFormatting.GRAY));

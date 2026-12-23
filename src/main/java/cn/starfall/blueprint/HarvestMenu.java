@@ -14,8 +14,9 @@ public final class HarvestMenu extends AbstractContainerMenu {
     public final boolean light;
     private final Entity unit;
     private final Player owner;
-    private final SimpleContainerData values = new SimpleContainerData(10);
+    private final SimpleContainerData values = new SimpleContainerData(14);
     private final int start;
+    public boolean settingsPage; // Client presentation only; never grants server access.
 
     private boolean manages() {
         if (owner.level().isClientSide) return value(6) != 0;
@@ -35,7 +36,7 @@ public final class HarvestMenu extends AbstractContainerMenu {
         if (unit == null || !unit.isAlive() || p.isSpectator() || !p.mayBuild() || p.level() != unit.level()
                 || p.distanceToSqr(unit) > 64 || !p.level().mayInteract(p, unit.blockPosition())
                 || (unit.isVehicle() && p.getVehicle() != unit)) return false;
-        return (unit instanceof IndustrialMech small && (small.manages(p) || p.getVehicle() == unit))
+        return (unit instanceof IndustrialMech small && small.manages(p))
                 || (unit instanceof BestMechEntity m && m.canEditHardware(p));
     }
 
@@ -56,19 +57,22 @@ public final class HarvestMenu extends AbstractContainerMenu {
             Container supply = client ? new SimpleContainer(1) : small.supply;
             Container cargo = client ? new SimpleContainer(IndustrialMech.HOLD_SIZE) : small.cargo();
             // Slot 0: Tool upgrade (Best drill arm OR vanilla/modded pickaxe)
-            addSlot(new Slot(tools, 0, 14, 30) {
+            addSlot(new Slot(tools, 0, 12, 30) {
+                public boolean isActive() { return !settingsPage; }
                 public boolean mayPickup(Player p) { return p == owner && manages(); }
                 public boolean mayPlace(ItemStack stack) { return manages() && IndustrialMech.acceptsUpgrade(stack); }
                 public int getMaxStackSize() { return 1; }
             });
             // Slot 1: Enchantment book (Fortune / Silk Touch)
-            addSlot(new Slot(tools, 1, 86, 30) {
+            addSlot(new Slot(tools, 1, 64, 30) {
+                public boolean isActive() { return !settingsPage; }
                 public boolean mayPickup(Player p) { return p == owner && manages(); }
                 public boolean mayPlace(ItemStack stack) { return manages() && MechHarvest.validBook(owner.level(), stack); }
                 public int getMaxStackSize() { return 1; }
             });
             // Slot 2: Universal fuel / FE battery supply
-            addSlot(new Slot(supply, 0, 158, 30) {
+            addSlot(new Slot(supply, 0, 116, 30) {
+                public boolean isActive() { return !settingsPage; }
                 public boolean mayPickup(Player p) { return p == owner && manages(); }
                 public boolean mayPlace(ItemStack stack) { return manages() && IndustrialMech.acceptsPower(stack); }
                 public int getMaxStackSize(ItemStack stack) {
@@ -76,7 +80,12 @@ public final class HarvestMenu extends AbstractContainerMenu {
                             || !stack.getCraftingRemainingItem().isEmpty() ? 1 : super.getMaxStackSize(stack);
                 }
             });
-            // Slots 3..29: 27-slot cargo hold (3 rows x 9)
+            addSlot(new Slot(client ? new SimpleContainer(1) : small.building, 0, 168, 30) {
+                public boolean isActive() { return !settingsPage; }
+                public boolean mayPickup(Player p) { return p == owner && manages(); }
+                public boolean mayPlace(ItemStack stack) { return manages() && IndustrialMech.acceptsBuilding(stack); }
+            });
+            // Cargo starts after the four dedicated slots.
             for (int i = 0; i < IndustrialMech.HOLD_SIZE; i++) {
                 addSlot(new Slot(cargo, i, 32 + (i % 9) * 18, 114 + (i / 9) * 18) {
                     public boolean mayPickup(Player p) { return p == owner && manages(); }
@@ -121,6 +130,10 @@ public final class HarvestMenu extends AbstractContainerMenu {
             values.set(7, m.autoSmeltOn() ? 1 : 0);
             values.set(8, m.headlampOn() ? 1 : 0);
             values.set(9, Math.round(m.getHealth()));
+            values.set(10, m.magnet ? 1 : 0);
+            values.set(11, m.rawOnly ? 1 : 0);
+            values.set(12, m.reserveHeat() & 65535);
+            values.set(13, m.reserveHeat() >>> 16);
         } else if (unit instanceof BestMechEntity m) {
             values.set(0, m.chainMode());
             values.set(1, m.digWidth());
@@ -144,6 +157,11 @@ public final class HarvestMenu extends AbstractContainerMenu {
                 case 3 -> m.chainMode = m.chainMode == MechHarvest.ON ? 1 : MechHarvest.ON;
                 case 5 -> m.toggleAutoSmelt(p);
                 case 6 -> m.toggleHeadlamp(p);
+                case 8 -> m.magnet = !m.magnet;
+                case 9 -> { m.toggleRawOnly(); }
+                case 10 -> {
+                    for (int i = 4; i < start; i++) quickMoveStack(p, i);
+                }
                 case 7 -> {
                     if (m.pack(p) && p instanceof ServerPlayer sp) sp.closeContainer();
                     return true;
@@ -196,10 +214,10 @@ public final class HarvestMenu extends AbstractContainerMenu {
         if (i < start) {
             moved = moveItemStackTo(stack, start, slots.size(), true);
         } else if (light) {
-            if (IndustrialMech.acceptsUpgrade(stack) && moveItemStackTo(stack, 0, 1, false)) moved = true;
-            else if (MechHarvest.validBook(owner.level(), stack) && moveItemStackTo(stack, 1, 2, false)) moved = true;
-            else if (IndustrialMech.acceptsPower(stack) && moveItemStackTo(stack, 2, 3, false)) moved = true;
-            else moved = moveItemStackTo(stack, 3, start, false);
+            if (IndustrialMech.acceptsUpgrade(stack)) moved = moveItemStackTo(stack, 0, 1, false);
+            else if (MechHarvest.validBook(owner.level(), stack)) moved = moveItemStackTo(stack, 1, 2, false);
+            else if (IndustrialMech.acceptsPower(stack)) moved = moveItemStackTo(stack, 2, 3, false);
+            else moved = moveItemStackTo(stack, 4, start, false);
         } else {
             moved = moveItemStackTo(stack, 0, start, false);
         }

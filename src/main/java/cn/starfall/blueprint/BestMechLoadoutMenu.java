@@ -26,7 +26,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public static final int ACTION_TRANSFER_CARGO = 2;
     public static final int ACTION_PACK_MECH = 3;
     public static final int ACTION_TOGGLE_RACK = 4;
-    public static final int ACTION_FRIENDLY = 5, ACTION_TERRAIN = 6;
+    public static final int ACTION_FRIENDLY = 5, ACTION_TERRAIN = 6, ACTION_SHIELD_ACCESS = 7;
     public static final int ACTION_DIG_WIDTH = 24, ACTION_DIG_LENGTH = 25;
     public static final int ACTION_UPGRADE_BASE = 10; // 10..18 toggle install/remove upgrade index 0..8
     public static final int ACTION_DRONE_BASE = 20;   // 20..23 toggle ATTACK/DEFENSE/MAINTENANCE/HEALING drones
@@ -258,7 +258,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
             HarvestMenu.open(player, mech);
             return true;
         }
-        if (action == ACTION_FRIENDLY || action == ACTION_TERRAIN || action == ACTION_DIG_WIDTH || action == ACTION_DIG_LENGTH) {
+        if (action == ACTION_SHIELD_ACCESS || action == ACTION_FRIENDLY || action == ACTION_TERRAIN || action == ACTION_DIG_WIDTH || action == ACTION_DIG_LENGTH) {
             if (rackMode || !getCarried().isEmpty()
                     || !mech.qualifiedFor(player) || player.isSpectator()
                     || mech.getControllingPassenger()!=null && mech.getControllingPassenger()!=player) return false;
@@ -267,7 +267,8 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                 return true;
             }
             var combat=mech.combatSystems();
-            if (action==ACTION_FRIENDLY) combat.setFriendlyFire(!combat.friendlyFire());
+            if (action == ACTION_SHIELD_ACCESS) mech.togglePublicShield();
+            else if (action==ACTION_FRIENDLY) combat.setFriendlyFire(!combat.friendlyFire());
             else combat.setTerrainDamage(!combat.terrainDamage());
             return true;
         }

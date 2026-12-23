@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class HarvestScreen extends AbstractContainerScreen<HarvestMenu> {
-    private Button widthButton, lengthButton, chain, smeltButton, lampButton, packButton, unload, magnet, filter;
+    private Button widthButton, lengthButton, chain, smeltButton, packButton, unload, magnet, filter;
 
     private void page(boolean settings) {
         if (!menu.getCarried().isEmpty()) return;
@@ -52,8 +52,7 @@ public final class HarvestScreen extends AbstractContainerScreen<HarvestMenu> {
                 chain = button(115, 26, 101, HangarGlyph.CHAIN, () -> send(3));
                 smeltButton = button(10, 52, 101, HangarGlyph.CORE, () -> send(5));
                 filter = button(115, 52, 101, HangarGlyph.CHIP, () -> send(9));
-                lampButton = button(10, 78, 101, HangarGlyph.SCAN, () -> send(6));
-                magnet = button(115, 78, 101, HangarGlyph.UNLOAD, () -> send(8));
+                magnet = button(10, 78, 206, HangarGlyph.UNLOAD, () -> send(8));
             } else {
                 button(148, 4, 68, HangarGlyph.SETTINGS, () -> page(true)).setMessage(r("settings"));
                 unload = button(76, 82, 68, HangarGlyph.UNLOAD, () -> send(10));
@@ -75,11 +74,10 @@ public final class HarvestScreen extends AbstractContainerScreen<HarvestMenu> {
             BestHangarTerminal.frame(g, font, x, y, imageWidth, imageHeight, "L-01");
             boolean manager = menu.value(6) != 0 && menu.getCarried().isEmpty();
             if (menu.settingsPage) {
-                widthButton.active = chain.active = smeltButton.active = lampButton.active = magnet.active = filter.active = manager;
+                widthButton.active = chain.active = smeltButton.active = magnet.active = filter.active = manager;
                 widthButton.setMessage(r("area", menu.value(1), menu.value(1)));
                 chain.setMessage(r("chain", r(menu.value(0) == 2 ? "on" : "off")));
                 smeltButton.setMessage(r("smelt", r(menu.value(7) != 0 ? "on" : "off")));
-                lampButton.setMessage(r("lamp", r(menu.value(8) != 0 ? "on" : "off")));
                 magnet.setMessage(r("magnet", r(menu.value(10) != 0 ? "on" : "off")));
                 filter.setMessage(r(menu.value(11) != 0 ? "raw" : "all"));
             } else {

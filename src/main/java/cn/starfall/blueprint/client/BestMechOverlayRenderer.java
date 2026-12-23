@@ -395,7 +395,7 @@ public final class BestMechOverlayRenderer {
 
         // Expanding 3D sonar pulse wave ring during the first 1.2 seconds (24 ticks)
         if (elapsed < 24.0) {
-            double r = 1.5 + (elapsed / 24.0) * 20.0;
+            double r = 1.5 + (elapsed / 24.0) * 16.0;
             float ringAlpha = (float) (1.0 - elapsed / 24.0) * 0.75f;
             BlackDogBeamRenderer.ring(quads, pose, sonarOrigin, new Vec3(1, 0, 0), new Vec3(0, 0, 1), r, 0.22, 0x52ecff, ringAlpha);
         }
@@ -405,7 +405,7 @@ public final class BestMechOverlayRenderer {
             BlockPos pos = sonarPositions.get(i);
             // Reveal ores progressively as the sonar wave sweeps past them
             double dist = Math.sqrt(pos.distToCenterSqr(sonarOrigin));
-            if (elapsed < 24.0 && dist > 1.5 + (elapsed / 24.0) * 21.0) continue;
+            if (elapsed < 24.0 && dist > 1.5 + (elapsed / 24.0) * 17.0) continue;
             int tier = i < sonarTiers.size() ? sonarTiers.get(i) : 0;
             int rgb = tier == 2 ? 0xffc838 : tier == 1 ? 0x4eeeff : 0x58e0a8;
             float faceA = (tier == 2 ? 0.30f : tier == 1 ? 0.22f : 0.14f) * fade * pulse;

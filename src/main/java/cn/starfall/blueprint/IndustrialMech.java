@@ -43,7 +43,7 @@ import net.neoforged.neoforge.common.Tags;
 /**
  * Early-game Best Engineering compact pioneer walker ("溪流" 拓荒轻型机甲).
  * Designed specifically to accelerate early-game survival: 1x2 tunnel clearance, built-in ore/tree vein mining,
- * on-board auto-smelter, 20-block ore sonar pulse, magnetic 27-slot cargo hold, headlamp, and lossless pack-up.
+ * on-board auto-smelter, 16-block ore sonar pulse, magnetic 27-slot cargo hold, and lossless pack-up.
  */
 public final class IndustrialMech extends PathfinderMob {
     public static final int MODE_MINE = 0, MODE_SCAN = 1, MODE_DEFEND = 2;
@@ -57,7 +57,6 @@ public final class IndustrialMech extends PathfinderMob {
     private static final EntityDataAccessor<Integer> RIGHT_TICK = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DIG_PROGRESS = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ENERGY = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Boolean> HEADLAMP = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> AUTO_SMELT = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> SMELT_PROGRESS = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SCAN_PULSE = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
@@ -68,7 +67,7 @@ public final class IndustrialMech extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> PLACE_BLOCK_MODE = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.BOOLEAN);
 
     private static final int MOVE_COST = 80;
-    public static final int WORK_COST = 600, CHAIN_COST = 900, SMELT_COST = 1200, SCAN_COST = 5000, CAPACITY = 3_200_000;
+    public static final int WORK_COST = 600, CHAIN_COST = 900, SMELT_COST = 1200, SCAN_COST = 3600, CAPACITY = 3_200_000;
     public static final int SMELT_TICKS = 24, HOLD_SIZE = 27;
     private static final String ITEM_STATE = "IndustrialMechState";
 
@@ -119,7 +118,6 @@ public final class IndustrialMech extends PathfinderMob {
         data.define(RIGHT_TICK, 0);
         data.define(DIG_PROGRESS, 0);
         data.define(ENERGY, 0);
-        data.define(HEADLAMP, false);
         data.define(CARGO_USED, 0);
         data.define(BUILD_STACK, ItemStack.EMPTY);
         data.define(AUTO_SMELT, true);
@@ -148,7 +146,6 @@ public final class IndustrialMech extends PathfinderMob {
     public int swingHand() { return entityData.get(SWING_HAND); }
     public int rightTick() { return entityData.get(RIGHT_TICK); }
     public int digProgressSynced() { return entityData.get(DIG_PROGRESS); }
-    public boolean headlampOn() { return entityData.get(HEADLAMP); }
     public boolean autoSmeltOn() { return entityData.get(AUTO_SMELT); }
     public int smeltProgress() { return entityData.get(SMELT_PROGRESS); }
     public int scanPulse() { return entityData.get(SCAN_PULSE); }
@@ -242,14 +239,6 @@ public final class IndustrialMech extends PathfinderMob {
         entityData.set(MODE, next);
     }
 
-    public boolean toggleHeadlamp(Player player) {
-        if (level().isClientSide || (!manages(player) && getControllingPassenger() != player)) return false;
-        boolean next = !headlampOn();
-        entityData.set(HEADLAMP, next);
-        level().playSound(null, blockPosition(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.7f, next ? 1.4f : 0.9f);
-        return true;
-    }
-
     void toggleRawOnly() {
         rawOnly = !rawOnly;
         smeltDirty = true;
@@ -285,7 +274,6 @@ public final class IndustrialMech extends PathfinderMob {
         tag.putInt("ChainMode", chainMode);
         tag.putInt("Span", span);
         tag.putInt("Mode", mode());
-        tag.putBoolean("Headlamp", headlampOn());
         tag.putBoolean("AutoSmelt", autoSmeltOn());
         tag.putBoolean("PlaceBlockMode", placeBlockMode());
         tag.putFloat("Health", getHealth());
@@ -319,7 +307,6 @@ public final class IndustrialMech extends PathfinderMob {
         entityData.set(ARM_TYPE, computeArmType());
         entityData.set(TIER_SYNC, toolTier());
         entityData.set(MODE, Math.clamp(tag.getInt("Mode"), MODE_MINE, MODE_DEFEND));
-        entityData.set(HEADLAMP, tag.getBoolean("Headlamp"));
         entityData.set(AUTO_SMELT, tag.getBoolean("AutoSmelt"));
         entityData.set(PLACE_BLOCK_MODE, tag.getBoolean("PlaceBlockMode"));
         if (tag.contains("Health")) setHealth(Math.clamp(tag.getFloat("Health"), 1f, getMaxHealth()));
@@ -695,13 +682,6 @@ public final class IndustrialMech extends PathfinderMob {
         if (pilot.isUnderWater() && (creative || energy() >= 10)) {
             pilot.setAirSupply(pilot.getMaxAirSupply());
             if (!creative && tickCount % 4 == 0) setEnergy(energy() - 10);
-        }
-        // Built-in cave headlamp (Night Vision while seated and powered)
-        if (headlampOn() && (creative || energy() >= 15)) {
-            if (tickCount % 20 == 0 || !pilot.hasEffect(MobEffects.NIGHT_VISION)) {
-                pilot.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, false));
-            }
-            if (!creative) setEnergy(energy() - 15);
         }
         // Passive gentle cargo magnet (radius 3.5 blocks) so mined drops never get left behind
         if (magnet && tickCount % 4 == 0 && (creative || energy() >= 20)) {
@@ -1115,7 +1095,6 @@ public final class IndustrialMech extends PathfinderMob {
                 mech.span = mech.maxSpan();
                 mech.chainMode = MechHarvest.ON;
                 mech.entityData.set(AUTO_SMELT, true);
-                mech.entityData.set(HEADLAMP, true);
                 mech.supply.setItem(0, new ItemStack(Items.COAL, 64));
             } else if (custom.contains(ITEM_STATE, 10)) {
                 mech.loadState(custom.getCompound(ITEM_STATE));

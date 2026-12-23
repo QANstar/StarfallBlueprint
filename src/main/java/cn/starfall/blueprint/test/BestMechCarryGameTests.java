@@ -274,7 +274,7 @@ public final class BestMechCarryGameTests {
         h.assertTrue(menu.clickMenuButton(owner, 0) && menu.value(1) == 2, "Cycle excavation span");
         h.assertTrue(menu.clickMenuButton(owner, 3) && menu.value(0) == 1 && menu.clickMenuButton(owner, 3) && menu.value(0) == 2, "Vein mining toggles freely without late-game unlock");
         h.assertTrue(menu.clickMenuButton(owner, 5) && !unit.autoSmeltOn() && menu.clickMenuButton(owner, 5) && unit.autoSmeltOn(), "Auto-smelt toggles cleanly");
-        h.assertTrue(menu.clickMenuButton(owner, 6) && unit.headlampOn(), "Headlamp toggles cleanly");
+        h.assertTrue(!menu.clickMenuButton(owner, 6), "Headlamp toggle removed");
         h.assertTrue(menu.clickMenuButton(owner, 8) && menu.value(10) == 0, "Magnet disabled");
         for (int i=0; i<36; i++) owner.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
         h.assertTrue(!unit.pack(owner) && owner.getVehicle() == unit && !unit.isRemoved(), "Full pack keeps pilot on board");
@@ -445,7 +445,7 @@ public final class BestMechCarryGameTests {
         var p = rider(h);
         int i = 0;
         for (var entry : BestEngineering.cost(2).entrySet()) {
-            h.assertTrue(entry.getKey().startsWith("minecraft:"), "Only early materials");
+            h.assertTrue(!entry.getKey().equals("ore"), "No meteor phase ore required for light mech");
             p.getInventory().setItem(i++, CatalogueContent.stack(entry.getKey(), entry.getValue()));
         }
         h.assertTrue(BestEngineering.perform(p,2) && p.getInventory().getItem(0).getItem() instanceof cn.starfall.blueprint.IndustrialMech.Deployer,

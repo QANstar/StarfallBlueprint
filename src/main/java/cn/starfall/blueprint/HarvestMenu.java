@@ -128,7 +128,6 @@ public final class HarvestMenu extends AbstractContainerMenu {
             values.set(4, m.toolTier());
             values.set(5, m.smeltProgress());
             values.set(7, m.autoSmeltOn() ? 1 : 0);
-            values.set(8, m.headlampOn() ? 1 : 0);
             values.set(9, Math.round(m.getHealth()));
             values.set(10, m.magnet ? 1 : 0);
             values.set(11, m.rawOnly ? 1 : 0);
@@ -156,7 +155,6 @@ public final class HarvestMenu extends AbstractContainerMenu {
                 case 0 -> m.span = Math.min(m.span, m.maxSpan()) % m.maxSpan() + 1;
                 case 3 -> m.chainMode = m.chainMode == MechHarvest.ON ? 1 : MechHarvest.ON;
                 case 5 -> m.toggleAutoSmelt(p);
-                case 6 -> m.toggleHeadlamp(p);
                 case 8 -> m.magnet = !m.magnet;
                 case 9 -> { m.toggleRawOnly(); }
                 case 10 -> {

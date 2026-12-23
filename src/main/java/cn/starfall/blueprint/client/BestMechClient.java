@@ -181,7 +181,7 @@ public final class BestMechClient {
                     inputHeartbeat = 0;
                 }
                 while (CYCLE.consumeClick()) {}
-                while (FLIGHT.consumeClick()) PacketDistributor.sendToServer(new BestMechNetworking.Action(9));
+                while (FLIGHT.consumeClick()) {}
                 while (FIRE_MODE.consumeClick()) {
                     if (light.mode() == IndustrialMech.MODE_MINE) {
                         PacketDistributor.sendToServer(new BestMechNetworking.Action(12));

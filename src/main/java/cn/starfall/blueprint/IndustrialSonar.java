@@ -14,7 +14,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Server thread only. Scan six horizontal layers per tick without loading chunks. */
 final class IndustrialSonar {
-    private static final int RADIUS = 20, LIMIT = 240;
+    private static final int RADIUS = 16, LIMIT = 240;
     private record Hit(BlockPos pos, int tier, int distance) {}
     private static final Comparator<Hit> BEST = Comparator.comparingInt(Hit::tier).reversed().thenComparingInt(Hit::distance);
     private final PriorityQueue<Hit> hits = new PriorityQueue<>(LIMIT, BEST.reversed());

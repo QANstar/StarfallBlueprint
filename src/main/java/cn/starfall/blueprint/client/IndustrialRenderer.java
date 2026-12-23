@@ -144,7 +144,7 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
     public static final class Model extends EntityModel<IndustrialMech> {
         private final ModelPart root, body, canopy, leftLeg, rightLeg, rightArm, drill, phaseEmitter, leftArm;
         private final ModelPart headlampL, headlampR, smeltL, smeltR, coreGlow, sonarLens, cowlEye, phaseCore, phaseRing, phaseTipL, phaseTipR;
-        private boolean lampOn, smelting, scanning, powered, drilling;
+        private boolean smelting, scanning, powered, drilling;
 
         public Model(ModelPart root) {
             this.root = root;
@@ -172,7 +172,6 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
         @Override public void setupAnim(IndustrialMech m, float limbSwing, float limbSwingAmount, float ageInTicks, float headYaw, float headPitch) {
             canopy.visible = true;
             powered = m.energy() > 0;
-            lampOn = m.headlampOn() && powered;
             smelting = m.smeltProgress() > 0 && powered;
             scanning = m.scanPulse() > 0;
             drilling = m.drilling();
@@ -313,8 +312,8 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
                     new Piece(canopy.getChild("roof_rail"), STEEL.color, false),
                     new Piece(canopy.getChild("lamp_housing_l"), BLACK.color, false),
                     new Piece(canopy.getChild("lamp_housing_r"), BLACK.color, false),
-                    new Piece(headlampL, lampOn ? AMBER_LAMP.color : GLASS.color, lampOn),
-                    new Piece(headlampR, lampOn ? AMBER_LAMP.color : GLASS.color, lampOn));
+                    new Piece(headlampL, powered ? AMBER_LAMP.color : GLASS.color, powered),
+                    new Piece(headlampR, powered ? AMBER_LAMP.color : GLASS.color, powered));
             if (part == leftLeg || part == rightLeg) return java.util.List.of(
                     new Piece(part.getChild("hip"), BLACK.color, false),
                     new Piece(part.getChild("piston"), SILVER.color, false),

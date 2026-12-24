@@ -120,9 +120,8 @@ public final class StarfallJeiPlugin implements IModPlugin {
             String notes = string(definition, "name") + "\n" + string(definition, "quality") + "\n" + string(definition, "note");
             if (key.equals("quarry")) notes += "\n四块同种基底保留；进阶矿物需安装广谱共振组件。时运／精准采集组件会改变产出。";
             List<Slot> outputs = jsonSlots(definition.getAsJsonArray("outputs"), true);
-            if (recipeId.equals("BIO-R01")) {
-                outputs = new ArrayList<>(List.of(fluid("bio", 1000, true), fluid("returnwater", 1000, true)));
-                notes += "\n原木也可替换为4小麦、4胡萝卜或4马铃薯；回流水可抵扣本批用水。";
+            if (recipeId.equals("BIO-R01") || recipeId.equals("BIO-R03")) {
+                notes += "\n可改用同种小麦、胡萝卜或马铃薯 × " + (recipeId.equals("BIO-R01") ? 4 : 64) + "，不可混用。";
             }
             add(displays, key, recipeId, inputs, outputs, definition.get("energy").getAsLong(), definition.get("seconds").getAsDouble(), notes);
         }
@@ -185,9 +184,8 @@ public final class StarfallJeiPlugin implements IModPlugin {
             var ore = new ItemStack(StarfallBlueprint.RAW.get()); ore.set(StarfallBlueprint.BATCH.get(), MaterialBatch.ore(grade, 58));
             var crystal = new ItemStack(StarfallBlueprint.CRYSTAL.get(), MaterialBatch.ore(grade, 58).crystalCount());
             crystal.set(StarfallBlueprint.BATCH.get(), MaterialBatch.crystal(56));
-            var tail = new ItemStack(StarfallBlueprint.TAILINGS.get()); tail.set(StarfallBlueprint.BATCH.get(), MaterialBatch.tailings(grade));
             add(displays, "prep", "ore_" + grade, List.of(Slot.item(ore, INPUT), fluid("water", 250, false)),
-                    List.of(Slot.item(crystal, OUTPUT), Slot.item(tail, OUTPUT)), 40000, 10, "原矿品位" + grade + "%；完整度≥22、无污染。晶料完整度=原矿完整度−2；产量按真实品位计算。可使用煤／木炭供能。");
+                    List.of(Slot.item(crystal, OUTPUT)), 40000, 10, "原矿品位" + grade + "%；完整度≥22、无污染。晶料完整度=原矿完整度−2；产量按真实品位计算。可使用煤／木炭供能。");
         }
     }
     private static void crafting(Map<String, List<ProcessDisplay>> displays, RecipeHolder<?> holder) {

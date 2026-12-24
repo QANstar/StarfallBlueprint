@@ -88,7 +88,7 @@ public final class ClientSetup {
         cn.starfall.blueprint.CatalogueFluids.ENTRIES.forEach((key,entry)->event.registerFluidType(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions(){
             public net.minecraft.resources.ResourceLocation getStillTexture(){return net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/water_still");}
             public net.minecraft.resources.ResourceLocation getFlowingTexture(){return net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/water_flow");}
-            public int getTintColor(){return switch(key){case "warm"->0xffbca88a;case "wastewater"->0xff837a61;case "bio"->0xffa6bf59;default->0xff699997;};}
+            public int getTintColor(){return 0xffa6bf59;}
         },entry.type().get()));
     }
     private static void registerMechItemModels() {

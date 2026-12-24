@@ -76,7 +76,8 @@
       "subcategory": "普通材料",
       "recipes": [
         "V-COPPER",
-        "SF-V-COPPER"
+        "SF-V-COPPER",
+        "RC-R01"
       ],
       "uses": [
         "ST-02",
@@ -708,7 +709,6 @@
         "operation": "送入整备台；先按用途分开保晶矿样与普通矿。",
         "targets": [
           "common",
-          "tail",
           "resonance_base_stone",
           "resonance_base_deepslate",
           "resonance_base_granite",
@@ -777,7 +777,6 @@
         "operation": "铁镐可采；普通炉每矿2份，整备台每矿10份，后者需水250mB。",
         "targets": [
           "titan",
-          "rutile_tail",
           "phase_matrix_rutile"
         ]
       },
@@ -812,7 +811,6 @@
         "operation": "铁镐可采；普通炉每矿2份，整备台每矿10份，干式不耗水。",
         "targets": [
           "boron",
-          "borate_tail",
           "phase_matrix_borate"
         ]
       },
@@ -843,8 +841,7 @@
         "benefit": "为魔法入门和封存衬料提供不同于陨相的组分。",
         "operation": "在澄海星采收或按贸易取得晶粒，再走月络支线。",
         "targets": [
-          "lunar",
-          "moon_tail"
+          "lunar"
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABPklEQVR4nGNgoBXQVfL6j8wWEpD5T5Lmo+u//QfRIPz3+///RBuiC9UAMgBmSGflHjgbryG6UM0wjKwRlyGMyJovXN3K0NO0F8y3MbNiOHLqGJh98tQJhtv3IWyQGgNtb4bL97aB9TIhuwAkAVIMArg0gyyY0bsGHshMyLbHhBeBFcMMwaYZ5jKYISwg/6Tl+IFtV1W0AhuyZGUfWBMuzSDQOwWihhFEgAzxcvNiuHjmCdbABRlcnFOE4S1QOLDAFIE0g2w6seM7PAxANmYUh0BdUgT3GjJgRI4FkL9gtsAAzBCQK2BeAoGn7y4xvPvwhBHFAJAiGDA3s4A7lVfkD8PnNywMPxheguXevnsJ1gxiw70AjVeUVAbSDNLEyyAMpkEaQQCmGcULMABLZdJCemBngoCwkDiKrSQDfOkfAHNF9dzaADouAAAAAElFTkSuQmCC"
@@ -863,7 +860,8 @@
       "category": "材料",
       "subcategory": "相晶与复合材料",
       "recipes": [
-        "PC-R01"
+        "PC-R01",
+        "RC-R01"
       ],
       "uses": [
         "PC-M09",
@@ -913,8 +911,6 @@
           "brace",
           "shield",
           "refined",
-          "refine_tail",
-          "warm",
           "coating",
           "anima_basic",
           "speed_1",
@@ -973,11 +969,9 @@
         "operation": "精制机加工后按品质与连续形态分流，不靠精制修复原生完整度。",
         "targets": [
           "conductor",
-          "warm",
           "load",
           "laminar",
           "sensor",
-          "wastewater",
           "anima",
           "directed",
           "resonance_upgrade",
@@ -1046,7 +1040,6 @@
           "pressure_module",
           "laminate_jig",
           "conductor",
-          "warm",
           "load",
           "laminar",
           "wear",
@@ -1103,7 +1096,6 @@
           "substrate",
           "finder",
           "conductor",
-          "warm",
           "laminar",
           "directed",
           "boroglass",
@@ -1146,287 +1138,11 @@
         "operation": "分别送PM-12衬料或PM-11双料制备，不直接当作魔力。",
         "targets": [
           "anima",
-          "warm",
           "anima_basic",
           "liner"
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA2klEQVR4nGNgoAXQVfL6T5Hmv9///yfLEF2o5s7KPf+Prv9GlCFMuCR6p/RhtYCg7X+//wfbHuTcguIKXF5jQuac2PEdqytAmi5c3crQ07SXYUbvGhSXMKFrACnCB9C9xgRjXL63jfH2/WMMJ0+dwNAEsh0EbMyswDSyK1iQFYIMYWBg+N87hYEBZBiy1yw8OLG6ggnZAJhfQZpBhkENxOs1FnSnhvq0MmBzFbIXsAJdaDTBohA9ukB8mDiyHNwFyDZhAzB5mLdgAIUDMllV0QoeBrjdiweQmokA1IWb/7JK5ecAAAAASUVORK5CYII="
-    },
-    "tail": {
-      "id": "tail",
-      "name": "陨相湿尾砂（干量）",
-      "unit": "份",
-      "icon": "waste",
-      "note": "",
-      "external": false,
-      "mass": null,
-      "design_packet_m": 1000,
-      "implementation": "已实装",
-      "catalogue": true,
-      "category": "副产物与回收",
-      "subcategory": "副产物／候选来料",
-      "recipes": [
-        "PC-R01"
-      ],
-      "uses": [],
-      "primary_recipe": "PC-R01",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "承接陨相整备产生的湿尾砂",
-        "benefit": "让原料、副产物与带走的水都有去处，防止整备满仓停机。",
-        "operation": "送独立缓存；按干量记录，不直接重命名成可用晶料。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA6ElEQVR4nGNgGPKAEZ8kt4HNfxj764UjeNVi1Xz7/9f/yW9vgTGMj2woCDAx4AEd754yVAhJg9kRe+cxGBi641Z8G8l0mG0y65f/F0gohtPotqO4wABqOkwRyHYQ4PE3gdMgV+D0wldoIF04vxOsEOR0dztjFNvWFs/EcDkjjAEyGaTZccMmMP/LxjNw20Fgf4Af3FUrnJPgljIia4Y5feehsxg2IRsIcxnIIBZkm9FtRbZ5Jxof5h1GmAtYDczhmuGaDp2FGwqi0cHvCychBoCiDBQLIENwAZBidIASBjh1IikmpIYsAADS75EK9bGMKQAAAABJRU5ErkJggg=="
-    },
-    "rutile_tail": {
-      "id": "rutile_tail",
-      "name": "赤钛湿尾砂（干量）",
-      "unit": "份",
-      "icon": "waste",
-      "note": "",
-      "external": false,
-      "mass": null,
-      "design_packet_m": 1000,
-      "implementation": "设计配方",
-      "catalogue": true,
-      "category": "副产物与回收",
-      "subcategory": "副产物／候选来料",
-      "recipes": [
-        "AUX-R01"
-      ],
-      "uses": [],
-      "primary_recipe": "AUX-R01",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "承接赤钛整备后的湿尾砂",
-        "benefit": "避免辅矿加工被副产物堵塞。",
-        "operation": "分开缓存并保留批次信息，未设计直接再提取收益。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA6UlEQVR4nGNgGPKAEZ+ku7LRfxh7591zeNVi1fz/ysL/H6dlgDGMj2woCDAx4AGfDh1n4LOzBLNXFZsxePhPxK34P5LpMNuOZLr877TWh9PotoMAI7KTkSVANl6+fAdFsa6uCkNY7ymU8GCCMWCCOzbmgzWDnA7SgAxmLD3OgNcFOzbmMxyduhjMP3rpNYO1nihcoXV2LDhMQADkCpiljMiaYQGH7nR0A2EuAxnEgmwzuq3oNiPzId5hhngBZIiTxF+4ZpgikEtghoJodLDvBdQAUJSB4hhkCC4AUowOUMIAp04kxYTUkAUAsIKP2QgHR3AAAAAASUVORK5CYII="
-    },
-    "borate_tail": {
-      "id": "borate_tail",
-      "name": "灰硼干尾砂",
-      "unit": "份",
-      "icon": "waste",
-      "note": "",
-      "external": false,
-      "mass": null,
-      "design_packet_m": 1000,
-      "implementation": "设计配方",
-      "catalogue": true,
-      "category": "副产物与回收",
-      "subcategory": "副产物／候选来料",
-      "recipes": [
-        "AUX-R02"
-      ],
-      "uses": [],
-      "primary_recipe": "AUX-R02",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "承接硼矿干选后的尾砂",
-        "benefit": "保持硼料与废料分离，方便核对收率。",
-        "operation": "放入副产物库存，不能直接替代硼酸盐精料。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA5ElEQVR4nGNgGPKAEZ+khKnDfxj7xekDeNVi1fz6/73/i6+tA2MYH9lQEGBiwAN2XL/A4KFpAGZ3L8xj0DVLwlDDCGOATAcpADkVZMvlU/MY0qcuYXhw4SGDgoE8mH528S6GV5hgDJjpMCeCbAcBkGYYDXIFuhdYYAxkm5Gdvn7fFbji/r6tuL0ggeRsEIA5HQZmZsfAXVUaPwluKSOyZpjTkW2FAWQDA5104AaxYAswZACzeT0aH+YdRpgLpPSV4ZrhmvZdQYkFdACKFbABsCgEGYILgBSjA5QwwKkTSTEhNWQBADrnl3Fb+KfIAAAAAElFTkSuQmCC"
-    },
-    "moon_tail": {
-      "id": "moon_tail",
-      "name": "月络干尾砂",
-      "unit": "份",
-      "icon": "waste",
-      "note": "未来预留，尚未开放：待Minecraft官方新维度更新并适配林海／澄海星内容后再实装；当前不开放获取、交易、制造或魔法功能。",
-      "external": false,
-      "mass": null,
-      "design_packet_m": 1000,
-      "implementation": "未来预留 · 尚未开放",
-      "implementation_status": "future_reserved",
-      "catalogue": true,
-      "category": "副产物与回收",
-      "subcategory": "副产物／候选来料",
-      "recipes": [
-        "AUX-R03"
-      ],
-      "uses": [],
-      "primary_recipe": "AUX-R03",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "承接月络干选后的尾砂",
-        "benefit": "使月络支线的物料收支可追踪。",
-        "operation": "分开存放，未登记再加工前不返回晶粒库存。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA6UlEQVR4nGNgGPKAEZ+krpLXfxj78r1teNVi1fz3+///R9d/A2MYH9lQEGBiwANO7PjOYOHBCWbP6F3DYKDtjaGGCcZANh1EX7i6leHIqWMMoT6tYLp3Sh9WrzDBGDDTYYaAbAcBczMLOA1yBU4vXIaaDLIZpBDkdBszKxTnwlyBDBiRAw2kuadpL5h/8tQJuO0gUFLnDHdVRnEI3FJGZM0wp4P8jA6QDYS5DGQQC7LN6Lai24zMh3mHEeYCVUUruGaYIpBLYIaCaHRw+/4xiAGgKATFAsgQXACkGB2ghAFOnUiKCakhCwAAaC+RPOF97rsAAAAASUVORK5CYII="
-    },
-    "refine_tail": {
-      "id": "refine_tail",
-      "name": "精制残料",
-      "unit": "份",
-      "icon": "waste",
-      "note": "",
-      "external": false,
-      "mass": null,
-      "design_packet_m": 1000,
-      "implementation": "设计配方",
-      "catalogue": true,
-      "category": "副产物与回收",
-      "subcategory": "副产物／候选来料",
-      "recipes": [
-        "PC-R03"
-      ],
-      "uses": [],
-      "primary_recipe": "PC-R03",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "记录精制中被分出的残料",
-        "benefit": "防止把损耗重新当作合格精制产物。",
-        "operation": "独立缓存；后续回收必须有正式配方。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA6ElEQVR4nGNgGPKAEZ+kg7jtfxj7wMvDeNVi1fz/28X//2euBmMYH9lQEGBiwAcW32JgiFUDM/c35TE4KubgVvsfyXSYbQ98m/9PVIuB0+i2gwAjspORJUA2PtxyA0WxvI8Gg2PdJJTwYIIxYIL7708BawY5HaQBGUzq3ciA1wX7709heBi+CczfePMmg7+6OsL2lX6QMGFgALsCZikjsmZYwKE7Hd1AmMtABrEg24xuK7LN/mh8mHcYYS4I5JdH2ABVBHIJzFAQjQ7Wf3wIMQAUZaA4BhmCC4AUowOUMMCpE0kxITVkAQAZoY1noxxp3QAAAABJRU5ErkJggg=="
-    },
-    "reclaim_copper": {
-      "id": "reclaim_copper",
-      "name": "待精炼回收铜",
-      "unit": "份",
-      "icon": "metal",
-      "note": "",
-      "external": false,
-      "mass": null,
-      "design_packet_m": 100,
-      "implementation": "设计配方",
-      "catalogue": true,
-      "category": "副产物与回收",
-      "subcategory": "副产物／候选来料",
-      "recipes": [
-        "RC-R01"
-      ],
-      "uses": [],
-      "primary_recipe": "",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "作为需要再精炼的回收铜料",
-        "benefit": "回收有价值的铜组分，而不是直接复制完整部件。",
-        "operation": "按回收路线检验和精炼后再回普通铜材。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA4ElEQVR4nGNgoAVwVzb6T5Hm/1cW/ifLEHeo5iOZLv8/TssgyhAmXBIzlh7HagFOA9yVjf7v2JgPZuvqqoDpVcVmcE0weXRDmJA5nw4dx+oKmOajUxejGIphwIylx8GK8AF0rzHBGDvvnmPc94KZ4eil1xia8HmNBVkhyBAGBqP/DEuPM4AMQ/Yan50lmiuYMb3gDvUrSDPIMIiB+L3Ggu7UrvQ+uOkormJ4DfcCVgPcoX7KiLZkAHkBpAnmAmxeg8nBDYAK4Ex5MENgGmEAhQNyhZPEX3gY4DIMLyA1EwEAQ4+HQAv7LTcAAAAASUVORK5CYII="
-    },
-    "reclaim_crystal": {
-      "id": "reclaim_crystal",
-      "name": "降级通用料候选",
-      "unit": "份",
-      "icon": "crystal",
-      "note": "",
-      "external": false,
-      "mass": null,
-      "design_packet_m": 100,
-      "implementation": "设计配方",
-      "catalogue": true,
-      "category": "副产物与回收",
-      "subcategory": "副产物／候选来料",
-      "recipes": [
-        "RC-R01"
-      ],
-      "uses": [],
-      "primary_recipe": "",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "作为降级复用的通用晶料候选",
-        "benefit": "在实际达标时节约部分新料。",
-        "operation": "先测P与C，再决定能否进入PM-01；不是精密片。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABTUlEQVR4nL2SO0vDYBSG30jEwQ4hHbIE/QetRTdHQaXG1d0hi3TvolsX56og/QfiWEEHBwc3tbaTjkpFMxgcBBGHT94DJ016xcUXwnc533NuOcB/qOBtGNfxzTCbPQpIn9v3TRQXAsCBiT+61sRo5tWYh3rvOwzuZB2XSQYmwFX324X6SCe2bvTy8RTYaZRwFLbk/ub5Gktzy7Ie1/aScmJ0xW6pA3qmUcG0CN9G51D7yloJW7UAnejMmpoEU/3w5UULJ7tN4WymHlY3Ja1Fbz1JlxDPw2Bqv3HQK8F1fFNeLaNz9TL46wBxVA0rCawBWIKtAGFCbCLFiEyTtfIxUBGwX1a6iQQ0ikobpuWout9tcKistAM+UqV7kZv/wefTNL5m38T2HkcCZ+aA9QDITBlhQjnkZSVIpcd5YK51oPyZoqRJ5V0vE/XPGjf/v/gp7aACT9woAAAAAElFTkSuQmCC"
-    },
-    "residue": {
-      "id": "residue",
-      "name": "不可直接复用残料",
-      "unit": "份",
-      "icon": "waste",
-      "note": "",
-      "external": false,
-      "mass": null,
-      "design_packet_m": 100,
-      "implementation": "设计配方",
-      "catalogue": true,
-      "category": "副产物与回收",
-      "subcategory": "副产物／候选来料",
-      "recipes": [
-        "RC-R01"
-      ],
-      "uses": [],
-      "primary_recipe": "",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "收容不可直接复用的拆解残料",
-        "benefit": "为回收线保留真实损耗，避免无限循环增产。",
-        "operation": "独立存放，当前没有直接复用配方。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA5ElEQVR4nGNgGPKAEZ+kkIDMfxj73YcnWNUy4dPcWFfD4OXmBcYg/uS+Gf+RDcXrAiEBmf8gjeYWRgwnT5wDi23btQ23ayYjmQ6zzcrM7b+qkjGcRrcdxQVCaJIg2+89eICiWElBAewKZBcwwRgwQZi/QU4HaUAGJ8+cZcDrgsa6GoblK9aB+a/fvGUQFRGGK4yMCMIaFozImsG2nDiH4XR0A2EuAxnEgmwzuq3oNiPzYd5hhLlAWEgcrhmmCOQSmKEgGh28ffcSYgAoyuqbWhhAhuACIMXoACUMcOpEUkxIDVkAAIeqhgTy9H6jAAAAAElFTkSuQmCC"
-    },
-    "warm": {
-      "id": "warm",
-      "name": "温水",
-      "unit": "mB",
-      "icon": "water",
-      "note": "",
-      "external": false,
-      "mass": null,
-      "implementation": "设计配方",
-      "catalogue": true,
-      "category": "能源与流体",
-      "subcategory": "流体",
-      "recipes": [
-        "PC-R03",
-        "PM-02",
-        "PM-03",
-        "PM-04",
-        "PM-06",
-        "PM-07",
-        "PM-08"
-      ],
-      "uses": [],
-      "primary_recipe": "PC-R03",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "接收水冷工序排出的温水",
-        "benefit": "为机器保留冷、温水分流和热量去向。",
-        "operation": "送独立温水管与罐；不能接回冷水输入冒充冷却水。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAwElEQVR4nGNgwAOSJLT+M5ALkiS0/v//deY/WYYkQTX/TBH//3+vHl5DmHCacjgJTO0tfEq+7T+hGJ8rmNA1z320iOFXljeKol/LXzLMXcqCNVCZcDkdHeAyhAnD9uUvGdimbcVqCLbwYCLGdhiwNWPBcAUTuiKQ7ehhgM8rjCjOx6MR7shTfxiWvRJnmPfiGiOKC/aauDOQA1hABMQ0rf8Mp16C/Ums7XADsBkCUky0C7AZArIJG0C2HScgJQcCACA/fmnYd4iyAAAAAElFTkSuQmCC"
-    },
-    "wastewater": {
-      "id": "wastewater",
-      "name": "洁净工序废水",
-      "unit": "mB",
-      "icon": "waste",
-      "note": "",
-      "external": false,
-      "mass": null,
-      "implementation": "设计配方",
-      "catalogue": true,
-      "category": "副产物与回收",
-      "subcategory": "副产物／候选来料",
-      "recipes": [
-        "PM-06"
-      ],
-      "uses": [],
-      "primary_recipe": "PM-06",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "承接洁净工序的废水",
-        "benefit": "把工艺污染与可用水分开管理。",
-        "operation": "走废水专网和缓存，不直接当普通水使用。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAvklEQVR4nGNgwAP0xL3/M5AL9MS9//9//v8/WYboQTVP9Tn3/8Zk/IYw4ZK4uQZCd86egtcyJmy2X7ywhWHvzvNgvomcNcOqmi04w4MJm+ZpqRDNMAAyDJchTLicjg5wGcKEzelZsw2xGoItPJiIsR0GsIUHE7oikO3oYYDPK4zIzsenEQbOPDrKcPblDoZLL7cyorggyR1/fOMCLCACahrYSSB/Ems73ABshoAUE+0CbIaAbMIGkG3HCUjJgQB4i3bNsryQyAAAAABJRU5ErkJggg=="
     },
     "bio": {
       "id": "bio",
@@ -1458,33 +1174,6 @@
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA0ElEQVR4nGNgwAPETQz+M5ALxE0M/r/6v/o/WYaIQzU7L/P+P+deBF5DmHBJbLq/Fky3Nb3BaxkTNtsvn65mWH7iM5iv6MbO0LpKA2d4MGHTHLl8AYoikGG4DGHC5XR0gMsQJmxOXx6ZgNUQbOHBRIztMIAtPJgwnBqZgBEG+LzCiOx8fBph4P6unwxfr7xheHnmAiOKCywSZzKQA5hABMg0kKkg00mxHQRYYAyQoDiDwf/7DCLgwCJkGAzATYIBUHhw64iAbcIGkG3HCUjJgQB7KXfgtYOsyQAAAABJRU5ErkJggg=="
-    },
-    "returnwater": {
-      "id": "returnwater",
-      "name": "回用水",
-      "unit": "mB",
-      "icon": "water",
-      "note": "",
-      "external": false,
-      "mass": null,
-      "implementation": "设计配方",
-      "catalogue": true,
-      "category": "能源与流体",
-      "subcategory": "流体",
-      "recipes": [
-        "BIO-R01",
-        "BIO-R03"
-      ],
-      "uses": [],
-      "primary_recipe": "BIO-R01",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "承接回用流程中可追踪的水量",
-        "benefit": "为供水收支保留明确记录，避免无限免费冷却。",
-        "operation": "只在正式配方许可的接口使用，不自动等同普通冷水。",
-        "targets": []
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAw0lEQVR4nGNgwAO4DWz+M5ALuA1s/t/+//U/WYZwQzXLrF/+P/ntLbyGMOGS6Hj3FEyvLZ6J1zImbLZfOL+TYeehs2A+j78JQ8TeeTjDgwmbZscNm1AUgQzDZQgTLqejA1yGMGFz+v4AP6yGYAsPJmJshwFs4cGErghkO3oY4PMKI7Lz8WmEgS8bzzD8vnCS4euFI4woLjBNrGMgB7CACJBp3AwM/79A/Ums7XADsBkCUky0C7AZArIJG0C2HScgJQcCALhnekCZrvBnAAAAAElFTkSuQmCC"
     },
     "trade_lunar": {
       "id": "trade_lunar",
@@ -1541,7 +1230,6 @@
         "operation": "2铁锭竖排出2份铁板，后续配方整份消耗。",
         "targets": [
           "laminar",
-          "warm",
           "plant_cultivator",
           "quarry",
           "crusher",
@@ -1589,7 +1277,6 @@
         "targets": [
           "substrate",
           "conductor",
-          "warm",
           "press",
           "auto_brewer",
           "auto_smith",
@@ -1694,7 +1381,6 @@
           "g05",
           "pressure_module",
           "load",
-          "warm",
           "speed_2",
           "bulk_2",
           "g06",
@@ -1752,7 +1438,6 @@
           "sheath",
           "laminate_jig",
           "laminar",
-          "warm",
           "wear",
           "busjoint",
           "bulk_1",
@@ -1843,7 +1528,6 @@
         "operation": "按PM-01、PM-09等混配；不代替连续晶核。",
         "targets": [
           "laminar",
-          "warm",
           "wear"
         ]
       },
@@ -1881,8 +1565,6 @@
         "operation": "按PM-06投料，不可直接用于人体适配。",
         "targets": [
           "sensor",
-          "warm",
-          "wastewater",
           "energy_saving_2",
           "efficiency_2",
           "capacity_2",
@@ -1925,7 +1607,6 @@
         "operation": "一锭铁制一组；工作台装配时实际消耗。",
         "targets": [
           "load",
-          "warm",
           "busjoint",
           "guide",
           "bulk_1",
@@ -2450,9 +2131,6 @@
         "operation": "保留同轴和O要求，按CM-02等装配；不是普通铜线的强制前置。",
         "targets": [
           "busjoint",
-          "reclaim_copper",
-          "reclaim_crystal",
-          "residue",
           "resonance_upgrade",
           "phase_extractor",
           "phase_matrix_frame",
@@ -2462,7 +2140,9 @@
           "efficiency_1",
           "intake_2",
           "fortune_3",
-          "auto_smelt"
+          "auto_smelt",
+          "copper",
+          "common"
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABH0lEQVR4nGNgoAfgNrD5T7ZGbgOb/7f/fwXTJBnEDdWY/PbWf5n1y8E0CKMbwojLuRfO72Rw3LAJLr4/wA/Md7czZljhnAQW+3rhCCNeW0H4///P/1VUjcDsj9My/ouJKYHlBRKKwa5hxGUryEYQ8FSzBdNnC80YVBt2MfzyCoRb+PvCSQYmkGaQxoi98xisxXUZrj4/CHeu2PRisMZPHz8wyJ/iBmvm8TdBcTULiOh495Rh56GzDL7XdzCoanow3GYoZrjKwAC2EQSQNX7ZeAZsMywMGEEuYDUwBwvAFIECarOmB9y5IHGQRpizkQOPETkMQAYh24TLVgwvfIUKcjMw/P8ClcBnK4YBDFAAUgQyBGwrVCPW+CYGkJ3+6Q4AzJy0Ocvs+5MAAAAASUVORK5CYII="
@@ -2751,9 +2431,7 @@
           "pressure_module",
           "clean_module",
           "load",
-          "warm",
           "sensor",
-          "wastewater",
           "terminal",
           "guide",
           "sample_pick",
@@ -3061,7 +2739,7 @@
       "purpose": {
         "summary": "把陨相和辅矿分成可用初级材料",
         "benefit": "第一台核心加工设备，可先烧燃料再接电。",
-        "operation": "选择原矿路线，准备水和尾砂空间；陨相参考批10秒出10份通用料。",
+        "operation": "选择原矿路线，准备水和成品空间；陨相参考批10秒出10份通用料。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABCElEQVR4nGNgwAHMpBX+MxABWHBpnJGjzJAxhQHFkFNPHzCiq2dE1wzSiAtkTLnLgG4gI7qtYHrNfUzNIYpwtrazMZi2DVzFwAjSfHh9GIaGq3vPYojBNC7o2cpw9u53hgsv/kHCAKT49PkXKIoTSrwxDABpBAGQZoxArNz1kSHw7j6GCiFpho53TxlOMTDA2euVnRja3fgZ5h79ymAgwYRiKBO6LeaC6ljZuMKDCV3y5PubWNnImpEDmYmBRADSjNcF5gS8QNAFJwl4AT2NsCBzQKG9HpkPpZ/vigInGmQASgPglAhKSLCo2VbTClfg1VKNohgdwPIFSlLGB0CWwGwlpBYrwGUJAMmyc9pYn9+HAAAAAElFTkSuQmCC"
@@ -3186,8 +2864,8 @@
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
       "purpose": {
         "summary": "拆解旧部件并回收可用组分",
-        "benefit": "减少部分材料浪费，同时保留降级和残料损耗。",
-        "operation": "先泄能再按回收配方投入，不能同时取回原件和原料。",
+        "benefit": "回收的铜锭和通用稳相晶料可直接用于制造。",
+        "operation": "每次投入两份无污染的导相铜复材板。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABAUlEQVR4nGNgwAHExJT+M5ADxMSU/oNwx7QlYBoZY1PPiK65qKEJp+F9DXUo/Fev7jGCDYCZDtO8eu4SDM2hyTFwtoezBZh2s3VjYARp3nV4F4aGHXtPYIjBNDY1T2F4eP0Gw+PHtxhYYIpPHTuDoriuNgfDAJBGEABphgEWGOPAljUMXedswOwyoyMYfAefEIYjuzYxyMqqoRjKxEAGQA4PFmQJkE0gcON9P5jWECzEqhk5kJlItR2kGacLuqB+htmMHAZUdQEyYEHmINuEzN938gA40SADUBoAp0RQQoJFjUAxM1zBh96/KIrRAUgziEZJyvgAyBKYrYTUYgW4LAEAWU1yoec/zTgAAAAASUVORK5CYII="
@@ -4721,7 +4399,7 @@
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
       "purpose": {
         "summary": "把物品按种类和品质分流",
-        "benefit": "把成品、副产物和不同品质原料送到正确地方。",
+        "benefit": "把成品和不同品质原料送到正确地方。",
         "operation": "1入3出、9条规则；共享8标准物品／秒，满仓背压不丢物。",
         "targets": []
       },
@@ -4732,7 +4410,7 @@
       "name": "定向流体阀",
       "unit": "件",
       "icon": "machine",
-      "note": "单向连接、单流体白名单、红石启停，最多2000mB／秒并与所在网络共享。连接输出端时才可从常压罐被动移液，不凭空抽水、不冷却、不增压。温水、普通水、工序废水和燃料液必须分网。",
+      "note": "单向连接、单流体白名单、红石启停，最多2000mB／秒并与所在网络共享。连接输出端时才可从常压罐被动移液，不凭空抽水、不冷却、不增压。普通水和生辉液必须分网。",
       "external": false,
       "mass": null,
       "logistics": "液体输送",
@@ -13593,7 +13271,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "内置至少16批尾砂空间；可燃料／电力切换，首台不用晶料、电控板或辅矿。",
+      "note": "可燃料／电力切换，首台不用晶料、电控板或辅矿。",
       "quality": "",
       "inherited": true,
       "balance": false,
@@ -15395,17 +15073,13 @@
         {
           "item": "common",
           "qty": 10
-        },
-        {
-          "item": "tail",
-          "qty": 1
         }
       ],
       "kind": "加工",
       "seconds": 10,
       "energy": 40000,
       "tools": [],
-      "note": "水250mB全部随湿尾砂走；尾砂至少缓存16批。煤320kXH支持8标准批；CB-01后36kXH，保留燃料余额。",
+      "note": "每批消耗250mB普通水。煤320kXH支持8标准批；CB-01后36kXH，保留燃料余额。",
       "quality": "G12%参考批；P90%；I扣2；C0。固体按投料表中的完整物品数量处理。",
       "inherited": true,
       "balance": false,
@@ -15430,10 +15104,6 @@
         {
           "item": "titan",
           "qty": 10
-        },
-        {
-          "item": "rutile_tail",
-          "qty": 1
         }
       ],
       "kind": "加工",
@@ -15461,10 +15131,6 @@
         {
           "item": "boron",
           "qty": 10
-        },
-        {
-          "item": "borate_tail",
-          "qty": 1
         }
       ],
       "kind": "加工",
@@ -15492,10 +15158,6 @@
         {
           "item": "lunar",
           "qty": 20
-        },
-        {
-          "item": "moon_tail",
-          "qty": 1
         }
       ],
       "kind": "加工",
@@ -15810,14 +15472,6 @@
         {
           "item": "refined",
           "qty": 4
-        },
-        {
-          "item": "refine_tail",
-          "qty": 1
-        },
-        {
-          "item": "warm",
-          "qty": 500
         }
       ],
       "kind": "加工",
@@ -15863,10 +15517,6 @@
         {
           "item": "conductor",
           "qty": 1
-        },
-        {
-          "item": "warm",
-          "qty": 250
         }
       ],
       "kind": "加工",
@@ -15916,10 +15566,6 @@
         {
           "item": "load",
           "qty": 1
-        },
-        {
-          "item": "warm",
-          "qty": 500
         }
       ],
       "kind": "加工",
@@ -15973,10 +15619,6 @@
         {
           "item": "laminar",
           "qty": 1
-        },
-        {
-          "item": "warm",
-          "qty": 500
         }
       ],
       "kind": "加工",
@@ -16058,14 +15700,6 @@
         {
           "item": "sensor",
           "qty": 1
-        },
-        {
-          "item": "warm",
-          "qty": 500
-        },
-        {
-          "item": "wastewater",
-          "qty": 100
         }
       ],
       "kind": "加工",
@@ -16103,10 +15737,6 @@
         {
           "item": "anima",
           "qty": 1
-        },
-        {
-          "item": "warm",
-          "qty": 500
         }
       ],
       "kind": "加工",
@@ -16153,10 +15783,6 @@
         {
           "item": "directed",
           "qty": 1
-        },
-        {
-          "item": "warm",
-          "qty": 250
         }
       ],
       "kind": "加工",
@@ -16685,16 +16311,12 @@
         },
         {
           "item": "water",
-          "qty": 2000
+          "qty": 1000
         }
       ],
       "outputs": [
         {
           "item": "bio",
-          "qty": 1000
-        },
-        {
-          "item": "returnwater",
           "qty": 1000
         }
       ],
@@ -16702,7 +16324,7 @@
       "seconds": 25,
       "energy": 100000,
       "tools": [],
-      "note": "可替代输入4小麦／4胡萝卜／4马铃薯，不能混用折算刷产物；作物必须实际种出，苗种另留。残渣不再作为新植物重复发液。",
+      "note": "可替代输入4小麦／4胡萝卜／4马铃薯，不能混用折算刷产物；作物必须实际种出，苗种另留。",
       "quality": "",
       "inherited": true,
       "balance": false,
@@ -16741,26 +16363,22 @@
     },
     {
       "id": "RC-R01",
-      "name": "导相板示例拆解",
+      "name": "导相铜复材板拆解",
       "station": "recycler",
       "unlock": "PUB-10",
       "inputs": [
         {
           "item": "conductor",
-          "qty": 1
+          "qty": 2
         }
       ],
       "outputs": [
         {
-          "item": "reclaim_copper",
+          "item": "copper",
           "qty": 1
         },
         {
-          "item": "reclaim_crystal",
-          "qty": 1
-        },
-        {
-          "item": "residue",
+          "item": "common",
           "qty": 1
         }
       ],
@@ -16768,7 +16386,7 @@
       "seconds": 20,
       "energy": 80000,
       "tools": [],
-      "note": "本次补20秒／80kXH。回收晶料I封顶30，另验P／C，不能直接当Q0；铜先精炼再用，未给残料二次生料配方。固体按投料表中的完整物品数量处理。",
+      "note": "投入两份无污染的导相铜复材板，回收一块铜锭和一份通用稳相晶料。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -18223,7 +17841,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "单向连接、单流体白名单、红石启停，最多2000mB／秒并与所在网络共享。连接输出端时才可从常压罐被动移液，不凭空抽水、不冷却、不增压。温水、普通水、工序废水和燃料液必须分网。",
+      "note": "单向连接、单流体白名单、红石启停，最多2000mB／秒并与所在网络共享。连接输出端时才可从常压罐被动移液，不凭空抽水、不冷却、不增压。普通水和生辉液必须分网。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19056,7 +18674,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19087,7 +18705,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19118,7 +18736,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19149,7 +18767,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19180,7 +18798,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19211,7 +18829,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19242,7 +18860,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19273,7 +18891,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19304,7 +18922,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19335,7 +18953,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19366,7 +18984,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19397,7 +19015,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19428,7 +19046,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19459,7 +19077,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19490,7 +19108,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -19521,7 +19139,7 @@
       "seconds": 2,
       "energy": 4000,
       "tools": [],
-      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶、不产温水。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
+      "note": "整备台统一原料区直接投入同色粉末，无需切换模式；每批40tick。普通水从内部罐消耗，不返桶。缺水或输出空间不足不得预留；断电或在制堵塞暂停，保存续作，不离线追赶。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -27687,16 +27305,12 @@
         },
         {
           "item": "water",
-          "qty": 32000
+          "qty": 16000
         }
       ],
       "outputs": [
         {
           "item": "bio",
-          "qty": 16000
-        },
-        {
-          "item": "returnwater",
           "qty": 16000
         }
       ],
@@ -27704,7 +27318,7 @@
       "seconds": 6.25,
       "energy": 1600000,
       "tools": [],
-      "note": "16原木可用64小麦、胡萝卜或马铃薯替代，不混用。自动回用回用水。",
+      "note": "16原木可用64小麦、胡萝卜或马铃薯替代，不混用。",
       "quality": "",
       "inherited": true,
       "balance": false,
@@ -27749,18 +27363,7 @@
     "titan",
     "boron",
     "lunar",
-    "tail",
-    "rutile_tail",
-    "borate_tail",
-    "moon_tail",
-    "refine_tail",
-    "reclaim_copper",
-    "reclaim_crystal",
-    "residue",
-    "warm",
-    "wastewater",
     "bio",
-    "returnwater",
     "iron_plate",
     "copper_plate",
     "steel_pre",

@@ -43,9 +43,9 @@ public final class FluidWorksGameTests {
     public static void reactorBatch(GameTestHelper h){
         h.assertTrue(CatalogueContent.recipe("BIO-R02").get("station").getAsString().equals("g05"),"original generator recipe retained");
         var r=put(h,h.absolutePos(new BlockPos(3,2,3)),"bio_reactor");
-        r.fluidPort().fill(water(48000),EXECUTE);r.setItem(0,new ItemStack(Items.OAK_LOG,32));
+        r.fluidPort().fill(water(32000),EXECUTE);r.setItem(0,new ItemStack(Items.OAK_LOG,32));
         for(int i=0;i<250;i++){r.setPower(12800);IndustryProcessing.tick(r);}
-        h.assertTrue(r.tanks[1].getFluidAmount()==32000&&r.tanks[2].getFluidAmount()==16000&&r.tanks[0].isEmpty()&&r.getItem(0).isEmpty(),"recycled batches: "+r.status+" "+r.progressTicks+" "+r.tanks[1].getFluidAmount());h.succeed();
+        h.assertTrue(r.tanks[1].getFluidAmount()==32000&&r.tanks[0].isEmpty()&&r.getItem(0).isEmpty(),"consecutive batches: "+r.status+" "+r.progressTicks+" "+r.tanks[1].getFluidAmount());h.succeed();
     }
     @GameTest(template="combat_arena")
     public static void pumpOverflow(GameTestHelper h){
@@ -58,20 +58,19 @@ public final class FluidWorksGameTests {
     public static void filterSurvivesReload(GameTestHelper h){
         var p=h.absolutePos(new BlockPos(3,2,3));var r=put(h,p,"bio_processor");
         r.tanks[1].fill(new FluidStack(CatalogueFluids.fluid("bio"),1000),EXECUTE);
-        r.tanks[2].fill(new FluidStack(CatalogueFluids.fluid("returnwater"),1000),EXECUTE);
         var line=put(h,p.east(),"industrial_pipe");var tank=put(h,p.east(2),"small_tank");
-        var registry=h.getLevel().registryAccess();line.fluidFilter="returnwater";
+        var registry=h.getLevel().registryAccess();line.fluidFilter="bio";
         var saved=line.saveWithFullMetadata(registry);line.fluidFilter="";line.loadWithComponents(saved,registry);
         IndustryNetworks.tick(line);
-        h.assertTrue(r.tanks[1].getFluidAmount()==1000&&r.tanks[2].isEmpty()&&tank.tanks[0].getFluid().is(CatalogueFluids.fluid("returnwater")),"filter selects second outlet after reload");h.succeed();
+        h.assertTrue(line.fluidFilter.equals("bio")&&r.tanks[1].isEmpty()&&tank.tanks[0].getFluid().is(CatalogueFluids.fluid("bio"))&&tank.tanks[0].getFluidAmount()==1000,"filter transfers only fuel after reload");h.succeed();
     }
     @GameTest(template="combat_arena")
     public static void reactorOverflow(GameTestHelper h){
         var r=put(h,h.absolutePos(new BlockPos(3,2,3)),"bio_reactor");
         r.tanks[1].fill(new FluidStack(CatalogueFluids.fluid("bio"),48001),EXECUTE);
-        r.fluidPort().fill(water(32000),EXECUTE);r.setItem(0,new ItemStack(Items.WHEAT,64));r.setPower(12800);
+        r.fluidPort().fill(water(16000),EXECUTE);r.setItem(0,new ItemStack(Items.WHEAT,64));r.setPower(12800);
         IndustryProcessing.tick(r);
-        h.assertTrue(r.idle()&&r.status==5&&r.tanks[0].getFluidAmount()==32000&&r.getPower()==12800&&r.getItem(0).getCount()==64,"insufficient space must not reserve inputs");
+        h.assertTrue(r.idle()&&r.status==5&&r.tanks[0].getFluidAmount()==16000&&r.getPower()==12800&&r.getItem(0).getCount()==64,"insufficient space must not reserve inputs");
         r.fluidPort().drain(1,EXECUTE);IndustryProcessing.tick(r);
         h.assertTrue(!r.idle()&&r.getItem(0).isEmpty()&&r.tanks[0].isEmpty(),"restart when space available");h.succeed();
     }

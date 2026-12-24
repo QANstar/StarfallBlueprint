@@ -115,7 +115,7 @@ public final class ResonanceBases {
                     }
                     stacks++;
                 }
-                if (stacks != 1 || !be.pendingFluid1.isEmpty() || !be.pendingFluid2.isEmpty()) { be.status = 14; return false; }
+                if (stacks != 1 || !be.pendingFluid.isEmpty()) { be.status = 14; return false; }
             }
         }
         if (!permitted(be, route)) { be.status = 13; return false; }

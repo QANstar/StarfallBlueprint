@@ -109,11 +109,8 @@ public final class RestartVerification {
                 "Paused machine must retain blocker/connector and consumed input exactly");
         CompoundTag tag = bench.saveWithoutMetadata(level.registryAccess());
         ItemStack crystal = ItemStack.parseOptional(level.registryAccess(), tag.getCompound("PendingCrystal"));
-        ItemStack tailings = ItemStack.parseOptional(level.registryAccess(), tag.getCompound("PendingTailings"));
         check(tag.getInt("BatchPower") == 180 && crystal.is(StarfallBlueprint.CRYSTAL.get())
-                        && crystal.getCount() == 10 && MaterialBatch.crystal(28).equals(crystal.get(StarfallBlueprint.BATCH.get()))
-                        && tailings.is(StarfallBlueprint.TAILINGS.get()) && tailings.getCount() == 1
-                        && MaterialBatch.tailings(12).equals(tailings.get(StarfallBlueprint.BATCH.get())),
+                        && crystal.getCount() == 10 && MaterialBatch.crystal(28).equals(crystal.get(StarfallBlueprint.BATCH.get())),
                 "Pending outputs and locked batch budget must persist, including exact composition");
     }
 
@@ -176,14 +173,12 @@ public final class RestartVerification {
                     "Resume consumes only the remaining127 ticks, totaling36000 XH and250mB");
             check(bench.getItem(2).is(StarfallBlueprint.CRYSTAL.get()) && bench.getItem(2).getCount() == 10
                             && MaterialBatch.crystal(28).equals(bench.getItem(2).get(StarfallBlueprint.BATCH.get()))
-                            && bench.getItem(3).is(StarfallBlueprint.TAILINGS.get()) && bench.getItem(3).getCount() == 1
-                            && MaterialBatch.tailings(12).equals(bench.getItem(3).get(StarfallBlueprint.BATCH.get())),
-                    "Resumed batch delivers ten I28 crystals and exactly one composition-correct tailings");
+                            && bench.getItem(3).isEmpty(), "Resumed batch delivers only ten I28 crystals");
             ticks(level, bench, 20);
             check(bench.progress == 0 && bench.energy == 284_000L && bench.water == 750
-                            && bench.getItem(2).getCount() == 10 && bench.getItem(3).getCount() == 1,
+                            && bench.getItem(2).getCount() == 10 && bench.getItem(3).isEmpty(),
                     "Idle ticks cannot duplicate outputs after restart completion");
-            System.out.println("STARFALL_RESTART_STATE verify progress=0 energy=284000 water=750 crystals=10 integrity=28 tailings=1 tradesRemaining=0");
+            System.out.println("STARFALL_RESTART_STATE verify progress=0 energy=284000 water=750 crystals=10 integrity=28 tradesRemaining=0");
         } finally {
             actor.getInventory().clearContent();
         }

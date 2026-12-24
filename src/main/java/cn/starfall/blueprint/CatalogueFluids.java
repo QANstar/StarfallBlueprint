@@ -17,8 +17,8 @@ public final class CatalogueFluids {
         DeferredHolder<Fluid,BaseFlowingFluid.Flowing> flowing,DeferredHolder<Block,LiquidBlock> block,DeferredHolder<Item,BucketItem> bucket){}
     public static final Map<String,Entry> ENTRIES=new LinkedHashMap<>();
     static {
-        for(String key:List.of("warm","wastewater","bio","returnwater")) {
-            var type=TYPES.register(key,()->new FluidType(FluidType.Properties.create().density(key.equals("bio")?900:1000).viscosity(key.equals("bio")?1500:1000).temperature(key.equals("warm")?330:300)));
+        for(String key:CatalogueContent.FLUID_KEYS) {
+            var type=TYPES.register(key,()->new FluidType(FluidType.Properties.create().density(900).viscosity(1500).temperature(300)));
             var source=FLUIDS.register(key,()->new BaseFlowingFluid.Source(properties(key)));
             var flow=FLUIDS.register(key+"_flowing",()->new BaseFlowingFluid.Flowing(properties(key)));
             var block=StarfallBlueprint.BLOCKS.register(key+"_fluid",()->new LiquidBlock(source.get(),BlockBehaviour.Properties.ofFullCopy(Blocks.WATER)));

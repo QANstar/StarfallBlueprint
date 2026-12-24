@@ -28,14 +28,11 @@ PALETTES = {
 # Every currently registered solid material, including reserved registry assets.
 SPECS = {
     'raw_meteor_phase':('raw','meteor'), 'stable_crystal':('crystal','meteor'),
-    'refined':('cut','meteor'), 'wet_tailings':('wet','meteor'),
+    'refined':('cut','meteor'),
     'rutile':('needles','titan'), 'titan':('powder','titan'),
     'borate':('rosette','boron'), 'boron':('powder','boron'),
     'moon':('raw','moon'), 'lunar':('crystal','moon'),
-    'rutile_tail':('tail','titan'), 'borate_tail':('tail','boron'),
-    'moon_tail':('tail','moon'), 'refine_tail':('wet','violet'),
-    'reclaim_copper':('scrap','copper'), 'reclaim_crystal':('shards','meteor'),
-    'residue':('tail','carbon'), 'iron_plate':('plate','iron'),
+    'iron_plate':('plate','iron'),
     'copper_plate':('plate','copper'), 'mixed_steel_billet':('billet','carbon'),
     'ordinary_steel':('bars','steel'), 'ceramic':('tiles','ceramic'),
     'insulation':('roll','rubber'), 'binder':('jar','boron'),
@@ -93,15 +90,6 @@ def sprite(name, kind, family):
             if im.getpixel((x,y))[:3] in [ImageColor.getrgb(c) for c in p]:d.point((x,y),fill=p[rng.choice([1,2,3,3])])
         d.line((5,13,10,17,22,17,26,13),fill='#84775c')
         d.rectangle((12,20,20,24),fill=p[1]);d.line((14,21,18,21),fill=p[3])
-    elif kind in {'tail','wet'}:
-        poly([(2,24),(6,17),(13,19),(18,12),(24,16),(30,26),(22,29),(7,29)],1)
-        for _ in range(85):
-            x,y=rng.randrange(4,29),rng.randrange(15,29)
-            if im.getpixel((x,y))[3]:d.rectangle((x,y,x+1,y+1),fill=p[rng.choice([1,2,2,3])])
-        if kind=='wet':
-            d.ellipse((3,24,28,29),fill='#365c65',outline=p[0]);d.line((8,26,15,26),fill='#86c9c4');d.line((20,27,24,27),fill='#548e99')
-        elif kind=='tail':
-            for x,y in [(7,22),(18,18),(23,25)]:d.polygon([(x,y),(x+3,y-2),(x+5,y+1),(x+1,y+2)],fill='#72716a',outline='#383b3d')
     elif kind in {'plate','wafer','copperboard'}:
         poly([(2,15),(21,6),(30,13),(11,24),(2,20)],1)
         poly([(2,15),(21,6),(30,13),(11,22)],3)
@@ -175,9 +163,6 @@ def sprite(name, kind, family):
     elif kind=='bolts':
         for x,y in [(4,4),(18,10),(5,21)]:
             d.rectangle((x+3,y+2,x+5,y+7),fill=p[2]);d.line((x+3,y+4,x+6,y+4),fill=p[0]);d.line((x+3,y+6,x+6,y+6),fill=p[0]);poly([(x,y+1),(x+3,y-1),(x+7,y),(x+8,y+3),(x+5,y+5),(x+1,y+4)],3);d.line((x+2,y+1,x+5,y+2),fill=p[0]);d.point((x+1,y+1),fill=p[4])
-    elif kind=='scrap':
-        for x,y in [(4,7),(16,3),(12,19)]:
-            poly([(x,y),(x+10,y+2),(x+8,y+10),(x+2,y+8)],2);d.line((x+2,y+1,x+8,y+3),fill=p[4]);d.line((x+3,y+4,x+7,y+5),fill='#43796b',width=2)
     else:raise ValueError(kind)
     return im
 

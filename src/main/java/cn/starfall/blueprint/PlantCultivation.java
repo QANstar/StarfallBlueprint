@@ -97,8 +97,7 @@ public final class PlantCultivation {
         be.activeRecipe = "cultivate:" + selected.id();
         be.pending = NonNullList.withSize(4, ItemStack.EMPTY);
         for (int i = 0; i < outputs.size(); i++) be.pending.set(i, outputs.get(i).copy());
-        be.pendingFluid1 = FluidStack.EMPTY;
-        be.pendingFluid2 = FluidStack.EMPTY;
+        be.pendingFluid = FluidStack.EMPTY;
         be.pendingExperience = 0;
         be.processTicks = 400;
         be.processCost = 8000;

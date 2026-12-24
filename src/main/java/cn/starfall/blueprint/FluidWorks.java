@@ -10,7 +10,7 @@ import net.minecraft.world.level.Level;
 final class FluidWorks {
     static final Set<String> DEVICES=Set.of("industrial_pipe","pressure_pipe","phase_pipe","small_tank",
         "industrial_tank","bulk_tank","industrial_pump","bio_reactor","grid_monitor");
-    private static final List<String> FILTERS=List.of("","water","warm","wastewater","bio","returnwater");
+    static final List<String> FILTERS=List.of("","water","bio");
     static boolean large(String k){return k.equals("bio_reactor")||k.equals("bulk_tank");}
     static boolean tank(String k){return k.equals("small_tank")||k.equals("industrial_tank")||k.equals("bulk_tank");}
     static boolean passive(String k){return tank(k)||k.equals("grid_monitor");}

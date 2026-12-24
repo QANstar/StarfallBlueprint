@@ -26,8 +26,8 @@ public final class CatalogueContent {
     public static final Set<String> MACHINE_KEYS=Set.of("lc_alloy_forge","lc_parts_fabricator","lc_armor_assembler","lc_armor_charger","lc_research_station","phase_extractor","press","quarry","crusher","plant_cultivator","refiner","recycler","g01","g02","g03","g04","g06","g07","pump","dew","cable","pipe","s02","bio_processor","g05","autocrafter","auto_furnace","auto_brewer","auto_smith","auto_stonecutter","auto_blast_furnace","auto_smoker","supply_crate","energy_junction","item_duct","item_extractor","item_router","fluid_valve","terminal","busjoint","hv_line","super_bus","damper","industrial_pipe","pressure_pipe","phase_pipe","small_tank","industrial_tank","bulk_tank","industrial_pump","bio_reactor","grid_monitor");
     // Chenghai/Linhai content awaits a future official Minecraft dimension; keep registry IDs for saves only.
     public static final Set<String> RETIRED_BASES=Set.of("resonance_base_ore_meteor_phase","resonance_base_deepslate_ore_meteor_phase","resonance_base_rutile_ore","resonance_base_borate_ore");
-    public static final Set<String> RESERVED_ITEMS=Set.of("moon","lunar","moon_tail","liner","lined_box","anima","anima_basic","staff_blank");
-    public static final Set<String> FLUID_KEYS=Set.of("warm","wastewater","bio","returnwater");
+    public static final Set<String> RESERVED_ITEMS=Set.of("moon","lunar","liner","lined_box","anima","anima_basic","staff_blank");
+    public static final Set<String> FLUID_KEYS=Set.of("bio");
     public static final Set<String> TOOLS=Set.of("basic_jig","head","direction_jig","pressure_module","laminate_jig","clean_module","facet_jig");
     public static final DeferredHolder<DataComponentType<?>,DataComponentType<MaterialQuality>> QUALITY=StarfallBlueprint.COMPONENTS.register("material_quality",()->DataComponentType.<MaterialQuality>builder().persistent(MaterialQuality.CODEC).networkSynchronized(MaterialQuality.STREAM).build());
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<IndustryBlockEntity>> ENTITY;
@@ -122,7 +122,7 @@ public final class CatalogueContent {
         MENU=StarfallBlueprint.MENUS.register("industry",()->new MenuType<>(IndustryMenu::new,net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
     }
     public static void initialize(){CatalogueFluids.initialize();}
-    private static boolean isExisting(String key){return key.equals("best_workbench")||Set.of("ore","common","tail","joint","brace","shield","finder","prep","tank","rain_collector","alloy_furnace","fix","steel_pre","steel","substrate","board","breaker","sheath","steel_fix","box").contains(key)||StarfallBlueprint.STRUCTURAL_ITEMS.containsKey(key);}
+    private static boolean isExisting(String key){return key.equals("best_workbench")||Set.of("ore","common","joint","brace","shield","finder","prep","tank","rain_collector","alloy_furnace","fix","steel_pre","steel","substrate","board","breaker","sheath","steel_fix","box").contains(key)||StarfallBlueprint.STRUCTURAL_ITEMS.containsKey(key);}
     public static Item item(String key) {
         if(key.startsWith("hj_")) return Haijia.item(key);
         Item old=existing(key);if(old!=null)return old;
@@ -134,7 +134,7 @@ public final class CatalogueContent {
             default->BuiltInRegistries.ITEM.get(ResourceLocation.parse(key));};
     }
     private static Item existing(String key) {
-        return switch(key){case "best_workbench"->BestEngineering.WORKBENCH_ITEM.get();case "ore"->StarfallBlueprint.RAW.get();case "common"->StarfallBlueprint.CRYSTAL.get();case "tail"->StarfallBlueprint.TAILINGS.get();
+        return switch(key){case "best_workbench"->BestEngineering.WORKBENCH_ITEM.get();case "ore"->StarfallBlueprint.RAW.get();case "common"->StarfallBlueprint.CRYSTAL.get();
             case "joint"->StarfallBlueprint.CONNECTOR.get();case "brace"->StarfallBlueprint.TOOL_BRACE.get();case "shield"->StarfallBlueprint.SHIELD_LINING.get();case "finder"->StarfallBlueprint.SCANNER.get();
             case "prep"->StarfallBlueprint.BENCH_ITEM.get();case "tank"->StarfallBlueprint.TANK_ITEM.get();case "rain_collector"->StarfallBlueprint.RAIN_ITEM.get();case "alloy_furnace"->StarfallBlueprint.ALLOY_ITEM.get();
             default->{String name=switch(key){case "fix"->"iron_fasteners";case "steel_pre"->"mixed_steel_billet";case "steel"->"ordinary_steel";case "substrate"->"isolation_substrate";case "board"->"control_board";case "breaker"->"circuit_breaker";case "sheath"->"ceramic_sheath";case "steel_fix"->"steel_fasteners";case "box"->"sealed_box";default->key;};

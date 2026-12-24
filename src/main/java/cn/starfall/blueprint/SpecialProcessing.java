@@ -215,8 +215,7 @@ public final class SpecialProcessing {
         be.activeRecipe = "special:" + be.kind() + ":" + recipe;
         be.pending = NonNullList.withSize(4, ItemStack.EMPTY);
         for (int i = 0; i < packed.get().size(); i++) be.pending.set(i, packed.get().get(i).copy());
-        be.pendingFluid1 = FluidStack.EMPTY;
-        be.pendingFluid2 = FluidStack.EMPTY;
+        be.pendingFluid = FluidStack.EMPTY;
         be.pendingExperience = experience;
         be.progressTicks = 0;
         be.processTicks = ticks;

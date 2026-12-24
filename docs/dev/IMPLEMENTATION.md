@@ -114,7 +114,7 @@ IndustryNetworks.power原本轮换源端，但directedEnds目标顺序固定，�
 
 两者仅保留世界观、物品注册ID和配方设计，待未来Minecraft官方新维度更新并适配后再开放；不以末地或其他已有维度代替。生成器删除月络configured feature、placed feature及biome modifier，同时清理对应旧构建资源。既有区块不会自动抹去月络矿，但采收返回空掉落。
 
-`moon/lunar/moon_tail/liner/lined_box/anima/anima_basic/staff_blank`不显示于创造栏。7条关联配方保留设计数据，工作台配方和发现进度使用`neoforge:false`条件避免加载，直接调用工作台配方亦拒绝；工业加工不启动预留工序。已锁定的旧预留批次保持库存、待产物、能量及进度，不继续耗能或结算。共用温水及其他本星配方仍开放。
+`moon/lunar/liner/lined_box/anima/anima_basic/staff_blank`不显示于创造栏。7条关联配方保留设计数据，工作台配方和发现进度使用`neoforge:false`条件避免加载，直接调用工作台配方亦拒绝；工业加工不启动预留工序。已锁定的旧预留批次保持库存、待产物、能量及进度，不继续耗能或结算。其他本星配方仍开放。
 
 工务终端撤下铁锭换月络入口；兼容API返回UNAVAILABLE且不改背包或账本。旧月络交易计数保留在NBT，当前余量恒为0；普通CB-05晶料换铁及其每日额度规则不变。官方维度名称、ID和上线时间均未预设。
 
@@ -138,11 +138,11 @@ Minecraft 1.21.1、NeoForge 21.1.262、ModDevGradle 2.0.148、Gradle 8.14.3、Ja
 
 `material_batch`为持久化且网络同步的物品组件。质量量值采用整数毫M；晶料单件10,000毫M、陨相组分9,000毫M。原矿与晶料都写入`common`，无免费改路线入口。当前单源材料以`material=meteor_phase`标识共同来源；高级多组分账不在本阶段。
 
-原矿G12样例：输入1,000,000毫M、陨相120,000毫M；输出10份晶料，共100,000毫M、陨相90,000毫M；尾砂900,000毫M、陨相30,000毫M。250mB工艺水随尾砂保留，不能从本版尾砂免费提取回水。
+原矿G12样例：消耗一份原矿和250mB工艺水，产出10份P90晶料。
 
-整备台5个库存槽：原矿、煤/木炭、晶料、尾砂、接头。水量4000mB，能源使用64位XH，燃料余量不换成第二种FE库存。当前只实现燃料供能；尚无外部电力输入接口。
+整备台共用原料区和成品区，另设燃料与升级槽。基础水量4000mB，可使用煤、木炭或外部电力。
 
-开工：验证原矿组件、出料兼容与容量、水、可用燃料；扣除一块矿与250mB水，把本批晶料/尾砂存为预留输出。工作200刻，每刻扣200XH，接头为180XH。库存与批次写入同一方块实体NBT；完成时恰好一次合并两类输出并清空预留。中途换接头不会重算已锁定的批次功率。缺燃料或输出背压保留进度，区块卸载没有追赶计时。
+开工：验证原矿组件、出料兼容与容量、水、可用燃料；扣除一块矿与250mB水，把本批晶料存为预留输出。工作200刻，每刻扣200XH，接头为180XH。库存与批次写入同一方块实体NBT；完成时恰好一次合并成品并清空预留。中途换接头不会重算已锁定的批次功率。缺燃料或输出背压保留进度，区块卸载没有追赶计时。
 
 拆移：机器掉落物含`BLOCK_ENTITY_DATA`，包括库存、水、能源、进度及预留输出，不同时散落内部库存。原矿没有生存可放置方块物品，精准采集也不掉可放置矿块，避免重新放置采掘重抽品质；品质与份数按世界种子、矿坐标及所用时运等级确定，同条件重复计算稳定，无时运保持原输出。寻矿不强加载区块。
 
@@ -157,7 +157,7 @@ Minecraft 1.21.1、NeoForge 21.1.262、ModDevGradle 2.0.148、Gradle 8.14.3、Ja
 | 2 | 45% | 40% | 15% |
 | 3 | 35% | 45% | 20% |
 
-时运的品质收益只提高品位档位概率，普通采收仍为I30..40，不提高完整度、纯度或加工路线，不替代后续低冲击工具。每份原矿仍为1000M，整备台每份的水、能源、晶料与尾砂账及加工守恒规则不变。矿块自然密度不改；采收产出预算须计入各时运等级的份数及品位收益。
+时运的品质收益只提高品位档位概率，普通采收仍为I30..40，不提高完整度、纯度或加工路线，不替代后续低冲击工具。每份原矿仍为1000M，整备台每份的水、能源、晶料产量规则不变。矿块自然密度不改；采收产出预算须计入各时运等级的份数及品位收益。
 
 耐久升级：新上限为旧上限×6/5向下取整，新已损耐久为旧损耗比例×新上限向上取整。附魔和其他组件随原工具复制，写入`reinforced`标记阻止重复应用。铁砧材料修理与单件砂轮去附魔已通过服务端交互测试；双件合并与下界合金锻造本轮补齐，规则和验证见下节。
 
@@ -167,8 +167,8 @@ Minecraft 1.21.1、NeoForge 21.1.262、ModDevGradle 2.0.148、Gradle 8.14.3、Ja
 
 | 用例 | 通过的行为 |
 | --- | --- |
-| oneCoalEightBatches | 一煤8批、80份晶料、2000mB水消耗、8批尾砂 |
-| lowGradeConservesMass | G6%出5份；干量与陨相组分守恒、I扣2 |
+| oneCoalEightBatches | 一煤8批、80份晶料、2000mB水消耗 |
+| lowGradeCrystalComposition | G6%出5份；纯度90%、I扣2 |
 | connectorSavesTenPercent | 8批升级加工消耗288kXH，余32kXH |
 | dryAndBlockedMachineDoesNotConsume | 缺水/开工满仓不扣料，在制堵塞暂停且不耗能，恢复后只出一批 |
 | reloadResumesReservedBatch | 第73刻保存恢复，后127刻完成，不重复出料 |
@@ -196,7 +196,7 @@ Minecraft 1.21.1、NeoForge 21.1.262、ModDevGradle 2.0.148、Gradle 8.14.3、Ja
 | survivalBucketsAtWaterTank | 普通常压罐同样的整桶边界与物品守恒 |
 | survivalBucketOffhandAndSneakRouting | 副手填/抽水、主手物品保护、堆叠空桶守恒、整备台潜行空桶可达及潜行水桶维持原版路由 |
 | ordinaryTankActualDropRetainsWaterWhenPlaced | 实际破坏生成唯一掉落物并重新放置，恢复2500mB且能实际抽水 |
-| vanillaHoppersDriveTwoContinuousBatches | 原版漏斗真实刻驱动进矿/进煤/双出料，两批20晶料+2尾砂、500mB与80kXH消耗，40刻空闲不重复 |
+| vanillaHoppersDriveTwoContinuousBatches | 原版漏斗真实刻驱动进矿/进煤/出料，两批20晶料、500mB与80kXH消耗，40刻空闲不重复 |
 | reinforcedPickSurvivesVanillaAnvilMaterialRepair | 强化镐经原版铁砧材料修理，耐久上限/标记/命名保留，扣材料和经验 |
 | reinforcedShieldSurvivesVanillaAnvilMaterialRepair | 强化盾牌经原版铁砧木板修理，属性保留与结算 |
 | reinforcedPickSurvivesSingleItemGrindstoneDisenchantment | 强化镐经单件砂轮去附魔，保留上限/损伤/标记/命名 |
@@ -251,18 +251,18 @@ CB-04仍只扫描以玩家所在方块为中心、半径8格的闭球，先检�
 
 原版`ServerPlayerGameMode.useItem`本来就拦截冷却中的正常使用；本轮为`OreIndicatorItem.use`本身补上同一检查，使直接调用也不能重复扫描或重置冷却。主副手共用40刻冷却，前39刻反复尝试被拒，第40刻可用。`useItemOn`默认不扫描，后续独立`useItem`入口才扫描；不消耗或损坏指示片。
 
-共享菜单测试使用两个生存FakePlayer、同一整备台的两个真实`PreparationMenu`，交错调用原版`clicked`处理。覆盖同时尝试取同一产物、右键分取后关闭界面返还光标、满背包/仅剩2份容量，以及竞争安装/移除单件接头。成品与尾砂数量及品质组件守恒，接头拆除不重算已锁定的36kXH批次，下一批恢复40kXH。本轮未发现需要修改整备台生产或菜单逻辑的问题。
+共享菜单测试使用两个生存FakePlayer、同一整备台的两个真实`PreparationMenu`，交错调用原版`clicked`处理。覆盖同时尝试取同一产物、右键分取后关闭界面返还光标、满背包/仅剩2份容量，以及竞争安装/移除单件接头。成品数量及品质组件守恒，接头拆除不重算已锁定的36kXH批次，下一批恢复40kXH。本轮未发现需要修改整备台生产或菜单逻辑的问题。
 
 | 新增用例 | 验证内容 |
 | --- | --- |
 | scanPredicateUsesSphereAndNeverReadsUnloadedPositions | 精确半径8格闭球；(8,0,0)包含、(6,6,0)排除；不可用位置不会进入方块读取谓词 |
 | realServerUseChecksBothHandsMessagesAndFortyTickCooldown | 主副手、40刻冷却、直接调用守卫、普通/深层/无矿、方块使用后独立物品使用、消息与物品守恒 |
 | realServerScanAtLoadedChunkEdgeDoesNotLoadNeighbor | 在准备区已加载边缘真实使用，邻区仍未加载且已加载区块数不增加 |
-| twoMenusQuickMoveSettlesEachOutputOnce | 两个菜单交错快速取晶料/尾砂，只有先处理者获得对应产物，空转不重复结算 |
+| twoMenusQuickMoveSettlesEachOutputOnce | 两个菜单交错快速取晶料，只有先处理者获得对应产物，空转不重复结算 |
 | twoMenusSplitPickupAndCloseConservesOutput | 10份晶料各取5份，关闭界面各返还5份，再次关闭不重复返还 |
 | twoMenusConnectorChangesKeepReservedBatchBudget | 两人竞争安装仅占1件，另一人拆除；本批36k、下批40k，4件接头总量守恒 |
 | partialViewerCapacityLeavesExactRemainder | 原有62份只接收2份，机器剩8份由另一人取走，合计72份 |
-| fullViewerInventoryLeavesProductsForOtherViewer | 满背包快速取料无消耗，另一人可完整取走10份晶料和1份尾砂 |
+| fullViewerInventoryLeavesProductsForOtherViewer | 满背包快速取料无消耗，另一人可完整取走10份晶料 |
 
 `build runGameTestServer -x downloadAssets`在本机离线依赖缓存中成功执行；14:15:45报告`All 39 required tests passed :)`，构建29秒，退出码0。原31项一同回归通过；47份JSON、全部PNG与资源引用校验通过。见寻矿与共享菜单测试证据。这些测试覆盖服务端逻辑与交错菜单结算，不代替双客户端网络同步、客户端提示渲染、多人压力、常规独服与完整进程重启验收。
 
@@ -278,7 +278,7 @@ CB-04仍只扫描以玩家所在方块为中心、半径8格的闭球，先检�
 
 本轮独立交易版本完成构建与真实服务端42/42回归：16:19:12报告`All 42 required tests passed :)`，测试耗时1.238秒，`BUILD SUCCESSFUL`耗时20秒、退出码0。原39项加3项SupplyGameTests，分别覆盖非交易终端空手/手册仅读不送物、Q0品质与背包事务、真实跨终端/玩家日期共享；51份JSON、全部PNG与资源引用校验通过。见工务交易回归。历史11/23/26/31/39项记录保留；客户端与多人压力按用户要求暂缓。
 
-独立重启探针由`tools/verify_server_restart.py`启动同一隔离世界的两个真实JVM，`test/RestartVerification`仅在`starfall.verifyRestart=prepare/verify`显式属性启用。本轮在`run/restart-verification-1792484353139319500`实跑通过，两进程均正常保存关闭、成功标记齐全、退出码0：普通G12/I30原矿批次在进度73刻、306860XH、750mB水、剩余1笔交易时保存；第二JVM恢复后再运行127刻，得到284000XH、750mB水、10份I28晶料和1份尾砂。最后一笔额度仅结算一次，随后交易拒绝，空转20刻不复制产物。该探针验证机器批次与交易SavedData持久化、重启不补额度和产物不重复结算，不含课程、领取或收益归属；不扩大为所有机器、网络同步、真实玩家库存或死亡场景全覆盖。见真实重启证据。
+独立重启探针由`tools/verify_server_restart.py`启动同一隔离世界的两个真实JVM，`test/RestartVerification`仅在`starfall.verifyRestart=prepare/verify`显式属性启用。本轮在`run/restart-verification-1792484353139319500`实跑通过，两进程均正常保存关闭、成功标记齐全、退出码0：普通G12/I30原矿批次在进度73刻、306860XH、750mB水、剩余1笔交易时保存；第二JVM恢复后再运行127刻，得到284000XH、750mB水、10份I28晶料。最后一笔额度仅结算一次，随后交易拒绝，空转20刻不复制产物。该探针验证机器批次与交易SavedData持久化、重启不补额度和产物不重复结算，不含课程、领取或收益归属；不扩大为所有机器、网络同步、真实玩家库存或死亡场景全覆盖。见真实重启证据。
 
 ## L02普通结构与电控（2026-10-21）
 

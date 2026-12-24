@@ -7,13 +7,24 @@ ROOT=Path(__file__).resolve().parents[1]
 ATLAS=ROOT.parent/'RE_BFL/04_游戏设定/产线图册'
 data=json.loads((ATLAS/'production-data.json').read_text(encoding='utf-8'))
 apply_starter_recipes(data)
+# Reject an out-of-date external handbook before it can overwrite the playable catalogue.
+processes={r['id']:r for r in data['recipes']}
+for rid,amount in [('BIO-R01',1000),('BIO-R03',16000)]:
+    recipe=processes.get(rid,{})
+    if recipe.get('outputs') != [dict(item='bio',qty=amount)] or dict(item='water',qty=amount) not in recipe['inputs']:
+        raise ValueError(f'Update the source handbook before exporting: {rid}')
+if processes['RC-R01']['inputs'] != [dict(item='conductor',qty=2)] or processes['RC-R01']['outputs'] != [dict(item='copper',qty=1),dict(item='common',qty=1)]:
+    raise ValueError('Update the source handbook before exporting: RC-R01')
+for rid in ('PC-R01','PC-R03','AUX-R01','AUX-R02','AUX-R03','PM-02','PM-03','PM-04','PM-06','PM-07','PM-08'):
+    if len(processes[rid]['outputs']) != 1:
+        raise ValueError(f'Expected a single product: {rid}')
 out=ROOT/'src/main/resources/assets/starfall_blueprint/catalogue.json'
 out.parent.mkdir(parents=True,exist_ok=True)
 out.write_text(json.dumps({k:data[k] for k in ('items','recipes','catalogue')},ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\n')
 existing={'ST-01','ST-02','ST-03','ST-04','ST-05','ST-06','ST-07','ST-08','ST-09','ST-10','ST-11','ST-12','ST-13','ST-14',
           'MC-C01','MC-M01','PC-M03','EN-T01','SV-M03','CB-01','CB-02','CB-03','CB-04','CB-05','UP-COMPOSITE'}
 recipes=ROOT/'src/main/resources/data/starfall_blueprint/recipe'
-reserved={'moon','lunar','moon_tail','liner','lined_box','anima','anima_basic','staff_blank'}
+reserved={'moon','lunar','liner','lined_box','anima','anima_basic','staff_blank'}
 for r in data['recipes']:
     if r['station']=='workbench' and r['kind']!='贸易' and not r['id'].startswith('V-') and r['id'] not in existing:
         definition={'type':'starfall_blueprint:catalogue_crafting','recipe':r['id']}

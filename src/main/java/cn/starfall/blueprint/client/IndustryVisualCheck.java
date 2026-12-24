@@ -115,8 +115,8 @@ public final class IndustryVisualCheck {
         @Override public void render(GuiGraphics g,int mx,int my,float delta){preview.render(g,mx,my,delta);}
     }
     private static final class Gallery extends Screen {
-        private final List<String> keys=AGGREGATES?List.of("quarry","crusher"):MATERIALS?List.of("raw_meteor_phase","stable_crystal","refined","wet_tailings","rutile","titan","borate","boron",
-                "rutile_tail","borate_tail","refine_tail","reclaim_copper","reclaim_crystal","residue","iron_plate","copper_plate",
+        private final List<String> keys=AGGREGATES?List.of("quarry","crusher"):MATERIALS?List.of("raw_meteor_phase","stable_crystal","refined","rutile","titan","borate","boron",
+                "iron_plate","copper_plate",
                 "mixed_steel_billet","ordinary_steel","ceramic","insulation","binder","isolation_substrate","control_board","circuit_breaker",
                 "ceramic_sheath","iron_fasteners","steel_fasteners","sealed_box","coated_box","machine_frame","conductor","load",
                 "laminar","coating","sensor","directed","wear","efficient_connector","tool_brace","shield_lining","creative_construction_core"):

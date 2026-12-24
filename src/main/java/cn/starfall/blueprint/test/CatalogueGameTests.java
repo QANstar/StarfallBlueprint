@@ -72,10 +72,25 @@ public final class CatalogueGameTests {
         be.stock.set(1,material("common",1));for(int i=9;i<13;i++)be.stock.set(i,new ItemStack(Items.COBBLESTONE,64));process(be,10);h.assertTrue(be.idle()&&be.stock.get(0).getCount()==4&&be.stock.get(14).getDamageValue()==0,"Full output never consumes ingredients or head life");h.succeed();
     }
     @GameTest(template="empty")
-    public static void fluidIdentityAndByproductSeparation(GameTestHelper h){
+    public static void fluidIdentityAndInputOnlyCooling(GameTestHelper h){
         var be=machine(h,"refiner");for(String key:CatalogueContent.FLUID_KEYS)h.assertTrue(be.fluidPort().fill(new FluidStack(CatalogueFluids.fluid(key),1000),FluidAction.EXECUTE)==0,"Process input only accepts cold water: "+key);
-        be.tanks[1].fill(new FluidStack(CatalogueFluids.fluid("warm"),1000),FluidAction.EXECUTE);h.assertTrue(be.fluidPort().drain(new FluidStack(Fluids.WATER,1000),FluidAction.EXECUTE).isEmpty()&&be.tanks[1].getFluidAmount()==1000,"Warm water cannot be extracted as cold water");
+        h.assertTrue(be.fluidPort().getTanks()==1&&be.fluidPort().fill(new FluidStack(Fluids.WATER,500),FluidAction.EXECUTE)==500&&be.fluidPort().drain(500,FluidAction.EXECUTE).isEmpty(),"Cooling water is input-only");
+        be.setPower(320000);be.stock.set(0,material("common",5));be.template="PC-R03";
+        process(be,(int)(CatalogueContent.recipe("PC-R03").get("seconds").getAsDouble()*20));
+        h.assertTrue(be.tanks[0].isEmpty()&&count(be,"refined")==4&&be.stock.subList(9,13).stream().mapToInt(ItemStack::getCount).sum()==4,"500 mB for four refined crystals only");
         for(String key:CatalogueContent.FLUID_KEYS){var e=CatalogueFluids.ENTRIES.get(key);h.assertTrue(net.neoforged.neoforge.fluids.FluidUtil.getFluidContained(new ItemStack(e.bucket().get())).map(f->f.is(e.source().get())).orElse(false)&&CatalogueFluids.key(e.flowing().get()).equals(key),"Real bucket/flow identity: "+key);}h.succeed();
+    }
+    @GameTest(template="empty")
+    public static void recyclerReturnsUsableMaterials(GameTestHelper h){
+        var be=machine(h,"recycler");be.setPower(80000);be.stock.set(0,material("conductor",1));process(be,1);
+        h.assertTrue(be.idle()&&be.getPower()==80000,"One plate is insufficient");
+        var dirty=material("conductor",1);dirty.set(CatalogueContent.QUALITY.get(),new MaterialQuality(99,80,60,1,true,"conductor"));
+        be.stock.set(1,dirty);process(be,1);h.assertTrue(be.idle()&&be.getPower()==80000,"Reject contaminated plates");
+        be.stock.set(1,material("conductor",1));process(be,400);
+        h.assertTrue(be.idle()&&be.getPower()==0&&be.stock.subList(0,9).stream().allMatch(ItemStack::isEmpty)
+            &&be.stock.get(9).getCount()==1&&ItemStack.isSameItemSameComponents(be.stock.get(9),new ItemStack(Items.COPPER_INGOT))
+            &&be.stock.get(10).getCount()==1&&ItemStack.isSameItemSameComponents(be.stock.get(10),new ItemStack(StarfallBlueprint.CRYSTAL.get()))
+            &&be.stock.get(11).isEmpty()&&be.stock.get(12).isEmpty(),"Two plates recover one normal ingot and one standard crystal");h.succeed();
     }
     @GameTest(template="empty")
     public static void batteryTickBudgetsEfficiencyAndUpgradePersist(GameTestHelper h){
@@ -150,11 +165,11 @@ public final class CatalogueGameTests {
     }
 
     @GameTest(template="empty")
-    public static void bioprocessorAcceptsWholeCropLotsAndReusesItsOwnWater(GameTestHelper h){
-        var be=machine(h,"bio_processor");be.setPower(320000);be.stock.set(0,new ItemStack(Items.WHEAT,4));be.tanks[0].fill(new FluidStack(Fluids.WATER,2000),FluidAction.EXECUTE);process(be,500);
-        h.assertTrue(be.tanks[1].getFluidAmount()==1000&&be.tanks[2].getFluidAmount()==1000,"First crop batch gives fuel + separate return water");
-        be.stock.set(0,new ItemStack(Items.CARROT,2));be.stock.set(1,new ItemStack(Items.POTATO,2));be.tanks[0].fill(new FluidStack(Fluids.WATER,1000),FluidAction.EXECUTE);process(be,1);h.assertTrue(be.idle()&&be.tanks[2].getFluidAmount()==1000,"Mixed 2+2 crops cannot pretend to be a single four-item lot");
-        be.stock.set(0,new ItemStack(Items.CARROT,4));be.stock.set(1,ItemStack.EMPTY);process(be,500);h.assertTrue(be.tanks[0].isEmpty()&&be.tanks[1].getFluidAmount()==2000&&be.tanks[2].getFluidAmount()==1000&&be.getPower()==120000,"Second batch consumes real 1000 cold + 1000 reused, retains 1000 return");h.succeed();
+    public static void bioprocessorConsumesOneBucketPerWholeCropLot(GameTestHelper h){
+        var be=machine(h,"bio_processor");be.setPower(320000);be.stock.set(0,new ItemStack(Items.WHEAT,4));be.tanks[0].fill(new FluidStack(Fluids.WATER,1000),FluidAction.EXECUTE);process(be,500);
+        h.assertTrue(be.tanks[1].getFluidAmount()==1000&&be.tanks[0].isEmpty(),"One crop batch gives one bucket of fuel");
+        be.stock.set(0,new ItemStack(Items.CARROT,2));be.stock.set(1,new ItemStack(Items.POTATO,2));be.tanks[0].fill(new FluidStack(Fluids.WATER,1000),FluidAction.EXECUTE);process(be,1);h.assertTrue(be.idle()&&be.tanks[0].getFluidAmount()==1000,"Mixed 2+2 crops cannot pretend to be a single four-item lot");
+        be.stock.set(0,new ItemStack(Items.CARROT,4));be.stock.set(1,ItemStack.EMPTY);process(be,500);h.assertTrue(be.tanks[0].isEmpty()&&be.tanks[1].getFluidAmount()==2000&&be.getPower()==120000,"Two batches consume two buckets and 200k XH");h.succeed();
     }
     @GameTest(template="empty")
     public static void publicPowerNetworkSharesOneBudgetAcrossGenerators(GameTestHelper h){

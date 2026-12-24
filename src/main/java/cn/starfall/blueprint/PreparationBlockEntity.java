@@ -16,7 +16,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 public final class PreparationBlockEntity extends IndustryBlockEntity implements WorldlyContainer, MenuProvider {
     private NonNullList<ItemStack> items = NonNullList.withSize(5, ItemStack.EMPTY);
-    private ItemStack pendingCrystal = ItemStack.EMPTY, pendingTailings = ItemStack.EMPTY;
+    private ItemStack pendingCrystal = ItemStack.EMPTY;
     public int water, progress, state;
     public long energy;
     /** Legacy blueprint/save flag, no longer controls operation. */
@@ -85,27 +85,25 @@ public final class PreparationBlockEntity extends IndustryBlockEntity implements
             crystal.set(StarfallBlueprint.BATCH.get(), MaterialBatch.crystal(batch.integrity() - 2));
             var origin=CatalogueEquipment.getData(ore);if(origin.contains("Origin"))CatalogueEquipment.setData(crystal,origin);
             if(ore.has(CatalogueContent.QUALITY.get())){var q=MaterialQuality.of(ore);crystal.set(CatalogueContent.QUALITY.get(),new MaterialQuality(90,batch.integrity()-2,0,0,q.continuous(),"common"));}
-            ItemStack tail = new ItemStack(StarfallBlueprint.TAILINGS.get());
-            tail.set(StarfallBlueprint.BATCH.get(), MaterialBatch.tailings(batch.phaseMilliM() / 10_000));
-            if (!outputFits(java.util.List.of(crystal,tail))) { state = 5; return; }
+            if (!outputFits(java.util.List.of(crystal))) { state = 5; return; }
             if (water < 250) { state = 3; return; }
             batchDuration = MachineUpgrades.duration(this,200);
             oreCost = MachineUpgrades.cost(this,40000);orePaid=0;
             batchPower = (int)Math.min(Integer.MAX_VALUE,oreCost/batchDuration+(oreCost%batchDuration==0?0:1));
             if (!fuelReady()) { state = 4; return; }
             // All validation precedes reservation. Reserved input survives save, unload and relocation.
-            ore.shrink(1); water -= 250; pendingCrystal = crystal; pendingTailings = tail; progress = 0;
+            ore.shrink(1); water -= 250; pendingCrystal = crystal; progress = 0;
             setChanged();
         }
-        if (!outputFits(java.util.List.of(pendingCrystal,pendingTailings))) { state = 5; return; }
+        if (!outputFits(java.util.List.of(pendingCrystal))) { state = 5; return; }
         long target=MachineUpgrades.paymentTarget(oreCost,progress+1,batchDuration), payment=target-orePaid;
         if (energy < payment && !isFuel(stock.get(13))) { if(payment>capacity()){orePaid+=energy;energy=0;setChanged();}state = 4; return; }
         if (energy < payment) { stock.get(13).shrink(1); energy += 320_000; }
         if(energy<payment){orePaid+=energy;energy=0;state=4;setChanged();return;}
         energy -= payment;orePaid=target; progress++; state = 1;
         if (progress == batchDuration) {
-            planOutputs(java.util.List.of(pendingCrystal,pendingTailings),true);
-            pendingCrystal = ItemStack.EMPTY; pendingTailings = ItemStack.EMPTY; progress = 0; state = 0;
+            planOutputs(java.util.List.of(pendingCrystal),true);
+            pendingCrystal = ItemStack.EMPTY; progress = 0; state = 0;
         }
         setChanged();
     }
@@ -128,7 +126,6 @@ public final class PreparationBlockEntity extends IndustryBlockEntity implements
         tag.putInt("Water", water); tag.putLong("EnergyXH", energy); tag.putInt("Progress", progress); tag.putInt("BatchPower", batchPower);
         tag.putInt("OreDuration",batchDuration);tag.putLong("OreCost",oreCost);tag.putLong("OrePaid",orePaid);
         if (!pendingCrystal.isEmpty()) tag.put("PendingCrystal", pendingCrystal.save(provider));
-        if (!pendingTailings.isEmpty()) tag.put("PendingTailings", pendingTailings.save(provider));
         tag.putInt("RecipeVersion", 1);
         tag.putBoolean("MaterialMode",materialMode);
     }
@@ -142,8 +139,7 @@ public final class PreparationBlockEntity extends IndustryBlockEntity implements
         orePaid=tag.contains("OrePaid")?Math.clamp(tag.getLong("OrePaid"),0L,oreCost):(long)progress*batchPower;
         batchPower=(int)Math.min(Integer.MAX_VALUE,oreCost/batchDuration+(oreCost%batchDuration==0?0:1));
         pendingCrystal = ItemStack.parseOptional(provider, tag.getCompound("PendingCrystal"));
-        pendingTailings = ItemStack.parseOptional(provider, tag.getCompound("PendingTailings"));
-        if (pendingCrystal.isEmpty() || pendingTailings.isEmpty()) { pendingCrystal = ItemStack.EMPTY; pendingTailings = ItemStack.EMPTY; progress = 0; }
+        if (pendingCrystal.isEmpty()) progress = 0;
     }
     @Override public Component getDisplayName() { return Component.translatable("block.starfall_blueprint.preparation_bench"); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inv, Player player) { migrateLegacyItems();return new IndustryMenu(id,inv,workInventory(),unifiedData); }

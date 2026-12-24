@@ -263,9 +263,8 @@ public final class InteractionGameTests {
 
     private static void assertFinishedAutomation(GameTestHelper h, PreparationBlockEntity bench,
             HopperBlockEntity top, HopperBlockEntity side, HopperBlockEntity bottom, Container chest) {
-        h.assertTrue(count(chest, StarfallBlueprint.CRYSTAL.get()) == 20
-                && count(chest, StarfallBlueprint.TAILINGS.get()) == 2,
-                "Bottom hopper must deliver both batches: 20 crystals and two tailings parcels");
+        h.assertTrue(count(chest, StarfallBlueprint.CRYSTAL.get()) == 20,
+                "Bottom hopper must deliver both batches: 20 crystals");
         h.assertTrue(bench.water == 500 && bench.energy == 240000 && bench.progress == 0 && bench.isEmpty(),
                 "Two real 200-tick batches consume two ore, 500mB and 80000XH from one coal");
         h.assertTrue(count(top, StarfallBlueprint.RAW.get()) == 0 && count(top, Items.COAL) == 0
@@ -274,10 +273,9 @@ public final class InteractionGameTests {
         for (int slot = 0; slot < chest.getContainerSize(); slot++) {
             ItemStack stack = chest.getItem(slot);
             if (stack.isEmpty()) continue;
-            h.assertTrue(stack.is(StarfallBlueprint.CRYSTAL.get()) || stack.is(StarfallBlueprint.TAILINGS.get()),
+            h.assertTrue(stack.is(StarfallBlueprint.CRYSTAL.get()),
                     "Only products may leave through the bottom");
-            MaterialBatch expected = stack.is(StarfallBlueprint.CRYSTAL.get())
-                    ? MaterialBatch.crystal(38) : MaterialBatch.tailings(12);
+            MaterialBatch expected = MaterialBatch.crystal(38);
             h.assertTrue(expected.equals(stack.get(StarfallBlueprint.BATCH.get())),
                     "Hopper transport preserves product quality and mass components");
         }
@@ -313,8 +311,7 @@ public final class InteractionGameTests {
                 .thenExecute(() -> h.assertTrue(bench.water == 500 && bench.progress > 0
                         && bench.energy < 280000 && bench.energy > 240000,
                         "The second batch starts automatically while the first batch is being extracted"))
-                .thenWaitUntil(() -> h.assertTrue(count(chest, StarfallBlueprint.CRYSTAL.get()) == 20
-                        && count(chest, StarfallBlueprint.TAILINGS.get()) == 2,
+                .thenWaitUntil(() -> h.assertTrue(count(chest, StarfallBlueprint.CRYSTAL.get()) == 20,
                         "Wait for real production and hopper cooldowns to deliver the complete second batch"))
                 .thenExecute(() -> assertFinishedAutomation(h, bench, top, side, bottom, chest))
                 .thenIdle(40)

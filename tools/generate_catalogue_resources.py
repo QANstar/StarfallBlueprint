@@ -7,10 +7,10 @@ ROOT=Path(__file__).resolve().parents[1]; RES=ROOT/'src/main/resources'; MOD='st
 catalogue=json.loads((ART/'catalogue.json').read_text(encoding='utf-8'))
 special_machines={'auto_brewer','auto_smith','auto_stonecutter','auto_blast_furnace','auto_smoker'}
 machines=special_machines | {'phase_extractor','plant_cultivator','refiner','recycler','g01','g02','g03','g04','g06','g07','pump','dew','cable','pipe','s02','bio_processor','g05','autocrafter','auto_furnace','supply_crate','energy_junction','item_duct','item_extractor','item_router','fluid_valve','terminal','busjoint','damper'}
-existing={'ore','common','tail','joint','brace','shield','finder','prep','tank','rain_collector','alloy_furnace','iron_plate','copper_plate','fix','steel_pre','steel','ceramic','insulation','binder','substrate','board','breaker','sheath','steel_fix','box','machine_frame'}
-fluids={'warm':'#bca88a','wastewater':'#837a61','bio':'#a6bf59','returnwater':'#699997'}
+existing={'ore','common','joint','brace','shield','finder','prep','tank','rain_collector','alloy_furnace','iron_plate','copper_plate','fix','steel_pre','steel','ceramic','insulation','binder','substrate','board','breaker','sheath','steel_fix','box','machine_frame'}
+fluids={'bio':'#a6bf59'}
 # Keep these registry assets as placeholders; official dimension content is not released yet.
-reserved={'moon','lunar','moon_tail','liner','lined_box','anima','anima_basic','staff_blank'}
+reserved={'moon','lunar','liner','lined_box','anima','anima_basic','staff_blank'}
 def recipe_enabled(recipe):
  return not any(entry['item'] in reserved for side in ['inputs','outputs'] for entry in recipe[side])
 def write(path,data):
@@ -43,8 +43,6 @@ def sprite(key):
  elif key in fluids:
   d.polygon([(8,1),(3,8),(3,11),(6,14),(10,14),(13,11),(13,8)],fill=fluids[key],outline='#31454a');d.line((6,5,5,9),fill='#d0e8d7')
  elif key=='power':d.polygon([(9,1),(3,9),(7,9),(5,15),(14,6),(9,6)],fill='#e7be76',outline='#5e6550')
- elif key.endswith('_tail') or key in {'residue','reclaim_copper','reclaim_crystal'}:
-  d.polygon([(2,7),(5,3),(10,4),(14,10),(12,14),(3,14)],fill=color,outline='#34484a');d.point((6,7),'#d2d5b1');d.point((10,10),'#8a9b8a')
  else:
   d.polygon([(2,6),(7,2),(13,4),(14,10),(9,14),(3,12)],fill=color,outline='#254148');d.line((4,6,8,3,11,5),fill='#c9e1d1');d.line((8,5,7,12),fill='#4b807c')
  return im

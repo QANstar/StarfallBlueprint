@@ -95,9 +95,9 @@ def shards(m,large=False):
 
 
 def mineral(k):
-    raw={'raw_meteor_phase':cyan,'moon':lilac,'rutile':copper,'borate':green,'reclaim_crystal':violet}
-    chips={'stable_crystal':cyan,'laminar_crystal':blue,'anima':violet,'directed':gold,'lunar':lilac,'quartz_portion':paper,'carbon_portion':coal,'reclaim_copper':copper}
-    dust={'moon_tail':lilac,'borate_tail':mint,'rutile_tail':copper,'wet_tailings':cyan,'titan':paper,'boron':green,'residue':coal,'refine_tail':rose}
+    raw={'raw_meteor_phase':cyan,'moon':lilac,'rutile':copper,'borate':green}
+    chips={'stable_crystal':cyan,'laminar_crystal':blue,'anima':violet,'directed':gold,'lunar':lilac,'quartz_portion':paper,'carbon_portion':coal}
+    dust={'titan':paper,'boron':green}
     if k in raw:
         m=raw[k]
         shape(coal,1,8,4,4,7,4,10,2,14,7,13,11,9,14,4,13)
@@ -110,7 +110,6 @@ def mineral(k):
         if k=='moon':
             gem(lilac,6,5,3);stamp(lilac,4,3,'.44../44.../44.../.4444/..33.')
         if k=='raw_meteor_phase':gem(cyan,7,4,3)
-        if k=='reclaim_crystal':line(coal[0],7,3,6,5,8,6,6,9)
         if k=='rutile':shape(copper,9,7,12,1,14,3,12,8)
         if k=='borate':shape(mint,2,4,6,2,8,5,5,8,2,7)
     elif k in chips:
@@ -119,8 +118,6 @@ def mineral(k):
             shape(m,1,8,8,1,14,7,7,14)
             shape(coal,3,8,8,3,12,7,7,12)
             sign(m,'arrow' if k=='directed' else 'star')
-        elif k=='reclaim_copper':
-            for x,y in ((1,7),(6,10),(8,3)):shape(copper,x,y,x+4,y-2,x+5,y,x+1,y+3)
         elif k=='lunar':
             for x,y,r in ((5,5,3),(11,8,2),(6,12,2)):gem(lilac,x,y,r)
         elif k=='carbon_portion':
@@ -136,15 +133,8 @@ def mineral(k):
         for x,y in [(3,10),(6,8),(8,5),(10,9),(8,11),(12,11),(5,12)]:
             stamp(m,x,y,'43/1.')
         for x,y in [(2,6),(11,4),(1,13)]:bolt(m,x,y)
-        if k in ('wet_tailings','rutile_tail'):
-            shape(blue,3,1,5,5,4,7,2,7,1,5);line(cyan[4],2,5,3,4)
-        elif k in ('titan','boron'):
-            shape(m,2,7,13,7,11,14,4,14);line(m[4],3,8,12,8)
-            if k=='boron':stamp(green,5,9,'00000/0...0/00000')
-        elif k=='moon_tail':gem(lilac,4,6,3)
-        elif k=='borate_tail':shape(mint,2,5,6,8);shape(mint,9,6,12,9)
-        elif k=='residue':shape(coal,3,8,5,2,7,6,12,3,10,10)
-        else:stamp(m,6,6,'4...4/.4.4./..4../.3.3./3...3')
+        shape(m,2,7,13,7,11,14,4,14);line(m[4],3,8,12,8)
+        if k=='boron':stamp(green,5,9,'00000/0...0/00000')
     elif k in ('refined','anima_basic','esper_maximizer','creative_construction_core','head'):
         m={'refined':cyan,'anima_basic':lilac,'esper_maximizer':rose,'creative_construction_core':violet,'head':blue}[k]
         if k in ('esper_maximizer','creative_construction_core'):
@@ -157,8 +147,8 @@ def mineral(k):
         elif k=='anima_basic':gem(violet,7,7,3)
         elif k=='refined':line(cyan[4],3,7,7,4,11,7,7,10,3,7)
         elif k=='head':line(iron[3],3,11,6,14)
-    elif k in ('bio','returnwater','warm','wastewater') or k.endswith('_bucket'):
-        m={'bio':green,'returnwater':cyan,'warm':flame,'wastewater':violet}[k.split('_')[0]]
+    elif k in ('bio','bio_bucket'):
+        m=green
         if k.endswith('_bucket'):
             shape(iron,1,4,3,2,12,2,14,4,12,13,3,13)
             shape(m,2,4,4,3,11,3,13,4,12,6,3,6)
@@ -166,10 +156,7 @@ def mineral(k):
         else:
             shape(m,7,1,13,9,11,13,5,14,2,11,3,7);line(m[4],4,9,5,7)
         if k.endswith('_bucket'):rect(coal[0],5,7,10,12)
-        stamp(m,5,7,{'bio':'....44/..4443/.4443./44.3../433.../3.....',
-                     'warm':'.4..4./4..4../.4..4./..3..3/.3..3./3..3..',
-                     'returnwater':'..4.../.4444./444..4/.4...4/....3./.333..',
-                     'wastewater':'4....4/.4..4./..44../..33../.3..3./3....3'}[k.split('_')[0]])
+        stamp(m,5,7,'....44/..4443/.4443./44.3../433.../3.....')
     else:return False
     return True
 
@@ -724,7 +711,7 @@ def sprite(k):
 
 def icons():
     names={f.stem for f in MODELS.glob('*.json')}-{'blackdog_fire_control_held','froststring_bow_geometry'}
-    return {k:sprite(k) for k in sorted(names|{'bio','returnwater','warm','wastewater','power'})}
+    return {k:sprite(k) for k in sorted(names|{'bio','power'})}
 
 
 def preview(images):

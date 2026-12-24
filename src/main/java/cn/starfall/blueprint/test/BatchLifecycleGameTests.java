@@ -63,7 +63,7 @@ public final class BatchLifecycleGameTests {
                 "Reloading without fuel cannot progress or reserve a second input");
         b.setItem(1, new ItemStack(Items.CHARCOAL));
         ticks(b, 190);
-        h.assertTrue(b.energy == 282000 && b.getItem(2).getCount() == 10 && b.getItem(3).getCount() == 1,
+        h.assertTrue(b.energy == 282000 && b.getItem(2).getCount() == 10 && b.getItem(3).isEmpty(),
                 "Charcoal resumes the remaining 190 ticks and settles once");
         h.succeed();
     }

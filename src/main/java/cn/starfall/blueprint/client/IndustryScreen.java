@@ -520,7 +520,12 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
                     lines.add(Component.literal("每 2000 XH 消耗生辉液和冷却水各 1 mB"));
                     lines.add(Component.literal("单槽容量：" + menu.fluidCapacity() + " mB"));
                 } else if (FLUID_MACHINES.contains(menu.kind())) {
-                    lines.add(Component.literal("液槽：" + menu.data.get(9) + " / " + menu.data.get(10) + " / " + menu.data.get(11) + " mB"));
+                    int first = menu.data.get(9), second = menu.data.get(10);
+                    lines.add(Component.literal(switch (menu.kind()) {
+                        case "bio_processor", "bio_reactor" -> "水：" + first + " mB · 生辉液：" + second + " mB";
+                        case "g05" -> "生辉液：" + first + " mB · 水：" + second + " mB";
+                        default -> "水：" + first + " mB";
+                    }));
                     lines.add(Component.literal("单槽容量：" + menu.fluidCapacity() + " mB"));
                 }
                 g.renderComponentTooltip(font, lines, mx, my);

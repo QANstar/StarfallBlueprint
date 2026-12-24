@@ -22,10 +22,6 @@ public record MaterialBatch(String material, int dryMilliM, int phaseMilliM, int
     };
     public static MaterialBatch ore(int grade, int integrity) { return new MaterialBatch("meteor_phase", 1_000_000, grade * 10_000, integrity, 0, "raw", "common"); }
     public static MaterialBatch crystal(int integrity) { return new MaterialBatch("meteor_phase", 10_000, 9_000, integrity, 0, "granules", "common"); }
-    public static MaterialBatch tailings(int grade) {
-        int pieces = grade * 5 / 6;
-        return new MaterialBatch("meteor_tailings", 1_000_000 - pieces * 10_000, grade * 10_000 - pieces * 9_000, 0, 0, "wet_tailings", "common");
-    }
     public boolean isProcessableOre() {
         return material.equals("meteor_phase") && dryMilliM == 1_000_000 && (phaseMilliM == 60_000 || phaseMilliM == 120_000 || phaseMilliM == 240_000)
                 && integrity >= 22 && contamination == 0 && form.equals("raw") && route.equals("common");

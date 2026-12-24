@@ -85,9 +85,6 @@ public final class SharedPreparationGameTests {
             if (stack.is(StarfallBlueprint.CRYSTAL.get())) {
                 h.assertTrue(MaterialBatch.crystal(38).equals(stack.get(StarfallBlueprint.BATCH.get())),
                         "Menu transfer preserves crystal quality and mass");
-            } else if (stack.is(StarfallBlueprint.TAILINGS.get())) {
-                h.assertTrue(MaterialBatch.tailings(12).equals(stack.get(StarfallBlueprint.BATCH.get())),
-                        "Menu transfer preserves tailings mass");
             }
         }
     }
@@ -102,13 +99,9 @@ public final class SharedPreparationGameTests {
                     "Both menus initially view the same ten crystals");
             s.a.clicked(9, 0, ClickType.QUICK_MOVE, s.first);
             s.b.clicked(9, 0, ClickType.QUICK_MOVE, s.second);
-            s.b.clicked(10, 0, ClickType.QUICK_MOVE, s.second);
-            s.a.clicked(10, 0, ClickType.QUICK_MOVE, s.first);
             h.assertTrue(count(s.first.getInventory(), StarfallBlueprint.CRYSTAL.get()) == 10
-                            && count(s.second.getInventory(), StarfallBlueprint.CRYSTAL.get()) == 0
-                            && count(s.first.getInventory(), StarfallBlueprint.TAILINGS.get()) == 0
-                            && count(s.second.getInventory(), StarfallBlueprint.TAILINGS.get()) == 1,
-                    "Later clicks on either already-emptied output cannot duplicate it");
+                            && count(s.second.getInventory(), StarfallBlueprint.CRYSTAL.get()) == 0,
+                    "Later clicks on the emptied output cannot duplicate it");
             assertQuality(h, s.first.getInventory());
             assertQuality(h, s.second.getInventory());
             ticks(s.bench, 40);
@@ -170,7 +163,7 @@ public final class SharedPreparationGameTests {
             s.b.clicked(bay,0,ClickType.QUICK_MOVE,s.second);
             ticks(s.bench, 200);
             h.assertTrue(s.bench.energy == 252307 && s.bench.water == 500
-                            && s.bench.getItem(2).getCount() == 20 && s.bench.getItem(3).getCount() == 2
+                            && s.bench.getItem(2).getCount() == 20 && s.bench.getItem(3).isEmpty()
                             && s.bench.upgrades.isEmpty(),
                     "Only the next batch uses the ordinary 40kXH budget");
             h.assertTrue(count(s.first.getInventory(), StarfallBlueprint.CONNECTOR.get())
@@ -212,13 +205,10 @@ public final class SharedPreparationGameTests {
             ticks(s.bench, 200);
             for (int i = 0; i < 36; i++) s.first.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
             s.a.clicked(9, 0, ClickType.QUICK_MOVE, s.first);
-            s.a.clicked(10, 0, ClickType.QUICK_MOVE, s.first);
-            h.assertTrue(s.bench.getItem(2).getCount() == 10 && s.bench.getItem(3).getCount() == 1,
-                    "A viewer without capacity cannot consume either output by shift clicking");
+            h.assertTrue(s.bench.getItem(2).getCount() == 10 && s.bench.getItem(3).isEmpty(),
+                    "A viewer without capacity cannot consume the output by shift clicking");
             s.b.clicked(9, 0, ClickType.QUICK_MOVE, s.second);
-            s.b.clicked(10, 0, ClickType.QUICK_MOVE, s.second);
             h.assertTrue(count(s.second.getInventory(), StarfallBlueprint.CRYSTAL.get()) == 10
-                            && count(s.second.getInventory(), StarfallBlueprint.TAILINGS.get()) == 1
                             && count(s.first.getInventory(), Items.STONE) == 36 * 64
                             && s.bench.isEmpty(),
                     "The second viewer can take the unchanged products, while the full inventory stays intact");

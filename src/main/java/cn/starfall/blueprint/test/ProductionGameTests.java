@@ -33,16 +33,16 @@ public final class ProductionGameTests {
         for (int i=0;i<8;i++) { ticks(b,200); output+=b.removeItem(2,64).getCount(); }
         h.assertTrue(output==80,"One coal must produce eight 10-piece batches");
         h.assertTrue(b.energy==0 && b.water==2000 && b.getItem(1).isEmpty(),"Fuel/water must settle exactly once");
-        h.assertTrue(b.getItem(3).getCount()==8,"One wet-tailings parcel per batch");
+        h.assertTrue(b.isEmpty(),"Only crystals are produced over eight batches");
         h.succeed();
     }
     @GameTest(template = "empty")
-    public static void lowGradeConservesMass(GameTestHelper h) {
+    public static void lowGradeCrystalComposition(GameTestHelper h) {
         PreparationBlockEntity b=bench(h); supply(b,6,1); ticks(b,200);
-        MaterialBatch c=b.getItem(2).get(StarfallBlueprint.BATCH.get()), t=b.getItem(3).get(StarfallBlueprint.BATCH.get());
+        MaterialBatch c=b.getItem(2).get(StarfallBlueprint.BATCH.get());
         h.assertTrue(b.getItem(2).getCount()==5,"G6 must give 5 pieces");
-        h.assertTrue(c.dryMilliM()*5+t.dryMilliM()==1_000_000,"Dry mass conserved");
-        h.assertTrue(c.phaseMilliM()*5+t.phaseMilliM()==60_000,"Phase component conserved");
+        h.assertTrue(c.dryMilliM()==10000 && c.phaseMilliM()==9000,"G6 yields P90 crystal");
+        h.assertTrue(b.getItem(3).isEmpty(),"One output stack only");
         h.assertTrue(c.integrity()==38,"Preparation reduces integrity by 2"); h.succeed();
     }
     @GameTest(template = "empty")
@@ -68,7 +68,7 @@ public final class ProductionGameTests {
         PreparationBlockEntity b=bench(h); supply(b,12,1); ticks(b,73);
         var saved=b.saveWithoutMetadata(h.getLevel().registryAccess());
         b.loadWithComponents(saved,h.getLevel().registryAccess()); ticks(b,127);
-        h.assertTrue(b.getItem(2).getCount()==10 && b.getItem(3).getCount()==1,"Reloaded batch finishes once");
+        h.assertTrue(b.getItem(2).getCount()==10 && b.getItem(3).isEmpty(),"Reloaded batch finishes once");
         h.assertTrue(b.water==3750 && b.energy==280000 && b.getItem(0).isEmpty(),"Reload cannot recharge or duplicate inputs");
         ticks(b,200); h.assertTrue(b.getItem(2).getCount()==10,"Finished batch cannot settle twice"); h.succeed();
     }

@@ -48,10 +48,10 @@ public final class ConcreteProductionGameTests {
         h.setBlock(PREP,StarfallBlueprint.PREPARATION.get());var be=(PreparationBlockEntity)h.getBlockEntity(PREP);
         be.stock.set(0,new ItemStack(Items.RED_CONCRETE_POWDER,8));be.stock.set(13,new ItemStack(Items.CHARCOAL,2));
         var tag=be.saveWithFullMetadata(h.getLevel().registryAccess());var old=NonNullList.withSize(5,ItemStack.EMPTY);
-        old.set(0,new ItemStack(StarfallBlueprint.RAW.get()));old.set(1,new ItemStack(Items.COAL));old.set(2,new ItemStack(StarfallBlueprint.CRYSTAL.get(),5));old.set(3,new ItemStack(StarfallBlueprint.TAILINGS.get()));old.set(4,new ItemStack(StarfallBlueprint.CONNECTOR.get()));
+        old.set(0,new ItemStack(StarfallBlueprint.RAW.get()));old.set(1,new ItemStack(Items.COAL));old.set(2,new ItemStack(StarfallBlueprint.CRYSTAL.get(),5));old.set(3,new ItemStack(Items.FLINT));old.set(4,new ItemStack(StarfallBlueprint.CONNECTOR.get()));
         net.minecraft.world.ContainerHelper.saveAllItems(tag,old,h.getLevel().registryAccess());tag.putBoolean("MaterialMode",false);
         be.loadWithComponents(tag,h.getLevel().registryAccess());
-        h.assertTrue(be.stock.get(0).getCount()==8&&be.stock.get(1).is(StarfallBlueprint.RAW.get())&&output(be,StarfallBlueprint.CRYSTAL.get())==5&&output(be,StarfallBlueprint.TAILINGS.get())==1&&be.stock.get(19).is(StarfallBlueprint.CONNECTOR.get()),"Old ore inventory merges around existing material inventory rather than overwriting it");
+        h.assertTrue(be.stock.get(0).getCount()==8&&be.stock.get(1).is(StarfallBlueprint.RAW.get())&&output(be,StarfallBlueprint.CRYSTAL.get())==5&&output(be,Items.FLINT)==1&&be.stock.get(19).is(StarfallBlueprint.CONNECTOR.get()),"Old ore inventory merges around existing material inventory rather than overwriting it");
         var saved=be.saveWithFullMetadata(h.getLevel().registryAccess());var overflow=NonNullList.withSize(5,ItemStack.EMPTY);net.minecraft.world.ContainerHelper.loadAllItems(saved,overflow,h.getLevel().registryAccess());
         h.assertTrue(overflow.get(1).is(Items.COAL)&&be.stock.get(13).is(Items.CHARCOAL)&&be.stock.get(13).getCount()==2,"Conflicting legacy fuel is retained in save data until the shared fuel slot has room");
         be.loadWithComponents(saved,h.getLevel().registryAccess());be.stock.set(13,ItemStack.EMPTY);
@@ -80,7 +80,7 @@ public final class ConcreteProductionGameTests {
         h.assertTrue(player.getInventory().getItem(9).isEmpty()&&be.stock.get(0).is(StarfallBlueprint.RAW.get())&&!material.canSelectRecipe(),"The exact same input slots accept ore and need no mode or recipe selection");
         be.water=250;be.setPower(40000);
         for(int i=0;i<200;i++)PreparationBlockEntity.tick(h.getLevel(),be.getBlockPos(),be.getBlockState(),be);
-        h.assertTrue(output(be,Items.WHITE_CONCRETE)==8&&output(be,StarfallBlueprint.CRYSTAL.get())==10&&output(be,StarfallBlueprint.TAILINGS.get())==1&&be.water==0&&be.getPower()==0,"The same bench automatically completes ore processing after hydration and shares four output slots");
+        h.assertTrue(output(be,Items.WHITE_CONCRETE)==8&&output(be,StarfallBlueprint.CRYSTAL.get())==10&&be.water==0&&be.getPower()==0,"The same bench automatically completes ore processing after hydration and shares four output slots");
         var tag=be.saveWithFullMetadata(h.getLevel().registryAccess());var copy=new PreparationBlockEntity(be.getBlockPos(),be.getBlockState());copy.loadWithComponents(tag,h.getLevel().registryAccess());
         h.assertTrue(output(copy,Items.WHITE_CONCRETE)==8&&output(copy,StarfallBlueprint.CRYSTAL.get())==10,"Unified inventory persists without a selected mode");h.succeed();
     }
@@ -108,7 +108,7 @@ public final class ConcreteProductionGameTests {
             h.assertTrue(water != null && water.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE) == 1000, "Standard cold-water inlet: " + name);
             process(prep, 40);
             h.assertTrue(prep.idle() && output(prep, concrete) == 8 && prep.getPower() == 0 && prep.tanks[0].isEmpty(), "Same colour, exact 8:8 solid conversion, 1 bucket and 4k XH: " + name);
-            h.assertTrue(prep.tanks[1].isEmpty() && prep.tanks[2].isEmpty(), "No free water or buckets are returned: " + name);
+            h.assertTrue(water.getTanks()==1 && water.drain(1000, FluidAction.EXECUTE).isEmpty() && output(prep, Items.BUCKET)==0, "No free water or buckets are returned: " + name);
         }
         h.succeed();
     }

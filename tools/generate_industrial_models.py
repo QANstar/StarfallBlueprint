@@ -427,7 +427,7 @@ def main():
         write(f'models/item/{key}.json',{'parent':f'{MOD}:block/{key}{"_inventory" if key=="g02" else ""}'})
     for key,family in CONDUITS.items():conduit_models(key,family)
     # Liquids render through the fluid renderer, but still need an empty block model.
-    for key in ('warm','wastewater','bio','returnwater'):
+    for key in ('bio',):
         write(f'blockstates/{key}_fluid.json',{'variants':{'':{'model':f'{MOD}:block/{key}_fluid'}}})
         write(f'models/block/{key}_fluid.json',{'textures':{'particle':'minecraft:block/water_still'},'elements':[]})
     print(f'Generated {len(machines)+5} distinct machines and {len(CONDUITS)} connected conduits.')

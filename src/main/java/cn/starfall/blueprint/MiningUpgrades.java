@@ -120,7 +120,7 @@ public final class MiningUpgrades {
                 || fortune < 0 || fortune > 3 || silk && (fortune > 0 || smelt) || fortune == 0 && !silk && !smelt
                 || fortune != fortune(be) || silk != silk(be) || smelt != smelting(be)
                 || snapshot.getLong("Cost") != be.processCost || snapshot.getInt("Ticks") != be.processTicks
-                || !be.pendingFluid1.isEmpty() || !be.pendingFluid2.isEmpty()) return false;
+                || !be.pendingFluid.isEmpty()) return false;
         var outputs = be.pending.stream().filter(s -> !s.isEmpty()).toList();
         Validation previous = VALIDATED.get(be);
         if (previous != null && previous.snapshot().equals(snapshot) && sameOutputs(previous.outputs(), outputs)) return previous.valid();

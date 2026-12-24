@@ -34,7 +34,7 @@ public final class IndustryProcessing {
             MiningUpgrades.lock(be);
         }
         List<ItemStack> outputs=be.pending.stream().filter(s->!s.isEmpty()).toList();
-        if(!be.outputFits(outputs)||!fluidsFit(be)){be.status=5;return;}
+        if(!be.outputFits(outputs)||!fluidFits(be,be.pendingFluid)){be.status=5;return;}
         long target=MachineUpgrades.paymentTarget(be.processCost,be.progressTicks+1,be.processTicks);
         long cost=target-be.processPaid;
         if(be.kind().equals("auto_furnace")) {
@@ -55,9 +55,8 @@ public final class IndustryProcessing {
         be.processPaid=target;be.progressTicks++;be.status=1;
         if(be.progressTicks>=be.processTicks){
             be.planOutputs(outputs,true);
-            if(!be.pendingFluid1.isEmpty())be.tanks[1].fill(be.pendingFluid1,FluidAction.EXECUTE);
-            if(!be.pendingFluid2.isEmpty())be.tanks[2].fill(be.pendingFluid2,FluidAction.EXECUTE);
-            be.pending=NonNullList.withSize(4,ItemStack.EMPTY);be.pendingFluid1=FluidStack.EMPTY;be.pendingFluid2=FluidStack.EMPTY;
+            if(!be.pendingFluid.isEmpty())be.tanks[1].fill(be.pendingFluid,FluidAction.EXECUTE);
+            be.pending=NonNullList.withSize(4,ItemStack.EMPTY);be.pendingFluid=FluidStack.EMPTY;
             be.activeRecipe="";be.progressTicks=0;be.processPaid=0;be.status=0;MiningUpgrades.clear(be);
             be.experience+=be.pendingExperience;be.pendingExperience=0;
         }
@@ -70,7 +69,9 @@ public final class IndustryProcessing {
         if(be.tanks[0].fill(water,FluidAction.SIMULATE)!=1000||!be.outputFits(empty))return;
         be.stock.get(2).shrink(1);be.tanks[0].fill(water,FluidAction.EXECUTE);be.planOutputs(empty,true);be.setChanged();
     }
-    private static boolean fluidsFit(IndustryBlockEntity be){return (be.pendingFluid1.isEmpty()||be.tanks[1].fill(be.pendingFluid1,FluidAction.SIMULATE)==be.pendingFluid1.getAmount())&&(be.pendingFluid2.isEmpty()||be.tanks[2].fill(be.pendingFluid2,FluidAction.SIMULATE)==be.pendingFluid2.getAmount());}
+    private static boolean fluidFits(IndustryBlockEntity be, FluidStack output){
+        return output.isEmpty() || (be.tanks.length==2 && be.tanks[1].fill(output,FluidAction.SIMULATE)==output.getAmount());
+    }
     public static List<JsonObject> available(IndustryBlockEntity be){return CatalogueContent.RECIPES.values().stream().filter(CatalogueContent::isRecipeEnabled).filter(r->r.get("station").getAsString().equals(be.kind())&&!r.get("id").getAsString().equals("PC-R01"))
             .filter(r->!be.kind().equals("quarry")||ResonanceBases.matches(be,r)).toList();}
     static boolean pressRecipe(IndustryBlockEntity be, JsonObject recipe){
@@ -85,7 +86,7 @@ public final class IndustryProcessing {
             if(be.kind().equals("press")&&!pressRecipe(be,r))continue;
             if(!be.kind().equals("prep")&&!be.kind().equals("press")&&!AggregateMachines.large(be.kind())&&!be.template.isEmpty()&&!r.get("id").getAsString().equals(be.template))continue;
             boolean bio=r.get("id").getAsString().equals("BIO-R01")||r.get("id").getAsString().equals("BIO-R03");
-            int[]used=new int[9];boolean match=true;ItemStack qualitySource=ItemStack.EMPTY;int fluidNeed=0,reuse=0;
+            int[]used=new int[9];boolean match=true;ItemStack qualitySource=ItemStack.EMPTY;int fluidNeed=0;
             for(var in:r.getAsJsonArray("inputs")) {
                 String key=CatalogueContent.key(in);int remaining=CatalogueContent.qty(in);
                 if(key.equals("water")){fluidNeed+=remaining;continue;}
@@ -101,7 +102,7 @@ public final class IndustryProcessing {
                 if(remaining>0){match=false;break;}
             }
             if(!match)continue;
-            if(!r.get("id").getAsString().equals("RC-R01")){boolean dirty=false;for(int i=0;i<9;i++)if(used[i]>0&&MaterialQuality.of(be.stock.get(i)).contamination()!=0)dirty=true;if(dirty){be.status=7;continue;}}
+            boolean dirty=false;for(int i=0;i<9;i++)if(used[i]>0&&MaterialQuality.of(be.stock.get(i)).contamination()!=0)dirty=true;if(dirty){be.status=7;continue;}
             String id=r.get("id").getAsString();
             boolean invalid=false;ItemStack combined=ItemStack.EMPTY;
             for(int i=0;i<9;i++)if(used[i]>0&&(CatalogueContent.matches("common",be.stock.get(i))||CatalogueContent.matches("refined",be.stock.get(i)))){
@@ -114,13 +115,12 @@ public final class IndustryProcessing {
             }
             if(invalid){be.status=7;continue;}if(!combined.isEmpty())qualitySource=combined;
             if(!quality(id,qualitySource)){be.status=7;continue;}
-            if(bio&&be.tanks[2].getFluid().is(CatalogueFluids.fluid("returnwater"))){reuse=Math.min(fluidNeed,be.tanks[2].getFluidAmount());fluidNeed-=reuse;}
             if(fluidNeed>0&&(!be.tanks[0].getFluid().is(CatalogueFluids.fluid("water"))||be.tanks[0].getFluidAmount()<fluidNeed)){be.status=3;continue;}
             var tools=r.getAsJsonArray("tools");List<Integer>wear=new ArrayList<>();boolean toolsReady=true;
             for(var t:tools){String key=t.getAsString();int index=-1;for(int i=14;i<=15;i++)if(CatalogueContent.matches(key,be.stock.get(i))&&(!be.stock.get(i).isDamageableItem()||be.stock.get(i).getDamageValue()<be.stock.get(i).getMaxDamage())){index=i;break;}
                 if(index<0){toolsReady=false;break;}wear.add(index);}
             if(!toolsReady){be.status=6;continue;}
-            List<ItemStack>outs=new ArrayList<>();FluidStack f1=FluidStack.EMPTY,f2=FluidStack.EMPTY;
+            List<ItemStack>outs=new ArrayList<>();FluidStack fluidOutput=FluidStack.EMPTY;
             MiningUpgrades.Plan mining=null;
             if(be.kind().equals("quarry")) {
                 var plan=ResonanceBases.miningPlan(be,r);
@@ -130,25 +130,22 @@ public final class IndustryProcessing {
             for(var o:r.getAsJsonArray("outputs")) {
                 if(mining!=null)break;
                 String key=CatalogueContent.key(o);int n=CatalogueContent.qty(o);
-                if(bio&&key.equals("returnwater")){f2=new FluidStack(CatalogueFluids.fluid(key),n);continue;}
-                if(key.equals("warm")||key.equals("returnwater")){f1=new FluidStack(CatalogueFluids.fluid(key),n);continue;}
-                if(key.equals("wastewater")){f2=new FluidStack(CatalogueFluids.fluid(key),n);continue;}
-                if(key.equals("bio")){f1=new FluidStack(CatalogueFluids.fluid(key),n);continue;}
+                if(key.equals("bio")){fluidOutput=new FluidStack(CatalogueFluids.fluid(key),n);continue;}
                 ItemStack out=be.kind().equals("quarry")?ResonanceBases.output(be,r):CatalogueContent.stack(key,n);
                 if(out.isEmpty()){invalid=true;break;}
-                inheritQuality(id,key,qualitySource,out);outs.add(out);
+                if(!id.equals("RC-R01"))inheritQuality(id,key,qualitySource,out);
+                outs.add(out);
             }
             if(invalid)continue;
-            if(outs.size()>4||!be.outputFits(outs)||(!f1.isEmpty()&&be.tanks[1].fill(f1,FluidAction.SIMULATE)!=f1.getAmount())||(!f2.isEmpty()&&(reuse>0?be.tanks[2].getFluidAmount()-reuse+f2.getAmount()>be.tanks[2].getCapacity():be.tanks[2].fill(f2,FluidAction.SIMULATE)!=f2.getAmount()))){be.status=5;continue;}
+            if(outs.size()>4||!be.outputFits(outs)||!fluidFits(be,fluidOutput)){be.status=5;continue;}
             long cost=r.get("energy").getAsLong()+(mining==null?0:mining.extraCost());
             if(be.getPower()==0&&!(be.kind().equals("prep")&&PreparationBlockEntity.isFuel(be.stock.get(13)))){be.status=4;continue;}
             for(int i=0;i<9;i++)be.stock.get(i).shrink(used[i]);
             if(fluidNeed>0)be.tanks[0].drain(fluidNeed,FluidAction.EXECUTE);
-            if(reuse>0)be.tanks[2].drain(reuse,FluidAction.EXECUTE);
             for(int index:wear){ItemStack tool=be.stock.get(index);if(tool.isDamageableItem()){tool.setDamageValue(tool.getDamageValue()+1);if(tool.getDamageValue()>=tool.getMaxDamage())tool.shrink(1);}}
             reserve(be,id,outs,(int)Math.ceil(r.get("seconds").getAsDouble()*20),cost);
             if(mining!=null)MiningUpgrades.reserve(be,mining);
-            be.pendingFluid1=f1;be.pendingFluid2=f2;return true;
+            be.pendingFluid=fluidOutput;return true;
         }
         return false;
     }
@@ -170,7 +167,6 @@ public final class IndustryProcessing {
         int orientation=switch(id){case "PM-02","PM-04"->60;case "PM-03","PM-11"->40;case "PM-06","PM-07","PM-08"->80;default->q.orientation();};
         out.set(CatalogueContent.QUALITY.get(),new MaterialQuality(id.equals("PC-R03")?99:q.purity(),Math.max(0,q.integrity()-loss),orientation,q.contamination(),q.continuous(),route));
         var sourceData=CatalogueEquipment.getData(source);if(sourceData.contains("Origin")){var data=CatalogueEquipment.getData(out);data.putString("Origin",sourceData.getString("Origin"));CatalogueEquipment.setData(out,data);}
-        if(id.equals("RC-R01"))out.set(CatalogueContent.QUALITY.get(),new MaterialQuality(q.purity(),Math.min(30,q.integrity()),0,q.contamination(),false,"reclaimed"));
     }
     private static void reserve(IndustryBlockEntity be,String id,List<ItemStack> outputs,int ticks,long cost){be.activeRecipe=id;be.progressTicks=0;be.processTicks=Math.max(1,ticks);be.processCost=cost;be.processPaid=0;be.pending=NonNullList.withSize(4,ItemStack.EMPTY);for(int i=0;i<outputs.size();i++)be.pending.set(i,outputs.get(i));be.setChanged();}
     private static boolean startCraft(IndustryBlockEntity be){

@@ -143,8 +143,7 @@ public final class ReservedDimensionGameTests {
         be.stock.set(0, new ItemStack(Items.IRON_INGOT, 7));
         be.stock.set(13, new ItemStack(Items.COAL, 2));
         be.pending.set(0, material(output, 2));
-        be.pendingFluid1 = new FluidStack(CatalogueFluids.fluid("warm"), 500);
-        be.pendingFluid2 = new FluidStack(CatalogueFluids.fluid("wastewater"), 250);
+        be.pendingFluid = new FluidStack(CatalogueFluids.fluid("bio"), 500);
         be.tanks[0].fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE);
         be.experience = 3;
         be.pendingExperience = 5;
@@ -170,7 +169,7 @@ public final class ReservedDimensionGameTests {
 
     @GameTest(template = "empty")
     public static void reservedPendingItemsFreezeLegacyAutocraftingAcrossReload(GameTestHelper h) {
-        h.assertTrue(CatalogueContent.RESERVED_ITEMS.equals(Set.of("moon", "lunar", "moon_tail", "liner", "lined_box", "anima", "anima_basic", "staff_blank")), "Keep the complete future-dimension reservation boundary");
+        h.assertTrue(CatalogueContent.RESERVED_ITEMS.equals(Set.of("moon", "lunar", "liner", "lined_box", "anima", "anima_basic", "staff_blank")), "Keep the complete future-dimension reservation boundary");
         for (String key : CatalogueContent.RESERVED_ITEMS) assertFrozenAcrossReload(h, "craft:legacy_reserved", key, "autocrafter");
         h.succeed();
     }

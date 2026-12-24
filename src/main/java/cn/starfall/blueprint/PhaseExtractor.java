@@ -38,8 +38,7 @@ public final class PhaseExtractor {
         be.activeRecipe = "condense:" + base;
         be.pending = NonNullList.withSize(4, ItemStack.EMPTY);
         be.pending.set(0, output);
-        be.pendingFluid1 = FluidStack.EMPTY;
-        be.pendingFluid2 = FluidStack.EMPTY;
+        be.pendingFluid = FluidStack.EMPTY;
         be.pendingExperience = 0;
         be.processTicks = 400;
         be.processCost = 80000;

@@ -61,10 +61,6 @@ def item(name):
         d.polygon([(4,5),(8,1),(12,5),(11,12),(7,15),(3,11)],fill='#1b6d80',outline='#173d52')
         d.polygon([(8,2),(8,12),(4,10),(5,5)],fill='#a0e8d4');d.polygon([(9,3),(11,5),(10,11),(8,13)],fill='#4ac8bd')
         d.point((6,5),'#effff1')
-    elif name=='wet_tailings':
-        d.polygon([(3,4),(12,4),(13,13),(3,14),(2,7)],fill='#6c7466',outline='#293b3e')
-        d.rectangle((4,6,11,9),fill='#8d9c8e');d.line((4,4,11,4),fill='#b2bcaa');d.point((7,7),'#4a968a')
-        d.line((4,12,10,12),fill='#484e49')
     elif name=='efficient_connector':
         d.rectangle((2,5,13,11),fill='#9c6c45',outline='#382e2b');d.rectangle((4,4,11,5),fill='#dfaf71')
         d.rectangle((6,6,9,10),fill='#4fcab4');d.line((2,7,4,7),fill='#f5d0a0');d.line((11,9,13,9),fill='#f5d0a0')
@@ -82,7 +78,7 @@ def item(name):
         d.rectangle((4,3,10,11),fill='#507c80');d.line((5,13,11,12),fill='#d2d6b8');d.rectangle((6,5,9,8),fill='#83d4bc')
     return im
 
-names=['raw_meteor_phase','stable_crystal','wet_tailings','efficient_connector','tool_brace','shield_lining','ore_indicator','field_manual']
+names=['raw_meteor_phase','stable_crystal','efficient_connector','tool_brace','shield_lining','ore_indicator','field_manual']
 for name in names:
     save(item(name),ART/'textures/item'/f'{name}.png')
     js(ART/'models/item'/f'{name}.json',{'parent':'minecraft:item/generated','textures':{'layer0':f'{MOD}:item/{name}'}})
@@ -121,25 +117,25 @@ zh={
  'block.starfall_blueprint.water_tank':'常压储水罐','block.starfall_blueprint.rain_collector':'营地集雨器',
  'message.starfall_blueprint.water':'工艺水：%s / 4000 mB',
  'tooltip.starfall_blueprint.mass':'每件干量：%s M', 'tooltip.starfall_blueprint.grade':'G%s%% · 完整度 I%s · 通用',
- 'tooltip.starfall_blueprint.quality':'P90%% · 完整度 I%s · %s 通用晶料', 'tooltip.starfall_blueprint.tailings':'一批湿尾砂；含250mB工艺水，不可冒充晶料。',
+ 'tooltip.starfall_blueprint.quality':'P90%% · 完整度 I%s · %s 通用晶料',
  'message.starfall_blueprint.scan.found':'附近检测到微弱陨相信号', 'message.starfall_blueprint.scan.empty':'附近未检测到陨相信号',
- 'gui.starfall_blueprint.ore':'原矿','gui.starfall_blueprint.fuel':'燃料','gui.starfall_blueprint.product':'晶料','gui.starfall_blueprint.tail':'尾砂',
+ 'gui.starfall_blueprint.ore':'原矿','gui.starfall_blueprint.fuel':'燃料','gui.starfall_blueprint.product':'晶料',
  'gui.starfall_blueprint.state.0':'就绪 · 本批已完成','gui.starfall_blueprint.state.1':'整备中 · 工艺 PC-R01',
  'gui.starfall_blueprint.state.2':'待机：放入陨相原矿','gui.starfall_blueprint.state.3':'缺水：水桶右键补入',
- 'gui.starfall_blueprint.state.4':'欠能：添加煤或木炭','gui.starfall_blueprint.state.5':'堵塞：清空晶料或尾砂槽',
+ 'gui.starfall_blueprint.state.4':'欠能：添加煤或木炭','gui.starfall_blueprint.state.5':'堵塞：清空成品槽',
  'gui.starfall_blueprint.state.6':'来料不符：检查矿物品质',
  'advancements.starfall_blueprint.root.title':'星落蓝图','advancements.starfall_blueprint.root.description':'从共同原矿开始建设营地',
  'advancements.starfall_blueprint.crystal.title':'第一批通用晶料','advancements.starfall_blueprint.crystal.description':'在整备台用水与燃料完成公共整备',
  'advancements.starfall_blueprint.connector.title':'省下每一星衡','advancements.starfall_blueprint.connector.description':'制造省能接头；右键装入整备台可节省10%加工能耗',
 }
-for name,label in zip(names,['陨相原矿','通用稳相晶料','陨相湿尾砂','基础省能接头','工具加固扣','盾面衬片','近距寻矿指示片','营地工务手册']): zh[f'item.{MOD}.{name}']=label
+for name,label in zip(names,['陨相原矿','通用稳相晶料','基础省能接头','工具加固扣','盾面衬片','近距寻矿指示片','营地工务手册']): zh[f'item.{MOD}.{name}']=label
 en={k:v for k,v in zh.items()}
-en.update({f'item.{MOD}.{name}':label for name,label in zip(names,['Raw Meteor Phase Ore','Stable Common Crystal','Wet Meteor Tailings','Efficient Connector','Tool Brace','Shield Lining','Nearby Ore Indicator','Camp Field Manual'])})
+en.update({f'item.{MOD}.{name}':label for name,label in zip(names,['Raw Meteor Phase Ore','Stable Common Crystal','Efficient Connector','Tool Brace','Shield Lining','Nearby Ore Indicator','Camp Field Manual'])})
 en.update({'itemGroup.starfall_blueprint':'Starfall Blueprint · Basic Industry',f'block.{MOD}.preparation_bench':'Preparation Bench',f'block.{MOD}.ore_meteor_phase':'Meteor Phase Ore',f'block.{MOD}.deepslate_ore_meteor_phase':'Deepslate Meteor Phase Ore',
 'block.starfall_blueprint.water_tank':'Atmospheric Water Tank','block.starfall_blueprint.rain_collector':'Camp Rain Collector','message.starfall_blueprint.water':'Process water: %s / 4000 mB',
-'tooltip.starfall_blueprint.mass':'Dry mass per item: %s M','tooltip.starfall_blueprint.grade':'G%s%% / I%s / common','tooltip.starfall_blueprint.quality':'P90%% / I%s / %s common crystal','tooltip.starfall_blueprint.tailings':'One batch; retains 250 mB process water.',
+'tooltip.starfall_blueprint.mass':'Dry mass per item: %s M','tooltip.starfall_blueprint.grade':'G%s%% / I%s / common','tooltip.starfall_blueprint.quality':'P90%% / I%s / %s common crystal',
 'message.starfall_blueprint.scan.found':'Weak meteor-phase signal nearby','message.starfall_blueprint.scan.empty':'No meteor-phase signal nearby',
-'gui.starfall_blueprint.ore':'Ore','gui.starfall_blueprint.fuel':'Fuel','gui.starfall_blueprint.product':'Crystal','gui.starfall_blueprint.tail':'Tail',
+'gui.starfall_blueprint.ore':'Ore','gui.starfall_blueprint.fuel':'Fuel','gui.starfall_blueprint.product':'Crystal',
 'gui.starfall_blueprint.state.0':'Ready / batch complete','gui.starfall_blueprint.state.1':'Processing / PC-R01','gui.starfall_blueprint.state.2':'Idle: insert raw ore','gui.starfall_blueprint.state.3':'Water: use water bucket','gui.starfall_blueprint.state.4':'Energy: add coal / charcoal','gui.starfall_blueprint.state.5':'Output blocked','gui.starfall_blueprint.state.6':'Invalid raw ore quality',
 'advancements.starfall_blueprint.root.title':'Starfall Blueprint','advancements.starfall_blueprint.root.description':'Build a camp with common raw ore','advancements.starfall_blueprint.crystal.title':'First Common Crystal','advancements.starfall_blueprint.crystal.description':'Process ore with fuel and water','advancements.starfall_blueprint.connector.title':'Every Starbalance Counts','advancements.starfall_blueprint.connector.description':'Craft and install a connector to save 10% processing energy'})
 zh.update({

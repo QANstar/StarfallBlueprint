@@ -54,7 +54,6 @@ public final class StarfallBlueprint {
     public static final DeferredItem<BlockItem> SUPPLY_TERMINAL_ITEM = ITEMS.registerSimpleBlockItem(SUPPLY_TERMINAL);
     public static final DeferredItem<Item> RAW = ITEMS.registerItem("raw_meteor_phase", p -> new MaterialItem(p, MaterialBatch.ore(12, 40)));
     public static final DeferredItem<Item> CRYSTAL = ITEMS.registerItem("stable_crystal", p -> new MaterialItem(p, MaterialBatch.crystal(38)));
-    public static final DeferredItem<Item> TAILINGS = ITEMS.registerItem("wet_tailings", p -> new MaterialItem(p.stacksTo(16), MaterialBatch.tailings(12)));
     public static final DeferredItem<Item> CONNECTOR = ITEMS.registerSimpleItem("efficient_connector");
     public static final DeferredItem<Item> TOOL_BRACE = ITEMS.registerSimpleItem("tool_brace");
     public static final DeferredItem<Item> SHIELD_LINING = ITEMS.registerSimpleItem("shield_lining");
@@ -103,7 +102,7 @@ public final class StarfallBlueprint {
                     ItemStack ore = new ItemStack(RAW.get()); ore.set(BATCH.get(), MaterialBatch.ore(grade, 40)); output.accept(ore);
                 }
                 output.accept(ORE_ITEM.get()); output.accept(DEEP_ORE_ITEM.get());
-                output.accept(CRYSTAL.get()); output.accept(CONNECTOR.get()); output.accept(TOOL_BRACE.get()); output.accept(SHIELD_LINING.get()); output.accept(SCANNER.get()); output.accept(TAILINGS.get());
+                output.accept(CRYSTAL.get()); output.accept(CONNECTOR.get()); output.accept(TOOL_BRACE.get()); output.accept(SHIELD_LINING.get()); output.accept(SCANNER.get());
                 output.accept(Blueprints.CREATIVE_CORE.get());output.accept(ALLOY_ITEM.get());
                 STRUCTURAL_ITEMS.forEach((name, item) -> { if (!name.endsWith("_portion")) output.accept(item.get()); });
                 CatalogueContent.ITEMS.forEach((key, item) -> { if (!CatalogueContent.RESERVED_ITEMS.contains(key)&&!CatalogueContent.RETIRED_BASES.contains(key)&&!key.startsWith("best_")&&!Lingchuan.isContent(key)) output.accept(item.get()); });

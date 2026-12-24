@@ -19,7 +19,6 @@ public final class PreparationScreen extends AbstractContainerScreen<Preparation
         g.drawString(font, Component.translatable("gui.starfall_blueprint.ore"), x + 17, y + 31, 0xffb9c6cd, false);
         g.drawString(font, Component.translatable("gui.starfall_blueprint.fuel"), x + 17, y + 68, 0xffb9c6cd, false);
         g.drawString(font, Component.translatable("gui.starfall_blueprint.product"), x + 111, y + 31, 0xffb9c6cd, false);
-        g.drawString(font, Component.translatable("gui.starfall_blueprint.tail"), x + 143, y + 31, 0xffb9c6cd, false);
         g.drawString(font, Component.literal(water + "mB"), x + 46, y + 100, 0xff8fbed4, false);
         g.drawString(font, Component.literal(menu.energy() + " XH"), x + 9, y + 116, 0xffd7b877, false);
         g.drawString(font, Component.literal((menu.data.get(5) * 200 / 1000) + "kXH / 10s"), x + 91, y + 116, 0xff99b7b5, false);

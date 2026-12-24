@@ -93,7 +93,6 @@ public final class CatalogueEquipment {
                     lines.add(Component.literal(desc.get(0)).withStyle(net.minecraft.ChatFormatting.AQUA));
                     if(ItemTooltips.shiftDown()){
                         for(int i=1;i<desc.size();i++)ItemTooltips.wrapped(lines,desc.get(i),net.minecraft.ChatFormatting.GRAY,24.0);
-                        lines.add(Component.literal("装入地脉共振仪左侧升级栏（停工取放）").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
                     }else if(desc.size()>1)ItemTooltips.hintShift(lines);
                 }
             }
@@ -124,7 +123,6 @@ public final class CatalogueEquipment {
                     lines.add(Component.literal(desc.get(0)).withStyle(net.minecraft.ChatFormatting.AQUA));
                     if(ItemTooltips.shiftDown()){
                         for(int i=1;i<desc.size();i++)ItemTooltips.wrapped(lines,desc.get(i),net.minecraft.ChatFormatting.GRAY,24.0);
-                        lines.add(Component.literal("装入机器左侧升级栏（停工取放）").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
                     }else if(desc.size()>1){
                         ItemTooltips.hintShift(lines);
                     }

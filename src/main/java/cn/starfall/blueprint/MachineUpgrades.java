@@ -26,7 +26,7 @@ public final class MachineUpgrades {
     }
 
     public static boolean accepts(IndustryBlockEntity be, ItemStack stack) {
-        if (!supports(be.kind()) || !idle(be) || stack.isEmpty()) return false;
+        if (!supports(be.kind()) || stack.isEmpty()) return false;
         if (is(stack, "capacity_1", "capacity_2")) return true;
         if (is(stack, "intake_1", "intake_2")) return !be.generator();
         if (is(stack, "fluid_capacity_1", "fluid_capacity_2")) return be.hasFluidPort();
@@ -121,42 +121,30 @@ public final class MachineUpgrades {
         return expanded(baseFluidCapacity(be.kind()), expandPercent(be, "fluid_capacity"));
     }
 
-    /** Removing an expansion must not silently destroy its stored contents. */
+    /** Upgrades can be inserted or removed anytime; excess stored power/fluid clamps automatically. */
     public static boolean canRemove(IndustryBlockEntity be, ItemStack stack) {
-        if (!idle(be)) return false;
-        if (is(stack, "capacity_1", "capacity_2")) {
-            long delta = stack.is(CatalogueContent.item("capacity_2")) ? 150L : 50L;
-            long remaining = Math.max(0L, expandPercent(be, "capacity") - delta);
-            if (be.getPower() > (long) expanded(baseCapacity(be.kind()), remaining) + (be.kind().equals("prep") ? 199 : 0)) return false;
-        }
-        if (is(stack, "fluid_capacity_1", "fluid_capacity_2")) {
-            long delta = stack.is(CatalogueContent.item("fluid_capacity_2")) ? 150L : 50L;
-            long remaining = Math.max(0L, expandPercent(be, "fluid_capacity") - delta);
-            int limit = expanded(baseFluidCapacity(be.kind()), remaining);
-            for (var tank : be.tanks) if (tank.getFluidAmount() > limit) return false;
-        }
         return true;
     }
 
     public static List<String> description(String key) {
         return switch (key) {
-            case "speed_1" -> List.of("加工速度 +50%，单批能耗 +25%", "固定 6 格升级栏，每格限 1 件");
-            case "speed_2" -> List.of("加工速度 +120%，单批能耗 +45%", "单槽效率与能效均优于 2 件Ⅰ级");
-            case "energy_saving_1" -> List.of("省能权重 +3；工时 +10%", "省能按 9/(9+总权重) 计算");
-            case "energy_saving_2" -> List.of("省能权重 +7；工时 +15%", "单槽省能高于 2 件Ⅰ级，且减速更少");
-            case "efficiency_1" -> List.of("加工速度 +40%，省能权重 +3", "无超频增耗、无节能减速");
-            case "efficiency_2" -> List.of("加工速度 +90%，省能权重 +7", "高阶综合核心，无超频增耗、无节能减速");
-            case "capacity_1" -> List.of("基础储能容量 +50%", "取下前请腾出对应储能空间");
-            case "capacity_2" -> List.of("基础储能容量 +150%", "取下前请腾出对应储能空间");
-            case "intake_1" -> List.of("基础能量接收速率 +50%", "电源与线路的共享供能上限仍然有效");
-            case "intake_2" -> List.of("基础能量接收速率 +150%", "电源与线路的共享供能上限仍然有效");
-            case "fluid_capacity_1" -> List.of("基础液槽容量 +50%", "仅有液槽的设备接受；取下前请腾出空间");
-            case "fluid_capacity_2" -> List.of("基础液槽容量 +150%", "仅有液槽的设备接受；取下前请腾出空间");
-            case "mining_module" -> List.of("地脉共振仪：可附魔时运或精准采集（限装 1 件）", "支持附魔台与铁砧附魔；时运等级不设上限，按等级增产", "附魔精准采集时与炽热熔炼互斥");
-            case "auto_smelt" -> List.of("地脉共振仪：按熔炉配方熔炼采集产物（限装 1 件）", "每件熔炼先加 100 XH 基础能耗，再按升级修正", "可配合时运；与精准采集互斥");
-            case "bulk_1" -> List.of("并列熔炼炉：+2 并行炉道，超额并行能耗 +5%", "实际单批 ≤4 件时不产生额外并行能耗");
-            case "bulk_2" -> List.of("并列熔炼炉：+6 并行炉道，超额并行能耗 +8%", "单槽效率与能效均优于 2 件Ⅰ级");
-            case "resonance_upgrade" -> List.of("地脉共振仪：开放全部 34 种原版共振基底（限装 1 件）");
+            case "speed_1" -> List.of("加工速度 +50%，单批能耗 +25%");
+            case "speed_2" -> List.of("加工速度 +120%，单批能耗 +45%");
+            case "energy_saving_1" -> List.of("省能权重 +3，工时 +10%");
+            case "energy_saving_2" -> List.of("省能权重 +7，工时 +15%");
+            case "efficiency_1" -> List.of("加工速度 +40%，省能权重 +3", "无增耗、无减速");
+            case "efficiency_2" -> List.of("加工速度 +90%，省能权重 +7", "无增耗、无减速");
+            case "capacity_1" -> List.of("基础储能容量 +50%");
+            case "capacity_2" -> List.of("基础储能容量 +150%");
+            case "intake_1" -> List.of("基础能量接收速率 +50%");
+            case "intake_2" -> List.of("基础能量接收速率 +150%");
+            case "fluid_capacity_1" -> List.of("基础液槽容量 +50%");
+            case "fluid_capacity_2" -> List.of("基础液槽容量 +150%");
+            case "mining_module" -> List.of("地脉共振仪：可附魔时运（不设上限）或精准采集", "每机限 1 件；精准采集与炽热熔炼互斥");
+            case "auto_smelt" -> List.of("地脉共振仪：自动熔炼采集产物", "每件熔炼 +100 XH 基础能耗；与精准采集互斥");
+            case "bulk_1" -> List.of("并列熔炼炉：+2 并行炉道，超额并行能耗 +5%");
+            case "bulk_2" -> List.of("并列熔炼炉：+6 并行炉道，超额并行能耗 +8%");
+            case "resonance_upgrade" -> List.of("地脉共振仪：开放全部 34 种原版共振基底");
             default -> List.of();
         };
     }
@@ -166,7 +154,9 @@ public final class MachineUpgrades {
     }
 
     public static void reserve(IndustryBlockEntity be) {
-        be.processTicks = duration(be, be.processTicks);
-        be.processCost = cost(be, be.processCost);
+        be.baseProcessTicks = Math.max(1, be.processTicks);
+        be.baseProcessCost = Math.max(0L, be.processCost);
+        be.processTicks = duration(be, be.baseProcessTicks);
+        be.processCost = cost(be, be.baseProcessCost);
     }
 }

@@ -46,39 +46,39 @@ public final class IndustryMenu extends AbstractContainerMenu {
         // Coordinates cannot depend on kind before the client receives its synchronized data.
         for(int i=0;i<27;i++){final int index=i;addSlot(new Slot(this.container,i,slotX(i),slotY(i)){
             public boolean mayPlace(ItemStack s){return isActive()&&(isUpgradeMenuSlot(index)?canUpgrade(s):server!=null?IndustryMenu.this.container.canPlaceItem(index,s):clientMayPlace(index,s));}
-            public boolean mayPickup(Player p){if(!isActive())return false;if(isUpgradeMenuSlot(index))return upgradesIdle();if(server!=null&&server.kind().equals("plant_cultivator")&&index<2&&!server.idle())return false;return server==null||server.idle()||index<14||index>17;}
+            public boolean mayPickup(Player p){if(!isActive())return false;if(isUpgradeMenuSlot(index))return true;if(server!=null&&server.kind().equals("plant_cultivator")&&index<2&&!server.idle())return false;return server==null||server.idle()||index<14||index>15;}
             public int getMaxStackSize(){if(isUpgradeMenuSlot(index))return getItem().isEmpty()?64:MachineUpgrades.maxStack(getItem());if(kind().equals("auto_brewer")&&index<3||kind().equals("plant_cultivator")&&index<2)return 1;return !kind().equals("supply_crate")&&index>=14&&index<=18?1:64;}
             public int getMaxStackSize(ItemStack stack){return isUpgradeMenuSlot(index)?MachineUpgrades.maxStack(stack):Math.min(getMaxStackSize(),stack.getMaxStackSize());}
             public boolean isActive(){if(index==18||Arrays.stream(SHARED_UPGRADE_SLOTS).anyMatch(i->i==index))return false;return visible(index);}
             public void onTake(Player p,ItemStack s){super.onTake(p,s);if(index>=9&&index<=12&&server!=null)server.awardExperience(p);}
         });}
-        for(int row=0;row<3;row++)for(int col=0;col<9;col++)addSlot(new Slot(inv,col+row*9+9,8+col*18,174+row*18));
-        for(int col=0;col<9;col++)addSlot(new Slot(inv,col,8+col*18,232));
+        for(int row=0;row<3;row++)for(int col=0;col<9;col++)addSlot(new Slot(inv,col+row*9+9,8+col*18,152+row*18));
+        for(int col=0;col<9;col++)addSlot(new Slot(inv,col,8+col*18,208));
         Container filters=server!=null?server.filters:new SimpleContainer(9);
-        for(int i=0;i<9;i++)addSlot(new Slot(filters,i,8+i*18,144){public boolean mayPlace(ItemStack s){return false;}public boolean mayPickup(Player p){return false;}public boolean isActive(){return hasItemFilter();}});
+        for(int i=0;i<9;i++)addSlot(new Slot(filters,i,8+i*18,122){public boolean mayPlace(ItemStack s){return false;}public boolean mayPickup(Player p){return false;}public boolean isActive(){return hasItemFilter();}});
         addSlot(new Slot(this.container,IndustryBlockEntity.CRAFTING_SAMPLE,150,22){
             public boolean isActive(){return hasCraftingSample();}
             public boolean mayPlace(ItemStack stack){return isActive();}
             public boolean mayPickup(Player player){return isActive();}
             public int getMaxStackSize(){return 1;}
         });
-        addSlot(new Slot(this.container,18,8,120){
+        addSlot(new Slot(this.container,18,8,105){
             public boolean isActive(){return !kind().equals("quarry")&&visible(18);}
             public boolean mayPlace(ItemStack stack){return isActive()&&(server!=null?IndustryMenu.this.container.canPlaceItem(18,stack):true);}
             public boolean mayPickup(Player player){return isActive();}
             public int getMaxStackSize(){return kind().equals("supply_crate")?64:1;}
         });
-        for(int logical:SHARED_UPGRADE_SLOTS)addSlot(new Slot(this.container,logical,8+logical%9*18,48+logical/9*36){
+        for(int logical:SHARED_UPGRADE_SLOTS)addSlot(new Slot(this.container,logical,8+logical%9*18,49+logical/9*27){
             public boolean isActive(){return kind().equals("supply_crate");}
             public boolean mayPlace(ItemStack stack){return isActive()&&(server==null||IndustryMenu.this.container.canPlaceItem(logical,stack));}
             public boolean mayPickup(Player player){return isActive();}
         });
-        addSlot(new Slot(this.container,IndustryBlockEntity.CRAFTING_SAMPLE,-60,88){
+        addSlot(new Slot(this.container,IndustryBlockEntity.CRAFTING_SAMPLE,-49,70){
             public boolean isActive(){return false;}
             public boolean mayPlace(ItemStack stack){return isActive()&&canUpgrade(stack);}
-            public boolean mayPickup(Player player){return isActive()&&upgradesIdle()&&(server==null||MachineUpgrades.canRemove(server,getItem()));}
-            public int getMaxStackSize(){return getItem().isEmpty()?64:MachineUpgrades.maxStack(getItem());}
-            public int getMaxStackSize(ItemStack stack){return MachineUpgrades.maxStack(stack);}
+            public boolean mayPickup(Player player){return isActive()&&(server==null||MachineUpgrades.canRemove(server,getItem()));}
+            public int getMaxStackSize(){return 1;}
+            public int getMaxStackSize(ItemStack stack){return 1;}
         });
         upgradeSlotCount.set(MachineUpgradeInventory.SLOTS);Arrays.fill(upgradeIndices,-1);
         if(server==null){int used=0;for(int i=0;i<27&&used<UPGRADE_PAGE_SIZE;i++)if(MachineUpgrades.isSlot(kind(),i)&&!container.getItem(i).isEmpty()){clientUpgrades.setItem(used++,container.getItem(i).copy());}}
@@ -94,10 +94,10 @@ public final class IndustryMenu extends AbstractContainerMenu {
             public void clearContent(){for(int i=0;i<UPGRADE_PAGE_SIZE;i++)setItem(i,ItemStack.EMPTY);}
         };
         refreshUpgradeView();
-        for(int i=0;i<UPGRADE_PAGE_SIZE;i++){final int local=i;addSlot(new Slot(upgradeView,i,-60+i%2*24,40+i/2*24){
+        for(int i=0;i<UPGRADE_PAGE_SIZE;i++){final int local=i;addSlot(new Slot(upgradeView,i,-49+i%2*22,26+i/2*22){
             public boolean isActive(){return upgradeVisible(local);}
             public boolean mayPlace(ItemStack stack){return isActive()&&getItem().isEmpty()&&canUpgrade(stack);}
-            public boolean mayPickup(Player player){return isActive()&&upgradesIdle()&&(server==null||MachineUpgrades.canRemove(server,getItem()));}
+            public boolean mayPickup(Player player){return isActive()&&(server==null||MachineUpgrades.canRemove(server,getItem()));}
             public int getMaxStackSize(){return 1;}
             public int getMaxStackSize(ItemStack stack){return 1;}
         });}
@@ -108,11 +108,10 @@ public final class IndustryMenu extends AbstractContainerMenu {
     public boolean hasCraftingSample(){return kind().equals("autocrafter")||kind().equals("auto_stonecutter");}
     public boolean canSelectRecipe(){return Set.of("autocrafter","auto_stonecutter","refiner","recycler","bio_processor","press").contains(kind());}
     public boolean isUpgradeMenuSlot(int index){return index>=UPGRADE_MENU_START&&index<UPGRADE_MENU_START+UPGRADE_PAGE_SIZE&&MachineUpgrades.supports(kind());}
-    private boolean upgradesIdle(){return server==null?data.get(2)==0:MachineUpgrades.idle(server);}
-    private boolean canUpgrade(ItemStack stack){return upgradesIdle()&&(server!=null?MachineUpgrades.accepts(server,stack):true);}
+    private boolean canUpgrade(ItemStack stack){return server!=null?MachineUpgrades.accepts(server,stack):true;}
     private int upgradePosition(int i){return i==18?4:i==16?0:i==17?1:i==20?2:i==21?3:-1;}
-    private int slotX(int i){int n=upgradePosition(i);return n>=0?-60+n%2*24:8+i%9*18;}
-    private int slotY(int i){int n=upgradePosition(i);return n>=0?40+n/2*24:48+i/9*36;}
+    private int slotX(int i){int n=upgradePosition(i);return n>=0?-49+n%2*22:8+i%9*18;}
+    private int slotY(int i){int n=upgradePosition(i);return n>=0?26+n/2*22:49+i/9*27;}
     public String kind(){int i=data.get(8);return i>=0&&i<IndustryBlockEntity.KINDS.size()?IndustryBlockEntity.KINDS.get(i):"prep";}
     public boolean visible(int i){String k=kind();if(FluidWorks.passive(k))return false;if(k.equals("bio_reactor"))return i>=0&&i<9;if(Set.of("auto_brewer","auto_smith","auto_stonecutter","auto_blast_furnace","auto_smoker").contains(k))return i>=9&&i<=12||i==18||i>=0&&i<(k.equals("auto_brewer")?5:k.equals("auto_smith")?3:k.equals("auto_stonecutter")?1:9);if(k.equals("prep")&&i==19)return false;if(MachineUpgrades.isSlot(k,i))return true;if(k.equals("press"))return i<13;if(k.equals("phase_extractor"))return i>=9&&i<=12||i==14&&!container.getItem(14).isEmpty();if(AggregateMachines.large(k))return i>=9&&i<=12||k.equals("crusher")&&i<9;if(k.equals("supply_crate"))return true;if(Set.of("item_extractor","item_router").contains(k))return false;if(k.equals("plant_cultivator"))return i<3||i>=9&&i<=12||i==18;if(i==18)return true;if(k.equals("g01"))return i==13||i>=9&&i<=12;if(Set.of("prep","refiner","recycler","bio_processor","autocrafter","auto_furnace").contains(k))return i<14||i<16&&!k.equals("autocrafter");return false;}
     private boolean clientMayPlace(int index,ItemStack stack){

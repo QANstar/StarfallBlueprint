@@ -32,8 +32,8 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
     public IndustryScreen(IndustryMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
         imageWidth = 176;
-        imageHeight = 256;
-        inventoryLabelY = 163;
+        imageHeight = 228;
+        inventoryLabelY = 142;
     }
 
     @Override protected void init() {
@@ -41,14 +41,14 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
         craftingButtons.clear();
         addCraftingButton("‹", 0, 8, 22, "上一个配方");
         addCraftingButton("›", 1, 150, 22, "下一个配方");
-        addCraftingButton("‹", 16, 132, 116, "上一页原料库存");
-        addCraftingButton("›", 17, 150, 116, "下一页原料库存");
+        addCraftingButton("‹", 16, 132, 102, "上一页原料库存");
+        addCraftingButton("›", 17, 150, 102, "下一页原料库存");
         updateButtons();
     }
 
     private void addCraftingButton(String label, int id, int x, int y, String tip) {
         craftingButtons.add(addRenderableWidget(
-                new StarfallButton(leftPos + x, topPos + y, 18, 16, Component.literal(label),
+                new StarfallButton(leftPos + x, topPos + y, 18, id >= 16 ? 14 : 16, Component.literal(label),
                         b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id))
                         .accent(TEAL).hint(Component.literal(tip))));
     }
@@ -58,11 +58,15 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
                 stonecutting = menu.kind().equals("auto_stonecutter"),
                 sample = !menu.container.getItem(IndustryBlockEntity.CRAFTING_SAMPLE).isEmpty();
         int stonecuttingChoices = stonecutting ? menu.stonecuttingChoices(minecraft.level).size() : 0;
-        int sidebar = MachineUpgrades.supports(menu.kind()) ? 68 : 0;
-        leftPos = Math.max(4 + sidebar, (width - (crafting ? 324 : 176) - sidebar) / 2 + sidebar);
+        int sidebar = MachineUpgrades.supports(menu.kind()) ? 56 : 0;
+        int rightPanel = crafting ? 126 : 0;
+        int totalW = sidebar + imageWidth + rightPanel;
+        leftPos = Math.max(4 + sidebar, (width - totalW) / 2 + sidebar);
+        topPos = Math.max(4, (height - imageHeight) / 2);
         refreshPreview();
         for (int i = 0; i < craftingButtons.size(); i++) {
             craftingButtons.get(i).setX(leftPos + (i == 0 ? 8 : i == 1 ? (crafting || stonecutting ? 28 : 150) : i == 2 ? 132 : 150));
+            craftingButtons.get(i).setY(topPos + (i < 2 ? 22 : 102));
             craftingButtons.get(i).active = i >= 2 || !crafting && !stonecutting || (crafting ? previewChoiceCount : stonecuttingChoices) > 1 && menu.data.get(2) == 0;
         }
         for (int i = 0; i < craftingButtons.size(); i++)
@@ -105,48 +109,48 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
 
     private void renderCraftingPreview(GuiGraphics g) {
         if (!menu.kind().equals("autocrafter")) return;
-        int x = leftPos + 184, y = topPos;
-        subframe(g, font, x, y, 140, 142, "配方预览", TEAL);
-        if (!previewPosition.isEmpty()) g.drawString(font, previewPosition, x + 132 - font.width(previewPosition), y + 23, TEAL, false);
+        int x = leftPos + 180, y = topPos;
+        subframe(g, font, x, y, 122, 126, "配方预览", TEAL);
+        if (!previewPosition.isEmpty()) g.drawString(font, previewPosition, x + 114 - font.width(previewPosition), y + 21, TEAL, false);
         for (int i = 0; i < 9; i++) {
-            int cx = x + 10 + i % 3 * 18, cy = y + 40 + i / 3 * 18;
+            int cx = x + 8 + i % 3 * 18, cy = y + 32 + i / 3 * 18;
             well(g, cx, cy);
             if (i < previewCells.size()) g.renderItem(ingredientExample(previewCells.get(i)), cx, cy);
         }
-        g.drawString(font, "→", x + 72, y + 63, MUTED, false);
-        well(g, x + 104, y + 58, 0xff2f6d55);
+        g.drawString(font, "→", x + 68, y + 54, MUTED, false);
+        well(g, x + 94, y + 50, 0xff2f6d55);
         if (!previewResult.isEmpty()) {
-            g.renderItem(previewResult, x + 104, y + 58);
-            g.renderItemDecorations(font, previewResult, x + 104, y + 58);
+            g.renderItem(previewResult, x + 94, y + 50);
+            g.renderItemDecorations(font, previewResult, x + 94, y + 50);
         }
         String name = previewResult.isEmpty()
                 ? (menu.container.getItem(IndustryBlockEntity.CRAFTING_SAMPLE).isEmpty() ? "请放入目标成品" : "无工作台配方")
                 : previewResult.getHoverName().getString();
-        drawFit(g, font, name, x + 8, y + 108, 124, previewResult.isEmpty() ? MUTED : TEXT);
+        drawFit(g, font, name, x + 8, y + 98, 106, previewResult.isEmpty() ? MUTED : TEXT);
     }
 
     private void previewTooltip(GuiGraphics g, int mx, int my) {
         if (!menu.kind().equals("autocrafter")) return;
-        int x = leftPos + 184, y = topPos;
+        int x = leftPos + 180, y = topPos;
         for (int i = 0; i < previewCells.size(); i++) {
-            int cx = x + 10 + i % 3 * 18, cy = y + 40 + i / 3 * 18;
+            int cx = x + 8 + i % 3 * 18, cy = y + 32 + i / 3 * 18;
             if (mx >= cx && mx < cx + 16 && my >= cy && my < cy + 16) {
                 var stack = ingredientExample(previewCells.get(i));
                 if (!stack.isEmpty()) g.renderTooltip(font, stack, mx, my);
                 return;
             }
         }
-        if (mx >= x + 104 && mx < x + 120 && my >= y + 58 && my < y + 74 && !previewResult.isEmpty())
+        if (mx >= x + 94 && mx < x + 110 && my >= y + 50 && my < y + 66 && !previewResult.isEmpty())
             g.renderTooltip(font, previewResult, mx, my);
     }
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
-        if (menu.kind().equals("autocrafter") && mx >= leftPos + 184 && mx < leftPos + 324 && my >= topPos && my < topPos + 142) return true;
+        if (menu.kind().equals("autocrafter") && mx >= leftPos + 180 && mx < leftPos + 302 && my >= topPos && my < topPos + 126) return true;
         return super.mouseClicked(mx, my, button);
     }
 
     @Override protected boolean hasClickedOutside(double mx, double my, int left, int top, int button) {
-        if (MachineUpgrades.supports(menu.kind()) && mx >= left - 68 && mx < left - 8 && my >= top && my < top + 144) return false;
+        if (MachineUpgrades.supports(menu.kind()) && mx >= left - 54 && mx < left - 4 && my >= top && my < top + 94) return false;
         return super.hasClickedOutside(mx, my, left, top, button);
     }
 
@@ -162,11 +166,9 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
 
     private void renderUpgrades(GuiGraphics g) {
         if (!MachineUpgrades.supports(menu.kind())) return;
-        int x = leftPos - 68, y = topPos;
-        subframe(g, font, x, y, 60, 144, "升级", TEAL);
-        // Clean compact '?' help marker in upgrade sidebar header
-        g.drawString(font, "?", x + 50, y + 5, MUTED, false);
-        text(g, "6 格 · 单件", -61, 127, MUTED);
+        int x = leftPos - 54, y = topPos;
+        subframe(g, font, x, y, 50, 94, "升级", TEAL);
+        g.drawString(font, "?", x + 40, y + 5, MUTED, false);
     }
 
     private void drawHelpBadge(GuiGraphics g, int x, int y, int mx, int my) {
@@ -186,29 +188,29 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
     }
     private void dashboard(GuiGraphics g){
         var d=menu.data;
-        card(g,leftPos+8,topPos+23,160,128);
+        card(g,leftPos+8,topPos+23,160,112);
         if(!menu.kind().equals("grid_monitor")){
             int amount=d.get(9),cap=Math.max(1,menu.fluidCapacity());
             var fluid=net.minecraft.core.registries.BuiltInRegistries.FLUID.byId(d.get(10));
-            drawFit(g,font,amount==0||fluid==null?"空罐":new net.neoforged.neoforge.fluids.FluidStack(fluid,amount).getHoverName().getString(),leftPos+16,topPos+34,144,SKY);
-            text(g,"液位  "+(100L*amount/cap)+"%",16,57,TEAL);
-            meter(g,73,amount,cap,SKY);
-            text(g,amount+" / "+cap+" mB",16,87,TEXT);
-            text(g,d.get(4)==8?"红石锁定":"单一流体 · 可双向输送",16,121,MUTED);
+            drawFit(g,font,amount==0||fluid==null?"空罐":new net.neoforged.neoforge.fluids.FluidStack(fluid,amount).getHoverName().getString(),leftPos+16,topPos+32,144,SKY);
+            text(g,"液位  "+(100L*amount/cap)+"%",16,52,TEAL);
+            meter(g,66,amount,cap,SKY);
+            text(g,amount+" / "+cap+" mB",16,79,TEXT);
+            text(g,d.get(4)==8?"红石锁定":"单一流体 · 可双向输送",16,110,MUTED);
             return;
         }
         int limit=d.get(2),sent=d.get(11);
-        if(limit==0){text(g,"未检测到运行中的电网",16,53,AMBER);text(g,"将背面贴紧输电线路",16,78,MUTED);return;}
+        if(limit==0){text(g,"未检测到运行中的电网",16,50,AMBER);text(g,"将背面贴紧输电线路",16,74,MUTED);return;}
         int color=sent>=limit?AMBER:TEAL;
-        drawFit(g,font,(d.get(1)==1?"混线降档":"在线")+" · "+d.get(0)+" 台 · 负载 "+sent*100/limit+"%",leftPos+16,topPos+31,144,d.get(1)==1?AMBER:color);
-        meter(g,45,sent,limit,color);
-        text(g,sent+" / "+limit+" XH/t",16,55,TEXT);
-        text(g,"电源送出   "+d.get(9)+" XH/t",16,72,SKY);
-        text(g,"负载接收   "+d.get(10)+" XH/t",16,86,SKY);
+        drawFit(g,font,(d.get(1)==1?"混线降档":"在线")+" · "+d.get(0)+" 台 · 负载 "+sent*100/limit+"%",leftPos+16,topPos+29,144,d.get(1)==1?AMBER:color);
+        meter(g,42,sent,limit,color);
+        text(g,sent+" / "+limit+" XH/t",16,51,TEXT);
+        text(g,"电源送出   "+d.get(9)+" XH/t",16,65,SKY);
+        text(g,"负载接收   "+d.get(10)+" XH/t",16,77,SKY);
         long stored=total(12),cap=total(5);
-        text(g,cap==0?"未接储能":"储能 "+stored*100/cap+"%  ·  "+(d.get(9)-d.get(10))+" XH/t",16,104,TEAL);
-        meter(g,118,stored,cap,TEAL);
-        drawFit(g,font,stored+" / "+cap+" XH",leftPos+16,topPos+130,144,TEXT);
+        text(g,cap==0?"未接储能":"储能 "+stored*100/cap+"%  ·  "+(d.get(9)-d.get(10))+" XH/t",16,93,TEAL);
+        meter(g,106,stored,cap,TEAL);
+        drawFit(g,font,stored+" / "+cap+" XH",leftPos+16,topPos+117,144,TEXT);
     }
     @Override protected void renderBg(GuiGraphics g, float partial, int mx, int my) {
         int x = leftPos, y = topPos;
@@ -221,34 +223,33 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
 
         frame(g, font, x, y, imageWidth, imageHeight, "", TEAL);
         drawHelpBadge(g, x + 158, y + 4, mx, my);
-        divider(g, x + 7, y + 160, 162);
+        divider(g, x + 7, y + 140, 162);
         if(kind.equals("grid_monitor")||kind.endsWith("_tank")){dashboard(g);drawActiveSlots(g,x,y);return;}
         renderUpgrades(g);
 
         // Logistics & storage layouts
         if (supply) {
             text(g, "补给库存", 8, 36, MUTED);
-            text(g, "过滤白名单", 8, 134, TEAL);
             drawActiveSlots(g, x, y);
             return;
         }
         if (filter) {
-            card(g, x + 8, y + 32, 160, 56);
+            card(g, x + 8, y + 26, 160, 56);
             if (kind.equals("item_router")) {
-                g.drawCenteredString(font, "背面输入  →  左 / 前 / 右分流", x + 88, y + 46, TEXT);
-                g.drawCenteredString(font, "按下方每格方向标签设置白名单", x + 88, y + 64, MUTED);
+                g.drawCenteredString(font, "背面输入  →  左 / 前 / 右分流", x + 88, y + 40, TEXT);
+                g.drawCenteredString(font, "按下方每格方向标签设置白名单", x + 88, y + 58, MUTED);
                 int[] colColors = {TEAL, AMBER, SKY};
                 String[] colNames = {"左", "前", "右"};
                 for (int s = 0; s < 9; s++) {
                     int col = s % 3;
                     int sx = x + 8 + s * 18;
-                    g.fill(sx, y + 141, sx + 16, y + 142, colColors[col]);
-                    g.drawCenteredString(font, colNames[col], sx + 8, y + 131, colColors[col]);
+                    g.fill(sx, y + 119, sx + 16, y + 120, colColors[col]);
+                    g.drawCenteredString(font, colNames[col], sx + 8, y + 109, colColors[col]);
                 }
             } else {
-                g.drawCenteredString(font, "背面抽取  →  正面输出", x + 88, y + 46, TEXT);
-                g.drawCenteredString(font, "留空白名单则抽取全部物品", x + 88, y + 64, MUTED);
-                text(g, "白名单筛选", 8, 132, TEAL);
+                g.drawCenteredString(font, "背面抽取  →  正面输出", x + 88, y + 40, TEXT);
+                g.drawCenteredString(font, "留空白名单则抽取全部物品", x + 88, y + 58, MUTED);
+                text(g, "白名单筛选", 8, 110, TEAL);
             }
             drawActiveSlots(g, x, y);
             return;
@@ -261,28 +262,28 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
         boolean hasAttach = menu.visible(14);
         boolean pureUtility = !hasInputs && !hasOutputs && !hasFuel && !hasAttach;
         if (pureUtility) {
-            card(g, x + 8, y + 28, 160, 72);
+            card(g, x + 8, y + 24, 160, 72);
             double eRatio = (double) menu.energy() / Math.max(1, menu.energyCapacity());
-            text(g, "储能", 14, 36, MUTED);
+            text(g, "储能", 14, 32, MUTED);
             String eTxt = compactXh(menu.energy()) + " / " + compactXh(menu.energyCapacity()) + " XH";
-            text(g, eTxt, 162 - font.width(eTxt), 36, AMBER);
-            bar(g, x + 14, y + 48, 148, 7, eRatio, AMBER);
+            text(g, eTxt, 162 - font.width(eTxt), 32, AMBER);
+            bar(g, x + 14, y + 44, 148, 7, eRatio, AMBER);
             if (kind.equals("g05")) {
                 int layers = menu.data.get(12);
-                text(g, "生辉液 " + menu.data.get(9) + " mB", 14, 60, TEAL);
-                text(g, "冷却水 " + menu.data.get(10) + " mB", 14, 72, WATER);
+                text(g, "生辉液 " + menu.data.get(9) + " mB", 14, 56, TEAL);
+                text(g, "冷却水 " + menu.data.get(10) + " mB", 14, 68, WATER);
                 String rating = layers == 0 ? "请在上方搭建 3×3 燃机层" : layers + " 层 · 额定 " + cn.starfall.blueprint.IndustryEnergy.bioRate(layers) + " XH/t";
-                drawFit(g, font, rating, x + 14, y + 85, 148, AMBER);
+                drawFit(g, font, rating, x + 14, y + 81, 148, AMBER);
             } else if (FLUID_MACHINES.contains(kind)) {
                 double fRatio = (double) menu.data.get(9) / Math.max(1, menu.fluidCapacity());
-                text(g, "储水", 14, 64, MUTED);
+                text(g, "储水", 14, 60, MUTED);
                 String fTxt = menu.data.get(9) + " / " + menu.fluidCapacity() + " mB";
-                text(g, fTxt, 162 - font.width(fTxt), 64, WATER);
-                bar(g, x + 14, y + 76, 148, 7, fRatio, WATER);
+                text(g, fTxt, 162 - font.width(fTxt), 60, WATER);
+                bar(g, x + 14, y + 72, 148, 7, fRatio, WATER);
             } else {
                 String pct = (int) Math.round(eRatio * 100) + "%";
-                text(g, "状态", 14, 68, MUTED);
-                text(g, pct, 162 - font.width(pct), 68, TEAL);
+                text(g, "状态", 14, 64, MUTED);
+                text(g, pct, 162 - font.width(pct), 64, TEAL);
             }
             drawTelemetryCard(g, x, y, kind, false, batteryActive);
             drawActiveSlots(g, x, y);
@@ -304,9 +305,9 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
             String shown = kind.equals("press") ? (t.startsWith("AP-") ? t + " 军需" : "自动辊压") : t;
             drawFit(g, font, shown, x + 32, y + 26, 112, TEAL);
         } else if (kind.equals("quarry") || kind.equals("phase_extractor")) {
-            card(g, x + 8, y + 24, 160, 36);
-            text(g, kind.equals("quarry") ? "地脉共振 · 4 基底" : "相核凝矿 · 2×2×2", 14, 30, TEAL);
-            text(g, kind.equals("quarry") ? "需同种基底且前方留空" : "下方放置 4 块同种专用基底", 14, 44, MUTED);
+            card(g, x + 8, y + 24, 160, 34);
+            text(g, kind.equals("quarry") ? "地脉共振 · 4 基底" : "相核凝矿 · 2×2×2", 14, 29, TEAL);
+            text(g, kind.equals("quarry") ? "需同种基底且前方留空" : "下方放置 4 块同种专用基底", 14, 43, MUTED);
         }
 
         // Visually grouped input zone
@@ -314,40 +315,40 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
             int inCount = 0;
             for (int i = 0; i < 9; i++) if (menu.visible(i)) inCount++;
             if (inCount > 0) {
-                g.fill(x + 7, y + 45, x + 7 + inCount * 18 - 1, y + 46, EDGE);
+                g.fill(x + 7, y + 47, x + 7 + inCount * 18 - 1, y + 48, EDGE);
                 if (kind.equals("auto_brewer")) {
                     String[] roles = {"瓶", "瓶", "瓶", "料", "粉"};
-                    for (int i = 0; i < roles.length; i++) g.drawCenteredString(font, roles[i], x + 16 + i * 18, y + 36, MUTED);
+                    for (int i = 0; i < roles.length; i++) g.drawCenteredString(font, roles[i], x + 16 + i * 18, y + 39, MUTED);
                 } else if (kind.equals("auto_smith")) {
                     String[] roles = {"模", "装", "料"};
-                    for (int i = 0; i < roles.length; i++) g.drawCenteredString(font, roles[i], x + 16 + i * 18, y + 36, MUTED);
+                    for (int i = 0; i < roles.length; i++) g.drawCenteredString(font, roles[i], x + 16 + i * 18, y + 39, MUTED);
                 } else if (plant) {
                     String[] roles = {"环", "样", "水"};
-                    for (int i = 0; i < roles.length; i++) g.drawCenteredString(font, roles[i], x + 16 + i * 18, y + 36, MUTED);
+                    for (int i = 0; i < roles.length; i++) g.drawCenteredString(font, roles[i], x + 16 + i * 18, y + 39, MUTED);
                 } else {
-                    text(g, "原料", 8, 36, MUTED);
+                    text(g, "原料", 8, 39, MUTED);
                 }
             }
         }
 
         // Color-coded middle row zones: Output (green) | Fuel (amber) | Attachment (teal)
         if (hasOutputs) {
-            g.fill(x + 7, y + 81, x + 78, y + 82, GREEN);
-            text(g, plant ? "产物" : "成品", 8, 71, 0xff8ce0b6);
+            g.fill(x + 7, y + 74, x + 78, y + 75, GREEN);
+            text(g, plant ? "产物" : "成品", 8, 66, 0xff8ce0b6);
         }
         if (hasFuel) {
-            g.fill(x + 79, y + 81, x + 96, y + 82, AMBER);
-            text(g, "燃料", 79, 71, AMBER);
+            g.fill(x + 79, y + 74, x + 96, y + 75, AMBER);
+            text(g, "燃料", 79, 66, AMBER);
         }
         if (hasAttach) {
             int endX = menu.visible(15) ? 132 : 114;
-            g.fill(x + 97, y + 81, x + endX, y + 82, TEAL);
-            text(g, "附件", 98, 71, TEAL);
+            g.fill(x + 97, y + 74, x + endX, y + 75, TEAL);
+            text(g, "附件", 98, 66, TEAL);
         }
 
-        // Progress bar (exact JEI clickable bounds: 8, 106, 160, 5)
+        // Progress bar (exact JEI clickable bounds: 8, 95, 160, 4)
         double progressRatio = (double) menu.data.get(2) / Math.max(1, menu.data.get(3));
-        bar(g, x + 8, y + 106, 160, 5, progressRatio, TEAL);
+        bar(g, x + 8, y + 95, 160, 4, progressRatio, TEAL);
 
         drawTelemetryCard(g, x, y, kind, crafting, batteryActive);
         drawActiveSlots(g, x, y);
@@ -357,34 +358,34 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
         int cardX = batteryActive ? x + 30 : x + 8;
         int cardW = batteryActive ? 138 : 160;
         if (crafting) {
-            text(g, "库存 " + (menu.craftingPage() + 1) + " / 6", 62, 120, MUTED);
+            text(g, "库存 " + (menu.craftingPage() + 1) + " / 6", 62, 105, MUTED);
             double eRatio = (double) menu.energy() / Math.max(1, menu.energyCapacity());
             String eTxt = compactXh(menu.energy()) + " XH";
-            text(g, eTxt, 32, 135, AMBER);
+            text(g, eTxt, 32, 118, AMBER);
             int barStart = Math.max(90, 36 + font.width(eTxt));
-            if (barStart < 164) bar(g, x + barStart, y + 137, 168 - barStart, 4, eRatio, AMBER);
-            drawStateLine(g, x + 32, y + 148, menu.data.get(4));
+            if (barStart < 164) bar(g, x + barStart, y + 120, 168 - barStart, 4, eRatio, AMBER);
+            drawStateLine(g, x + 32, y + 128, menu.data.get(4));
             return;
         }
-        card(g, cardX, y + 116, cardW, 40);
+        card(g, cardX, y + 102, cardW, 33);
         int innerX = cardX + 5;
         int innerRight = cardX + cardW - 5;
 
         double eRatio = (double) menu.energy() / Math.max(1, menu.energyCapacity());
         String eTxt = compactXh(menu.energy()) + " XH";
-        g.drawString(font, eTxt, innerX, y + 120, AMBER, false);
+        g.drawString(font, eTxt, innerX, y + 105, AMBER, false);
         int barX = innerX + Math.max(46, font.width(eTxt) + 6);
-        if (barX < innerRight - 10) bar(g, barX, y + 122, innerRight - barX, 4, eRatio, AMBER);
+        if (barX < innerRight - 10) bar(g, barX, y + 107, innerRight - barX, 4, eRatio, AMBER);
 
         if (FLUID_MACHINES.contains(kind)) {
             int fVal = menu.data.get(9);
             double fRatio = (double) fVal / Math.max(1, menu.fluidCapacity());
             String fTxt = fVal + " mB";
-            g.drawString(font, fTxt, innerX, y + 132, WATER, false);
+            g.drawString(font, fTxt, innerX, y + 115, WATER, false);
             int fBarX = innerX + Math.max(46, font.width(fTxt) + 6);
-            if (fBarX < innerRight - 10) bar(g, fBarX, y + 134, innerRight - fBarX, 4, fRatio, WATER);
+            if (fBarX < innerRight - 10) bar(g, fBarX, y + 117, innerRight - fBarX, 4, fRatio, WATER);
         }
-        drawStateLine(g, innerX, y + 144, menu.data.get(4));
+        drawStateLine(g, innerX, y + 124, menu.data.get(4));
     }
 
     private void drawStateLine(GuiGraphics g, int x, int y, int stateCode) {
@@ -493,14 +494,13 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
                 g.renderComponentTooltip(font, helpLines(menu.kind()), mx, my);
                 return;
             }
-            if (MachineUpgrades.supports(menu.kind()) && rx >= -68 && rx < -8 && ry >= 0 && ry < 18) {
+            if (MachineUpgrades.supports(menu.kind()) && rx >= -54 && rx < -4 && ry >= 0 && ry < 18) {
                 g.renderComponentTooltip(font, List.of(
-                        Component.literal("升级模块槽 · 固定 6 格（每格 1 件，停工取放）"),
-                        Component.literal("数值类模块可叠槽，唯一功能模块每机限装 1 件")), mx, my);
+                        Component.literal("升级模块 · 随时取放，即时生效")), mx, my);
                 return;
             }
-            boolean inTelemetry = (rx >= 30 && rx < 170 && ry >= 116 && ry < 156)
-                    || (!menu.visible(0) && !menu.visible(9) && !menu.hasItemFilter() && rx >= 8 && rx < 168 && ry >= 28 && ry < 100);
+            boolean inTelemetry = (rx >= 30 && rx < 170 && ry >= 102 && ry < 135)
+                    || (!menu.visible(0) && !menu.visible(9) && !menu.hasItemFilter() && rx >= 8 && rx < 168 && ry >= 24 && ry < 96);
             if (inTelemetry && !menu.hasItemFilter()&&!menu.kind().equals("grid_monitor")&&!menu.kind().endsWith("_tank")) {
                 var lines = new ArrayList<Component>();
                 lines.add(Component.literal("储能：" + menu.energy() + " / " + menu.energyCapacity() + " XH"));
@@ -529,9 +529,9 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
         if (menu.isUpgradeMenuSlot(i)) {
             if (hoveredSlot.hasItem()) return;
             var lines = new ArrayList<Component>();
-            lines.add(Component.literal("升级槽 · 固定 6 格（每格 1 件，停工取放）"));
+            lines.add(Component.literal("升级槽（随时取放）"));
             lines.add(Component.literal("通用：超频 / 节能 / 高效 / 扩容"));
-            if (menu.kind().equals("quarry")) lines.add(Component.literal("专属：广谱共振 / 共振采集模块 / 炽热熔炼（各限 1 件）"));
+            if (menu.kind().equals("quarry")) lines.add(Component.literal("专属：广谱共振 / 共振采集模块 / 炽热熔炼"));
             if (menu.kind().equals("auto_furnace")) lines.add(Component.literal("专属：并行冶炼"));
             g.renderComponentTooltip(font, lines, mx, my);
             return;

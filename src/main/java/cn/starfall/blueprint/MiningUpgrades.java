@@ -184,6 +184,53 @@ public final class MiningUpgrades {
         return packed.map(outputs -> new Plan(outputs, extraCost, new CompoundTag()));
     }
 
+    /** Re-evaluates a running quarry batch immediately when mining/smelting upgrades change. */
+    public static void refreshActive(IndustryBlockEntity be) {
+        if (!be.kind().equals("quarry") || be.activeRecipe.isEmpty() || conflicts(be)) return;
+        if (!(be.getLevel() instanceof ServerLevel level)) return;
+        var route = ResonanceBases.activeRoute(be);
+        if (route == null) return;
+        int fortune = fortune(be);
+        boolean silk = silk(be), smelt = smelting(be);
+        if (hasSnapshot(be)
+                && be.miningSnapshot.getInt("Fortune") == fortune
+                && be.miningSnapshot.getBoolean("Silk") == silk
+                && be.miningSnapshot.getBoolean("Smelt") == smelt) return;
+        if (!hasSnapshot(be) && fortune == 0 && !silk && !smelt) return;
+        long seed = hasSnapshot(be) && be.miningSnapshot.contains("Seed", 4)
+                ? be.miningSnapshot.getLong("Seed") : level.random.nextLong();
+        var recipe = CatalogueContent.RECIPES.get(be.activeRecipe);
+        long recipeEnergy = recipe != null && recipe.has("energy") ? recipe.get("energy").getAsLong() : 4000L;
+        if (fortune == 0 && !silk && !smelt) {
+            be.pending = net.minecraft.core.NonNullList.withSize(4, ItemStack.EMPTY);
+            be.pending.set(0, new ItemStack(vanillaItem(route.output()), route.count()));
+            be.pendingExtra.clear();
+            be.baseProcessCost = recipeEnergy;
+            clear(be);
+            return;
+        }
+        var result = harvest(be, route.source(), route.output(), route.count(), fortune, silk, smelt, seed);
+        if (result.isEmpty()) return;
+        var outputs = result.get().outputs();
+        be.pending = net.minecraft.core.NonNullList.withSize(4, ItemStack.EMPTY);
+        be.pendingExtra.clear();
+        for (int i = 0; i < outputs.size(); i++) {
+            if (i < 4) be.pending.set(i, outputs.get(i));
+            else be.pendingExtra.add(outputs.get(i));
+        }
+        be.baseProcessCost = recipeEnergy + result.get().extraCost();
+        CompoundTag snapshot = new CompoundTag();
+        snapshot.putInt("Version", 1);
+        snapshot.putString("Source", route.source());
+        snapshot.putInt("Fortune", fortune);
+        snapshot.putBoolean("Silk", silk);
+        snapshot.putBoolean("Smelt", smelt);
+        snapshot.putLong("Seed", seed);
+        snapshot.putString("Recipe", be.activeRecipe);
+        be.miningSnapshot = snapshot;
+        VALIDATED.remove(be);
+    }
+
     public static void reserve(IndustryBlockEntity be, Plan plan) {
         clear(be);
         if (plan.snapshot().isEmpty()) return;

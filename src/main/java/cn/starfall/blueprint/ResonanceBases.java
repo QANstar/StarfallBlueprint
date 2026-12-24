@@ -10,7 +10,10 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Non-consumed foundations select canonical vanilla outputs; upgrades never become batch inputs. */
 public final class ResonanceBases {
     private ResonanceBases() {}
-    private record Route(String source, String output, int count, String recipe) {}
+    public record Route(String source, String output, int count, String recipe) {}
+    public static Route activeRoute(IndustryBlockEntity be) {
+        return recipeRoute(CatalogueContent.RECIPES.get(be.activeRecipe));
+    }
     // Deliberately independent of catalogue tier/category metadata: only these five sources are basic.
     private static final Set<String> BASIC = Set.of("stone", "iron_ore", "deepslate_iron_ore", "copper_ore", "deepslate_copper_ore");
     private static final Map<String, Route> ROUTES = routes();

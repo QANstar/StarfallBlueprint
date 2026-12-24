@@ -56,8 +56,8 @@ public final class MachineUpgradeGameTests {
         for(int i=0;i<4;i++)be.upgrades.setItem(i,CatalogueContent.stack("speed_1",1));
         be.upgrades.setItem(4,new ItemStack(StarfallBlueprint.CONNECTOR.get()));
         be.upgrades.setItem(5,new ItemStack(StarfallBlueprint.CONNECTOR.get()));
-        PreparationBlockEntity.tick(h.getLevel(),be.getBlockPos(),be.getBlockState(),be);h.assertTrue(!be.idle()&&!be.workCanPlace(20,CatalogueContent.stack("speed_2",1)),"Ore batch participates in upgrade idle lock");
-        var p=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"OreUpgrade"));var menu=(IndustryMenu)be.createMenu(1,p.getInventory(),p);h.assertTrue(!menu.getSlot(IndustryMenu.UPGRADE_MENU_START).mayPickup(p),"Running ore modules cannot be extracted");
+        PreparationBlockEntity.tick(h.getLevel(),be.getBlockPos(),be.getBlockState(),be);h.assertTrue(!be.idle()&&be.workCanPlace(20,CatalogueContent.stack("speed_2",1)),"Running ore batch allows hot-swapping upgrades");
+        var p=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"OreUpgrade"));var menu=(IndustryMenu)be.createMenu(1,p.getInventory(),p);h.assertTrue(menu.getSlot(IndustryMenu.UPGRADE_MENU_START).mayPickup(p),"Running ore modules can be extracted anytime");
         var saved=be.saveWithoutMetadata(h.getLevel().registryAccess());be.loadWithComponents(saved,h.getLevel().registryAccess());for(int i=1;i<67;i++)PreparationBlockEntity.tick(h.getLevel(),be.getBlockPos(),be.getBlockState(),be);
         h.assertTrue(be.idle()&&be.water==0&&be.getPower()==34545&&output(be,StarfallBlueprint.CRYSTAL.get())>0,"Ore batch finishes at 67 ticks for 65455 XH after reload");h.succeed();
     }
@@ -92,7 +92,10 @@ public final class MachineUpgradeGameTests {
             var saved=be.saveWithoutMetadata(h.getLevel().registryAccess());be.loadWithComponents(saved,h.getLevel().registryAccess());menu.broadcastChanges();
             h.assertTrue(MachineUpgrades.count(be,"speed_1")==6,"All six modules survive NBT reload");
             be.template="minecraft:iron_block";be.stock.set(0,new ItemStack(Items.IRON_INGOT,9));be.setPower(be.capacity());ticks(be,1);menu.broadcastChanges();
-            h.assertTrue(!be.idle()&&!menu.getSlot(bay).mayPickup(p)&&!menu.getSlot(bay).mayPlace(CatalogueContent.stack("speed_1",1)),"Working machine locks removal and insertion");
+            int beforeTicks=be.processTicks;
+            h.assertTrue(!be.idle()&&menu.getSlot(bay).mayPickup(p),"Working machine allows removing upgrades anytime");
+            menu.quickMoveStack(p,bay);menu.broadcastChanges();
+            h.assertTrue(MachineUpgrades.count(be,"speed_1")==5&&be.processTicks>beforeTicks,"Removing speed upgrade mid-batch updates duration immediately");
         }finally{menu.removed(p);p.getInventory().clearContent();}
         h.succeed();
     }
@@ -140,13 +143,9 @@ public final class MachineUpgradeGameTests {
         h.assertTrue(be.getPower()==900000&&be.capacity()==960000&&be.tanks[0].getCapacity()==12000&&be.tanks[0].getFluidAmount()==11000&&MachineUpgrades.count(be,"fluid_capacity_2")==1,"Reload restores upgrades before clamping stored energy and fluids");
         var p=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"CapacityUpgrade"));p.getInventory().clearContent();var menu=(IndustryMenu)be.createMenu(4,p.getInventory(),p);int bay=IndustryMenu.UPGRADE_MENU_START;
         try{
-            h.assertTrue(!menu.getSlot(bay).mayPickup(p)&&!menu.getSlot(bay+4).mayPickup(p),"Real menu refuses shrinking below stored energy or fluid");
-            menu.quickMoveStack(p,bay);menu.quickMoveStack(p,bay+4);
-            h.assertTrue(MachineUpgrades.count(be,"capacity_1")==1&&MachineUpgrades.count(be,"fluid_capacity_1")==1&&be.getPower()==900000&&be.tanks[0].getFluidAmount()==11000,"Shift removal cannot bypass the content-preserving capacity lock");
-            be.setPower(800000);be.tanks[0].drain(1000,FluidAction.EXECUTE);
-            h.assertTrue(menu.getSlot(bay).mayPickup(p)&&menu.getSlot(bay+4).mayPickup(p),"Removal becomes legal exactly at the remaining capacity");
+            h.assertTrue(menu.getSlot(bay).mayPickup(p)&&menu.getSlot(bay+4).mayPickup(p),"Capacity modules can be removed anytime");
             menu.quickMoveStack(p,bay+4);menu.quickMoveStack(p,bay);
-            h.assertTrue(be.capacity()==800000&&be.getPower()==800000&&be.tanks[0].getCapacity()==10000&&be.tanks[0].getFluidAmount()==10000&&MachineUpgrades.count(be,"capacity_1")==0&&MachineUpgrades.count(be,"fluid_capacity_1")==0,"Legal removal refreshes both capacities without losing stored contents");
+            h.assertTrue(be.capacity()==800000&&be.getPower()==800000&&be.tanks[0].getCapacity()==10000&&be.tanks[0].getFluidAmount()==10000&&MachineUpgrades.count(be,"capacity_1")==0&&MachineUpgrades.count(be,"fluid_capacity_1")==0,"Removal clamps excess stored energy/fluid cleanly to new capacity");
         }finally{menu.removed(p);p.getInventory().clearContent();}
         for(String kind:List.of("s02","g01","g05","pump","industrial_pump","dew")){
             var utility=machine(h,kind);h.assertTrue(MachineUpgrades.accepts(utility,CatalogueContent.stack("capacity_1",1))&&MachineUpgrades.accepts(utility,CatalogueContent.stack("intake_1",1))==!utility.generator()&&MachineUpgrades.accepts(utility,CatalogueContent.stack("fluid_capacity_1",1))==utility.hasFluidPort()&&!MachineUpgrades.accepts(utility,CatalogueContent.stack("efficiency_1",1)),"Utility upgrades respect generator intake and real fluid-port boundaries: "+kind);

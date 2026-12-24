@@ -102,15 +102,14 @@ public final class ResonanceTierGameTests {
             for (var direction : Direction.values()) h.assertTrue(Arrays.stream(new IndustryInventory(be).getSlotsForFace(direction)).noneMatch(i -> i == 18), "Automation never exposes upgrade slot");
             tick(be, 73);
             var locked = be.pending.get(0).copy();
-            h.assertTrue(!menu.getSlot(bay).mayPickup(player) && !menu.getSlot(bay).mayPlace(expected), "Running menu locks removal and insertion");
-            menu.clicked(bay, 0, ClickType.QUICK_MOVE, player);
-            h.assertTrue(ItemStack.matches(expected, be.upgrades.getItem(0)), "Running shift extraction cannot take upgrade");
+            h.assertTrue(menu.getSlot(bay).mayPickup(player), "Running menu allows hot-swapping upgrade");
             reload(h, be);
             h.assertTrue(ItemStack.matches(expected, be.upgrades.getItem(0)), "NBT preserves upgrade components");
-            be.upgrades.setItem(0, ItemStack.EMPTY); // Simulate corrupt external removal; normal UI is locked.
+            menu.clicked(bay, 0, ClickType.QUICK_MOVE, player);
+            h.assertTrue(be.upgrades.isEmpty(), "Shift extraction takes upgrade immediately");
             floor(be, key("stone"));
             tick(be, 20);
-            h.assertTrue(be.status == 13 && be.progressTicks == 73 && be.getPower() == 6540 && ItemStack.matches(locked, be.pending.get(0)), "Advanced pending still requires upgrade after foundation swap");
+            h.assertTrue(be.status == 13 && be.progressTicks == 73 && be.getPower() == 6540 && ItemStack.matches(locked, be.pending.get(0)), "Advanced pending pauses cleanly when upgrade is removed");
             reload(h, be);
             be.upgrades.setItem(0, expected.copy());
             tick(be, 127);

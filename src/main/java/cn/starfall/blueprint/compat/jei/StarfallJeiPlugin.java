@@ -53,8 +53,8 @@ public final class StarfallJeiPlugin implements IModPlugin {
         registration.addGuiContainerHandler(cn.starfall.blueprint.client.IndustryScreen.class, new mezz.jei.api.gui.handlers.IGuiContainerHandler<cn.starfall.blueprint.client.IndustryScreen>() {
             public List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(cn.starfall.blueprint.client.IndustryScreen screen) {
                 var areas = new ArrayList<net.minecraft.client.renderer.Rect2i>();
-                if (MachineUpgrades.supports(screen.getMenu().kind())) areas.add(new net.minecraft.client.renderer.Rect2i(screen.getGuiLeft()-68, screen.getGuiTop(), 68, 160));
-                if (screen.getMenu().kind().equals("autocrafter")) areas.add(new net.minecraft.client.renderer.Rect2i(screen.getGuiLeft()+184, screen.getGuiTop(), 140, 142));
+                if (MachineUpgrades.supports(screen.getMenu().kind())) areas.add(new net.minecraft.client.renderer.Rect2i(screen.getGuiLeft()-54, screen.getGuiTop(), 54, 94));
+                if (screen.getMenu().kind().equals("autocrafter")) areas.add(new net.minecraft.client.renderer.Rect2i(screen.getGuiLeft()+180, screen.getGuiTop(), 122, 126));
                 return areas;
             }
             public Collection<mezz.jei.api.gui.handlers.IGuiClickableArea> getGuiClickableAreas(cn.starfall.blueprint.client.IndustryScreen screen, double x, double y) {
@@ -69,7 +69,7 @@ public final class StarfallJeiPlugin implements IModPlugin {
                     default -> TYPES.get(kind);
                 };
                 if (type == null) return List.of();
-                return List.of(mezz.jei.api.gui.handlers.IGuiClickableArea.createBasic(8,106,160,5,
+                return List.of(mezz.jei.api.gui.handlers.IGuiClickableArea.createBasic(8,94,160,6,
                         kind.equals("autocrafter") ? new RecipeType<?>[]{type, RecipeTypes.CRAFTING} : new RecipeType<?>[]{type}));
             }
         });

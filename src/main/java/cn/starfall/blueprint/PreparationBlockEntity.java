@@ -41,6 +41,20 @@ public final class PreparationBlockEntity extends IndustryBlockEntity implements
     }
     @Override public long getPower(){return energy;}
     @Override public void setPower(long value){energy=Math.clamp(value,0L,(long)capacity()+199);setChanged();}
+    @Override public void refreshUpgradeCapacity(){
+        super.refreshUpgradeCapacity();
+        water=Math.min(water,fluidCapacity());
+        energy=Math.min(energy,(long)capacity()+199);
+        if(level!=null&&!level.isClientSide&&!pendingCrystal.isEmpty()){
+            int newDuration=MachineUpgrades.duration(this,200);
+            if(newDuration!=batchDuration){
+                progress=(int)Math.clamp((long)progress*newDuration/Math.max(1,batchDuration),0,newDuration-1);
+                batchDuration=newDuration;
+            }
+            oreCost=Math.max(orePaid,MachineUpgrades.cost(this,40000));
+            batchPower=(int)Math.min(Integer.MAX_VALUE,oreCost/batchDuration+(oreCost%batchDuration==0?0:1));
+        }
+    }
 
     public static void tick(Level level, BlockPos pos, BlockState blockState, PreparationBlockEntity be) {
         be.migrateLegacyItems();

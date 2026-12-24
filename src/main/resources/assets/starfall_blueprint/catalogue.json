@@ -112,7 +112,6 @@
         "LG-F01",
         "MC-M01",
         "MC-C01",
-        "EN-G06",
         "EN-G07",
         "PR-R02",
         "SV-ES01",
@@ -611,7 +610,8 @@
         "VC-16",
         "DX-R01",
         "DX-R03",
-        "DX-R04"
+        "DX-R04",
+        "BIO-R02"
       ],
       "primary_recipe": "RUN-P01",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -3185,7 +3185,7 @@
       "name": "余烬供能机组",
       "unit": "件",
       "icon": "machine",
-      "note": "用普通熔炉组装。每刻最多输出 500 XH，一块煤或木炭提供 320 kXH。",
+      "note": "按燃烧时间分档：木材200、煤500、烈焰棒1000、煤炭块1500、岩浆桶2000 XH/t。总发电量为燃烧刻数×200 XH。",
       "external": false,
       "mass": null,
       "implementation": "本轮能源扩展已通过2026-10-23集中服务端验证114/114项（含7项EnergyExpansion），3.179秒，完整构建25秒；378份JSON、130条配方、17条原版映射静态核对通过。客户端、压力测试及全部第三方模组兼容未验收。",
@@ -3228,7 +3228,7 @@
       "acquisition": "在工作台无序合成。",
       "purpose": {
         "summary": "用真实燃烧API认可的燃料发电",
-        "benefit": "以500XH/t稳定输出带动电动产线；煤木炭320kXH，岩浆桶4MXH。",
+        "benefit": "按燃烧时间分档：木材200、煤500、烈焰棒1000、煤炭块1500、岩浆桶2000 XH/t。总发电量为燃烧刻数×200 XH。",
         "operation": "每燃烧tick折200XH；模组燃料按NeoForge实际API接纳，空桶等余物送成品槽，输出堵塞不吞新燃料。",
         "targets": []
       },
@@ -3329,13 +3329,15 @@
       "recipes": [
         "EN-G03"
       ],
-      "uses": [],
+      "uses": [
+        "EN-G06"
+      ],
       "primary_recipe": "EN-G03",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
       "purpose": {
         "summary": "利用环境水动力发电",
         "benefit": "提供500XH/t的常规连续供能选择。",
-        "operation": "在有效环境水动力位置布置，不能循环同股水无限叠加发电。",
+        "operation": "紧贴流动水，每台500 XH/t，同源可叠加。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABKElEQVR4nGNgwAHExJT+M5ADxMSU/oNwx7QlYBoZY1PPiK65qKEJp+F9DXUo/Fev7jGCDYCZDtIs4rEFrmB66Ac4OzQ5Bs72cLYA0262bgyMIM27Du/CsG3H3hMYYjCNTc1TGB5ev8Hw+PEtBhaY4lPHzqAorqvNwTAApBEEQJphgAXGOLBlDYriGYutGTbdX8tQZnQEzHfwCWE4smsTg6ysGoo6JgxrGBgYbrzvR9GMDpDDgwmbZnwApHn13CXYDeg6ZwNn+ykGgw1DFgMBkGacLigzOsKgIVgIdj4IgNjo3sDrAhAA2QiyHaQZG0DWjBILDEgAXfO+kwfAiQYZgNIAOCWCEhIsagSKmeEKPvT+RVGMDkCaQTRKUsYHQJbAbCWkFivAZQkA6Yt8xfFoXOMAAAAASUVORK5CYII="
@@ -3797,7 +3799,7 @@
       "purpose": {
         "summary": "消耗生辉液发电",
         "benefit": "提供可再生燃料路线的更高额定供能。",
-        "operation": "输入生辉液，毛输出4000XH/t；辅机消耗单独扣算。",
+        "operation": "上方搭1～6层，每层四角铁块、四边中点铜块、中心高炉。每层使功率翻倍，8000～256000 XH/t。生辉液和水各1 mB发电2000 XH。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABJUlEQVR4nGNgwAHExJT+M5ADxMSU/oNwx7QlYBoZY1PPiK65qKEJp+F9DXUo/Fev7jGCDYCZDtIc8DcaQ2P0Ak+G0OQYON/D2QJMu9m6MTCCNO86vAtD0469JzDEYBqbmqcwPLx+g+Hx41sMLDDFp46dQVFcV5uDYQBIIwiANMMAC4xxYMsaFMVru/sZbq5hYLCqlQXzHXxCGI7s2sQgK6uGoo4JwxoGBoa31x+jaEYHyOHBhE0zPgDSvHruEuwGHGtGaFYPgRiGLAYCIM04XWBVK8sgrCkLdj4IgNjo3sDrAhAA2QiyHaQZG0DWjBILDEgAXfO+kwfAiQYZgNIAOCWCEhIsapIk2+AK5j2vQlGMDkCaQTRKUsYHQJbAbCWkFivAZQkAHtl5dIPzXj4AAAAASUVORK5CYII="
@@ -4887,7 +4889,7 @@
       "name": "熔流发电机",
       "unit": "件",
       "icon": "machine",
-      "note": "仅利用非源流动岩浆，800XH/t；同一追溯岩浆源每tick共享800XH预算，分流或多机不倍增；源方块保持，不消耗岩浆；最多追溯64个已加载上游位置，找不到真实源或追溯被截断不发电。",
+      "note": "以流相水轮升级。紧贴流动岩浆，每台独立发电4000 XH/t；须在64格已加载上游内找到岩浆源，不消耗岩浆。",
       "external": false,
       "mass": null,
       "implementation_status": "server_verified",
@@ -4930,8 +4932,8 @@
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
       "purpose": {
         "summary": "利用流动岩浆发电",
-        "benefit": "提供800XH/t的环境供能选择，源方块保持。",
-        "operation": "仅非源流动岩浆有效，同一追溯源每tick共享800XH预算；最多追溯64个已加载上游位置，找不到真实源或截断不发电，分流多机不倍增。",
+        "benefit": "同源机组可叠加。",
+        "operation": "以流相水轮升级。紧贴流动岩浆，每台独立发电4000 XH/t；须在64格已加载上游内找到岩浆源，不消耗岩浆。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABG0lEQVR4nGNgwAHExJT+M5ADxMSU/oNwx7QlYBoZY1PPiK65qKEJp+F9DXUo/Fev7jGCDYCZDtJcrt6FVXPnzTI428PZAky72boxMII07zq8C0PDjr0nMMRgGpuapzA8vH6D4fHjWwwsMMWnjp1BUVxXm4NhAEgjCIA0wwALjHFgyxoUxeh8B58QhiO7NjHIyqqhiDNh8+/bVxsY8IHQ5Bj8BoDA27VCDLg0r567BLcBb0EaDycxMNjOw+oakGacLngLVSwc/A5sCIgvLBaA1wUsyJLIikGGvF2bhOEFZM0YBjCgAbBLGBgY9p08AE40yACUBsApEZSQYFFzzPA8XIHVeUMUxegApBlEoyRlfABkCcxWQmqxAlyWAAA7BHegIJJq3wAAAABJRU5ErkJggg=="
@@ -13523,7 +13525,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "用普通熔炉组装。每刻最多输出 500 XH，一块煤或木炭提供 320 kXH。",
+      "note": "按燃烧时间分档：木材200、煤500、烈焰棒1000、煤炭块1500、岩浆桶2000 XH/t。总发电量为燃烧刻数×200 XH。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -13690,7 +13692,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "环境水动力500 XH/t；不按同股循环水重复增能。 实际消耗1份Q0陨相晶料，属于首次陨相后的产能或供能升级。 配方已按钛硼分阶段规则调整，以本投料表完整件数为准。",
+      "note": "紧贴流动水，每台500 XH/t，同源可叠加。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -14457,7 +14459,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "生辉液2000XH/mB；毛4000XH/t；普通散热集成在机体内。",
+      "note": "上方搭1～6层，每层四角铁块、四边中点铜块、中心高炉。每层使功率翻倍，8000～256000 XH/t。生辉液和水各1 mB发电2000 XH。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -16238,7 +16240,7 @@
       "seconds": 32,
       "energy": 0,
       "tools": [],
-      "note": "500XH/t；按原版／NeoForge真实燃烧API返回的燃烧ticks×200XH计量，接纳API认可的模组燃料。煤／木炭1600ticks＝320kXH；岩浆桶20000ticks＝4000000XH，燃烧余物空桶送成品槽。成品槽无法接纳余物或能量满仓时不消耗新燃料，保留已点燃燃料余额。仅g01扩燃料；整备台、混料炉及其他机器维持既有燃料范围。 本条仅示例煤／木炭1件、32秒320kXH；燃料API不展开为无限配方条目。本轮能源扩展已通过2026-10-23集中服务端验证114/114项（含7项EnergyExpansion），3.179秒，完整构建25秒；378份JSON、130条配方、17条原版映射静态核对通过。客户端、压力测试及全部第三方模组兼容未验收。",
+      "note": "按燃烧时间分档：木材200、煤500、烈焰棒1000、煤炭块1500、岩浆桶2000 XH/t。总发电量为燃烧刻数×200 XH。",
       "quality": "",
       "inherited": true,
       "balance": false,
@@ -16344,19 +16346,23 @@
         {
           "item": "bio",
           "qty": 1000
+        },
+        {
+          "item": "water",
+          "qty": 1000
         }
       ],
       "outputs": [
         {
           "item": "power",
-          "qty": 1000000
+          "qty": 2000000
         }
       ],
       "kind": "加工",
-      "seconds": 25,
+      "seconds": 12.5,
       "energy": 0,
       "tools": [],
-      "note": "毛4000XH/t；整线净值另扣转化100k、种植80k、补水1k／25秒。",
+      "note": "上方搭1～6层，每层四角铁块、四边中点铜块、中心高炉。每层使功率翻倍，8000～256000 XH/t。生辉液和水各1 mB发电2000 XH。",
       "quality": "",
       "inherited": true,
       "balance": false,
@@ -18403,7 +18409,7 @@
           "qty": 1
         },
         {
-          "item": "copper",
+          "item": "g03",
           "qty": 1
         },
         {
@@ -18421,7 +18427,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "仅利用非源流动岩浆，800XH/t；同一追溯岩浆源每tick共享800XH预算，分流或多机不倍增；源方块保持，不消耗岩浆；最多追溯64个已加载上游位置，找不到真实源或追溯被截断不发电。 普通工作台每格扣1整件；不要求未来预留材料。本轮能源扩展已通过2026-10-23集中服务端验证114/114项（含7项EnergyExpansion），3.179秒，完整构建25秒；378份JSON、130条配方、17条原版映射静态核对通过。客户端、压力测试及全部第三方模组兼容未验收。",
+      "note": "以流相水轮升级。紧贴流动岩浆，每台独立发电4000 XH/t；须在64格已加载上游内找到岩浆源，不消耗岩浆。",
       "quality": "直接消耗1份Q0通用稳相晶料；P≥90%、I≥20、C0，不检查O。",
       "inherited": false,
       "balance": false,
@@ -18459,7 +18465,7 @@
             "qty": 1
           },
           {
-            "item": "copper",
+            "item": "g03",
             "qty": 1
           },
           {

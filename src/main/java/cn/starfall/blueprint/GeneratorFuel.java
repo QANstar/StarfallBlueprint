@@ -14,6 +14,14 @@ public final class GeneratorFuel {
         return burnTicks <= 0 ? 0 : (int) Math.min(Integer.MAX_VALUE, (long) burnTicks * 200);
     }
 
+    // Burn time determines throughput, not the total heat budget. Works for modded fuels too.
+    public static int rate(int heat) {
+        if (heat >= 20_000 * 200) return 2000;
+        if (heat >= 16_000 * 200) return 1500;
+        if (heat >= 2_400 * 200) return 1000;
+        return heat >= 1_600 * 200 ? 500 : 200;
+    }
+
     public static boolean isFuel(ItemStack stack) {
         return heat(stack) > 0;
     }
@@ -31,6 +39,7 @@ public final class GeneratorFuel {
         if (!be.planOutputs(outputs, true)) return false;
         fuel.shrink(1);
         be.fuelHeat = heat;
+        be.fuelRate = rate(heat);
         be.setChanged();
         return true;
     }

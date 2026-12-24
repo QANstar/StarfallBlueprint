@@ -252,7 +252,13 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
             String eTxt = compactXh(menu.energy()) + " / " + compactXh(menu.energyCapacity()) + " XH";
             text(g, eTxt, 162 - font.width(eTxt), 36, AMBER);
             bar(g, x + 14, y + 48, 148, 7, eRatio, AMBER);
-            if (FLUID_MACHINES.contains(kind)) {
+            if (kind.equals("g05")) {
+                int layers = menu.data.get(12);
+                text(g, "生辉液 " + menu.data.get(9) + " mB", 14, 60, TEAL);
+                text(g, "冷却水 " + menu.data.get(10) + " mB", 14, 72, WATER);
+                String rating = layers == 0 ? "请在上方搭建 3×3 燃机层" : layers + " 层 · 额定 " + cn.starfall.blueprint.IndustryEnergy.bioRate(layers) + " XH/t";
+                drawFit(g, font, rating, x + 14, y + 85, 148, AMBER);
+            } else if (FLUID_MACHINES.contains(kind)) {
                 double fRatio = (double) menu.data.get(9) / Math.max(1, menu.fluidCapacity());
                 text(g, "储水", 14, 64, MUTED);
                 String fTxt = menu.data.get(9) + " / " + menu.fluidCapacity() + " mB";
@@ -465,7 +471,14 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
             if (inTelemetry && !menu.hasItemFilter()) {
                 var lines = new ArrayList<Component>();
                 lines.add(Component.literal("储能：" + menu.energy() + " / " + menu.energyCapacity() + " XH"));
-                if (FLUID_MACHINES.contains(menu.kind())) {
+                if (menu.kind().equals("g01")) {
+                    lines.add(Component.literal("燃料输出上限：" + menu.data.get(12) + " XH/t"));
+                } else if (menu.kind().equals("g05")) {
+                    lines.add(Component.literal("正上方连续搭 1～6 层，每层 3×3"));
+                    lines.add(Component.literal("中心高炉，四角铁块，边中铜块（可涂蜡）"));
+                    lines.add(Component.literal("每 2000 XH 消耗生辉液和冷却水各 1 mB"));
+                    lines.add(Component.literal("单槽容量：" + menu.fluidCapacity() + " mB"));
+                } else if (FLUID_MACHINES.contains(menu.kind())) {
                     lines.add(Component.literal("液槽：" + menu.data.get(9) + " / " + menu.data.get(10) + " / " + menu.data.get(11) + " mB"));
                     lines.add(Component.literal("单槽容量：" + menu.fluidCapacity() + " mB"));
                 }

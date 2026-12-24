@@ -1,6 +1,10 @@
 package cn.starfall.blueprint;
 
 import java.util.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.world.level.block.*;
@@ -62,6 +66,15 @@ public final class FusionPlantGameTests {
             }
             var be=(FusionController)level.getBlockEntity(control);be.interact(false);
             for(int i=0;i<61;i++)be.tick();
+            var fuel=level.getCapability(Capabilities.ItemHandler.BLOCK,control,front);
+            var water=level.getCapability(Capabilities.FluidHandler.BLOCK,control,front);
+            h.assertTrue(be.getEnergyStored()==0 && !fuel.insertItem(0,new ItemStack(Items.DIRT),false).isEmpty(),"No free fusion or dirt fuel");
+            h.assertTrue(water.fill(new FluidStack(Fluids.LAVA,500),FluidAction.EXECUTE)==0,"Only water cools the core");
+            water.fill(new FluidStack(Fluids.WATER,64),FluidAction.EXECUTE);be.tick();
+            h.assertTrue(be.getEnergyStored()==0 && water.getFluidInTank(0).getAmount()==64,"No water consumed without stone");
+            fuel.insertItem(0,new ItemStack(Items.COBBLESTONE,2),false);be.tick();be.tick();
+            h.assertTrue(be.getEnergyStored()==FusionController.RATE && water.getFluidInTank(0).isEmpty() && fuel.getStackInSlot(0).getCount()==1,"Dry core pauses with one prepaid stone");
+            water.fill(new FluidStack(Fluids.WATER,1280),FluidAction.EXECUTE);
             var a=center.relative(front.getClockWise(),4);var b=center.relative(front.getCounterClockWise(),4);
             var left=level.getCapability(Capabilities.EnergyStorage.BLOCK,a,null);var right=level.getCapability(Capabilities.EnergyStorage.BLOCK,b,null);
             h.assertTrue(left!=null && right!=null && left.extractEnergy(Integer.MAX_VALUE,true)==FusionController.RATE,"Full output available after ignition");
@@ -83,6 +96,24 @@ public final class FusionPlantGameTests {
             var state=FusionPlant.block(CONTROL).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,front);level.setBlockAndUpdate(control,state);
             var restored=(FusionController)level.getBlockEntity(control);restored.loadWithComponents(nbt,level.registryAccess());restored.tick();
             h.assertTrue(restored.canExtract(),"Reconstructed controller validates saved running state");
+            h.assertTrue(restored.water.getFluidAmount()==1216 && restored.fuel.getStackInSlot(0).getCount()==1,"Inputs and partial stone survive reload");
+            for(int i=0;i<18;i++)restored.tick();
+            h.assertTrue(restored.fuel.getStackInSlot(0).getCount()==1,"One stone covers exactly 20 full ticks");
+            restored.tick();h.assertTrue(restored.fuel.getStackInSlot(0).isEmpty(),"Next tick consumes second stone");
+            restored.water.fill(new FluidStack(Fluids.WATER,4000),FluidAction.EXECUTE);
+            restored.fuel.insertItem(0,new ItemStack(Items.STONE,4),false);
+            for(int i=0;i<44;i++)restored.tick();
+            int remaining=restored.water.getFluidAmount();
+            restored.tick();
+            h.assertTrue(restored.getEnergyStored()==FusionController.CAPACITY && remaining==4000-44*64
+                && restored.water.getFluidAmount()==remaining,"Full buffer consumes no additional coolant");
+            var partial=restored.saveWithoutMetadata(level.registryAccess());
+            partial.putInt("Buffer",FusionController.CAPACITY-1);
+            restored.loadWithComponents(partial,level.registryAccess());restored.tick();
+            h.assertTrue(restored.water.getFluidAmount()==remaining-1 && restored.getEnergyStored()==FusionController.CAPACITY,"One XH only reserves one mB");
+            partial=restored.saveWithoutMetadata(level.registryAccess());partial.putInt("Buffer",FusionController.CAPACITY-1);
+            restored.loadWithComponents(partial,level.registryAccess());restored.tick();
+            h.assertTrue(restored.water.getFluidAmount()==remaining-1 && restored.getEnergyStored()==FusionController.CAPACITY,"Partial coolant credit survives reload");
             level.setBlockAndUpdate(center.above(),Blocks.STONE.defaultBlockState());restored.tick();
             h.assertTrue(!restored.canExtract(),"Obstructed chamber trips reactor");
             level.setBlockAndUpdate(center.above(),Blocks.AIR.defaultBlockState());restored.interact(false);level.removeBlock(center,false);restored.tick();

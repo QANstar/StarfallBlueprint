@@ -81,17 +81,18 @@ public final class EnergyExpansionGameTests {
             var remainder = fuel.getCraftingRemainingItem();
             be.stock.set(13, fuel.copy());
             IndustryEnergy.tick(be);
+            int rate=item==Items.LAVA_BUCKET?2000:item==Items.COAL_BLOCK?1500:item==Items.BLAZE_ROD?1000:item==Items.COAL||item==Items.CHARCOAL?500:200;
             long generated = be.getPower();
-            h.assertTrue(be.stock.get(13).isEmpty() && generated == Math.min(500L, expected)
+            h.assertTrue(be.stock.get(13).isEmpty() && generated == Math.min(rate, expected)
                 && (long) be.fuelHeat + generated == expected, "Reserve real burn-time energy exactly once: " + item);
             int residual = be.fuelHeat;
             if (item == Items.COAL_BLOCK || item == Items.LAVA_BUCKET)
                 h.assertTrue(residual > 320_000, "Long-burning fuel exceeds one coal after its first tick: " + item);
             reload(h, be);
-            h.assertTrue(be.fuelHeat == residual && be.getPower() == generated, "NBT preserves all residual heat: " + item);
+            h.assertTrue(be.fuelRate == rate && be.fuelHeat == residual && be.getPower() == generated, "NBT preserves all residual heat: " + item);
             // Drain the buffer between ticks so fuel totals cannot be hidden by the 320k storage limit.
             be.setPower(0);
-            for (long i = 0, bound = (expected + 499) / 500; i < bound && be.fuelHeat > 0; i++) {
+            for (long i = 0, bound = (expected + rate - 1) / rate; i < bound && be.fuelHeat > 0; i++) {
                 IndustryEnergy.tick(be);
                 generated += be.getPower();
                 be.setPower(0);
@@ -232,7 +233,7 @@ public final class EnergyExpansionGameTests {
     @GameTest(template = "empty")
     public static void generatorPortsSupportRatedOutput(GameTestHelper h) {
         String[] machines={"g01","g02","g03","g04","g05","g06","g07"};
-        int[] rates={500,640,500,1200,4000,800,640};
+        int[] rates={500,640,500,1200,8000,4000,640};
         for(int i=0;i<machines.length;i++){
             var be=machine(h,POS,machines[i]);
             be.setPower(8000);
@@ -311,6 +312,7 @@ public final class EnergyExpansionGameTests {
         long time = h.getLevel().getGameTime();
         var left = machine(h, new BlockPos(1, 2, 1), "g06");
         var right = machine(h, new BlockPos(3, 2, 1), "g06");
+        var extra = machine(h, new BlockPos(1, 1, 3), "g03");
         var wheel = machine(h, new BlockPos(2, 1, 4), "g03");
         try {
             // Source lava, flowing water and source water are all invalid molten-flow inputs.
@@ -339,18 +341,19 @@ public final class EnergyExpansionGameTests {
                 IndustryEnergy.tick(second);
                 IndustryEnergy.tick(wheel);
                 IndustryEnergy.tick(wheel);
-                h.assertTrue(left.getPower() + right.getPower() == lavaBefore + 800,
-                    "Distinct flows from the same lava source share exactly one 800/t claim, round=" + round);
-                h.assertTrue(first.getPower() == 800 && second.getPower() == (round == 0 ? 0 : 800),
-                    "The next tick releases the claim for the other generator, round=" + round);
-                h.assertTrue(wheel.getPower() == waterBefore + 500, "Water wheel keeps its independent once-per-tick water-source claim");
+                IndustryEnergy.tick(extra);
+                h.assertTrue(left.getPower() + right.getPower() == lavaBefore + 8000,
+                    "Distinct flows from the same lava source each generate 4000/t, round=" + round);
+                h.assertTrue(first.getPower() == 4000*(round+1) && second.getPower()==first.getPower(),
+                    "Each generator runs once per tick, round=" + round);
+                h.assertTrue(wheel.getPower() == waterBefore + 500 && extra.getPower()==wheel.getPower(), "Water wheel keeps its independent once-per-tick water-source claim");
                 for (int x : new int[]{1, 3}) {
                     h.assertTrue(h.getLevel().getFluidState(h.absolutePos(new BlockPos(x, 2, 2))).is(Fluids.FLOWING_LAVA),
                         "Molten flow is not consumed");
                 }
                 h.assertTrue(h.getLevel().getFluidState(h.absolutePos(new BlockPos(2, 3, 2))).isSource(), "Shared lava source is not consumed");
             }
-            // Still in the second tick: new source identities must each get their own claim.
+            h.getLevel().getServer().getWorldData().overworldData().setGameTime(time+2);
             h.setBlock(new BlockPos(2, 3, 2), Blocks.AIR);
             h.setBlock(new BlockPos(1, 3, 2), Blocks.LAVA);
             h.setBlock(new BlockPos(3, 3, 2), Blocks.LAVA);
@@ -358,8 +361,8 @@ public final class EnergyExpansionGameTests {
             IndustryEnergy.tick(right);
             IndustryEnergy.tick(left);
             IndustryEnergy.tick(right);
-            h.assertTrue(left.getPower() == 1600 && right.getPower() == 1600,
-                "Independent source positions each generate 800 once even in a tick that already claimed another source");
+            h.assertTrue(left.getPower() == 12000 && right.getPower() == 12000,
+                "Independent sources each generate 4000 once");
             h.assertTrue(wheel.getPower() == 1000, "Changing lava claims does not alter water-wheel energy");
         } finally { h.getLevel().getServer().getWorldData().overworldData().setGameTime(time); }
         h.succeed();
@@ -373,23 +376,23 @@ public final class EnergyExpansionGameTests {
             for (String kind : List.of("g06", "g07")) {
                 BlockPos pos = machineIndex++ == 0 ? POS : new BlockPos(3, 2, 3);
                 var be = machine(h, pos, kind);
-                int limit = kind.equals("g06") ? 800 : 640;
-                be.setPower(5000);
+                int limit = kind.equals("g06") ? 4000 : 640;
+                be.setPower(10000);
                 var north = h.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, h.absolutePos(pos), Direction.NORTH);
                 var east = h.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, h.absolutePos(pos), Direction.EAST);
                 h.assertTrue(north != null && east != null && !north.canReceive() && north.canExtract(), "Real new-generator energy capabilities are output-only: " + kind);
-                h.assertTrue(north.receiveEnergy(1000, true) == 0 && east.receiveEnergy(1000, false) == 0 && be.getPower() == 5000,
+                h.assertTrue(north.receiveEnergy(1000, true) == 0 && east.receiveEnergy(1000, false) == 0 && be.getPower() == 10000,
                     "Neither simulated nor executed input can charge a generator: " + kind);
-                h.assertTrue(north.extractEnergy(1000, true) == limit && east.extractEnergy(1000, true) == limit && be.getPower() == 5000,
+                h.assertTrue(north.extractEnergy(5000, true) == limit && east.extractEnergy(5000, true) == limit && be.getPower() == 10000,
                     "Repeated simulation neither consumes energy nor the shared tick budget: " + kind);
-                h.assertTrue(north.extractEnergy(70, false) == 70 && east.extractEnergy(1000, true) == limit - 70
-                    && east.extractEnergy(1000, false) == limit - 70 && north.extractEnergy(1, false) == 0
-                    && be.getPower() == 5000 - limit, "All faces and capability objects share one extraction budget: " + kind);
+                h.assertTrue(north.extractEnergy(70, false) == 70 && east.extractEnergy(5000, true) == limit - 70
+                    && east.extractEnergy(5000, false) == limit - 70 && north.extractEnergy(1, false) == 0
+                    && be.getPower() == 10000 - limit, "All faces and capability objects share one extraction budget: " + kind);
                 reload(h, be);
-                h.assertTrue(be.generator() && be.getPower() == 5000 - limit, "New-generator identity and stored power survive NBT: " + kind);
+                h.assertTrue(be.generator() && be.getPower() == 10000 - limit, "New-generator identity and stored power survive NBT: " + kind);
                 h.getLevel().getServer().getWorldData().overworldData().setGameTime(time + machineIndex);
-                h.assertTrue(north.extractEnergy(1000, true) == limit && north.extractEnergy(1000, false) == limit
-                    && be.getPower() == 5000 - 2L * limit, "Next tick renews exactly one output budget: " + kind);
+                h.assertTrue(north.extractEnergy(5000, true) == limit && north.extractEnergy(5000, false) == limit
+                    && be.getPower() == 10000 - 2L * limit, "Next tick renews exactly one output budget: " + kind);
                 if (kind.equals("g06")) {
                     h.setBlock(pos.east(), lavaFlow());
                     h.setBlock(pos.east().above(), Blocks.LAVA);
@@ -435,6 +438,8 @@ public final class EnergyExpansionGameTests {
                     for (var input : definition.getAsJsonArray("inputs"))
                         for (int n = 0; n < CatalogueContent.qty(input); n++) grid.set(i++, CatalogueContent.stack(CatalogueContent.key(input), 1));
                 }
+                if (id.equals("EN-G06")) h.assertTrue(grid.stream().filter(stack -> CatalogueContent.matches("g03", stack)).count()==1,
+                    "Molten generator must upgrade exactly one water wheel");
                 int crystalSlot = -1;
                 for (int i = 0; i < 9; i++) if (CatalogueContent.matches("common", grid.get(i))) {
                     h.assertTrue(crystalSlot == -1, "Canonical recipe directly consumes exactly one common crystal: " + id);

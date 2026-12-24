@@ -90,7 +90,24 @@ public final class CatalogueGameTests {
     @GameTest(template="empty")
     public static void generationFuelAndBioliquidAreConserved(GameTestHelper h){
         var be=machine(h,"g01");be.stock.set(13,new ItemStack(Items.COAL));for(int i=0;i<640;i++)IndustryEnergy.tick(be);h.assertTrue(be.getPower()==320000&&be.fuelHeat==0&&be.stock.get(13).isEmpty(),"One coal creates exactly 320k XH");
-        be=machine(h,"g05");be.tanks[0].fill(new FluidStack(CatalogueFluids.fluid("bio"),17),FluidAction.EXECUTE);for(int i=0;i<20;i++)IndustryEnergy.tick(be);h.assertTrue(be.getPower()==34000&&be.tanks[0].isEmpty(),"17mB bioliquid creates exactly 34k XH");h.succeed();
+        be=machine(h,"g05");var port=be.fluidPort();
+        port.fill(new FluidStack(CatalogueFluids.fluid("bio"),1000),FluidAction.EXECUTE);
+        port.fill(new FluidStack(Fluids.WATER,1000),FluidAction.EXECUTE);
+        IndustryEnergy.tick(be);h.assertTrue(be.getPower()==0 && port.drain(1000,FluidAction.EXECUTE).isEmpty(),"No standalone generation or coolant backflow");
+        for(int y=1;y<=6;y++){
+            for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)h.setBlock(POS.offset(x,y,z),x==0&&z==0?Blocks.BLAST_FURNACE:x*z==0?Blocks.COPPER_BLOCK:Blocks.IRON_BLOCK);
+            long before=be.getPower();IndustryEnergy.tick(be);
+            int rating=8000<<(y-1);
+            h.assertTrue(be.getPower()-before==rating && be.energyPort(Direction.DOWN).extractEnergy(Integer.MAX_VALUE,true)==rating,"Bio generation and outlet tier "+y);
+        }
+        h.assertTrue(be.tanks[0].getFluidAmount()==748 && be.tanks[1].getFluidAmount()==748,"Every 2000 XH costs 1 mB each");
+        be.setPower(be.capacity());IndustryEnergy.tick(be);be.setPower(0);
+        be.tanks[1].drain(4000,FluidAction.EXECUTE);IndustryEnergy.tick(be);
+        h.assertTrue(be.getPower()==0 && be.tanks[0].getFluidAmount()==748,"Full or dry turbine saves fuel");
+        h.setBlock(POS.above(2),Blocks.AIR);port.fill(new FluidStack(Fluids.WATER,17),FluidAction.EXECUTE);
+        IndustryEnergy.tick(be);h.assertTrue(be.getPower()==8000,"Broken second layer falls back to first");
+        for(int i=0;i<5;i++)IndustryEnergy.tick(be);
+        h.assertTrue(be.getPower()==34000 && be.tanks[1].isEmpty(),"17 mB coolant supports exactly 34k XH");h.succeed();
     }
     @GameTest(template="empty")
     public static void pumpsRespectFiniteWaterAndDewEnergy(GameTestHelper h){

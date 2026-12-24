@@ -1,6 +1,13 @@
 package cn.starfall.blueprint;
 
 import java.util.*;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.minecraft.core.*;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -24,10 +31,26 @@ final class FusionController extends BlockEntity implements IEnergyStorage {
     private BlockPos low, high, center;
     private boolean claimed,dirty=true;
     private int stage,energy,exported,generated;
+    private static final int PER_STONE=20*RATE, PER_MB=RATE/64;
+    private int stoneCredit, waterCredit;
+    final ItemStackHandler fuel=new ItemStackHandler(1){
+        @Override public boolean isItemValid(int slot,ItemStack stack){
+            return stack.is(ItemTags.STONE_CRAFTING_MATERIALS) || stack.getItem() instanceof net.minecraft.world.item.BlockItem item
+                && item.getBlock().defaultBlockState().is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD);
+        }
+        @Override protected void onContentsChanged(int slot){setChanged();}
+    };
+    final FluidTank water=new FluidTank(16000,s->s.is(Fluids.WATER)){
+        @Override protected void onContentsChanged(){setChanged();}
+        @Override public FluidStack drain(int amount,FluidAction action){return FluidStack.EMPTY;}
+        @Override public FluidStack drain(FluidStack stack,FluidAction action){return FluidStack.EMPTY;}
+    };
     private long meterTick=Long.MIN_VALUE;
 
     FusionController(BlockPos pos,BlockState state){ super(FusionPlant.ENTITY.get(),pos,state); }
     static void register(RegisterCapabilitiesEvent event){
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,FusionPlant.ENTITY.get(),(be,side)->be.fuel);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,FusionPlant.ENTITY.get(),(be,side)->be.water);
         event.registerBlock(Capabilities.EnergyStorage.BLOCK,(level,pos,state,be,side)->{
             var owner=claims.getOrDefault(level,Map.of()).get(pos);
             if(owner==null || !level.hasChunkAt(owner))return null;
@@ -80,7 +103,8 @@ final class FusionController extends BlockEntity implements IEnergyStorage {
         if(shutdown){stop();return msg("off");}
         Component error=validate();if(error!=null){if(loaded())stop();return error;}
         if(stage==0){stage=1;setChanged();sound(SoundEvents.BEACON_ACTIVATE,1);return msg("start");}
-        resetMeter();return msg("status",stage==RUNNING?generated:0,energy,exported);
+        resetMeter();
+        return msg("status",stage==RUNNING?generated:0,energy,exported,fuel.getStackInSlot(0).getCount(),water.getFluidAmount());
     }
     private void sound(SoundEvent sound,float pitch){level.playSound(null,worldPosition,sound,SoundSource.BLOCKS,1,pitch);}
     private void effect(int layer){
@@ -91,15 +115,38 @@ final class FusionController extends BlockEntity implements IEnergyStorage {
         }
     }
     private void spark(ServerLevel server,int x,int y,int z){server.sendParticles(ParticleTypes.ELECTRIC_SPARK,center.getX()+x+.5,center.getY()+y+1.03,center.getZ()+z+.5,1,0,0,0,0);}
+    // Debit both inputs against actual output, carrying sub-item and sub-mB balances across saves.
+    private int generate(){
+        int target=Math.min(RATE,CAPACITY-energy);
+        if(target<=0)return 0;
+        ItemStack stack=fuel.getStackInSlot(0);
+        boolean hasStone=!stack.isEmpty() && fuel.isItemValid(0,stack);
+        if(!hasStone)target=Math.min(target,stoneCredit);
+        target=Math.min(target,waterCredit+water.getFluidAmount()*PER_MB);
+        if(target==0)return 0;
+        if(stoneCredit<target){
+            fuel.extractItem(0,1,false);
+            stoneCredit+=PER_STONE;
+        }
+        if(waterCredit<target){
+            int mb=Math.ceilDiv(target-waterCredit,PER_MB);
+            water.getFluid().shrink(mb);
+            waterCredit+=mb*PER_MB;
+        }
+        waterCredit-=target;
+        stoneCredit-=target;
+        energy+=target;
+        setChanged();
+        return target;
+    }
     void tick(){
         if(stage==0)return;
         geometry();if(!loaded()){dirty=true;return;}
         if((dirty || level.getGameTime()%40==0) && validate()!=null){stop();return;}
         if(stage<RUNNING){if(stage%20==1)effect(stage/20-1);stage++;setChanged();return;}
-        int before=energy;energy=Math.min(CAPACITY,energy+RATE);
-        generated=energy-before; if(generated>0)setChanged();
-        if(level.getGameTime()%40==0)effect(0);
-        if(level.getGameTime()%120==0)sound(SoundEvents.BEACON_AMBIENT,.65f);
+        generated=generate();
+        if(generated>0 && level.getGameTime()%40==0)effect(0);
+        if(generated>0 && level.getGameTime()%120==0)sound(SoundEvents.BEACON_AMBIENT,.65f);
         resetMeter();
         for(var port:ports)for(var side:Direction.values()){
             if(exported>=RATE || energy==0)return;
@@ -123,6 +170,14 @@ final class FusionController extends BlockEntity implements IEnergyStorage {
     @Override public int receiveEnergy(int amount,boolean simulate){return 0;}
     @Override public int getEnergyStored(){return energy;}
     @Override public int getMaxEnergyStored(){return CAPACITY;}
-    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup){super.saveAdditional(tag,lookup);tag.putInt("Stage",stage);tag.putInt("Buffer",energy);tag.putLong("MeterTick",meterTick);tag.putInt("Exported",exported);}
-    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup){super.loadAdditional(tag,lookup);stage=Math.clamp(tag.getInt("Stage"),0,RUNNING);energy=Math.clamp(tag.getInt("Buffer"),0,CAPACITY);meterTick=tag.getLong("MeterTick");exported=Math.clamp(tag.getInt("Exported"),0,RATE);dirty=true;}
+    @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup){super.saveAdditional(tag,lookup);
+        tag.put("Stone",fuel.serializeNBT(lookup));tag.putInt("Water",water.getFluidAmount());
+        tag.putInt("StoneCredit",stoneCredit);tag.putInt("WaterCredit",waterCredit);
+        tag.putInt("Stage",stage);tag.putInt("Buffer",energy);tag.putLong("MeterTick",meterTick);tag.putInt("Exported",exported);}
+    @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup){super.loadAdditional(tag,lookup);
+        if(tag.contains("Stone"))fuel.deserializeNBT(lookup,tag.getCompound("Stone"));else fuel.setStackInSlot(0,ItemStack.EMPTY);
+        water.setFluid(new FluidStack(Fluids.WATER,Math.clamp(tag.getInt("Water"),0,water.getCapacity())));
+        stoneCredit=Math.clamp(tag.getInt("StoneCredit"),0,PER_STONE-1);
+        waterCredit=Math.clamp(tag.getInt("WaterCredit"),0,PER_MB-1);
+        stage=Math.clamp(tag.getInt("Stage"),0,RUNNING);energy=Math.clamp(tag.getInt("Buffer"),0,CAPACITY);meterTick=tag.getLong("MeterTick");exported=Math.clamp(tag.getInt("Exported"),0,RATE);dirty=true;}
 }

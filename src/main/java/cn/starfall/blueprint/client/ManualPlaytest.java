@@ -45,6 +45,9 @@ public final class ManualPlaytest {
                 shot("manual-articles.png");
                 press(screen, "category.guide");
                 var entries = ManualArticles.entries();
+                require(entries.stream().map(ManualArticles.Article::id).distinct().count()==entries.size(), "Duplicate article ID");
+                require(entries.stream().noneMatch(a -> a.title().getString().matches("^0[1-9]  .*")), "Step number repeated in title");
+                require(entries.stream().filter(ManualArticles.Article::shaped).allMatch(a -> a.grid().size()==9), "Incomplete recipe grid");
                 require(screen.resultCount() == 8 && entries.stream().filter(a -> a.type().equals("guide"))
                         .allMatch(a -> a.category().equals("camp")), "Only common steps belong in the introduction");
                 var best = entries.stream().filter(a -> a.category().equals("best")).toList();
@@ -58,6 +61,7 @@ public final class ManualPlaytest {
                 press(screen, "next");
                 phase=6;ticks=0;
             } else if (phase==6 && ticks>12 && mc.screen instanceof ProgressionScreen screen) {
+                shot("manual-crafting.png");
                 for (int i=3; i<8; i++) press(screen, "next");
                 require(screen.children().stream().noneMatch(w -> w instanceof Button b && b.visible
                         && b.getMessage().equals(ProgressionInventoryTab.text("next"))), "Do not auto-select a faction");
@@ -87,6 +91,15 @@ public final class ManualPlaytest {
                 if (phase<13) { field.setValue(phase==11 ? "best:tianpu" : "best:changchuan"); phase++; ticks=0; return; }
                 field.setValue("BEST:DRILLING");
                 require(screen.resultCount() == 1, "Search must match IDs regardless of case");
+                field.setValue("camp:9");
+                phase=15;ticks=0;
+            } else if (phase==15 && ticks>8 && mc.screen instanceof ProgressionScreen screen) {
+                shot("manual-grid.png");
+                var field = screen.children().stream().filter(net.minecraft.client.gui.components.EditBox.class::isInstance)
+                        .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow();
+                screen.mouseClicked(field.getX()+field.getWidth()+9,field.getY()+3,0);
+                require(field.getValue().isEmpty() && screen.resultCount()==ManualArticles.entries().size(), "Clear search restores the directory");
+                field.setValue("BEST:DRILLING");
                 press(screen, "by_faction");
                 press(screen, "category.camp");
                 require(screen.resultCount() == 0, "Faction must narrow the current query");

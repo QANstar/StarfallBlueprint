@@ -131,8 +131,8 @@ public final class StarfallJeiPlugin implements IModPlugin {
         assemblies(displays);
         displays.forEach((key, recipes) -> registration.addRecipes(TYPES.get(key), recipes));
         registration.addItemStackInfo(CatalogueContent.stack("autocrafter", 1), net.minecraft.network.chat.Component.literal("兼容工作台配方及批量合成。放入产物样品，选择对应配方；每批基础消耗4000 XH、40刻。JEI仅展示配方，机器仍按服务端规则检查材料与品质。"));
-        registration.addItemStackInfo(CatalogueContent.stack("g01", 1), net.minecraft.network.chat.Component.literal("使用原版／NeoForge燃烧API认可的燃料；每燃烧刻产生200 XH，以500 XH/t输出。煤／木炭每件320000 XH；岩浆桶4000000 XH并返还空桶。"));
-        registration.addItemStackInfo(CatalogueContent.stack("g05", 1), net.minecraft.network.chat.Component.literal("每1 mB生辉燃料发电2000 XH，最多消耗2 mB/t，输出4000 XH/t。"));
+        registration.addItemStackInfo(CatalogueContent.stack("g01", 1), net.minecraft.network.chat.Component.literal("总电量为熔炉燃烧刻数×200 XH。木材、煤、烈焰棒、煤炭块、岩浆桶分别输出200、500、1000、1500、2000 XH/t。岩浆桶返还空桶。"));
+        registration.addItemStackInfo(CatalogueContent.stack("g05", 1), net.minecraft.network.chat.Component.literal("燃机正上方连续搭1～6层3×3结构：中心高炉、角放铁块、边放铜块（可涂蜡）。生辉液和水各4～128 mB/t，首层8000 XH/t，每层翻倍，最高256000 XH/t。"));
     }
     public void onRuntimeAvailable(mezz.jei.api.runtime.IJeiRuntime runtime) {
         if (Boolean.getBoolean("starfall.jeiCheck")) JeiIntegrationCheck.start(runtime, TYPES);

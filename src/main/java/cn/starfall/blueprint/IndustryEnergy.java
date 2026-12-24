@@ -10,33 +10,35 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
 public final class IndustryEnergy {
-    static final int COAL=500, WIND=640, WATER=500, SOLAR=1200, LAVA_FLOW=800, GEOTHERMAL=640;
-    static final int BIO_PER_MB=2000, BIO_MB_PER_TICK=2;
-    static int outputLimit(String kind){
-        return switch(kind){
-            case "g01" -> COAL;
+    static final int WIND=640, WATER=500, SOLAR=1200, LAVA_FLOW=4000, GEOTHERMAL=640;
+    static final int BIO_PER_MB=2000, MAX_LAYERS=6;
+    static int outputLimit(IndustryBlockEntity be){
+        return switch(be.kind()){
+            case "g01" -> be.fuelRate;
             case "g02" -> WIND;
             case "g03" -> WATER;
             case "g04" -> SOLAR;
-            case "g05" -> BIO_PER_MB*BIO_MB_PER_TICK;
+            case "g05" -> bioRate(Math.max(1,be.bioLayers)); // Allow stored charge out even after dismantling.
             case "g06" -> LAVA_FLOW;
             case "g07" -> GEOTHERMAL;
             default -> 0;
         };
     }
-    private static final Map<Level,Map<BlockPos,Long>> WHEELS=new WeakHashMap<>();
-    private static final Map<Level,Map<BlockPos,Long>> LAVA_WHEELS=new WeakHashMap<>();
     public static void tick(IndustryBlockEntity be){
         Level level=be.getLevel();String key=be.kind();long room=be.capacity()-be.getPower();int generated=0;
         if(be.peakCooldown>0){be.peakCooldown--;if(be.peakCooldown==0)be.peakTicks=0;}
         switch(key){
-            case "g01"->{if(room>0){if(be.fuelHeat==0)GeneratorFuel.refuel(be);generated=(int)Math.min(Math.min(COAL,be.fuelHeat),room);be.fuelHeat-=generated;}}
+            case "g01"->{if(room>0){if(be.fuelHeat==0)GeneratorFuel.refuel(be);generated=(int)Math.min(Math.min(be.fuelRate,be.fuelHeat),room);be.fuelHeat-=generated;}}
             case "g02"->{if(level.dimensionType().hasSkyLight()&&level.canSeeSky(be.getBlockPos().above()))generated=(int)Math.min(room,be.getBlockPos().getY()>=96?WIND:WIND/2);}
             case "g04"->{if(level.dimensionType().hasSkyLight()&&level.isDay()&&level.canSeeSky(be.getBlockPos().above()))generated=(int)Math.min(room,level.isRaining()?SOLAR/2:SOLAR);}
-            case "g03"->{BlockPos flow=null;for(Direction d:Direction.values()){BlockPos p=be.getBlockPos().relative(d);if(level.hasChunkAt(p)&&level.getFluidState(p).is(Fluids.FLOWING_WATER)&&!level.getFluidState(p).isSource()){flow=p;break;}}if(flow!=null&&room>0){var claims=WHEELS.computeIfAbsent(level,l->new HashMap<>());claims.entrySet().removeIf(e->e.getValue()!=level.getGameTime());BlockPos source=waterOrigin(level,flow);if(!claims.containsKey(source)){claims.put(source,level.getGameTime());generated=(int)Math.min(room,WATER);}}}
-            case "g06"->generated=lavaFlowPower(be,room);
+            case "g03", "g06" -> {
+                if(room>0 && be.lastFlowTick!=level.getGameTime()){
+                    generated=flowPower(be,room,key.equals("g06"));
+                    if(generated>0)be.lastFlowTick=level.getGameTime();
+                }
+            }
             case "g07"->generated=(int)Math.min(room,geothermalPower(level,be.getBlockPos().below()));
-            case "g05"->{if(be.tanks[0].getFluid().is(CatalogueFluids.fluid("bio"))){int n=(int)Math.min(Math.min(room/BIO_PER_MB,BIO_MB_PER_TICK),be.tanks[0].getFluidAmount());if(n>0){be.tanks[0].drain(n,FluidAction.EXECUTE);generated=n*BIO_PER_MB;}}}
+            case "g05"->generated=bioPower(be,room);
             case "pump","dew"->pump(be);
             default->{}
         }
@@ -45,30 +47,43 @@ public final class IndustryEnergy {
         if(PowerCell.accepts(chargeSlot)&&be.getPower()>0){var target=CatalogueEquipment.energy(chargeSlot);int accepted=target.receiveEnergy((int)Math.min(512,be.getPower()),false);be.setPower(be.getPower()-accepted);}
         else if(chargeSlot.getItem() instanceof BestMechItem&&(be.generator()||be.kind().equals("s02"))&&be.getPower()>0){var target=BestMechItem.energy(chargeSlot);int accepted=target.receiveEnergy((int)Math.min(50_000,be.getPower()),false);if(accepted>0)be.setPower(be.getPower()-accepted);}
     }
-    private static BlockPos waterOrigin(Level level,BlockPos start){
-        BlockPos current=start;Set<BlockPos>seen=new HashSet<>();
-        for(int i=0;i<64&&seen.add(current);i++){
-            BlockPos up=current.above();if(level.hasChunkAt(up)&&level.getFluidState(up).is(Fluids.WATER)){current=up;continue;}
-            if(level.getFluidState(current).isSource())return current;
-            BlockPos next=null;int amount=level.getFluidState(current).getAmount();
-            for(Direction d:Direction.Plane.HORIZONTAL){BlockPos p=current.relative(d);if(level.hasChunkAt(p)&&level.getFluidState(p).is(Fluids.WATER)&&level.getFluidState(p).getAmount()>amount&&(next==null||p.asLong()<next.asLong()))next=p;}
-            if(next==null)return current;current=next;
-        }return current;
-    }
-    private static int lavaFlowPower(IndustryBlockEntity be,long room){
-        if(room<=0)return 0;
+    private static int flowPower(IndustryBlockEntity be,long room,boolean lava){
         Level level=be.getLevel();
-        var claims=LAVA_WHEELS.computeIfAbsent(level,l->new HashMap<>());long tick=level.getGameTime();
-        claims.entrySet().removeIf(e->e.getValue()!=tick);
         for(Direction d:Direction.values()){
             BlockPos flow=be.getBlockPos().relative(d);
-            if(!level.hasChunkAt(flow)||!level.getFluidState(flow).is(Fluids.FLOWING_LAVA)||level.getFluidState(flow).isSource())continue;
-            BlockPos source=lavaOrigin(level,flow);
-            if(source==null||claims.containsKey(source))continue;
-            claims.put(source,tick);
-            return (int)Math.min(room,LAVA_FLOW);
+            if(!level.hasChunkAt(flow))continue;
+            var fluid=level.getFluidState(flow);
+            if(fluid.isSource() || !fluid.is(lava?Fluids.FLOWING_LAVA:Fluids.FLOWING_WATER))continue;
+            if(!lava || lavaOrigin(level,flow)!=null)return (int)Math.min(room,lava?LAVA_FLOW:WATER);
         }
         return 0;
+    }
+
+    public static int bioRate(int layers){return layers<=0?0:8000 << (Math.min(layers,MAX_LAYERS)-1);}
+
+    // Only contiguous full stages above the controller count. Never force-load a neighbour.
+    private static int bioLayers(Level level,BlockPos base){
+        for(int layer=1;layer<=MAX_LAYERS;layer++){
+            for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
+                BlockPos pos=base.offset(x,layer,z);
+                var block=x==0&&z==0?Blocks.BLAST_FURNACE:x*z==0?Blocks.COPPER_BLOCK:Blocks.IRON_BLOCK;
+                if(!level.hasChunkAt(pos))return layer-1;
+                var state=level.getBlockState(pos);
+                if(!state.is(block) && !(block==Blocks.COPPER_BLOCK && state.is(Blocks.WAXED_COPPER_BLOCK)))return layer-1;
+            }
+        }
+        return MAX_LAYERS;
+    }
+
+    private static int bioPower(IndustryBlockEntity be,long room){
+        be.bioLayers=bioLayers(be.getLevel(),be.getBlockPos());
+        var fuel=be.tanks[0];var water=be.tanks[1];
+        if(be.bioLayers==0 || !fuel.getFluid().is(CatalogueFluids.fluid("bio")) || !water.getFluid().is(Fluids.WATER))return 0;
+        int n=(int)Math.min(Math.min(room,bioRate(be.bioLayers))/BIO_PER_MB,Math.min(fuel.getFluidAmount(),water.getFluidAmount()));
+        if(n<=0)return 0;
+        fuel.drain(n,FluidAction.EXECUTE);
+        water.drain(n,FluidAction.EXECUTE);
+        return n*BIO_PER_MB;
     }
     private static boolean isLava(Level level,BlockPos pos){
         return level.hasChunkAt(pos)&&(level.getFluidState(pos).is(Fluids.LAVA)||level.getFluidState(pos).is(Fluids.FLOWING_LAVA));

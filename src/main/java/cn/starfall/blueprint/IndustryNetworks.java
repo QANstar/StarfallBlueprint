@@ -36,7 +36,7 @@ public final class IndustryNetworks {
         BlockPos p=source.getBlockPos().relative(d);if(!source.getLevel().hasChunkAt(p))continue;
         var target=source.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK,p,d.getOpposite());if(target==null||!target.canReceive())continue;
         if(source.kind().equals("s02")&&source.getLevel().getBlockEntity(p)instanceof IndustryBlockEntity other&&other.kind().equals("s02"))continue;
-        transfer(source.energyPort(d),target,2048);
+        transfer(source.energyPort(d),target,source.generator()?Integer.MAX_VALUE:2048);
     }}
     private static int transfer(IEnergyStorage source,IEnergyStorage target,int budget){int offered=source.extractEnergy(budget,true),accepted=target.receiveEnergy(offered,true);if(accepted<=0)return 0;int removed=source.extractEnergy(accepted,false);int stored=target.receiveEnergy(removed,false);if(stored<removed)source.receiveEnergy(removed-stored,false);return stored;}
     private static void power(List<IndustryBlockEntity>nodes,Level level){

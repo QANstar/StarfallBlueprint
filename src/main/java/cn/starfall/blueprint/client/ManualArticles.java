@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 /** Reading content, independent of the former research costs and player knowledge. */
 final class ManualArticles {
     record Article(String id, String category, String type, Component title, Component description, ItemStack icon,
-                   List<String> related, List<ItemStack> grid, List<ItemStack> materials, boolean shaped) {}
+                   List<ItemStack> grid, List<ItemStack> materials, boolean shaped) {}
 
     static List<Article> entries() {
         var articles = new ArrayList<Article>();
@@ -53,13 +53,13 @@ final class ManualArticles {
             else if (module >= 0) body.append("\n\n").append(Component.translatable("manual.starfall_blueprint.best.install",
                     CatalogueContent.stack(module < 3 ? "best_mech" : "best_combat_mech", 1).getHoverName()));
             articles.add(new Article("best:" + id, "best", key.endsWith("_mech") ? "vehicles" : "gear",
-                    icon.getHoverName(), body, icon, List.of(), List.of(), materials(recipe.cost()), false));
+                    icon.getHoverName(), body, icon, List.of(), materials(recipe.cost()), false));
         }
         for (var node : Progression.NODES) {
             if (node.category().equals("best")) continue;
             String type = node.id().equals("haijia:power") ? "utilities" : node.category().equals("lingchuan") ? "gear" : "vehicles";
             articles.add(new Article(node.id(), node.category(), type, node.title(), node.description(), node.icon(),
-                    node.prerequisites(), List.of(), List.of(), false));
+                    List.of(), List.of(), false));
         }
         return List.copyOf(articles);
     }
@@ -92,7 +92,7 @@ final class ManualArticles {
                 while (grid.size() < 9) grid.add(ItemStack.EMPTY);
             }
         }
-        return new Article(id, category, type, title, body, icon, List.of(), List.copyOf(grid), List.copyOf(materials), shaped);
+        return new Article(id, category, type, title, body, icon, List.copyOf(grid), List.copyOf(materials), shaped);
     }
 
     static final List<String> ROUTE = List.of("best:basic", "best:mobility", "best:collector", "best:mech_operation");
@@ -100,7 +100,7 @@ final class ManualArticles {
     private static Component description(String key) { return Component.translatable("manual.starfall_blueprint.best.description." + key); }
     private static Article assembly(String id, String key, String type, String output, int action) {
         return new Article(id, "best", type, title(key), description(key), CatalogueContent.stack(output, 1),
-                List.of(), List.of(), materials(BestEngineering.cost(action)), false);
+                List.of(), materials(BestEngineering.cost(action)), false);
     }
     private static List<ItemStack> materials(java.util.Map<String, Integer> cost) {
         return cost.entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())

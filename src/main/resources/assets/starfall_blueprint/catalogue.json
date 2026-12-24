@@ -435,7 +435,8 @@
       "subcategory": "普通材料",
       "recipes": [],
       "uses": [
-        "BIO-R01"
+        "BIO-R01",
+        "BIO-R03"
       ],
       "primary_recipe": "",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -559,7 +560,8 @@
       "subcategory": "流体",
       "recipes": [],
       "uses": [
-        "RUN-P01"
+        "RUN-P01",
+        "RUN-P03"
       ],
       "primary_recipe": "",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -579,7 +581,8 @@
       "recipes": [
         "RUN-P01",
         "RUN-P02",
-        "SV-RAIN"
+        "SV-RAIN",
+        "RUN-P03"
       ],
       "uses": [
         "PC-R01",
@@ -611,7 +614,8 @@
         "DX-R01",
         "DX-R03",
         "DX-R04",
-        "BIO-R02"
+        "BIO-R02",
+        "BIO-R03"
       ],
       "primary_recipe": "RUN-P01",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -1022,7 +1026,10 @@
         "EN-G06",
         "SV-IN01",
         "EN-HV01",
-        "EN-HV02"
+        "EN-HV02",
+        "FL-S02",
+        "FL-S05",
+        "FL-S08"
       ],
       "primary_recipe": "AUX-R01",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -1434,7 +1441,8 @@
       "category": "能源与流体",
       "subcategory": "流体",
       "recipes": [
-        "BIO-R01"
+        "BIO-R01",
+        "BIO-R03"
       ],
       "uses": [
         "BIO-R02"
@@ -1464,7 +1472,8 @@
       "category": "能源与流体",
       "subcategory": "流体",
       "recipes": [
-        "BIO-R01"
+        "BIO-R01",
+        "BIO-R03"
       ],
       "uses": [],
       "primary_recipe": "BIO-R01",
@@ -1727,7 +1736,11 @@
         "CM-02",
         "SV-BK01",
         "SV-BK02",
-        "EN-HV01"
+        "EN-HV01",
+        "FL-S01",
+        "FL-S02",
+        "FL-S04",
+        "FL-S07"
       ],
       "primary_recipe": "ST-06",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -2424,7 +2437,10 @@
         "RS-B26",
         "RS-B27",
         "RS-B28",
-        "EN-HV01"
+        "EN-HV01",
+        "FL-S01",
+        "FL-S07",
+        "FL-S09"
       ],
       "primary_recipe": "PM-02",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -2713,7 +2729,13 @@
         "SV-FC02",
         "SV-FT01",
         "SV-SI01",
-        "EN-HV02"
+        "EN-HV02",
+        "FL-S02",
+        "FL-S03",
+        "FL-S04",
+        "FL-S06",
+        "FL-S08",
+        "FL-S09"
       ],
       "primary_recipe": "PM-10",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -2833,7 +2855,9 @@
       "recipes": [
         "CM-01"
       ],
-      "uses": [],
+      "uses": [
+        "FL-S09"
+      ],
       "primary_recipe": "CM-01",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
       "purpose": {
@@ -2860,7 +2884,8 @@
         "CM-02"
       ],
       "uses": [
-        "EN-HV01"
+        "EN-HV01",
+        "FL-S09"
       ],
       "primary_recipe": "CM-02",
       "acquisition": "工作台合成。",
@@ -3449,7 +3474,9 @@
       "recipes": [
         "EN-P01"
       ],
-      "uses": [],
+      "uses": [
+        "FL-S07"
+      ],
       "primary_recipe": "EN-P01",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
       "purpose": {
@@ -3535,7 +3562,8 @@
         "EN-T01"
       ],
       "uses": [
-        "SV-M03"
+        "SV-M03",
+        "FL-S04"
       ],
       "primary_recipe": "EN-T01",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -3595,7 +3623,9 @@
       "uses": [
         "LG-F01",
         "AG-M01",
-        "SV-FC01"
+        "SV-FC01",
+        "FL-S01",
+        "FL-S04"
       ],
       "primary_recipe": "EN-FL01",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -3745,7 +3775,9 @@
       "recipes": [
         "EN-F01"
       ],
-      "uses": [],
+      "uses": [
+        "FL-S08"
+      ],
       "primary_recipe": "EN-F01",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
       "purpose": {
@@ -9731,7 +9763,8 @@
         "SV-FC01"
       ],
       "uses": [
-        "SV-FC02"
+        "SV-FC02",
+        "FL-S05"
       ],
       "primary_recipe": "SV-FC01",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -9782,7 +9815,10 @@
       "recipes": [
         "SV-FC02"
       ],
-      "uses": [],
+      "uses": [
+        "FL-S03",
+        "FL-S06"
+      ],
       "primary_recipe": "SV-FC02",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
       "purpose": {
@@ -12170,7 +12206,8 @@
         "EN-HV01"
       ],
       "uses": [
-        "EN-HV02"
+        "EN-HV02",
+        "FL-S08"
       ],
       "primary_recipe": "EN-HV01",
       "acquisition": "工作台合成。",
@@ -12199,7 +12236,9 @@
       "recipes": [
         "EN-HV02"
       ],
-      "uses": [],
+      "uses": [
+        "FL-S03"
+      ],
       "primary_recipe": "EN-HV02",
       "acquisition": "工作台合成。",
       "purpose": {
@@ -12211,6 +12250,271 @@
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABM0lEQVR4nGPkFFZlwAYYLWz/I/P/nzjMiE0dCy7NfXP6GHY+egsX29nU+h+bISxYrQdpePSWYd/j92D23xOHcSljYMTwgrQcitMxwNNHjLhdIC33v3P7GoZZl5/g1H+3rOA/siGMIBcw6hr+///uLQNIc9XstXgdoGBhDjKEgVFImOH/5fOMTCDNh/atAEvCbO5JD8HQCBO7P2s6mO5YOhNsMROIc+z5R4wARDYExEaOERCoWrgFSxhAwe7t+xkYPB3hhoA0g8WwACYGCgETsnNgwNXTkcFdTpihZOYaMAaxQWJYDfh/+Tzjv12bUQRhmmEAZggyAOkB6WWEJyRpuf9MKuoMjHpGeJ38/9I5hn93bsITFCIQnz5i/MfAAIkWPABZM6oBSIbgNQFvUkZSQGx2BgDL/IcOO0Cr2AAAAABJRU5ErkJggg=="
+    },
+    "industrial_pipe": {
+      "id": "industrial_pipe",
+      "name": "工业流体管",
+      "unit": "件",
+      "icon": "machine",
+      "note": "1,000 mB/t · 潜行空手右键切换过滤，混接按最低档。",
+      "external": false,
+      "mass": null,
+      "implementation": "设计配方",
+      "catalogue": true,
+      "category": "机器与设施",
+      "subcategory": "液体输送",
+      "recipes": [
+        "FL-S01"
+      ],
+      "uses": [
+        "FL-S02",
+        "FL-S05",
+        "FL-S07"
+      ],
+      "primary_recipe": "FL-S01",
+      "acquisition": "工作台合成。",
+      "purpose": {
+        "summary": "工业流体管",
+        "benefit": "1,000 mB/t · 潜行空手右键切换过滤，混接按最低档。",
+        "operation": "1,000 mB/t · 潜行空手右键切换过滤，混接按最低档。",
+        "targets": [
+          "pipe"
+        ]
+      },
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAx0lEQVR4nGNgGAWjYKQDRhiDW0TxPy5FX9/ch6sjBRBjJguyYHppOYbCmd2d5NhNtJlM6JKBwR5gTE2Az0wWQkFFjDw5AGQmKBowQoDegAVEmO07w3DKyQSnIpA8OYCQmfv1hCEOaOL6zIAv1kHy5ABCZtqi5wIQWL92BwO1AT4zWUBE3TdevAYQkicHwMxkYhhgwDTqAIaRHgUshAoMYuTJATAzmRgGGDANiij4+uY+40A1SBhJUUwLBzCRY/AoGAWjgIGKAAAG4UWbj81f5gAAAABJRU5ErkJggg=="
+    },
+    "pressure_pipe": {
+      "id": "pressure_pipe",
+      "name": "高压流体管",
+      "unit": "件",
+      "icon": "machine",
+      "note": "2×2×2 · 128 mB/t · 12,800 XH/t · 潜行空手右键切换过滤，混接按最低档。",
+      "external": false,
+      "mass": null,
+      "implementation": "设计配方",
+      "catalogue": true,
+      "category": "机器与设施",
+      "subcategory": "液体输送",
+      "recipes": [
+        "FL-S02"
+      ],
+      "uses": [
+        "FL-S03",
+        "FL-S06",
+        "FL-S08"
+      ],
+      "primary_recipe": "FL-S02",
+      "acquisition": "工作台合成。",
+      "purpose": {
+        "summary": "高压流体管",
+        "benefit": "2×2×2 · 128 mB/t · 12,800 XH/t · 潜行空手右键切换过滤，混接按最低档。",
+        "operation": "2×2×2 · 128 mB/t · 12,800 XH/t · 潜行空手右键切换过滤，混接按最低档。",
+        "targets": [
+          "industrial_pipe"
+        ]
+      },
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAyklEQVR4nGNgGAWjYKQDRhiDW0TxPy5FX9/ch6sjBRBjJguyYHppOYbCmd2d5NhNtJlM6JKBwR5gTE2Az0wWQkFFjDw5AGQmKBowQoDegAVEfGmWYOCpfYFTEUieHEDITMbM+xAHHHFdzsBQ64hTMVieHEDQTAXUXAAC69fuYKA2wGcmC4iw2R2J1wBC8uQAmJlMDAMMmEYdwDDSo4CFUIFBjDw5AGYmE8MAA6ZBEQVf39xnHKgGCSMpimnhACZyDB4Fo2AUMFARAADZZkcVlcVGZwAAAABJRU5ErkJggg=="
+    },
+    "phase_pipe": {
+      "id": "phase_pipe",
+      "name": "超导相位流体管",
+      "unit": "件",
+      "icon": "machine",
+      "note": " · 潜行空手右键切换过滤，混接按最低档。",
+      "external": false,
+      "mass": null,
+      "implementation": "设计配方",
+      "catalogue": true,
+      "category": "机器与设施",
+      "subcategory": "液体输送",
+      "recipes": [
+        "FL-S03"
+      ],
+      "uses": [],
+      "primary_recipe": "FL-S03",
+      "acquisition": "工作台合成。",
+      "purpose": {
+        "summary": "超导相位流体管",
+        "benefit": " · 潜行空手右键切换过滤，混接按最低档。",
+        "operation": " · 潜行空手右键切换过滤，混接按最低档。",
+        "targets": [
+          "pressure_pipe"
+        ]
+      },
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAyUlEQVR4nGNgGAWjYKQDRhiDW0TxPy5FX9/ch6sjBRBjJguyYHppOYbCmd2d5NhNtJlM6JKBwR5gTE2Az0wWQkFFjDw5AGQmKBowQoDegAVEbMi/xxAwUQmnIpA8OYCQma61jBAHcEQ+ZGCYiNsgsDw5gJCZtWi5AATWr93BQG2Az0wWEPFjuTxeAwjJkwNgZjIxDDBgGnUAw0iPAhZCBQYx8uQAmJlMDAMMmAZFFHx9c59xoBokjKQopoUDmMgxeBSMglHAQEUAADgVRba6qN0gAAAAAElFTkSuQmCC"
+    },
+    "small_tank": {
+      "id": "small_tank",
+      "name": "小型通用储液罐",
+      "unit": "件",
+      "icon": "machine",
+      "note": "64,000 mB · 单种流体，红石锁定。",
+      "external": false,
+      "mass": null,
+      "implementation": "设计配方",
+      "catalogue": true,
+      "category": "机器与设施",
+      "subcategory": "液体输送",
+      "recipes": [
+        "FL-S04"
+      ],
+      "uses": [
+        "FL-S05"
+      ],
+      "primary_recipe": "FL-S04",
+      "acquisition": "工作台合成。",
+      "purpose": {
+        "summary": "小型通用储液罐",
+        "benefit": "64,000 mB · 单种流体，红石锁定。",
+        "operation": "64,000 mB · 单种流体，红石锁定。",
+        "targets": [
+          "tank"
+        ]
+      },
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAzElEQVR4nGMs6pzxn2EAAROImNndCcb0Asj2MTEMMGAc6ChgQRfYtGoNTS30CwvB7wAQeP7wLgMtgKS8MoYYE8MAAxZ8knobdlHFkksBbjjlmBgGcwhcwuNyagEmhsEcApSA9NJyOBtfKctCyCBQQuySYAWzy178JmgxLNqILdqZGAYYsAz6KCAXjEZB+mgUEAlYGEZ6FLAQo4iYEpBcwDJQQU+0Ay6RWCVfIkk1w8DXBUwD7QAWYluvdHOAH1q7ndaACUSM9g0ZBhAAACNOQYBHLQBcAAAAAElFTkSuQmCC"
+    },
+    "industrial_tank": {
+      "id": "industrial_tank",
+      "name": "工业储液罐",
+      "unit": "件",
+      "icon": "machine",
+      "note": "1,024,000 mB · 单种流体，红石锁定。",
+      "external": false,
+      "mass": null,
+      "implementation": "设计配方",
+      "catalogue": true,
+      "category": "机器与设施",
+      "subcategory": "液体输送",
+      "recipes": [
+        "FL-S05"
+      ],
+      "uses": [
+        "FL-S06",
+        "FL-S08"
+      ],
+      "primary_recipe": "FL-S05",
+      "acquisition": "工作台合成。",
+      "purpose": {
+        "summary": "工业储液罐",
+        "benefit": "1,024,000 mB · 单种流体，红石锁定。",
+        "operation": "1,024,000 mB · 单种流体，红石锁定。",
+        "targets": [
+          "small_tank"
+        ]
+      },
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAy0lEQVR4nGMs6pzxn2EAAROImNndCcb0Asj2MTEMMGAc6ChgQRfYtGoNTS30CwvB7wAQeP7wLgMtgKS8MoYYE8MAAxZ8kl8Wq1LFEp7Y2zjlmBgGcwjw4HE5tQATw2AOAUpAemk5nI2vlGUhZBAoIR5RnQVm29xOI2gxLNqILdqZGAYYsAz6KCAXjEZB+mgUEAlYGEZ6FLAQo4iYEpBcwDJQQU+0A3hIrpJJa94zMQwwYBpoB7AQ23qlmwP80NrttAZMIGK0b8gwgAAAyq5AEyWXqlAAAAAASUVORK5CYII="
+    },
+    "bulk_tank": {
+      "id": "bulk_tank",
+      "name": "大型储液罐",
+      "unit": "件",
+      "icon": "machine",
+      "note": "2×2×2 · 16,384,000 mB · 单种流体，红石锁定。",
+      "external": false,
+      "mass": null,
+      "implementation": "设计配方",
+      "catalogue": true,
+      "category": "机器与设施",
+      "subcategory": "液体输送",
+      "recipes": [
+        "FL-S06"
+      ],
+      "uses": [],
+      "primary_recipe": "FL-S06",
+      "acquisition": "工作台合成。",
+      "purpose": {
+        "summary": "大型储液罐",
+        "benefit": "2×2×2 · 16,384,000 mB · 单种流体，红石锁定。",
+        "operation": "2×2×2 · 16,384,000 mB · 单种流体，红石锁定。",
+        "targets": [
+          "industrial_tank"
+        ]
+      },
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAx0lEQVR4nGMs6pzxn2EAAROImNndCcb0Asj2MTEMMGAc6ChgQRfYtGoNTS30CwvB7wAQeP7wLgMtgKS8MoYYE8MAAxZ8khvy71HFkoCJSjjlmBgGcwgE4HE5tQATw2AOAUpAemk5nI2vlGUhZBAoIXJEPgSzfyyXJ2gxLNqILdqZGAYYsAz6KCAXjEZB+mgUEAlYGEZ6FLAQo4iYEpBcwDJQQU+0AwJoXCUz0dT0oeAAFmJbr3RzgB9au53WgAlEjPYNGQYQAABExz9JuTxJNAAAAABJRU5ErkJggg=="
+    },
+    "industrial_pump": {
+      "id": "industrial_pump",
+      "name": "工业抽水站",
+      "unit": "件",
+      "icon": "machine",
+      "note": "1,000 mB/t · 1,000 XH/t · 正下方放水源。",
+      "external": false,
+      "mass": null,
+      "implementation": "设计配方",
+      "catalogue": true,
+      "category": "机器与设施",
+      "subcategory": "液体输送",
+      "recipes": [
+        "FL-S07"
+      ],
+      "uses": [],
+      "primary_recipe": "FL-S07",
+      "acquisition": "工作台合成。",
+      "purpose": {
+        "summary": "工业抽水站",
+        "benefit": "1,000 mB/t · 1,000 XH/t · 正下方放水源。",
+        "operation": "1,000 mB/t · 1,000 XH/t · 正下方放水源。",
+        "targets": [
+          "pump"
+        ]
+      },
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABHElEQVR4nGMs6pzxn2EAAROImNndCcb0Asj2MTEMMGAc6ChgQRfYtGoNTS30CwvB7wAQeP7wLgMtgKS8MoYYE8MAAxZ8khaz71HFkhOpSjjlmBgGcwicwONyujiA1Kghx8FMpGrAly7ISTNM5FoO8i0IN+g+RPE5qY5gIdVyZMt2nNgPpz0slODqQJjY6GAi13JcAKaG2JBgYiATwHyPi08sYKKG5ZQ4golhgAETqRoI+ZLUUGAhRhEoYcFSNyy1UyPBggDRIYCcurGlcGRxUkpEFqJVIoUEzEJ8DqVZGjiBxwJy6gIWQgrSS8sxBW/NxKpWH00tMS1tFkIKaN1cZ6Kp6UPBASzEtl7p5gA/tHY7rQETiBjtGzIMIAAAH51yLs7IbkQAAAAASUVORK5CYII="
+    },
+    "bio_reactor": {
+      "id": "bio_reactor",
+      "name": "大型生辉液反应釜",
+      "unit": "件",
+      "icon": "machine",
+      "note": "2×2×2 · 128 mB/t · 12,800 XH/t · 每批16原木或64个同种作物。",
+      "external": false,
+      "mass": null,
+      "implementation": "设计配方",
+      "catalogue": true,
+      "category": "机器与设施",
+      "subcategory": "工业设备",
+      "recipes": [
+        "FL-S08"
+      ],
+      "uses": [],
+      "primary_recipe": "FL-S08",
+      "acquisition": "工作台合成。",
+      "purpose": {
+        "summary": "大型生辉液反应釜",
+        "benefit": "2×2×2 · 128 mB/t · 12,800 XH/t · 每批16原木或64个同种作物。",
+        "operation": "2×2×2 · 128 mB/t · 12,800 XH/t · 每批16原木或64个同种作物。",
+        "targets": [
+          "bio_processor"
+        ]
+      },
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA40lEQVR4nGMs6pzxn2EAAROImNndCcb0Asj2MTEMMGAc6ChgQRfYtGoNTS30CwvB7wAQeP7wLgMtgKS8MoYYE8MAAxZ8kvkP/aliyUT5jTjlmBgGcwhMxONyagEmhsEcApSA9NJyOBtfKctCyCBQQvR8XgBmb5ecQNBiWLQRW7QzMQz1KJgI9TF6lqVaFJALiI0CFgYKAaWFFQu1ghwdDN8oyKdS/UC2A4iNjuEVBdtxlIDUiA4WBioDYoOeaAdMJLlKJk09E8MAA6aBdgALsa1XujnAD63dTmvABCJG+4YMAwgALI5OObuzLwgAAAAASUVORK5CYII="
+    },
+    "grid_monitor": {
+      "id": "grid_monitor",
+      "name": "电网监控终端",
+      "unit": "件",
+      "icon": "machine",
+      "note": "背面贴紧线路，右键查看实时负载和储能。",
+      "external": false,
+      "mass": null,
+      "implementation": "设计配方",
+      "catalogue": true,
+      "category": "机器与设施",
+      "subcategory": "工业设备",
+      "recipes": [
+        "FL-S09"
+      ],
+      "uses": [],
+      "primary_recipe": "FL-S09",
+      "acquisition": "工作台合成。",
+      "purpose": {
+        "summary": "电网监控终端",
+        "benefit": "背面贴紧线路，右键查看实时负载和储能。",
+        "operation": "背面贴紧线路，右键查看实时负载和储能。",
+        "targets": [
+          "terminal"
+        ]
+      },
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA+klEQVR4nGMs6pzxn2EAAROImNndCcb0Asj2MTEMMGAc6ChgQRfYtGoNTS30CwvB7wAQeP7wLgMtgKS8MoYYE8MAAxZ8ko7PtlHFkv1SXjjlmBgGcwjsx+NyagEmmttATQc4UilNkO0AWgAmUhTjShOUhAwTsQpxWUJptDAxUAGghwzIUcQ6jIlUS5ANBrGxWY6NTZEDHLEYhM9wkKOwOZgqRfF+KS+4OLLvsYkhq6UoBPZjSf3ElpKE1LGQo5kSBw3tgogWgIWQAnyJSK3/IF69xLS0WQgpwBe3+xmGQRQwDbQDWIhtvdLNAX5o7XZaAyYQMdo3ZBhAAADNalml4HG2KwAAAABJRU5ErkJggg=="
     }
   },
   "recipes": [
@@ -26718,6 +27022,720 @@
         "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
       },
       "automatic": true
+    },
+    {
+      "id": "FL-S01",
+      "name": "工业流体管装配",
+      "station": "workbench",
+      "unlock": "PUB-08",
+      "inputs": [
+        {
+          "item": "pipe",
+          "qty": 2
+        },
+        {
+          "item": "ceramic",
+          "qty": 1
+        },
+        {
+          "item": "conductor",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "industrial_pipe",
+          "qty": 4
+        }
+      ],
+      "kind": "加工",
+      "seconds": 0,
+      "energy": 0,
+      "tools": [],
+      "note": "1,000 mB/t · 潜行空手右键切换过滤，混接按最低档。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "craft": {
+        "mode": "无序九宫格",
+        "cells": [
+          {
+            "item": "pipe",
+            "qty": 1
+          },
+          {
+            "item": "pipe",
+            "qty": 1
+          },
+          {
+            "item": "ceramic",
+            "qty": 1
+          },
+          {
+            "item": "conductor",
+            "qty": 1
+          },
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "tools": [],
+        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+      },
+      "automatic": true
+    },
+    {
+      "id": "FL-S02",
+      "name": "高压流体管装配",
+      "station": "workbench",
+      "unlock": "PUB-08",
+      "inputs": [
+        {
+          "item": "industrial_pipe",
+          "qty": 2
+        },
+        {
+          "item": "titan",
+          "qty": 1
+        },
+        {
+          "item": "boroglass",
+          "qty": 1
+        },
+        {
+          "item": "ceramic",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "pressure_pipe",
+          "qty": 4
+        }
+      ],
+      "kind": "加工",
+      "seconds": 0,
+      "energy": 0,
+      "tools": [],
+      "note": "2×2×2 · 128 mB/t · 12,800 XH/t · 潜行空手右键切换过滤，混接按最低档。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "craft": {
+        "mode": "无序九宫格",
+        "cells": [
+          {
+            "item": "industrial_pipe",
+            "qty": 1
+          },
+          {
+            "item": "industrial_pipe",
+            "qty": 1
+          },
+          {
+            "item": "titan",
+            "qty": 1
+          },
+          {
+            "item": "boroglass",
+            "qty": 1
+          },
+          {
+            "item": "ceramic",
+            "qty": 1
+          },
+          null,
+          null,
+          null,
+          null
+        ],
+        "tools": [],
+        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+      },
+      "automatic": true
+    },
+    {
+      "id": "FL-S03",
+      "name": "超导相位流体管装配",
+      "station": "workbench",
+      "unlock": "PUB-08",
+      "inputs": [
+        {
+          "item": "pressure_pipe",
+          "qty": 2
+        },
+        {
+          "item": "super_bus",
+          "qty": 1
+        },
+        {
+          "item": "boroglass",
+          "qty": 1
+        },
+        {
+          "item": "fluid_capacity_2",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "phase_pipe",
+          "qty": 4
+        }
+      ],
+      "kind": "加工",
+      "seconds": 0,
+      "energy": 0,
+      "tools": [],
+      "note": " · 潜行空手右键切换过滤，混接按最低档。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "craft": {
+        "mode": "无序九宫格",
+        "cells": [
+          {
+            "item": "pressure_pipe",
+            "qty": 1
+          },
+          {
+            "item": "pressure_pipe",
+            "qty": 1
+          },
+          {
+            "item": "super_bus",
+            "qty": 1
+          },
+          {
+            "item": "boroglass",
+            "qty": 1
+          },
+          {
+            "item": "fluid_capacity_2",
+            "qty": 1
+          },
+          null,
+          null,
+          null,
+          null
+        ],
+        "tools": [],
+        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+      },
+      "automatic": true
+    },
+    {
+      "id": "FL-S04",
+      "name": "小型通用储液罐装配",
+      "station": "workbench",
+      "unlock": "PUB-08",
+      "inputs": [
+        {
+          "item": "tank",
+          "qty": 1
+        },
+        {
+          "item": "boroglass",
+          "qty": 1
+        },
+        {
+          "item": "pipe",
+          "qty": 1
+        },
+        {
+          "item": "ceramic",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "small_tank",
+          "qty": 1
+        }
+      ],
+      "kind": "加工",
+      "seconds": 0,
+      "energy": 0,
+      "tools": [],
+      "note": "64,000 mB · 单种流体，红石锁定。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "craft": {
+        "mode": "无序九宫格",
+        "cells": [
+          {
+            "item": "tank",
+            "qty": 1
+          },
+          {
+            "item": "boroglass",
+            "qty": 1
+          },
+          {
+            "item": "pipe",
+            "qty": 1
+          },
+          {
+            "item": "ceramic",
+            "qty": 1
+          },
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "tools": [],
+        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+      },
+      "automatic": true
+    },
+    {
+      "id": "FL-S05",
+      "name": "工业储液罐装配",
+      "station": "workbench",
+      "unlock": "PUB-08",
+      "inputs": [
+        {
+          "item": "small_tank",
+          "qty": 2
+        },
+        {
+          "item": "industrial_pipe",
+          "qty": 1
+        },
+        {
+          "item": "fluid_capacity_1",
+          "qty": 1
+        },
+        {
+          "item": "titan",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "industrial_tank",
+          "qty": 1
+        }
+      ],
+      "kind": "加工",
+      "seconds": 0,
+      "energy": 0,
+      "tools": [],
+      "note": "1,024,000 mB · 单种流体，红石锁定。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "craft": {
+        "mode": "无序九宫格",
+        "cells": [
+          {
+            "item": "small_tank",
+            "qty": 1
+          },
+          {
+            "item": "small_tank",
+            "qty": 1
+          },
+          {
+            "item": "industrial_pipe",
+            "qty": 1
+          },
+          {
+            "item": "fluid_capacity_1",
+            "qty": 1
+          },
+          {
+            "item": "titan",
+            "qty": 1
+          },
+          null,
+          null,
+          null,
+          null
+        ],
+        "tools": [],
+        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+      },
+      "automatic": true
+    },
+    {
+      "id": "FL-S06",
+      "name": "大型储液罐装配",
+      "station": "workbench",
+      "unlock": "PUB-08",
+      "inputs": [
+        {
+          "item": "industrial_tank",
+          "qty": 4
+        },
+        {
+          "item": "pressure_pipe",
+          "qty": 2
+        },
+        {
+          "item": "fluid_capacity_2",
+          "qty": 1
+        },
+        {
+          "item": "boroglass",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "bulk_tank",
+          "qty": 1
+        }
+      ],
+      "kind": "加工",
+      "seconds": 0,
+      "energy": 0,
+      "tools": [],
+      "note": "2×2×2 · 16,384,000 mB · 单种流体，红石锁定。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "craft": {
+        "mode": "无序九宫格",
+        "cells": [
+          {
+            "item": "industrial_tank",
+            "qty": 1
+          },
+          {
+            "item": "industrial_tank",
+            "qty": 1
+          },
+          {
+            "item": "industrial_tank",
+            "qty": 1
+          },
+          {
+            "item": "industrial_tank",
+            "qty": 1
+          },
+          {
+            "item": "pressure_pipe",
+            "qty": 1
+          },
+          {
+            "item": "pressure_pipe",
+            "qty": 1
+          },
+          {
+            "item": "fluid_capacity_2",
+            "qty": 1
+          },
+          {
+            "item": "boroglass",
+            "qty": 1
+          },
+          null
+        ],
+        "tools": [],
+        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+      },
+      "automatic": true
+    },
+    {
+      "id": "FL-S07",
+      "name": "工业抽水站装配",
+      "station": "workbench",
+      "unlock": "PUB-08",
+      "inputs": [
+        {
+          "item": "pump",
+          "qty": 2
+        },
+        {
+          "item": "industrial_pipe",
+          "qty": 2
+        },
+        {
+          "item": "conductor",
+          "qty": 1
+        },
+        {
+          "item": "ceramic",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "industrial_pump",
+          "qty": 1
+        }
+      ],
+      "kind": "加工",
+      "seconds": 0,
+      "energy": 0,
+      "tools": [],
+      "note": "1,000 mB/t · 1,000 XH/t · 正下方放水源。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "craft": {
+        "mode": "无序九宫格",
+        "cells": [
+          {
+            "item": "pump",
+            "qty": 1
+          },
+          {
+            "item": "pump",
+            "qty": 1
+          },
+          {
+            "item": "industrial_pipe",
+            "qty": 1
+          },
+          {
+            "item": "industrial_pipe",
+            "qty": 1
+          },
+          {
+            "item": "conductor",
+            "qty": 1
+          },
+          {
+            "item": "ceramic",
+            "qty": 1
+          },
+          null,
+          null,
+          null
+        ],
+        "tools": [],
+        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+      },
+      "automatic": true
+    },
+    {
+      "id": "FL-S08",
+      "name": "大型生辉液反应釜装配",
+      "station": "workbench",
+      "unlock": "PUB-08",
+      "inputs": [
+        {
+          "item": "bio_processor",
+          "qty": 4
+        },
+        {
+          "item": "industrial_tank",
+          "qty": 1
+        },
+        {
+          "item": "pressure_pipe",
+          "qty": 1
+        },
+        {
+          "item": "hv_line",
+          "qty": 1
+        },
+        {
+          "item": "titan",
+          "qty": 1
+        },
+        {
+          "item": "boroglass",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "bio_reactor",
+          "qty": 1
+        }
+      ],
+      "kind": "加工",
+      "seconds": 0,
+      "energy": 0,
+      "tools": [],
+      "note": "2×2×2 · 128 mB/t · 12,800 XH/t · 每批16原木或64个同种作物。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "craft": {
+        "mode": "无序九宫格",
+        "cells": [
+          {
+            "item": "bio_processor",
+            "qty": 1
+          },
+          {
+            "item": "bio_processor",
+            "qty": 1
+          },
+          {
+            "item": "bio_processor",
+            "qty": 1
+          },
+          {
+            "item": "bio_processor",
+            "qty": 1
+          },
+          {
+            "item": "industrial_tank",
+            "qty": 1
+          },
+          {
+            "item": "pressure_pipe",
+            "qty": 1
+          },
+          {
+            "item": "hv_line",
+            "qty": 1
+          },
+          {
+            "item": "titan",
+            "qty": 1
+          },
+          {
+            "item": "boroglass",
+            "qty": 1
+          }
+        ],
+        "tools": [],
+        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+      },
+      "automatic": true
+    },
+    {
+      "id": "FL-S09",
+      "name": "电网监控终端装配",
+      "station": "workbench",
+      "unlock": "PUB-08",
+      "inputs": [
+        {
+          "item": "terminal",
+          "qty": 1
+        },
+        {
+          "item": "conductor",
+          "qty": 2
+        },
+        {
+          "item": "boroglass",
+          "qty": 1
+        },
+        {
+          "item": "busjoint",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "grid_monitor",
+          "qty": 1
+        }
+      ],
+      "kind": "加工",
+      "seconds": 0,
+      "energy": 0,
+      "tools": [],
+      "note": "背面贴紧线路，右键查看实时负载和储能。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "craft": {
+        "mode": "无序九宫格",
+        "cells": [
+          {
+            "item": "terminal",
+            "qty": 1
+          },
+          {
+            "item": "conductor",
+            "qty": 1
+          },
+          {
+            "item": "conductor",
+            "qty": 1
+          },
+          {
+            "item": "boroglass",
+            "qty": 1
+          },
+          {
+            "item": "busjoint",
+            "qty": 1
+          },
+          null,
+          null,
+          null,
+          null
+        ],
+        "tools": [],
+        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+      },
+      "automatic": true
+    },
+    {
+      "id": "BIO-R03",
+      "name": "生辉液批量转化",
+      "station": "bio_reactor",
+      "unlock": "ENR-05",
+      "inputs": [
+        {
+          "item": "log",
+          "qty": 16
+        },
+        {
+          "item": "water",
+          "qty": 32000
+        }
+      ],
+      "outputs": [
+        {
+          "item": "bio",
+          "qty": 16000
+        },
+        {
+          "item": "returnwater",
+          "qty": 16000
+        }
+      ],
+      "kind": "加工",
+      "seconds": 6.25,
+      "energy": 1600000,
+      "tools": [],
+      "note": "16原木可用64小麦、胡萝卜或马铃薯替代，不混用。自动回用回用水。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "automatic": false
+    },
+    {
+      "id": "RUN-P03",
+      "name": "工业抽水",
+      "station": "industrial_pump",
+      "unlock": "ENR-03",
+      "inputs": [
+        {
+          "item": "water_source",
+          "qty": 1000
+        }
+      ],
+      "outputs": [
+        {
+          "item": "water",
+          "qty": 1000
+        }
+      ],
+      "kind": "加工",
+      "seconds": 0.05,
+      "energy": 1000,
+      "tools": [],
+      "note": "满罐停机；有限水体按实际储量扣，无限水池需满足世界再生规则。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "automatic": false
     }
   ],
   "catalogue": [
@@ -26898,6 +27916,15 @@
     "best_cutter",
     "best_service_kit",
     "best_stride_module",
-    "best_diagnostic_tool"
+    "best_diagnostic_tool",
+    "industrial_pipe",
+    "pressure_pipe",
+    "phase_pipe",
+    "small_tank",
+    "industrial_tank",
+    "bulk_tank",
+    "industrial_pump",
+    "bio_reactor",
+    "grid_monitor"
   ]
 }

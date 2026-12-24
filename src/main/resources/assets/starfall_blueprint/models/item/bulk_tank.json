@@ -1,0 +1,15 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "starfall_blueprint:block/bulk_tank"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "starfall_blueprint:inventory/face",
+      "textures": {
+        "layer0": "starfall_blueprint:item/bulk_tank"
+      }
+    }
+  }
+}

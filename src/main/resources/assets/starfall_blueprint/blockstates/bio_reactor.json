@@ -1,0 +1,260 @@
+{
+  "variants": {
+    "facing=north,lit=false,part=0": {
+      "model": "starfall_blueprint:block/bio_reactor",
+      "y": 0
+    },
+    "facing=north,lit=false,part=1": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=false,part=2": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=false,part=3": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=false,part=4": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=false,part=5": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=false,part=6": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=false,part=7": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=true,part=0": {
+      "model": "starfall_blueprint:block/bio_reactor",
+      "y": 0
+    },
+    "facing=north,lit=true,part=1": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=true,part=2": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=true,part=3": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=true,part=4": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=true,part=5": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=true,part=6": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=north,lit=true,part=7": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 0
+    },
+    "facing=east,lit=false,part=0": {
+      "model": "starfall_blueprint:block/bio_reactor",
+      "y": 90
+    },
+    "facing=east,lit=false,part=1": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=false,part=2": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=false,part=3": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=false,part=4": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=false,part=5": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=false,part=6": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=false,part=7": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=true,part=0": {
+      "model": "starfall_blueprint:block/bio_reactor",
+      "y": 90
+    },
+    "facing=east,lit=true,part=1": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=true,part=2": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=true,part=3": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=true,part=4": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=true,part=5": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=true,part=6": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=east,lit=true,part=7": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 90
+    },
+    "facing=south,lit=false,part=0": {
+      "model": "starfall_blueprint:block/bio_reactor",
+      "y": 180
+    },
+    "facing=south,lit=false,part=1": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=false,part=2": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=false,part=3": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=false,part=4": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=false,part=5": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=false,part=6": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=false,part=7": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=true,part=0": {
+      "model": "starfall_blueprint:block/bio_reactor",
+      "y": 180
+    },
+    "facing=south,lit=true,part=1": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=true,part=2": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=true,part=3": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=true,part=4": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=true,part=5": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=true,part=6": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=south,lit=true,part=7": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 180
+    },
+    "facing=west,lit=false,part=0": {
+      "model": "starfall_blueprint:block/bio_reactor",
+      "y": 270
+    },
+    "facing=west,lit=false,part=1": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=false,part=2": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=false,part=3": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=false,part=4": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=false,part=5": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=false,part=6": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=false,part=7": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=true,part=0": {
+      "model": "starfall_blueprint:block/bio_reactor",
+      "y": 270
+    },
+    "facing=west,lit=true,part=1": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=true,part=2": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=true,part=3": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=true,part=4": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=true,part=5": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=true,part=6": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    },
+    "facing=west,lit=true,part=7": {
+      "model": "starfall_blueprint:block/bio_reactor_shell",
+      "y": 270
+    }
+  }
+}

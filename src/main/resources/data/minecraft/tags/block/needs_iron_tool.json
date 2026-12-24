@@ -56,6 +56,15 @@
     "starfall_blueprint:hj_assembler",
     "starfall_blueprint:hj_launchpad",
     "starfall_blueprint:hj_console",
-    "starfall_blueprint:hj_tungsten_ore"
+    "starfall_blueprint:hj_tungsten_ore",
+    "starfall_blueprint:industrial_pipe",
+    "starfall_blueprint:pressure_pipe",
+    "starfall_blueprint:phase_pipe",
+    "starfall_blueprint:small_tank",
+    "starfall_blueprint:industrial_tank",
+    "starfall_blueprint:bulk_tank",
+    "starfall_blueprint:industrial_pump",
+    "starfall_blueprint:bio_reactor",
+    "starfall_blueprint:grid_monitor"
   ]
 }

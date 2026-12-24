@@ -11,7 +11,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 /** Reserve inputs once, pause under backpressure, and settle all material/fluid outputs once. */
 public final class IndustryProcessing {
     public static void tick(IndustryBlockEntity be){
-        if(!Set.of("phase_extractor","press","quarry","crusher","plant_cultivator","refiner","recycler","bio_processor","autocrafter","auto_furnace","prep").contains(be.kind())&&!SpecialProcessing.supports(be.kind()))return;
+        if(!Set.of("phase_extractor","press","quarry","crusher","plant_cultivator","refiner","recycler","bio_processor","bio_reactor","autocrafter","auto_furnace","prep").contains(be.kind())&&!SpecialProcessing.supports(be.kind()))return;
         if(!ResonanceBases.canRun(be))return;
         // The former single-block drill already consumed its source; settle that reserved batch once.
         boolean legacyDrill=be.kind().equals("phase_extractor")&&!be.idle()&&be.activeRecipe.startsWith("drill:");
@@ -84,13 +84,15 @@ public final class IndustryProcessing {
             // accepting asynchronous hopper arrivals, so its first ingot is never rolled.
             if(be.kind().equals("press")&&!pressRecipe(be,r))continue;
             if(!be.kind().equals("prep")&&!be.kind().equals("press")&&!AggregateMachines.large(be.kind())&&!be.template.isEmpty()&&!r.get("id").getAsString().equals(be.template))continue;
+            boolean bio=r.get("id").getAsString().equals("BIO-R01")||r.get("id").getAsString().equals("BIO-R03");
             int[]used=new int[9];boolean match=true;ItemStack qualitySource=ItemStack.EMPTY;int fluidNeed=0,reuse=0;
             for(var in:r.getAsJsonArray("inputs")) {
                 String key=CatalogueContent.key(in);int remaining=CatalogueContent.qty(in);
                 if(key.equals("water")){fluidNeed+=remaining;continue;}
-                if(key.equals("log")&&r.get("id").getAsString().equals("BIO-R01")&&be.stock.subList(0,9).stream().noneMatch(s->CatalogueContent.matches("log",s))){
-                    Item crop=null;for(Item candidate:List.of(Items.WHEAT,Items.CARROT,Items.POTATO))if(be.stock.subList(0,9).stream().filter(s->s.is(candidate)).mapToInt(ItemStack::getCount).sum()>=4){crop=candidate;break;}
-                    if(crop==null){match=false;break;}remaining=4;for(int i=0;i<9&&remaining>0;i++)if(be.stock.get(i).is(crop)){int n=Math.min(remaining,be.stock.get(i).getCount());used[i]=n;remaining-=n;}continue;
+                if(key.equals("log")&&bio&&be.stock.subList(0,9).stream().filter(s->CatalogueContent.matches("log",s)).mapToInt(ItemStack::getCount).sum()<remaining){
+                    remaining*=4;
+                    Item crop=null;for(Item candidate:List.of(Items.WHEAT,Items.CARROT,Items.POTATO))if(be.stock.subList(0,9).stream().filter(s->s.is(candidate)).mapToInt(ItemStack::getCount).sum()>=remaining){crop=candidate;break;}
+                    if(crop==null){match=false;break;}for(int i=0;i<9&&remaining>0;i++)if(be.stock.get(i).is(crop)){int n=Math.min(remaining,be.stock.get(i).getCount());used[i]=n;remaining-=n;}continue;
                 }
                 for(int i=0;i<9&&remaining>0;i++)if(CatalogueContent.matches(key,be.stock.get(i))) {
                     int n=Math.min(remaining,be.stock.get(i).getCount()-used[i]);
@@ -112,7 +114,7 @@ public final class IndustryProcessing {
             }
             if(invalid){be.status=7;continue;}if(!combined.isEmpty())qualitySource=combined;
             if(!quality(id,qualitySource)){be.status=7;continue;}
-            if(id.equals("BIO-R01")&&be.tanks[2].getFluid().is(CatalogueFluids.fluid("returnwater"))){reuse=Math.min(fluidNeed,be.tanks[2].getFluidAmount());fluidNeed-=reuse;}
+            if(bio&&be.tanks[2].getFluid().is(CatalogueFluids.fluid("returnwater"))){reuse=Math.min(fluidNeed,be.tanks[2].getFluidAmount());fluidNeed-=reuse;}
             if(fluidNeed>0&&(!be.tanks[0].getFluid().is(CatalogueFluids.fluid("water"))||be.tanks[0].getFluidAmount()<fluidNeed)){be.status=3;continue;}
             var tools=r.getAsJsonArray("tools");List<Integer>wear=new ArrayList<>();boolean toolsReady=true;
             for(var t:tools){String key=t.getAsString();int index=-1;for(int i=14;i<=15;i++)if(CatalogueContent.matches(key,be.stock.get(i))&&(!be.stock.get(i).isDamageableItem()||be.stock.get(i).getDamageValue()<be.stock.get(i).getMaxDamage())){index=i;break;}
@@ -128,6 +130,7 @@ public final class IndustryProcessing {
             for(var o:r.getAsJsonArray("outputs")) {
                 if(mining!=null)break;
                 String key=CatalogueContent.key(o);int n=CatalogueContent.qty(o);
+                if(bio&&key.equals("returnwater")){f2=new FluidStack(CatalogueFluids.fluid(key),n);continue;}
                 if(key.equals("warm")||key.equals("returnwater")){f1=new FluidStack(CatalogueFluids.fluid(key),n);continue;}
                 if(key.equals("wastewater")){f2=new FluidStack(CatalogueFluids.fluid(key),n);continue;}
                 if(key.equals("bio")){f1=new FluidStack(CatalogueFluids.fluid(key),n);continue;}
@@ -136,8 +139,6 @@ public final class IndustryProcessing {
                 inheritQuality(id,key,qualitySource,out);outs.add(out);
             }
             if(invalid)continue;
-            // A process may have two clean liquid outputs (bio + return water).
-            if(id.equals("BIO-R01")){f1=new FluidStack(CatalogueFluids.fluid("bio"),1000);f2=new FluidStack(CatalogueFluids.fluid("returnwater"),1000);}
             if(outs.size()>4||!be.outputFits(outs)||(!f1.isEmpty()&&be.tanks[1].fill(f1,FluidAction.SIMULATE)!=f1.getAmount())||(!f2.isEmpty()&&(reuse>0?be.tanks[2].getFluidAmount()-reuse+f2.getAmount()>be.tanks[2].getCapacity():be.tanks[2].fill(f2,FluidAction.SIMULATE)!=f2.getAmount()))){be.status=5;continue;}
             long cost=r.get("energy").getAsLong()+(mining==null?0:mining.extraCost());
             if(be.getPower()==0&&!(be.kind().equals("prep")&&PreparationBlockEntity.isFuel(be.stock.get(13)))){be.status=4;continue;}
@@ -152,7 +153,7 @@ public final class IndustryProcessing {
         return false;
     }
     private static boolean quality(String id,ItemStack s){
-        if(id.startsWith("AUX-")||Set.of("PM-09","PM-12","BIO-R01","RC-R01").contains(id))return true;
+        if(id.startsWith("AUX-")||Set.of("PM-09","PM-12","BIO-R01","BIO-R03","RC-R01").contains(id))return true;
         if(s.isEmpty())return true;
         var q=MaterialQuality.of(s);if(q.contamination()!=0)return false;
         if(Set.of("PM-05","PM-11","PC-R03").contains(id)){
@@ -194,7 +195,8 @@ public final class IndustryProcessing {
         long bulk=MachineUpgrades.bulk(be),lanes=4+2*bulk;
         int duration=200;
         long costPer=40000L*(100+5L*bulk)/100;
-        List<ItemStack>out=new ArrayList<>();int[]used=new int[9];int count=0;float experience=0;
+        List<ItemStack>out=new ArrayList<>();int batch=be.kind().equals("bio_reactor")?16:1;
+            int[]used=new int[9];int count=0;float experience=0;
         for(int i=0;i<9&&count<lanes;i++){
             ItemStack s=be.stock.get(i);if(s.isEmpty())continue;
             var r=be.getLevel().getRecipeManager().getRecipeFor(RecipeType.SMELTING,new SingleRecipeInput(s),be.getLevel());if(r.isEmpty())continue;

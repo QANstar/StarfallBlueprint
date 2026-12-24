@@ -31,6 +31,7 @@ public class IndustryBlock extends BaseEntityBlock {
     public BlockEntity newBlockEntity(BlockPos p,BlockState s){return new IndustryBlockEntity(p,s);}
     public <T extends BlockEntity>BlockEntityTicker<T>getTicker(Level l,BlockState s,BlockEntityType<T>type){return l.isClientSide?null:createTickerHelper(type,CatalogueContent.ENTITY.get(),IndustryBlockEntity::tick);}
     protected ItemInteractionResult useItemOn(ItemStack stack,BlockState state,Level level,BlockPos pos,Player player,InteractionHand hand,BlockHitResult hit){
+        if(level.getBlockEntity(pos) instanceof LargeMachinePartEntity && net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player,hand,level,pos,hit.getDirection()))return ItemInteractionResult.sidedSuccess(level.isClientSide);
         if(level.getBlockEntity(pos)instanceof IndustryBlockEntity be) {
             if(net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player,hand,level,pos,hit.getDirection()))return ItemInteractionResult.sidedSuccess(level.isClientSide);
             if(stack.is(CatalogueContent.item("guide"))&&kind.equals("s02")&&!be.efficientCharge){if(!level.isClientSide){be.efficientCharge=true;if(!player.isCreative())stack.shrink(1);be.setChanged();}return ItemInteractionResult.sidedSuccess(level.isClientSide);}
@@ -51,6 +52,8 @@ public class IndustryBlock extends BaseEntityBlock {
                     if(l.getBlockEntity(target)instanceof IndustryBlockEntity work){found=true;report.append("进度 ").append(work.progressTicks).append('/').append(work.processTicks).append("，状态 ").append(work.status);}
                     if(found){be.setPower(be.getPower()-20);player.displayClientMessage(net.minecraft.network.chat.Component.literal(report.toString()),false);}else player.displayClientMessage(net.minecraft.network.chat.Component.literal("背面没有可读取的许可工位"),false);
                 }}
+            }else if(ConduitBlock.FLUID.contains(kind)&&s.hasProperty(FlowPipe.FLOW)&&player.isShiftKeyDown()){
+                FluidWorks.filter(be,player);
             }else if(s.hasProperty(FlowPipe.Junction.MODE)&&player.isShiftKeyDown()){
                 FlowPipe.changeMode(be,player);
             }else if(s.hasProperty(FlowPipe.FLOW)||kind.equals("fluid_valve")){

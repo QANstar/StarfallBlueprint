@@ -192,7 +192,7 @@ public final class StarfallBlueprint {
         event.registerEntity(Capabilities.EnergyStorage.ENTITY, BestMechs.UNIVERSAL_TYPE.get(), (mech, context) -> mech.energyPort());
         event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> BestMechItem.energy(stack), CatalogueContent.item("best_mech"), CatalogueContent.item("best_combat_mech"), CatalogueContent.item("best_universal_mech"));
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,AggregateMachines.PART_ENTITY.get(),(part,side)->{var owner=part.owner();return owner!=null&&owner.hasFluidPort()?owner.fluidPort():null;});
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,AggregateMachines.PART_ENTITY.get(),(part,side)->{var owner=part.owner();return owner==null?null:owner.energyPort(side);});
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK,AggregateMachines.PART_ENTITY.get(),(part,side)->{var owner=part.owner();return owner!=null&&owner.hasEnergyPort()?owner.energyPort(side):null;});
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,AggregateMachines.PART_ENTITY.get(),(part,side)->{var owner=part.owner();return owner==null?null:new SidedInvWrapper(owner.workInventory(),side==null?net.minecraft.core.Direction.UP:side);});
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,Blueprints.ENTITY.get(),(be,side)->new SidedInvWrapper(be,side==null?net.minecraft.core.Direction.UP:side));
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CatalogueContent.ENTITY.get(), (be, side) -> new SidedInvWrapper(be, side == null ? net.minecraft.core.Direction.UP : side));

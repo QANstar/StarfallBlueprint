@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "starfall_blueprint:item/bio_reactor",
+    "top": "starfall_blueprint:block/industrial/steel",
+    "side": "starfall_blueprint:block/industrial/steel",
+    "particle": "starfall_blueprint:block/industrial/steel"
+  }
+}

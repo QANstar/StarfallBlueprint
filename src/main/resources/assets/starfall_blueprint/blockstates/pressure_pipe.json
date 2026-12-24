@@ -1,0 +1,115 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "starfall_blueprint:block/pressure_pipe"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/pressure_pipe_arm"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/pressure_pipe_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/pressure_pipe_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/pressure_pipe_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/pressure_pipe_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/pressure_pipe_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "flow": "north"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/flow_arrow"
+      }
+    },
+    {
+      "when": {
+        "flow": "east"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/flow_arrow",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "flow": "south"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/flow_arrow",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "flow": "west"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/flow_arrow",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "flow": "up"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/flow_arrow",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "flow": "down"
+      },
+      "apply": {
+        "model": "starfall_blueprint:block/flow_arrow",
+        "x": 90
+      }
+    }
+  ]
+}

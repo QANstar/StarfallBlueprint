@@ -20,7 +20,7 @@ import static cn.starfall.blueprint.client.StarfallUi.*;
 /** Decluttered industrial machine console: visual zone grouping, compact gauges and on-hover help. */
 public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> {
     private static final Set<String> FLUID_MACHINES = Set.of(
-            "phase_extractor", "prep", "refiner", "bio_processor", "pump", "dew", "g05", "plant_cultivator");
+            "phase_extractor", "prep", "refiner", "bio_processor", "bio_reactor", "industrial_pump", "pump", "dew", "g05", "plant_cultivator");
     private final List<Button> craftingButtons = new ArrayList<>();
     private Button previousUpgradePage, nextUpgradePage;
     private int previewIndex = Integer.MIN_VALUE, previewChoiceCount;
@@ -196,6 +196,40 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
         g.drawString(font, "?", x + 4, y + 2, hover ? TEAL : MUTED, false);
     }
 
+    private long total(int i){
+        return (menu.data.get(i)&65535L)|((menu.data.get(i+1)&65535L)<<16)|((menu.data.get(i+2)&65535L)<<32);
+    }
+    private void meter(GuiGraphics g,int y,long amount,long max,int color){
+        int width=(int)Math.clamp(amount*144/Math.max(1,max),0L,144L);
+        g.fill(leftPos+16,topPos+y,leftPos+160,topPos+y+5,0xff172839);
+        g.fill(leftPos+16,topPos+y,leftPos+16+width,topPos+y+5,color|0xff000000);
+    }
+    private void dashboard(GuiGraphics g){
+        var d=menu.data;
+        card(g,leftPos+8,topPos+23,160,128);
+        if(!menu.kind().equals("grid_monitor")){
+            int amount=d.get(9),cap=Math.max(1,menu.fluidCapacity());
+            var fluid=net.minecraft.core.registries.BuiltInRegistries.FLUID.byId(d.get(10));
+            drawFit(g,font,amount==0||fluid==null?"空罐":new net.neoforged.neoforge.fluids.FluidStack(fluid,amount).getHoverName().getString(),leftPos+16,topPos+34,144,SKY);
+            text(g,"液位  "+(100L*amount/cap)+"%",16,57,TEAL);
+            meter(g,73,amount,cap,SKY);
+            text(g,amount+" / "+cap+" mB",16,87,TEXT);
+            text(g,d.get(4)==8?"红石锁定":"单一流体 · 可双向输送",16,121,MUTED);
+            return;
+        }
+        int limit=d.get(2),sent=d.get(11);
+        if(limit==0){text(g,"未检测到运行中的电网",16,53,AMBER);text(g,"将背面贴紧输电线路",16,78,MUTED);return;}
+        int color=sent>=limit?AMBER:TEAL;
+        drawFit(g,font,(d.get(1)==1?"混线降档":"在线")+" · "+d.get(0)+" 台 · 负载 "+sent*100/limit+"%",leftPos+16,topPos+31,144,d.get(1)==1?AMBER:color);
+        meter(g,45,sent,limit,color);
+        text(g,sent+" / "+limit+" XH/t",16,55,TEXT);
+        text(g,"电源送出   "+d.get(9)+" XH/t",16,72,SKY);
+        text(g,"负载接收   "+d.get(10)+" XH/t",16,86,SKY);
+        long stored=total(12),cap=total(5);
+        text(g,cap==0?"未接储能":"储能 "+stored*100/cap+"%  ·  "+(d.get(9)-d.get(10))+" XH/t",16,104,TEAL);
+        meter(g,118,stored,cap,TEAL);
+        drawFit(g,font,stored+" / "+cap+" XH",leftPos+16,topPos+130,144,TEXT);
+    }
     @Override protected void renderBg(GuiGraphics g, float partial, int mx, int my) {
         int x = leftPos, y = topPos;
         String kind = menu.kind();
@@ -208,6 +242,7 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
         frame(g, font, x, y, imageWidth, imageHeight, "", TEAL);
         drawHelpBadge(g, x + 158, y + 4, mx, my);
         divider(g, x + 7, y + 160, 162);
+        if(kind.equals("grid_monitor")||kind.endsWith("_tank")){dashboard(g);drawActiveSlots(g,x,y);return;}
         renderUpgrades(g);
 
         // Logistics & storage layouts
@@ -396,6 +431,12 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
     private List<Component> helpLines(String kind) {
         var lines = new ArrayList<Component>();
         switch (kind) {
+            case "grid_monitor" -> {
+                lines.add(Component.literal("背面线路 · "+menu.data.get(3)+" 段 · 最低线级限流"));
+                lines.add(Component.literal("输送量包含充放电，不是发电机总产量"));
+                lines.add(Component.literal("电源送出 − 负载接收 = 储能净流入"));
+            }
+            case "small_tank", "industrial_tank", "bulk_tank", "industrial_pump", "bio_reactor" -> lines.add(Component.translatable("grid.tip."+kind));
             case "autocrafter" -> {
                 lines.add(Component.literal("自动合成台 · 库存配料"));
                 lines.add(Component.literal("右上角放入成品样品，切换工作台配方"));
@@ -468,7 +509,7 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
             }
             boolean inTelemetry = (rx >= 30 && rx < 170 && ry >= 116 && ry < 156)
                     || (!menu.visible(0) && !menu.visible(9) && !menu.hasItemFilter() && rx >= 8 && rx < 168 && ry >= 28 && ry < 100);
-            if (inTelemetry && !menu.hasItemFilter()) {
+            if (inTelemetry && !menu.hasItemFilter()&&!menu.kind().equals("grid_monitor")&&!menu.kind().endsWith("_tank")) {
                 var lines = new ArrayList<Component>();
                 lines.add(Component.literal("储能：" + menu.energy() + " / " + menu.energyCapacity() + " XH"));
                 if (menu.kind().equals("g01")) {

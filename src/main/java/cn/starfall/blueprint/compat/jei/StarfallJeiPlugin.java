@@ -24,9 +24,9 @@ public final class StarfallJeiPlugin implements IModPlugin {
         if (Boolean.getBoolean("starfall.jeiCheck")) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(JeiIntegrationCheck::bootstrap);
     }
     private static final List<String> STATIONS = List.of("special_crafting", "autocrafter", "alloy_furnace", "prep",
-            "press", "crusher", "quarry", "refiner", "recycler", "bio_processor", "plant_cultivator", "phase_extractor",
+            "press", "crusher", "quarry", "refiner", "recycler", "bio_processor", "bio_reactor", "plant_cultivator", "phase_extractor",
             "lc_alloy_forge", "lc_parts_fabricator", "lc_armor_assembler", "best_workbench", "hj_assembly",
-            "pump", "dew", "rain_collector");
+            "pump", "industrial_pump", "dew", "rain_collector");
     private static final Map<String, RecipeType<ProcessDisplay>> TYPES = new LinkedHashMap<>();
     static { for (String station : STATIONS) TYPES.put(station, RecipeType.create(StarfallBlueprint.ID, station, ProcessDisplay.class)); }
     public ResourceLocation getPluginUid() { return id("jei"); }

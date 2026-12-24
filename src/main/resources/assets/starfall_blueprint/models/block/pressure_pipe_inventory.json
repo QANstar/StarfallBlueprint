@@ -1,0 +1,8 @@
+{
+  "parent": "starfall_blueprint:block/pipe_inventory",
+  "textures": {
+    "body": "starfall_blueprint:block/industrial/brass",
+    "particle": "starfall_blueprint:block/industrial/brass",
+    "accent": "starfall_blueprint:block/industrial/fire"
+  }
+}

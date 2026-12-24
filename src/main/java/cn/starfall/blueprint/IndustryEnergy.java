@@ -39,7 +39,7 @@ public final class IndustryEnergy {
             }
             case "g07"->generated=(int)Math.min(room,geothermalPower(level,be.getBlockPos().below()));
             case "g05"->generated=bioPower(be,room);
-            case "pump","dew"->pump(be);
+            case "pump","industrial_pump","dew"->pump(be);
             default->{}
         }
         if(generated>0){be.setPower(be.getPower()+generated);be.status=1;}else if(be.generator())be.status=room==0?5:2;
@@ -115,14 +115,14 @@ public final class IndustryEnergy {
         return 0;
     }
     private static void pump(IndustryBlockEntity be){
-        boolean pump=be.kind().equals("pump");Level level=be.getLevel();BlockPos below=be.getBlockPos().below();
+        boolean fast=be.kind().equals("industrial_pump"),pump=fast||be.kind().equals("pump");Level level=be.getLevel();BlockPos below=be.getBlockPos().below();
         boolean source=!pump||level.hasChunkAt(below)&&level.getBlockState(below).is(Blocks.WATER)&&level.getFluidState(below).isSource();
         if(!source || pump && !level.getGameRules().getBoolean(GameRules.RULE_WATER_SOURCE_CONVERSION) && !Outpost.allows(level,below)){be.status=3;return;}
         FluidStack output=new FluidStack(Fluids.WATER,1000);
         if(be.tanks[0].fill(output,FluidAction.SIMULATE)<1000){be.status=5;return;}
-        int cost=pump?50:200;if(be.getPower()<cost){be.status=4;return;}
-        be.setPower(be.getPower()-cost);be.progressTicks++;be.processTicks=20;be.status=1;
-        if(be.progressTicks>=20){
+        int cost=fast?1000:pump?50:200;if(be.getPower()<cost){be.status=4;return;}
+        be.setPower(be.getPower()-cost);be.progressTicks++;be.processTicks=fast?1:20;be.status=1;
+        if(be.progressTicks>=be.processTicks){
             if(pump&&!level.getGameRules().getBoolean(GameRules.RULE_WATER_SOURCE_CONVERSION))level.setBlock(below,Blocks.AIR.defaultBlockState(),3);
             be.tanks[0].fill(output,FluidAction.EXECUTE);be.progressTicks=0;
         }

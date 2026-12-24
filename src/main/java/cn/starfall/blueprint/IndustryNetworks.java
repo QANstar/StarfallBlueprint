@@ -15,7 +15,7 @@ public final class IndustryNetworks {
     private record End(BlockPos pos,Direction side){}
     private static final Map<Level,TickState> STATES=new WeakHashMap<>();
     private static final class TickState{long tick;Set<BlockPos>seen=new HashSet<>();TickState(long t){tick=t;}}
-    private static final Set<String> POWER=ConduitBlock.POWER,FLUID=Set.of("pipe","fluid_valve"),ITEM=Set.of("item_duct","item_extractor","item_router");
+    private static final Set<String> POWER=ConduitBlock.POWER,FLUID=ConduitBlock.FLUID,ITEM=Set.of("item_duct","item_extractor","item_router");
     public static void tick(IndustryBlockEntity be){
         if(be.generator()||be.kind().equals("s02"))directPower(be);
         Set<String>family=POWER.contains(be.kind())?POWER:FLUID.contains(be.kind())?FLUID:ITEM.contains(be.kind())?ITEM:null;
@@ -44,16 +44,20 @@ public final class IndustryNetworks {
         return entity instanceof IndustryBlockEntity be && be.kind().equals("s02")
             || entity instanceof OrbitalBlockEntity orbital && orbital.array();
     }
-    private static void power(List<IndustryBlockEntity>nodes,Level level){
-        var ends=ends(nodes);if(ends.isEmpty())return;Collections.rotate(ends,(int)(level.getGameTime()%ends.size()));
-        // One shared allowance, bounded by the weakest segment in this connected grid.
-        int budget=nodes.stream().mapToInt(n->switch(n.kind()){
+    private static int rating(IndustryBlockEntity n){
+        return switch(n.kind()){
             case "super_bus" -> GridStorage.ARRAY_RATE;
             case "hv_line" -> GridStorage.RELAY_RATE;
             case "busjoint" -> 32768;
             default -> 2048;
-        }).min().orElse(0);
-        for(boolean reserve:new boolean[]{false,true})for(End source:ends){
+        };
+    }
+    private static void power(List<IndustryBlockEntity>nodes,Level level){
+        var ends=ends(nodes);if(ends.isEmpty())return;Collections.rotate(ends,(int)(level.getGameTime()%ends.size()));
+        // One shared allowance, bounded by the weakest segment in this connected grid.
+        int budget=nodes.stream().mapToInt(IndustryNetworks::rating).min().orElse(0);
+        int limit=budget,supply=0,load=0;
+        dispatch: for(boolean reserve:new boolean[]{false,true})for(End source:ends){
             boolean battery=reserve(level,source.pos);if(battery!=reserve)continue;
             var from=level.getCapability(Capabilities.EnergyStorage.BLOCK,source.pos,source.side);if(from==null||!from.canExtract())continue;
             // Rotate reachable consumers too: rotating only sources can fill one large
@@ -61,13 +65,32 @@ public final class IndustryNetworks {
             var targets=directedEnds(source,nodes,POWER);if(!targets.isEmpty())Collections.rotate(targets,(int)Math.floorMod(level.getGameTime(),targets.size()));
             // Preserve round-robin order within each group, but serve loads before charging reserves.
             targets.sort(java.util.Comparator.comparing(t->reserve(level,t.pos)));
-            for(End target:targets){if(budget==0)return;if(source.pos.equals(target.pos))continue;
+            for(End target:targets){if(budget==0)break dispatch;if(source.pos.equals(target.pos))continue;
                 if(reserve&&reserve(level,target.pos))continue;
                 if(from instanceof GridStorage && level.getBlockEntity(source.pos) instanceof OrbitalBlockEntity outlet
                         && outlet.industrial() && level.getBlockEntity(target.pos) instanceof OrbitalBlockEntity inlet
                         && inlet.industrial())continue;
-                var to=level.getCapability(Capabilities.EnergyStorage.BLOCK,target.pos,target.side);if(to==null||!to.canReceive())continue;budget-=transfer(from,to,budget);
+                var to=level.getCapability(Capabilities.EnergyStorage.BLOCK,target.pos,target.side);if(to==null||!to.canReceive())continue;
+                int sent=transfer(from,to,budget);budget-=sent;
+                if(!reserve)supply+=sent;
+                if(!reserve(level,target.pos))load+=sent;
             }
+        }
+        GridReading reading=null;
+        for(End e:ends){
+            if(!(level.getBlockEntity(e.pos) instanceof IndustryBlockEntity m)||!m.kind().equals("grid_monitor")||m.facing().getOpposite()!=e.side||m.redstoneStopped())continue;
+            if(reading==null){
+                long stored=0,capacity=0;
+                Set<Object> seen=new HashSet<>();
+                for(End port:ends){
+                    var bank=level.getCapability(Capabilities.EnergyStorage.BLOCK,port.pos,port.side);
+                    if(bank==null||!seen.add(bank instanceof GridStorage?bank:FluidWorks.root(level,port.pos))||!reserve(level,port.pos))continue;
+                    stored+=bank.getEnergyStored();capacity+=bank.getMaxEnergyStored();
+                }
+                boolean mixed=nodes.stream().anyMatch(n->rating(n)>limit);
+                reading=new GridReading(level.getGameTime(),limit,nodes.size(),supply,load,limit-budget,stored,capacity,seen.size(),mixed);
+            }
+            m.reading=reading;
         }
     }
     private static void fluids(List<IndustryBlockEntity>nodes,Level level){
@@ -76,7 +99,7 @@ public final class IndustryNetworks {
         Collections.rotate(inputs,(int)(level.getGameTime()%inputs.size()));
         Set<BlockPos> upstream=new HashSet<>();
         for(var input:inputs)upstream.add(input.pos);
-        int budget=100;FluidStack selected=FluidStack.EMPTY;
+        int budget=FluidWorks.rate(nodes);FluidStack selected=FluidStack.EMPTY;
         String requested=nodes.stream().map(n->n.fluidFilter).filter(s->!s.isEmpty()).findFirst().orElse("");
         for(End source:inputs){
             boolean valve=nodes.stream().anyMatch(n->n.kind().equals("fluid_valve")&&n.getBlockPos().relative(n.facing().getOpposite()).equals(source.pos));
@@ -89,6 +112,7 @@ public final class IndustryNetworks {
             var targets=route(level,source,ItemStack.EMPTY,upstream,false).targets;
             if(!targets.isEmpty())Collections.rotate(targets,(int)(level.getGameTime()%targets.size()));
             for(End target:targets){if(budget==0)return;
+                if(FluidWorks.sameTank(level,source.pos,target.pos))continue;
                 var to=level.getCapability(Capabilities.FluidHandler.BLOCK,target.pos,target.side);if(to==null)continue;
                 offer=from.drain(type.copyWithAmount(budget),IFluidHandler.FluidAction.SIMULATE);if(offer.isEmpty())break;
                 int n=to.fill(offer,IFluidHandler.FluidAction.SIMULATE);if(n<=0)continue;
@@ -207,7 +231,7 @@ public final class IndustryNetworks {
         if(!merge&&inputs.size()==1&&FLUID.contains(nodes.getFirst().kind())){
             End source=inputs.getFirst();
             var node=(IndustryBlockEntity)level.getBlockEntity(source.pos.relative(source.side));
-            if(node.kind().equals("pipe")&&ports.size()>=2){
+            if(node.getBlockState().hasProperty(FlowPipe.FLOW)&&ports.size()>=2){
                 // Keep an emptied tank from becoming the next tick's destination.
                 node.selectedInlet=source.side.getOpposite();
                 node.setChanged();

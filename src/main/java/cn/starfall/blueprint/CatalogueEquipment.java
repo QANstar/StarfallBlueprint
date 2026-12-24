@@ -10,6 +10,8 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.*;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
 import net.neoforged.neoforge.energy.IEnergyStorage;
@@ -76,6 +78,26 @@ public final class CatalogueEquipment {
         if(key.equals("best_service_kit"))return new BestServiceKit(p);
         if(key.equals("best_diagnostic_tool"))return new BestDiagnosticTool(p);
         if(key.equals("best_stride_module"))return new Item(p.stacksTo(1));
+        if(key.equals("mining_module"))return new Item(p.stacksTo(1)){
+            @Override public boolean isEnchantable(ItemStack stack){return true;}
+            @Override public int getEnchantmentValue(){return 15;}
+            @Override public boolean isPrimaryItemFor(ItemStack stack,Holder<Enchantment> enchantment){
+                return enchantment.is(Enchantments.FORTUNE)||enchantment.is(Enchantments.SILK_TOUCH);
+            }
+            @Override public boolean supportsEnchantment(ItemStack stack,Holder<Enchantment> enchantment){
+                return enchantment.is(Enchantments.FORTUNE)||enchantment.is(Enchantments.SILK_TOUCH);
+            }
+            @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component>lines,TooltipFlag f){
+                var desc=MachineUpgrades.description(key);
+                if(!desc.isEmpty()){
+                    lines.add(Component.literal(desc.get(0)).withStyle(net.minecraft.ChatFormatting.AQUA));
+                    if(ItemTooltips.shiftDown()){
+                        for(int i=1;i<desc.size();i++)ItemTooltips.wrapped(lines,desc.get(i),net.minecraft.ChatFormatting.GRAY,24.0);
+                        lines.add(Component.literal("装入地脉共振仪左侧升级栏（停工取放）").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+                    }else if(desc.size()>1)ItemTooltips.hintShift(lines);
+                }
+            }
+        };
         if(key.equals("s01"))p.stacksTo(1);
         if(key.equals("lined_box")||key.equals("coated_box"))return new SealedSampleItem(p);
         if(key.equals("sample_pick"))return new SamplePick(p);

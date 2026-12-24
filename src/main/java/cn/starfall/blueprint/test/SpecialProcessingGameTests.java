@@ -35,14 +35,15 @@ public final class SpecialProcessingGameTests {
     @GameTest(template="empty")
     public static void stonecuttingSampleBackpressureAndUpgradeSnapshotSurviveReload(GameTestHelper h){
         var be=machine(h,"auto_stonecutter");be.stock.set(0,new ItemStack(Items.STONE));be.setItem(19,new ItemStack(Items.STONE_BRICK_STAIRS));
-        be.stock.set(16,CatalogueContent.stack("speed_1",4));be.setPower(2000);
+        for(int i=0;i<4;i++)be.upgrades.setItem(i,CatalogueContent.stack("speed_1",1));
+        be.setPower(2000);
         for(int i=9;i<13;i++)be.stock.set(i,new ItemStack(Items.DIAMOND,64));ticks(be,1);
         h.assertTrue(be.idle()&&be.stock.get(0).getCount()==1&&be.getPower()==2000,"Blocked outputs preserve stone and power before reservation");
         for(int i=9;i<13;i++)be.stock.set(i,ItemStack.EMPTY);be.setPower(0);ticks(be,1);
         h.assertTrue(be.idle()&&be.stock.get(0).getCount()==1,"Unpowered stonecutting preserves input");
-        be.setPower(2000);ticks(be,1);h.assertTrue(!be.idle()&&be.processTicks==10&&be.processCost==1400,"Four speed modules reserve actual stonecutting budget");
-        var saved=be.saveWithoutMetadata(h.getLevel().registryAccess());be.loadWithComponents(saved,h.getLevel().registryAccess());ticks(be,9);
-        h.assertTrue(be.idle()&&output(be,Items.STONE_BRICK_STAIRS)==1&&be.stock.get(19).is(Items.STONE_BRICK_STAIRS)&&be.getPower()==600,"Reload produces chosen item once and retains owned sample");h.succeed();
+        be.setPower(2000);ticks(be,1);h.assertTrue(!be.idle()&&be.processTicks==7&&be.processCost==2000,"Four speed I modules reserve actual stonecutting budget");
+        var saved=be.saveWithoutMetadata(h.getLevel().registryAccess());be.loadWithComponents(saved,h.getLevel().registryAccess());ticks(be,6);
+        h.assertTrue(be.idle()&&output(be,Items.STONE_BRICK_STAIRS)==1&&be.stock.get(19).is(Items.STONE_BRICK_STAIRS)&&be.getPower()==0,"Reload produces chosen item once and retains owned sample");h.succeed();
     }
     @GameTest(template="empty")
     public static void smithingUpgradeUsesRealAssemblyAndPreservesEquipmentComponents(GameTestHelper h){

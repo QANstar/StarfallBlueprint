@@ -92,7 +92,7 @@ public final class ResonanceBases {
     public static boolean canRun(IndustryBlockEntity be) {
         if (!be.kind().equals("quarry")) return true;
         if (MiningUpgrades.conflicts(be)) { be.status = 14; return false; }
-        if (be.pending.stream().anyMatch(s -> !s.isEmpty() && !BuiltInRegistries.ITEM.getKey(s.getItem()).getNamespace().equals("minecraft"))) {
+        if (be.allPendingOutputs().stream().anyMatch(s -> !s.isEmpty() && !BuiltInRegistries.ITEM.getKey(s.getItem()).getNamespace().equals("minecraft"))) {
             be.status = 14; return false;
         }
         Route route;

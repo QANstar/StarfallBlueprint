@@ -12,6 +12,9 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 public final class IndustryProcessing {
     public static void tick(IndustryBlockEntity be){
         if(!Set.of("phase_extractor","press","quarry","crusher","plant_cultivator","refiner","recycler","bio_processor","bio_reactor","autocrafter","auto_furnace","prep").contains(be.kind())&&!SpecialProcessing.supports(be.kind()))return;
+        if(!be.overflowOutputs.isEmpty()){
+            if(!be.drainOverflow()){be.status=5;be.setChanged();return;}
+        }
         if(!ResonanceBases.canRun(be))return;
         // The former single-block drill already consumed its source; settle that reserved batch once.
         boolean legacyDrill=be.kind().equals("phase_extractor")&&!be.idle()&&be.activeRecipe.startsWith("drill:");
@@ -33,8 +36,9 @@ public final class IndustryProcessing {
             MachineUpgrades.reserve(be);
             MiningUpgrades.lock(be);
         }
-        List<ItemStack> outputs=be.pending.stream().filter(s->!s.isEmpty()).toList();
-        if(!be.outputFits(outputs)||!fluidFits(be,be.pendingFluid)){be.status=5;return;}
+        List<ItemStack> outputs=be.allPendingOutputs();
+        boolean canAccept=outputs.size()<=4?be.outputFits(outputs):be.outputFits(List.of(outputs.get(0).copyWithCount(1)));
+        if(!canAccept||!fluidFits(be,be.pendingFluid)){be.status=5;return;}
         long target=MachineUpgrades.paymentTarget(be.processCost,be.progressTicks+1,be.processTicks);
         long cost=target-be.processPaid;
         if(be.kind().equals("auto_furnace")) {
@@ -54,10 +58,11 @@ public final class IndustryProcessing {
         }
         be.processPaid=target;be.progressTicks++;be.status=1;
         if(be.progressTicks>=be.processTicks){
-            be.planOutputs(outputs,true);
+            List<ItemStack> leftovers=be.depositOutputs(outputs);
+            if(!leftovers.isEmpty())be.overflowOutputs.addAll(leftovers);
             if(!be.pendingFluid.isEmpty())be.tanks[1].fill(be.pendingFluid,FluidAction.EXECUTE);
-            be.pending=NonNullList.withSize(4,ItemStack.EMPTY);be.pendingFluid=FluidStack.EMPTY;
-            be.activeRecipe="";be.progressTicks=0;be.processPaid=0;be.status=0;MiningUpgrades.clear(be);
+            be.pending=NonNullList.withSize(4,ItemStack.EMPTY);be.pendingExtra.clear();be.pendingFluid=FluidStack.EMPTY;
+            be.activeRecipe="";be.progressTicks=0;be.processPaid=0;be.status=be.overflowOutputs.isEmpty()?0:5;MiningUpgrades.clear(be);
             be.experience+=be.pendingExperience;be.pendingExperience=0;
         }
         be.setChanged();
@@ -137,7 +142,8 @@ public final class IndustryProcessing {
                 outs.add(out);
             }
             if(invalid)continue;
-            if(outs.size()>4||!be.outputFits(outs)||!fluidFits(be,fluidOutput)){be.status=5;continue;}
+            boolean fits=mining!=null&&outs.size()>4?be.outputFits(List.of(outs.get(0).copyWithCount(1))):outs.size()<=4&&be.outputFits(outs);
+            if(!fits||!fluidFits(be,fluidOutput)){be.status=5;continue;}
             long cost=r.get("energy").getAsLong()+(mining==null?0:mining.extraCost());
             if(be.getPower()==0&&!(be.kind().equals("prep")&&PreparationBlockEntity.isFuel(be.stock.get(13)))){be.status=4;continue;}
             for(int i=0;i<9;i++)be.stock.get(i).shrink(used[i]);
@@ -168,7 +174,15 @@ public final class IndustryProcessing {
         out.set(CatalogueContent.QUALITY.get(),new MaterialQuality(id.equals("PC-R03")?99:q.purity(),Math.max(0,q.integrity()-loss),orientation,q.contamination(),q.continuous(),route));
         var sourceData=CatalogueEquipment.getData(source);if(sourceData.contains("Origin")){var data=CatalogueEquipment.getData(out);data.putString("Origin",sourceData.getString("Origin"));CatalogueEquipment.setData(out,data);}
     }
-    private static void reserve(IndustryBlockEntity be,String id,List<ItemStack> outputs,int ticks,long cost){be.activeRecipe=id;be.progressTicks=0;be.processTicks=Math.max(1,ticks);be.processCost=cost;be.processPaid=0;be.pending=NonNullList.withSize(4,ItemStack.EMPTY);for(int i=0;i<outputs.size();i++)be.pending.set(i,outputs.get(i));be.setChanged();}
+    private static void reserve(IndustryBlockEntity be,String id,List<ItemStack> outputs,int ticks,long cost){
+        be.activeRecipe=id;be.progressTicks=0;be.processTicks=Math.max(1,ticks);be.processCost=cost;be.processPaid=0;
+        be.pending=NonNullList.withSize(4,ItemStack.EMPTY);be.pendingExtra.clear();
+        for(int i=0;i<outputs.size();i++){
+            if(i<4)be.pending.set(i,outputs.get(i));
+            else be.pendingExtra.add(outputs.get(i));
+        }
+        be.setChanged();
+    }
     private static boolean startCraft(IndustryBlockEntity be){
         be.selectCraftingSample();
         if(be.template.isEmpty()){be.status=2;return false;}
@@ -188,11 +202,10 @@ public final class IndustryProcessing {
         reserve(be,"craft:"+be.template,outputs.get(),40,4000);return true;
     }
     private static boolean startSmelting(IndustryBlockEntity be){
-        long bulk=MachineUpgrades.bulk(be),lanes=4+2*bulk;
+        int extraLanes=MachineUpgrades.bulkLanes(be),lanes=4+extraLanes;
         int duration=200;
-        long costPer=40000L*(100+5L*bulk)/100;
-        List<ItemStack>out=new ArrayList<>();int batch=be.kind().equals("bio_reactor")?16:1;
-            int[]used=new int[9];int count=0;float experience=0;
+        List<ItemStack>out=new ArrayList<>();
+        int[]used=new int[9];int count=0;float experience=0;
         for(int i=0;i<9&&count<lanes;i++){
             ItemStack s=be.stock.get(i);if(s.isEmpty())continue;
             var r=be.getLevel().getRecipeManager().getRecipeFor(RecipeType.SMELTING,new SingleRecipeInput(s),be.getLevel());if(r.isEmpty())continue;
@@ -203,6 +216,8 @@ public final class IndustryProcessing {
         }
         if(count==0){be.status=2;return false;}
         if(be.getPower()==0&&be.fuelHeat==0&&!PreparationBlockEntity.isFuel(be.stock.get(13))){be.status=4;return false;}
+        int penalty=count<=4||extraLanes==0?0:MachineUpgrades.bulkPenaltyPercent(be)*(count-4)/extraLanes;
+        long costPer=40000L*(100+penalty)/100;
         // More than four lanes can merge into the same result stack.
         List<ItemStack>merged=new ArrayList<>();for(ItemStack s:out){ItemStack found=merged.stream().filter(a->ItemStack.isSameItemSameComponents(a,s)&&a.getCount()+s.getCount()<=a.getMaxStackSize()).findFirst().orElse(null);if(found==null)merged.add(s.copy());else found.grow(s.getCount());}
         if(merged.size()>4){be.status=5;return false;}

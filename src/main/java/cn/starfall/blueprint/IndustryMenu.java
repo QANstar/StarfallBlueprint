@@ -19,16 +19,17 @@ public final class IndustryMenu extends AbstractContainerMenu {
     private final int[] upgradeIndices=new int[UPGRADE_PAGE_SIZE];
     private final SimpleContainer clientUpgrades=new SimpleContainer(UPGRADE_PAGE_SIZE);
     private Container upgradeView;
-    public int upgradePage(){return upgradePage.get();}
-    public int upgradePages(){return (Math.max(1,upgradeSlotCount.get())-1)/UPGRADE_PAGE_SIZE+1;}
-    private boolean upgradeVisible(int local){return MachineUpgrades.supports(kind())&&upgradePage()*UPGRADE_PAGE_SIZE+local<upgradeSlotCount.get();}
+    public int upgradePage(){return 0;}
+    public int upgradePages(){return 1;}
+    private boolean upgradeVisible(int local){return MachineUpgrades.supports(kind())&&local>=0&&local<MachineUpgradeInventory.SLOTS;}
     private void refreshUpgradeView(){
         if(server==null)return;
         energyCapacity.set(server.capacity());fluidCapacity.set(server.fluidCapacity());
-        List<Integer> entries=server.upgrades.displayedSlots();upgradeSlotCount.set(entries.size());
-        upgradePage.set(Math.clamp(upgradePage.get(),0,upgradePages()-1));
+        upgradeSlotCount.set(MachineUpgrades.supports(kind())?MachineUpgradeInventory.SLOTS:0);
+        upgradePage.set(0);
         Arrays.fill(upgradeIndices,-1);
-        for(int i=0;i<UPGRADE_PAGE_SIZE;i++){int entry=upgradePage()*UPGRADE_PAGE_SIZE+i;if(entry<entries.size())upgradeIndices[i]=entries.get(entry);}
+        List<Integer> entries=server.upgrades.displayedSlots();
+        for(int i=0;i<UPGRADE_PAGE_SIZE&&i<entries.size();i++)upgradeIndices[i]=entries.get(i);
     }
     // Container properties are signed 16-bit on the wire; page/count need both halves.
     private void addIntData(DataSlot value){
@@ -79,8 +80,8 @@ public final class IndustryMenu extends AbstractContainerMenu {
             public int getMaxStackSize(){return getItem().isEmpty()?64:MachineUpgrades.maxStack(getItem());}
             public int getMaxStackSize(ItemStack stack){return MachineUpgrades.maxStack(stack);}
         });
-        upgradeSlotCount.set(1);Arrays.fill(upgradeIndices,-1);
-        if(server==null){int used=0;for(int i=0;i<27;i++)if(MachineUpgrades.isSlot(kind(),i)&&!container.getItem(i).isEmpty()){clientUpgrades.setItem(used++,container.getItem(i).copy());}upgradeSlotCount.set(used+1);}
+        upgradeSlotCount.set(MachineUpgradeInventory.SLOTS);Arrays.fill(upgradeIndices,-1);
+        if(server==null){int used=0;for(int i=0;i<27&&used<UPGRADE_PAGE_SIZE;i++)if(MachineUpgrades.isSlot(kind(),i)&&!container.getItem(i).isEmpty()){clientUpgrades.setItem(used++,container.getItem(i).copy());}}
         upgradeView=server==null?clientUpgrades:new Container(){
             public int getContainerSize(){return UPGRADE_PAGE_SIZE;}
             public boolean isEmpty(){for(int i=0;i<UPGRADE_PAGE_SIZE;i++)if(!getItem(i).isEmpty())return false;return true;}
@@ -95,10 +96,10 @@ public final class IndustryMenu extends AbstractContainerMenu {
         refreshUpgradeView();
         for(int i=0;i<UPGRADE_PAGE_SIZE;i++){final int local=i;addSlot(new Slot(upgradeView,i,-60+i%2*24,40+i/2*24){
             public boolean isActive(){return upgradeVisible(local);}
-            public boolean mayPlace(ItemStack stack){return isActive()&&canUpgrade(stack);}
+            public boolean mayPlace(ItemStack stack){return isActive()&&getItem().isEmpty()&&canUpgrade(stack);}
             public boolean mayPickup(Player player){return isActive()&&upgradesIdle()&&(server==null||MachineUpgrades.canRemove(server,getItem()));}
-            public int getMaxStackSize(){return getItem().isEmpty()?64:MachineUpgrades.maxStack(getItem());}
-            public int getMaxStackSize(ItemStack stack){return Math.min(stack.getMaxStackSize(),MachineUpgrades.maxStack(stack));}
+            public int getMaxStackSize(){return 1;}
+            public int getMaxStackSize(ItemStack stack){return 1;}
         });}
         for(int i=0;i<data.getCount();i++){final int index=i;var value=new DataSlot(){public int get(){return data.get(index);}public void set(int v){data.set(index,v);}};if(i==2||i==3||i>=9&&i<=11)addIntData(value);else addDataSlot(value);}
         addDataSlot(craftingPage);addIntData(upgradePage);addIntData(upgradeSlotCount);addIntData(energyCapacity);addIntData(fluidCapacity);

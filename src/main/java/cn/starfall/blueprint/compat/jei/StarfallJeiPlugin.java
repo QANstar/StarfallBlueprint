@@ -118,7 +118,7 @@ public final class StarfallJeiPlugin implements IModPlugin {
             for (var tool : definition.getAsJsonArray("tools")) inputs.add(Slot.item(CatalogueContent.stack(tool.getAsString(), 1), CATALYST));
             if (definition.has("resonance_base")) inputs.add(Slot.item(CatalogueContent.stack(string(definition, "resonance_base"), 4), CATALYST));
             String notes = string(definition, "name") + "\n" + string(definition, "quality") + "\n" + string(definition, "note");
-            if (key.equals("quarry")) notes += "\n四块同种基底保留；进阶矿物需安装广谱共振组件。时运／精准采集组件会改变产出。";
+            if (key.equals("quarry")) notes += "\n四块同种基底保留，2×2 外壳任意面可接电与导出产物；进阶矿物需装广谱共振，可装附魔时运/精准采集的共振采集模块。";
             List<Slot> outputs = jsonSlots(definition.getAsJsonArray("outputs"), true);
             if (recipeId.equals("BIO-R01") || recipeId.equals("BIO-R03")) {
                 notes += "\n可改用同种小麦、胡萝卜或马铃薯 × " + (recipeId.equals("BIO-R01") ? 4 : 64) + "，不可混用。";

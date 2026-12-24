@@ -228,10 +228,7 @@
         "DX-B01",
         "DX-B02",
         "DX-B03",
-        "SV-FT01",
-        "SV-FT02",
-        "SV-FT03",
-        "SV-SI01"
+        "SV-MM01"
       ],
       "primary_recipe": "",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。"
@@ -885,7 +882,6 @@
         "AG-M01",
         "SV-ES02",
         "SV-CP02",
-        "SV-FT01",
         "RS-B19",
         "RS-B20",
         "RS-B21",
@@ -921,8 +917,7 @@
           "g07",
           "plant_cultivator",
           "energy_saving_2",
-          "capacity_2",
-          "fortune_1"
+          "capacity_2"
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA4klEQVR4nGNgIAC4DWz+E1KDV/Pt/1//k2UIN1SzzPrl/5Pf3sJpCBM+QzrePQXTa4tnkmf7bagLCLkCDkAKkJ0OokEaBRKKcRrChKz5wvmdKE5HB9i8woSs2XHDJoaIvfMYVjgngSVBfGTw+8JJBpA6ZFcwEWMLCLxvnMqAbAnMECZkp7vbGYNpkAKQBlwA2RImbH5GdwXM6eiWgCxngmlA9y86wGUJ09cLRxhBNnzZeAZDE7IYLktYQATIEG4Ghv9riyHORReDeeMLiAH1AlaALaUhi4HYoEQFS3B4/UysJQBf863N6Gm51AAAAABJRU5ErkJggg=="
@@ -953,8 +948,7 @@
         "QM-U01",
         "DX-M01",
         "DX-C01",
-        "SV-FT02",
-        "SV-SI01",
+        "SV-MM01",
         "RS-B25",
         "RS-B26",
         "RS-B27",
@@ -977,8 +971,7 @@
           "resonance_upgrade",
           "phase_extractor",
           "phase_matrix_frame",
-          "fortune_2",
-          "silk_touch"
+          "mining_module"
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAuElEQVR4nGNgwAO4DWz+M5ALuA1s/ie/vfWfLEO4DWz+3/7/FWwAyYZwQzXLrF8O1gyjcRnChK75wvmdDI4bNqEo2nnoLEPE3nlYw4QJn+YKIWmChjDh0uxuZ4xC4zKECZ+zkWlkcVYDc7ghjDAXgAR5/E0YCIEvG88w/L5wkuHrhSNgvSwgAsThZmD4/4WBAa8h6JrhBhBjCDbNKAbgMwSXZgwDGLAYgk8zVgPQDcGnmSCgKDcSCwBDeZ89kQasRQAAAABJRU5ErkJggg=="
@@ -1720,10 +1713,7 @@
         "SV-IN02",
         "SV-FC01",
         "SV-FC02",
-        "SV-FT01",
-        "SV-FT02",
-        "SV-FT03",
-        "SV-SI01",
+        "SV-MM01",
         "SV-AS01",
         "BEST-M01"
       ],
@@ -1768,10 +1758,7 @@
           "intake_2",
           "fluid_capacity_1",
           "fluid_capacity_2",
-          "fortune_1",
-          "fortune_2",
-          "fortune_3",
-          "silk_touch",
+          "mining_module",
           "auto_smelt",
           "best_workbench"
         ]
@@ -2112,7 +2099,6 @@
         "DX-B03",
         "SV-EF01",
         "SV-IN02",
-        "SV-FT03",
         "SV-AS01",
         "RS-B25",
         "RS-B26",
@@ -2139,7 +2125,6 @@
           "phase_matrix_borate",
           "efficiency_1",
           "intake_2",
-          "fortune_3",
           "auto_smelt",
           "copper",
           "common"
@@ -2313,9 +2298,7 @@
       "uses": [
         "CM-03",
         "SV-EF02",
-        "SV-EF02-UP",
-        "SV-FT03",
-        "SV-SI01"
+        "SV-EF02-UP"
       ],
       "primary_recipe": "PM-08",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -2325,9 +2308,7 @@
         "operation": "按CM-03配套封装；不提高标称容量或产生电量。",
         "targets": [
           "guide",
-          "efficiency_2",
-          "fortune_3",
-          "silk_touch"
+          "efficiency_2"
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA1klEQVR4nGNgoAUIUrX6T5Hm//8//CfLkCCo5rczFP//vx1ElCFMuCRWVZ7DagFB2/+D8O2g/ytDFFBcgctrTCim3EnC6gqQprW3tjG8m2nIsHabBIpLmNA1gBThA+heY4Ix1t0+xrjyohTDnj2Y3gTZDgJCzhDDkV3BgqwQZAgDg9V/hspzDCDDULymMg/NFVKYXgiC+hWkGWQYxED8XmNBd+qqUAO46SiuYnjGEOaMJ3CCYNEIjUL06ALxYeLIcnAXQJ2LM6HAXALzFk5XYLOdJECqZgALu5eIQjv0ugAAAABJRU5ErkJggg=="
@@ -2407,8 +2388,7 @@
         "SV-CP01",
         "SV-FC01",
         "SV-FC02",
-        "SV-FT01",
-        "SV-SI01",
+        "SV-MM01",
         "EN-HV02",
         "FL-S02",
         "FL-S03",
@@ -2448,8 +2428,7 @@
           "capacity_1",
           "fluid_capacity_1",
           "fluid_capacity_2",
-          "fortune_1",
-          "silk_touch"
+          "mining_module"
         ]
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA8klEQVR4nGNgwAMkTB3+45PHq1HC1OH/4mvrwDQ+gxix2di9MA9DYWn8JDj7xekDcH2MhDRiAzDDQAYxgjRfPjUPLLDj+gWiDPDQNADTumZJDCwwjev3XWGYmR2D1yCYxvSpSxgeXHgIZrPAJNfl1IG8A/YKukHYNMIACzIHagjIgP8gxTCD3FNbcXqHBV3g9f97/0UZlcAGrcupYwia0oQ3LTDh0kwsYELmkKoZ7oX+vq0MRinJ/xUM5FHCgigDXkBSFYo/YYbhMujZxbtgGpyQkCVgKVJKXxkuBjIIFnXIGmHyOJ0KMgxmEDaNRANCWRoADSRyJNCmh7AAAAAASUVORK5CYII="
@@ -4550,8 +4529,7 @@
         "SV-ES02",
         "SV-CP02",
         "SV-IN02",
-        "SV-FT01",
-        "SV-FT02"
+        "SV-MM01"
       ],
       "primary_recipe": ""
     },
@@ -4577,7 +4555,6 @@
         "DX-B01",
         "DX-B02",
         "DX-B03",
-        "SV-FT03",
         "SV-AS01"
       ],
       "primary_recipe": "CR-R04"
@@ -5769,10 +5746,7 @@
           "capacity_2",
           "intake_1",
           "intake_2",
-          "fortune_1",
-          "fortune_2",
-          "fortune_3",
-          "silk_touch",
+          "mining_module",
           "auto_smelt",
           "resonance_upgrade"
         ],
@@ -9516,15 +9490,15 @@
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABNElEQVR4nGNgoBAwwhhBqlb/SdG47vYxsF5GmOa1t7YxMNxJYhC3voBX48ujBmA62OsF2BAWmOaLt94wuNleYNh1eBfDjr0ncBogbl3HcL3pP8PabYYMwV5W/1nAoneSwJpBINQzHK7YbvFJhkOx5igGFDU0MWjW1TFM3nOOgYFBioEJXRIZNFoxgw1BBqvnLkHhM+FyKrJGdEMIGmC3+CTY9vpjf+FifKGTiTeAFMCCTRAUcPVQZ1/YdApMf1qdS9iA1UgBhB76MDB32RQGN1s3VANWVZ5juN7EyFCmuwUsuD7KiyFw2TY4W1EE4VNkzWAD1oGTJCgZP2Ng0MXuz8ePb8HZk+3+gemVF6XAKRElLxz4xYPVAAe2LxhisLyAAv7fDoJnKGLYGGBliAJckhg2SB0ANCJ9jMT97foAAAAASUVORK5CYII="
     },
-    "fortune_1": {
-      "id": "fortune_1",
-      "name": "富矿采集Ⅰ",
+    "mining_module": {
+      "id": "mining_module",
+      "name": "共振采集模块",
       "unit": "件",
       "icon": "module",
-      "note": "使用时运1级规则，所有已装时运只取最高等级，不叠加等级。 仅地脉共振仪接受，每格1件；与精准采集互斥，可与炽热熔炼组合，先采集后熔炼。",
+      "note": "支持在附魔台和铁砧附魔时运（等级不设上限，按等级增产）或精准采集。每台地脉共振仪限装 1 件；附魔精准采集时与炽热熔炼互斥，附魔时运时可配合炽热熔炼。",
       "external": false,
       "mass": null,
-      "implementation": "NeoForge服务端已实现；2026-10-28定向升级验收通过",
+      "implementation": "NeoForge服务端已实现",
       "implementation_status": "server_verified",
       "upgrade_module": true,
       "upgrade_targets": [
@@ -9532,164 +9506,33 @@
       ],
       "upgrade_stack_limit": 1,
       "upgrade_effect_stacks": false,
-      "upgrade_conflicts": [
-        "silk_touch"
-      ],
-      "upgrade_aggregation": "highest_level",
-      "fortune_level": 1,
+      "upgrade_conflicts": [],
+      "upgrade_aggregation": "enchantment",
       "catalogue": true,
       "category": "机器与设施",
       "subcategory": "采矿升级",
       "recipes": [
-        "SV-FT01"
-      ],
-      "uses": [
-        "SV-FT02"
-      ],
-      "primary_recipe": "SV-FT01",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "提高地脉共振仪适用矿物的采集掉落",
-        "benefit": "使用时运1级规则，所有已装时运只取最高等级，不叠加等级。",
-        "operation": "仅地脉共振仪接受，每格1件；与精准采集互斥，可与炽热熔炼组合，先采集后熔炼。",
-        "targets": [
-          "quarry",
-          "fortune_2"
-        ]
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABOUlEQVR4nGNgoBAwwhgqqkb/SdF45/Y5sF5GmObbtw4yXL71hMHF1huvxj2Ht4LpIJ9osCEsMM0Xb71kcLP1Zth1eBfDjr0ncBoAsqCmvZ1h3ZalIEP+s4AEQTaDNINAqGc4XPHRuxUMm+6vZeh0uQ0XK2poYmiprGQ47hUC5jMhmw6ShIHyPapg2k8xGM4GgdVzl6C4iAmbM0EaQBpBtoMwzDXYAAs2weUnPjMwMEA0wkDk8gVYDWDCJvio5gXUEISBIDGiXQA3pAXMxKkZwwWr0QIIpBFd89xlUzBd0N4+Hxy3XI7rGRgYBBiqw24wyPyXwGqjm60bqgF3IEkSnIydHRESjx/fwmqAMzT+Tx/dA06JKHnhM/8/uELej1jDFw5geQEF/L8dBM9QxLAxwMoQBbgkMWyQOgDwlo3HzJFcXQAAAABJRU5ErkJggg=="
-    },
-    "fortune_2": {
-      "id": "fortune_2",
-      "name": "富矿采集Ⅱ",
-      "unit": "件",
-      "icon": "module",
-      "note": "使用时运2级规则，所有已装时运只取最高等级，不叠加等级。 仅地脉共振仪接受，每格1件；与精准采集互斥，可与炽热熔炼组合，先采集后熔炼。",
-      "external": false,
-      "mass": null,
-      "implementation": "NeoForge服务端已实现；2026-10-28定向升级验收通过",
-      "implementation_status": "server_verified",
-      "upgrade_module": true,
-      "upgrade_targets": [
-        "quarry"
-      ],
-      "upgrade_stack_limit": 1,
-      "upgrade_effect_stacks": false,
-      "upgrade_conflicts": [
-        "silk_touch"
-      ],
-      "upgrade_aggregation": "highest_level",
-      "fortune_level": 2,
-      "catalogue": true,
-      "category": "机器与设施",
-      "subcategory": "采矿升级",
-      "recipes": [
-        "SV-FT02"
-      ],
-      "uses": [
-        "SV-FT03"
-      ],
-      "primary_recipe": "SV-FT02",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "提高地脉共振仪适用矿物的采集掉落",
-        "benefit": "使用时运2级规则，所有已装时运只取最高等级，不叠加等级。",
-        "operation": "仅地脉共振仪接受，每格1件；与精准采集互斥，可与炽热熔炼组合，先采集后熔炼。",
-        "targets": [
-          "quarry",
-          "fortune_3"
-        ]
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABTUlEQVR4nGNgoBAwwhhBqlb/SdG47vYxsF5GmOa1t7YxMNxJYhC3voBX48ujBmA62OsF2BAWmOaLt94wuNleYNh1eBfDjr0ncBogbl3HcL3pP8PabYYMwV5W/1nAoneSwJpBINQzHK746N0Khk331zJ0utyGixU1NDFo1tUxTN5zjoGBQYqBCdl0kCQMlO9RBdN+isFwNgisnrsExUVM2JwJ0gDSCLIdhGGuwQZYsAkuP/GZgYEBohEGIpcvwGoAEzbBRzUvoIYgDASJEe0CuCEtYCZOzRguWI0WQCCN6JrnLpuC6YJVlecYrjcxMqx3E2BgYBBgqA67wdC6SgOsAMSW+S8B1+Bm64ZqwDpwkgQl42cMDKhycPD48S04e7LdPzC98qIUOCWi5IWj/N+wGmD9kQtDDJYXUMD/20HwDEUMGwOsDFGASxLDBqkDAPUekQdpqeZCAAAAAElFTkSuQmCC"
-    },
-    "fortune_3": {
-      "id": "fortune_3",
-      "name": "富矿采集Ⅲ",
-      "unit": "件",
-      "icon": "module",
-      "note": "使用时运3级规则，所有已装时运只取最高等级，不叠加等级。 仅地脉共振仪接受，每格1件；与精准采集互斥，可与炽热熔炼组合，先采集后熔炼。",
-      "external": false,
-      "mass": null,
-      "implementation": "NeoForge服务端已实现；2026-10-28定向升级验收通过",
-      "implementation_status": "server_verified",
-      "upgrade_module": true,
-      "upgrade_targets": [
-        "quarry"
-      ],
-      "upgrade_stack_limit": 1,
-      "upgrade_effect_stacks": false,
-      "upgrade_conflicts": [
-        "silk_touch"
-      ],
-      "upgrade_aggregation": "highest_level",
-      "fortune_level": 3,
-      "catalogue": true,
-      "category": "机器与设施",
-      "subcategory": "采矿升级",
-      "recipes": [
-        "SV-FT03"
+        "SV-MM01"
       ],
       "uses": [],
-      "primary_recipe": "SV-FT03",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
+      "primary_recipe": "SV-MM01",
+      "acquisition": "通过工作台制造后，在附魔台或铁砧为其附魔时运或精准采集。",
       "purpose": {
-        "summary": "提高地脉共振仪适用矿物的采集掉落",
-        "benefit": "使用时运3级规则，所有已装时运只取最高等级，不叠加等级。",
-        "operation": "仅地脉共振仪接受，每格1件；与精准采集互斥，可与炽热熔炼组合，先采集后熔炼。",
+        "summary": "为地脉共振仪提供可附魔的时运或精准采集能力",
+        "benefit": "支持附魔台与铁砧附魔，时运等级不设上限并按等级增产，也可附魔精准采集保留矿石方块。",
+        "operation": "每台地脉共振仪限装 1 件；附魔精准采集时与炽热熔炼互斥，附魔时运时可配合炽热熔炼。",
         "targets": [
           "quarry"
         ]
       },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABMUlEQVR4nGNgoBAwwhh64t7/SdF46eVWsF5GmOaLF7Yw3FzDwGDXrIxX46Hau2A6rMUHbAgjTPPFT3cZ3GzdGHYd3sWwY+8JnAb0NdQx1JutYXB2NwQbwgISBNns1uwGVhDqGQ5XfPRuBcOm+2sZOl1uw8WKGpoYGhtCGM48KgTzmZBNB0nCQPkeVTDtpxgMZ4PA6rlLUFzEhM2ZIA0gjSDbQRjmGmyABZvg8hOfGRgYIBphIHL5AqwGMGETfFTzAmoIwkCQGNEugBvSAmbi1IzhgtVoAQTSiK557rIpmAZ0zp4CjtvM1QLgAPwk9BdMY2OD0goyYIEmSXAytsbpUATwloDE/9mXOyApESYBSpEvZZ8SNED8sTSYhuUFFPD/dhA8QxHDxgArQxTgksSwQeoAT+yR4byljbgAAAAASUVORK5CYII="
-    },
-    "silk_touch": {
-      "id": "silk_touch",
-      "name": "精准采集",
-      "unit": "件",
-      "icon": "module",
-      "note": "按目标的精准采集规则产出；保留基底，不挖世界。 仅地脉共振仪接受，每格1件；与富矿采集、炽热熔炼互斥，重复安装不叠加。",
-      "external": false,
-      "mass": null,
-      "implementation": "NeoForge服务端已实现；2026-10-28定向升级验收通过",
-      "implementation_status": "server_verified",
-      "upgrade_module": true,
-      "upgrade_targets": [
-        "quarry"
-      ],
-      "upgrade_stack_limit": 1,
-      "upgrade_effect_stacks": false,
-      "upgrade_conflicts": [
-        "fortune_1",
-        "fortune_2",
-        "fortune_3",
-        "auto_smelt"
-      ],
-      "upgrade_aggregation": "presence",
-      "catalogue": true,
-      "category": "机器与设施",
-      "subcategory": "采矿升级",
-      "recipes": [
-        "SV-SI01"
-      ],
-      "uses": [],
-      "primary_recipe": "SV-SI01",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
-      "purpose": {
-        "summary": "使地脉共振仪保留适用目标的方块掉落",
-        "benefit": "按目标的精准采集规则产出；保留基底，不挖世界。",
-        "operation": "仅地脉共振仪接受，每格1件；与富矿采集、炽热熔炼互斥，重复安装不叠加。",
-        "targets": [
-          "quarry"
-        ]
-      },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA+0lEQVR4nGNgoBAwwhhiYkr/SdH46tU9sF4mmOZdh3cxFDU0EdQIUgPCMAsZYZpBwM3WjQHE3rH3BE4D+hrqGGzc/BjMrEzAbAaQAR3TlvwH0SCsqmSMgY+u//b/7/f/YDZMrbGxB5hmQnceOljQe5jBwoOT4cSO72D+6rlLUOSZ8PkXXTM2wESM5iOnjpFmwAI0m23MrBgSim2xGsCCTRCkeAHDYTgbH2BB5sACCOQCXBrnLpsCjm4YYARFhaysGoO8pgbDkV2bGEBsfODx41tgGqQOxGYEcWCGICvABZDVgZIzxXkBBfy/HQQ3hBg2BlgZogCXJIYNUgcAKTWMG1qQImIAAAAASUVORK5CYII="
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAADKSURBVDhPY2CAAjExpf+kYJg+uOYLN+/8FxKQAeMVDf+xYph8x7QlCEOQNU/um/E/JiyNIEYxBETANAuB2ERgmCEoBoAFxZT+72r7D6bv/P8PxjEvHoAxsgGqSsa4DcCmWWvGJrjBBA0AaUDWDNIIMgDZELwGwAyB2QyjQZgoF8AwLs1EGwAzBFkzXi+ABdEMwIUxDDA29gALoCvEiQVkwHrABsBSI9wQIjCKZuT8QApG0QwCQapW///fDvoPoolho+sHG0AKhukDADpGmz93vrlSAAAAAElFTkSuQmCC"
     },
     "auto_smelt": {
       "id": "auto_smelt",
       "name": "炽热熔炼",
       "unit": "件",
       "icon": "module",
-      "note": "先按时运或普通掉落结算，再应用实际熔炉配方；无配方的产物保持原样。 仅地脉共振仪接受，每格1件；每实际熔炼件先加100XH基础预算，再受通用耗能修正，与精准采集互斥。",
+      "note": "先按共振采集模块时运或普通掉落结算，再应用实际熔炉配方；无配方的产物保持原样。仅地脉共振仪接受，每机限 1 件；每实际熔炼件先加 100 XH 基础预算，再受通用耗能修正；与精准采集互斥。",
       "external": false,
       "mass": null,
       "implementation": "NeoForge服务端已实现；2026-10-28定向升级验收通过",
@@ -9700,9 +9543,7 @@
       ],
       "upgrade_stack_limit": 1,
       "upgrade_effect_stacks": false,
-      "upgrade_conflicts": [
-        "silk_touch"
-      ],
+      "upgrade_conflicts": [],
       "upgrade_aggregation": "presence",
       "extra_base_energy_per_smelted_item": 100,
       "catalogue": true,
@@ -26000,255 +25841,8 @@
       "automatic": true
     },
     {
-      "id": "SV-FT01",
-      "name": "富矿采集Ⅰ合成",
-      "station": "workbench",
-      "unlock": "PUB-03、PUB-05；首批陨相与普通机电材料",
-      "inputs": [
-        {
-          "item": "diamond",
-          "qty": 1
-        },
-        {
-          "item": "common",
-          "qty": 2
-        },
-        {
-          "item": "gold_ingot",
-          "qty": 1
-        },
-        {
-          "item": "board",
-          "qty": 1
-        },
-        {
-          "item": "boroglass",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "item": "fortune_1",
-          "qty": 1
-        }
-      ],
-      "kind": "部件",
-      "seconds": 0,
-      "energy": 0,
-      "tools": [],
-      "note": "使用时运1级规则，所有已装时运只取最高等级，不叠加等级。 仅地脉共振仪接受，每格1件；与精准采集互斥，可与炽热熔炼组合，先采集后熔炼。",
-      "quality": "",
-      "inherited": false,
-      "balance": false,
-      "progression_stage": "P2：陨相机电升级",
-      "craft": {
-        "mode": "无序九宫格",
-        "cells": [
-          {
-            "item": "diamond",
-            "qty": 1
-          },
-          {
-            "item": "common",
-            "qty": 1
-          },
-          {
-            "item": "common",
-            "qty": 1
-          },
-          {
-            "item": "gold_ingot",
-            "qty": 1
-          },
-          {
-            "item": "board",
-            "qty": 1
-          },
-          {
-            "item": "boroglass",
-            "qty": 1
-          },
-          null,
-          null,
-          null
-        ],
-        "tools": [],
-        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
-      },
-      "automatic": true
-    },
-    {
-      "id": "SV-FT02",
-      "name": "富矿采集Ⅱ合成",
-      "station": "workbench",
-      "unlock": "PUB-03、PUB-05；已有精制与导相材料",
-      "inputs": [
-        {
-          "item": "fortune_1",
-          "qty": 1
-        },
-        {
-          "item": "diamond",
-          "qty": 2
-        },
-        {
-          "item": "refined",
-          "qty": 2
-        },
-        {
-          "item": "board",
-          "qty": 1
-        },
-        {
-          "item": "gold_ingot",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "item": "fortune_2",
-          "qty": 1
-        }
-      ],
-      "kind": "部件",
-      "seconds": 0,
-      "energy": 0,
-      "tools": [],
-      "note": "使用时运2级规则，所有已装时运只取最高等级，不叠加等级。 仅地脉共振仪接受，每格1件；与精准采集互斥，可与炽热熔炼组合，先采集后熔炼。",
-      "quality": "",
-      "inherited": false,
-      "balance": false,
-      "progression_stage": "P3：精制导相升级",
-      "craft": {
-        "mode": "无序九宫格",
-        "cells": [
-          {
-            "item": "fortune_1",
-            "qty": 1
-          },
-          {
-            "item": "diamond",
-            "qty": 1
-          },
-          {
-            "item": "diamond",
-            "qty": 1
-          },
-          {
-            "item": "refined",
-            "qty": 1
-          },
-          {
-            "item": "refined",
-            "qty": 1
-          },
-          {
-            "item": "board",
-            "qty": 1
-          },
-          {
-            "item": "gold_ingot",
-            "qty": 1
-          },
-          null,
-          null
-        ],
-        "tools": [],
-        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
-      },
-      "automatic": true
-    },
-    {
-      "id": "SV-FT03",
-      "name": "富矿采集Ⅲ合成",
-      "station": "workbench",
-      "unlock": "PUB-03、PUB-05；已有精制与导相材料",
-      "inputs": [
-        {
-          "item": "fortune_2",
-          "qty": 1
-        },
-        {
-          "item": "diamond",
-          "qty": 2
-        },
-        {
-          "item": "directed",
-          "qty": 2
-        },
-        {
-          "item": "conductor",
-          "qty": 1
-        },
-        {
-          "item": "board",
-          "qty": 1
-        },
-        {
-          "item": "blaze_powder",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "item": "fortune_3",
-          "qty": 1
-        }
-      ],
-      "kind": "部件",
-      "seconds": 0,
-      "energy": 0,
-      "tools": [],
-      "note": "使用时运3级规则，所有已装时运只取最高等级，不叠加等级。 仅地脉共振仪接受，每格1件；与精准采集互斥，可与炽热熔炼组合，先采集后熔炼。",
-      "quality": "",
-      "inherited": false,
-      "balance": false,
-      "progression_stage": "P3：精制导相升级",
-      "craft": {
-        "mode": "无序九宫格",
-        "cells": [
-          {
-            "item": "fortune_2",
-            "qty": 1
-          },
-          {
-            "item": "diamond",
-            "qty": 1
-          },
-          {
-            "item": "diamond",
-            "qty": 1
-          },
-          {
-            "item": "directed",
-            "qty": 1
-          },
-          {
-            "item": "directed",
-            "qty": 1
-          },
-          {
-            "item": "conductor",
-            "qty": 1
-          },
-          {
-            "item": "board",
-            "qty": 1
-          },
-          {
-            "item": "blaze_powder",
-            "qty": 1
-          },
-          null
-        ],
-        "tools": [],
-        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
-      },
-      "automatic": true
-    },
-    {
-      "id": "SV-SI01",
-      "name": "精准采集合成",
+      "id": "SV-MM01",
+      "name": "共振采集模块合成",
       "station": "workbench",
       "unlock": "PUB-03、PUB-05；已有精制与导相材料",
       "inputs": [
@@ -26261,7 +25855,7 @@
           "qty": 2
         },
         {
-          "item": "directed",
+          "item": "gold_ingot",
           "qty": 1
         },
         {
@@ -26275,7 +25869,7 @@
       ],
       "outputs": [
         {
-          "item": "silk_touch",
+          "item": "mining_module",
           "qty": 1
         }
       ],
@@ -26283,7 +25877,7 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "按目标的精准采集规则产出；保留基底，不挖世界。 仅地脉共振仪接受，每格1件；与富矿采集、炽热熔炼互斥，重复安装不叠加。",
+      "note": "支持附魔台与铁砧附魔时运（等级不设上限）或精准采集。每台地脉共振仪限装 1 件；精准采集与炽热熔炼互斥，时运可与炽热熔炼组合。",
       "quality": "",
       "inherited": false,
       "balance": false,
@@ -26308,7 +25902,7 @@
             "qty": 1
           },
           {
-            "item": "directed",
+            "item": "gold_ingot",
             "qty": 1
           },
           {
@@ -27502,10 +27096,7 @@
     "intake_2",
     "fluid_capacity_1",
     "fluid_capacity_2",
-    "fortune_1",
-    "fortune_2",
-    "fortune_3",
-    "silk_touch",
+    "mining_module",
     "auto_smelt",
     "best_mech_cruise_wheels",
     "best_mech_generator_core",

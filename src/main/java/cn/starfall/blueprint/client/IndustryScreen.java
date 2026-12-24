@@ -22,7 +22,6 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
     private static final Set<String> FLUID_MACHINES = Set.of(
             "phase_extractor", "prep", "refiner", "bio_processor", "bio_reactor", "industrial_pump", "pump", "dew", "g05", "plant_cultivator");
     private final List<Button> craftingButtons = new ArrayList<>();
-    private Button previousUpgradePage, nextUpgradePage;
     private int previewIndex = Integer.MIN_VALUE, previewChoiceCount;
     private Level previewLevel;
     private RecipeHolder<?> previewRecipe;
@@ -44,8 +43,6 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
         addCraftingButton("›", 1, 150, 22, "下一个配方");
         addCraftingButton("‹", 16, 132, 116, "上一页原料库存");
         addCraftingButton("›", 17, 150, 116, "下一页原料库存");
-        previousUpgradePage = addUpgradePageButton("‹", 18, -64, "上一页升级模块");
-        nextUpgradePage = addUpgradePageButton("›", 19, -24, "下一页升级模块");
         updateButtons();
     }
 
@@ -54,13 +51,6 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
                 new StarfallButton(leftPos + x, topPos + y, 18, 16, Component.literal(label),
                         b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id))
                         .accent(TEAL).hint(Component.literal(tip))));
-    }
-
-    private Button addUpgradePageButton(String label, int id, int x, String tip) {
-        return addRenderableWidget(
-                new StarfallButton(leftPos + x, topPos + 122, 12, 14, Component.literal(label),
-                        b -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id))
-                        .accent(TEAL).hint(Component.literal(tip)));
     }
 
     private void updateButtons() {
@@ -81,13 +71,6 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
         for (int i = 0; i < 2; i++)
             craftingButtons.get(i).setTooltip(Tooltip.create(Component.literal(
                     crafting ? "切换该样品的其他工作台配方" : stonecutting ? "切换该成品的其他切石配方" : "切换加工配方")));
-        previousUpgradePage.setX(leftPos - 64);
-        nextUpgradePage.setX(leftPos - 24);
-        boolean pagedUpgrades = sidebar > 0 && menu.upgradePages() > 1;
-        previousUpgradePage.visible = pagedUpgrades;
-        nextUpgradePage.visible = pagedUpgrades;
-        previousUpgradePage.active = menu.upgradePage() > 0;
-        nextUpgradePage.active = menu.upgradePage() + 1 < menu.upgradePages();
     }
 
     private void refreshPreview() {
@@ -183,10 +166,7 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
         subframe(g, font, x, y, 60, 144, "升级", TEAL);
         // Clean compact '?' help marker in upgrade sidebar header
         g.drawString(font, "?", x + 50, y + 5, MUTED, false);
-        if (menu.upgradePages() > 1) {
-            String page = (menu.upgradePage() + 1) + "/" + menu.upgradePages();
-            text(g, page, -38 - font.width(page) / 2, 125, TEAL);
-        }
+        text(g, "6 格 · 单件", -61, 127, MUTED);
     }
 
     private void drawHelpBadge(GuiGraphics g, int x, int y, int mx, int my) {
@@ -436,40 +416,52 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
                 lines.add(Component.literal("输送量包含充放电，不是发电机总产量"));
                 lines.add(Component.literal("电源送出 − 负载接收 = 储能净流入"));
             }
-            case "small_tank", "industrial_tank", "bulk_tank", "industrial_pump", "bio_reactor" -> lines.add(Component.translatable("grid.tip."+kind));
+            case "small_tank", "industrial_tank", "bulk_tank", "industrial_pump" -> lines.add(Component.translatable("grid.tip." + kind));
+            case "bio_reactor" -> {
+                lines.add(Component.translatable("grid.tip.bio_reactor"));
+                lines.add(Component.literal("端口：2×2×2 外壳任意面均可进料、进水、接电与抽出生辉液"));
+                lines.add(Component.literal("红石信号可停机"));
+            }
             case "autocrafter" -> {
                 lines.add(Component.literal("自动合成台 · 库存配料"));
-                lines.add(Component.literal("右上角放入成品样品，切换工作台配方"));
-                lines.add(Component.literal("支持 6 页原料库存，红石信号停机"));
+                lines.add(Component.literal("右上角放入成品样品，切换工作台配方；支持 6 页原料库存"));
+                lines.add(Component.literal("端口：任意面进出料与接电 · 红石信号停机"));
             }
             case "auto_stonecutter" -> {
                 lines.add(Component.literal("精裁切石机 · 样品可选"));
                 lines.add(Component.literal("未放样品时按来料自动选第一条配方"));
-                lines.add(Component.literal("任意面进出料 · 红石停机"));
+                lines.add(Component.literal("端口：任意面进出料与接电 · 红石信号停机"));
             }
             case "auto_brewer" -> {
                 lines.add(Component.literal("回流酿造釜 · 自动酿造"));
-                lines.add(Component.literal("药瓶每槽限 1 瓶（侧面投入），材料与烈焰粉顶部投入"));
-                lines.add(Component.literal("成品底部输出 · 红石信号停机"));
+                lines.add(Component.literal("药瓶每槽限 1 瓶，材料与烈焰粉自动匹配对应槽位"));
+                lines.add(Component.literal("端口：任意面进出料与接电 · 红石信号停机"));
             }
             case "auto_smith" -> {
-                lines.add(Component.literal("铭纹锻造台 · 按槽投入"));
-                lines.add(Component.literal("顶部模板 · 侧面装备 · 背面材料 · 底部成品"));
+                lines.add(Component.literal("铭纹锻造台 · 自动锻造"));
+                lines.add(Component.literal("自动按模板 / 装备 / 锻造材料匹配对应槽位"));
+                lines.add(Component.literal("端口：任意面进出料与接电 · 红石信号停机"));
             }
             case "plant_cultivator" -> {
                 lines.add(Component.literal("植物培养机 · 循环培养"));
-                lines.add(Component.literal("环境方块与植物样本保留不消耗"));
-                lines.add(Component.literal("可接入水管或放入水桶（返还空桶）"));
+                lines.add(Component.literal("环境方块与植物样本保留不消耗；可接水管或放水桶"));
+                lines.add(Component.literal("端口：任意面可接水、接电与导出产物 · 红石信号停机"));
             }
             case "quarry" -> {
-                lines.add(Component.literal("地脉共振仪 · 基底再生"));
-                lines.add(Component.literal("下方放置 4 块同种共振基底且前方留空"));
-                lines.add(Component.literal("基础支持石头 / 铜 / 铁；广谱升级开放全部 34 种"));
+                lines.add(Component.literal("地脉共振仪 · 2×2 基底再生"));
+                lines.add(Component.literal("下方放 4 块同种共振基底，前方 2 格留空；广谱共振开放全部 34 种"));
+                lines.add(Component.literal("端口：2×2 外壳任意面均可接电与导出产物（无物品输入，无需供水）"));
+                lines.add(Component.literal("红石信号可停机"));
+            }
+            case "crusher" -> {
+                lines.add(Component.literal("辊式破碎机 · 2×2 多方块"));
+                lines.add(Component.literal("端口：2×2 外壳任意面均可进出料与接电（无需供水）"));
+                lines.add(Component.literal("红石信号可停机"));
             }
             case "phase_extractor" -> {
                 lines.add(Component.literal("相核凝矿阵 · 2×2×2 多方块"));
-                lines.add(Component.literal("下层 4 格正下方放置 4 块同种专用基底"));
-                lines.add(Component.literal("每批 20 秒 · 500mB 水 · 80,000 XH"));
+                lines.add(Component.literal("下层 4 格正下方放置 4 块同种专用基底；每批 20 秒 · 500mB 水 · 80,000 XH"));
+                lines.add(Component.literal("端口：2×2×2 外壳任意面均可接水、接电与导出产物 · 红石信号停机"));
             }
             case "supply_crate", "item_extractor", "item_router" -> {
                 lines.add(Component.literal("物流筛选说明"));
@@ -477,7 +469,7 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
             }
             default -> {
                 lines.add(Component.literal("端口与控制说明"));
-                lines.add(Component.literal("普通加工机：任意面进出料和接水电"));
+                lines.add(Component.literal("普通加工机：任意面进出料与接水电（自动匹配对应槽位）"));
                 lines.add(Component.literal("输入红石信号可暂停运行"));
             }
         }
@@ -503,8 +495,8 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
             }
             if (MachineUpgrades.supports(menu.kind()) && rx >= -68 && rx < -8 && ry >= 0 && ry < 18) {
                 g.renderComponentTooltip(font, List.of(
-                        Component.literal("升级模块槽 · 停工时可取放"),
-                        Component.literal("放入后自动扩展空位，同类效果按数量叠加")), mx, my);
+                        Component.literal("升级模块槽 · 固定 6 格（每格 1 件，停工取放）"),
+                        Component.literal("数值类模块可叠槽，唯一功能模块每机限装 1 件")), mx, my);
                 return;
             }
             boolean inTelemetry = (rx >= 30 && rx < 170 && ry >= 116 && ry < 156)
@@ -537,9 +529,9 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
         if (menu.isUpgradeMenuSlot(i)) {
             if (hoveredSlot.hasItem()) return;
             var lines = new ArrayList<Component>();
-            lines.add(Component.literal("升级槽 · 停工可取放"));
+            lines.add(Component.literal("升级槽 · 固定 6 格（每格 1 件，停工取放）"));
             lines.add(Component.literal("通用：超频 / 节能 / 高效 / 扩容"));
-            if (menu.kind().equals("quarry")) lines.add(Component.literal("专属：广谱共振 / 富矿 / 精准 / 炽热熔炼"));
+            if (menu.kind().equals("quarry")) lines.add(Component.literal("专属：广谱共振 / 共振采集模块 / 炽热熔炼（各限 1 件）"));
             if (menu.kind().equals("auto_furnace")) lines.add(Component.literal("专属：并行冶炼"));
             g.renderComponentTooltip(font, lines, mx, my);
             return;
@@ -554,16 +546,16 @@ public final class IndustryScreen extends AbstractContainerScreen<IndustryMenu> 
         else if (i == IndustryMenu.BATTERY_MENU_SLOT) label = menu.kind().equals("supply_crate") ? "补给箱库存" : "小型电池槽";
         else if (i > IndustryMenu.BATTERY_MENU_SLOT && i < IndustryMenu.PREPARATION_UPGRADE_MENU_SLOT) label = "补给箱库存";
         else if (!hoveredSlot.hasItem() && i < 27 && menu.kind().equals("auto_brewer"))
-            label = i < 3 ? "药瓶槽 " + (i + 1) + "（侧面投入）" : i == 3 ? "酿造材料（顶部投入）" : i == 4 ? "烈焰粉（顶部投入）" : i >= 9 && i <= 12 ? "酿造成品（底部取出）" : "";
+            label = i < 3 ? "药瓶槽 " + (i + 1) + "（任意面进料，限 1 瓶）" : i == 3 ? "酿造材料（任意面进料）" : i == 4 ? "烈焰粉（任意面进料）" : i >= 9 && i <= 12 ? "酿造成品（任意面导出）" : "";
         else if (!hoveredSlot.hasItem() && i < 27 && menu.kind().equals("auto_smith"))
-            label = i == 0 ? "锻造模板（顶部投入）" : i == 1 ? "待锻造装备（侧面投入）" : i == 2 ? "锻造材料（背面投入）" : i >= 9 && i <= 12 ? "锻造成品（底部取出）" : "";
+            label = i == 0 ? "锻造模板（任意面进料）" : i == 1 ? "待锻造装备（任意面进料）" : i == 2 ? "锻造材料（任意面进料）" : i >= 9 && i <= 12 ? "锻造成品（任意面导出）" : "";
         else if (!hoveredSlot.hasItem() && i == 0 && menu.kind().equals("auto_stonecutter"))
-            label = "切石原料（顶部投入）";
+            label = "切石原料（任意面进料）";
         else if (!hoveredSlot.hasItem() && i < 27)
             label = menu.kind().equals("plant_cultivator")
                     ? (i == 0 ? "环境方块（保留）" : i == 1 ? "植物样本（保留）" : i == 2 ? "水桶（返还空桶）" : i < 13 ? "培养产物 / 空桶" : "小型电池槽")
                     : menu.kind().equals("supply_crate") ? "补给箱库存"
-                    : i < 9 ? "原料（顶部投入）" : i < 13 ? "成品（底部取出）" : i == 13 ? "燃料" : i < 16 ? "工序附件" : "小型电池槽";
+                    : i < 9 ? "原料（任意面进料）" : i < 13 ? "成品（任意面导出）" : i == 13 ? "燃料" : i < 16 ? "工序附件" : "小型电池槽";
         if (!label.isEmpty()) g.renderTooltip(font, Component.literal(label), mx, my);
     }
 }

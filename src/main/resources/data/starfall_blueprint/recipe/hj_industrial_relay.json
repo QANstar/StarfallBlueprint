@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "starfall_blueprint:hj_relay"
+    },
+    {
+      "item": "starfall_blueprint:hv_line"
+    },
+    {
+      "item": "starfall_blueprint:hv_line"
+    },
+    {
+      "item": "starfall_blueprint:hj_processor"
+    },
+    {
+      "item": "starfall_blueprint:hj_processor"
+    },
+    {
+      "item": "starfall_blueprint:hj_coil"
+    },
+    {
+      "item": "starfall_blueprint:hj_coil"
+    },
+    {
+      "item": "starfall_blueprint:boroglass"
+    },
+    {
+      "item": "starfall_blueprint:titan"
+    }
+  ],
+  "result": {
+    "id": "starfall_blueprint:hj_industrial_relay",
+    "count": 1
+  }
+}

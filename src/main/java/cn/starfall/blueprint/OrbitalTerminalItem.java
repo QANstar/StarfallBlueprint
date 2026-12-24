@@ -31,12 +31,12 @@ public final class OrbitalTerminalItem extends Item {
         if(c.getLevel().isClientSide)return InteractionResult.SUCCESS;if(!Haijia.knows(p,"power")||!c.getLevel().mayInteract(p,c.getClickedPos()))return InteractionResult.FAIL;
         var t=CatalogueEquipment.getData(c.getItemInHand());
         if(p.isShiftKeyDown()){
-            for(BlockPos pos:b.links)if(c.getLevel().hasChunkAt(pos)&&c.getLevel().getBlockEntity(pos) instanceof OrbitalBlockEntity target){target.links.remove(b.getBlockPos());target.setChanged();}
-            b.links.clear();b.setChanged();t.remove("RelayPos");CatalogueEquipment.setData(c.getItemInHand(),t);p.displayClientMessage(Haijia.text("relay.cleared"),true);return InteractionResult.CONSUME;
+            for(BlockPos pos:b.links)if(c.getLevel().hasChunkAt(pos)&&c.getLevel().getBlockEntity(pos) instanceof OrbitalBlockEntity target&&target.links.remove(b.getBlockPos())){target.receiver=false;target.setChanged();}
+            b.links.clear();b.receiver=false;b.setChanged();t.remove("RelayPos");CatalogueEquipment.setData(c.getItemInHand(),t);p.displayClientMessage(Haijia.text("relay.cleared"),true);return InteractionResult.CONSUME;
         }
         String dim=c.getLevel().dimension().location().toString();
-        if(t.contains("RelayPos")&&dim.equals(t.getString("RelayDim"))){BlockPos pos=BlockPos.of(t.getLong("RelayPos"));if(c.getLevel().hasChunkAt(pos)&&c.getLevel().getBlockEntity(pos) instanceof OrbitalBlockEntity first&&first.link(b)){t.remove("RelayPos");p.displayClientMessage(Haijia.text("relay.linked"),true);}else{p.displayClientMessage(Haijia.text("relay.invalid"),true);t.remove("RelayPos");}}
-        else{t.putLong("RelayPos",b.getBlockPos().asLong());t.putString("RelayDim",dim);p.displayClientMessage(Haijia.text("relay.selected"),true);}
+        if(t.contains("RelayPos")&&dim.equals(t.getString("RelayDim"))){BlockPos pos=BlockPos.of(t.getLong("RelayPos"));if(c.getLevel().hasChunkAt(pos)&&c.getLevel().getBlockEntity(pos) instanceof OrbitalBlockEntity first&&first.link(b)){t.remove("RelayPos");p.displayClientMessage(Haijia.text(b.industrial()?"grid.linked":"relay.linked"),true);}else{p.displayClientMessage(Haijia.text(b.industrial()?"grid.invalid":"relay.invalid"),true);t.remove("RelayPos");}}
+        else{t.putLong("RelayPos",b.getBlockPos().asLong());t.putString("RelayDim",dim);p.displayClientMessage(Haijia.text(b.industrial()?"grid.selected":"relay.selected"),true);}
         CatalogueEquipment.setData(c.getItemInHand(),t);return InteractionResult.CONSUME;
     }
     @Override public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand){

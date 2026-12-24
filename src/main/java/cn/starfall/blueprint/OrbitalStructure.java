@@ -9,13 +9,13 @@ import net.minecraft.world.phys.shapes.*;
 
 /** Geometry shared with the resource generator, in units of one sixteenth of a block. */
 public final class OrbitalStructure {
-    public static final List<String> KEYS=List.of("relay","assembler","launchpad","console");
+    public static final List<String> KEYS=List.of("relay","assembler","launchpad","console","industrial_relay","grid_array");
     private static final Map<String,OrbitalStructure> ALL=new HashMap<>();
     static {
         try(var stream=OrbitalStructure.class.getResourceAsStream("/assets/starfall_blueprint/haijia_structures.json")){
             if(stream==null)throw new IllegalStateException("Missing orbital structure geometry");
             var root=JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject();
-            for(String key:KEYS)ALL.put(key,new OrbitalStructure(root.getAsJsonObject(key)));
+            for(String key:KEYS)ALL.put(key,new OrbitalStructure(root.getAsJsonObject(key.equals("industrial_relay")?"relay":key)));
         }catch(IOException e){throw new ExceptionInInitializerError(e);}
     }
     public final int width,height,depth;

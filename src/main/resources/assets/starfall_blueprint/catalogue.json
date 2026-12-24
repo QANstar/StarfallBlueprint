@@ -1020,7 +1020,9 @@
         "SV-BK01",
         "LG-I02",
         "EN-G06",
-        "SV-IN01"
+        "SV-IN01",
+        "EN-HV01",
+        "EN-HV02"
       ],
       "primary_recipe": "AUX-R01",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -1724,7 +1726,8 @@
         "PM-09",
         "CM-02",
         "SV-BK01",
-        "SV-BK02"
+        "SV-BK02",
+        "EN-HV01"
       ],
       "primary_recipe": "ST-06",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -2420,7 +2423,8 @@
         "RS-B25",
         "RS-B26",
         "RS-B27",
-        "RS-B28"
+        "RS-B28",
+        "EN-HV01"
       ],
       "primary_recipe": "PM-02",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -2708,7 +2712,8 @@
         "SV-FC01",
         "SV-FC02",
         "SV-FT01",
-        "SV-SI01"
+        "SV-SI01",
+        "EN-HV02"
       ],
       "primary_recipe": "PM-10",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
@@ -2854,13 +2859,15 @@
       "recipes": [
         "CM-02"
       ],
-      "uses": [],
+      "uses": [
+        "EN-HV01"
+      ],
       "primary_recipe": "CM-02",
-      "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
+      "acquisition": "工作台合成。",
       "purpose": {
-        "summary": "为公共母线提供低损连接候选",
-        "benefit": "在工程验收后改善连接损耗与运行稳定性。",
-        "operation": "安装前核验同轴、绝缘与额定电流；降损数值待标定，不增加电网限额。",
+        "summary": "工业母线基础段",
+        "benefit": "全母线网络每刻共享 32,768 XH。",
+        "operation": "与低级导线混接时按最低档限流。",
         "targets": [
           "cable"
         ]
@@ -9509,7 +9516,9 @@
       "recipes": [
         "SV-CP02"
       ],
-      "uses": [],
+      "uses": [
+        "EN-HV02"
+      ],
       "primary_recipe": "SV-CP02",
       "acquisition": "按原版采集、掉落或贸易取得；本图册未另设制造配方。",
       "purpose": {
@@ -12144,6 +12153,64 @@
       ],
       "primary_recipe": "",
       "acquisition": "按原版合成、采集或烧炼取得；本图册未另设制造配方。"
+    },
+    "hv_line": {
+      "id": "hv_line",
+      "name": "高压输电线",
+      "unit": "件",
+      "icon": "module",
+      "note": "全网共享 262,144 XH/刻，混接按最低线级限流。",
+      "external": false,
+      "mass": null,
+      "implementation": "设计配方",
+      "catalogue": true,
+      "category": "机器与设施",
+      "subcategory": "工位改装件",
+      "recipes": [
+        "EN-HV01"
+      ],
+      "uses": [
+        "EN-HV02"
+      ],
+      "primary_recipe": "EN-HV01",
+      "acquisition": "工作台合成。",
+      "purpose": {
+        "summary": "高压输电线",
+        "benefit": "全网共享 262,144 XH/刻，混接按最低线级限流。",
+        "operation": "与低级导线混接时按最低档限流。",
+        "targets": [
+          "busjoint"
+        ]
+      },
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABLUlEQVR4nGPkFFZlwAZC1X/9R+avvsnGiE0dCy7Nc2bmMfy6cgQhOPncf2yGsGC1noEBrPn3teNg9pqbIGXMWNUxontBU/gvitPRwfW3zIw4XaAp/Pf/iZVpDN8PrMBpgOP0T/+RDWEBES7yv/8//cLEANK8uX8SPgcw7M8UAxsizfOPYc9DVkYmkOaNh2aBJWE2+5YWY2iEiZVveA+m187NAFvMBOL8uX0OIwCRDQGxUWKEgYFhz5RJuGNh5/aTDO5ItoI0g8SwASYGCgELwjkccEF3T3MGNh0bhs3dvXAvgFyEzRVMoJCcfp4NRRBZMwiA2CAxZADSA9LLCEtIoDRgJvmXwVX+N14n737IynDqOTM8QcEDESqANxWCALJmFAOINQRvUkZWQGx2BgBcCIWlZmpqdgAAAABJRU5ErkJggg=="
+    },
+    "super_bus": {
+      "id": "super_bus",
+      "name": "超导输电母线",
+      "unit": "件",
+      "icon": "module",
+      "note": "全网共享 2,097,152 XH/刻，混接按最低线级限流。",
+      "external": false,
+      "mass": null,
+      "implementation": "设计配方",
+      "catalogue": true,
+      "category": "机器与设施",
+      "subcategory": "工位改装件",
+      "recipes": [
+        "EN-HV02"
+      ],
+      "uses": [],
+      "primary_recipe": "EN-HV02",
+      "acquisition": "工作台合成。",
+      "purpose": {
+        "summary": "超导输电母线",
+        "benefit": "全网共享 2,097,152 XH/刻，混接按最低线级限流。",
+        "operation": "与低级导线混接时按最低档限流。",
+        "targets": [
+          "hv_line"
+        ]
+      },
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABM0lEQVR4nGPkFFZlwAYYLWz/I/P/nzjMiE0dCy7NfXP6GHY+egsX29nU+h+bISxYrQdpePSWYd/j92D23xOHcSljYMTwgrQcitMxwNNHjLhdIC33v3P7GoZZl5/g1H+3rOA/siGMIBcw6hr+///uLQNIc9XstXgdoGBhDjKEgVFImOH/5fOMTCDNh/atAEvCbO5JD8HQCBO7P2s6mO5YOhNsMROIc+z5R4wARDYExEaOERCoWrgFSxhAwe7t+xkYPB3hhoA0g8WwACYGCgETsnNgwNXTkcFdTpihZOYaMAaxQWJYDfh/+Tzjv12bUQRhmmEAZggyAOkB6WWEJyRpuf9MKuoMjHpGeJ38/9I5hn93bsITFCIQnz5i/MfAAIkWPABZM6oBSIbgNQFvUkZSQGx2BgDL/IcOO0Cr2AAAAABJRU5ErkJggg=="
     }
   },
   "recipes": [
@@ -26502,6 +26569,155 @@
       },
       "automatic": true,
       "progression_stage": "P1：基础自动化"
+    },
+    {
+      "id": "EN-HV01",
+      "name": "高压输电线装配",
+      "station": "workbench",
+      "unlock": "PUB-08",
+      "inputs": [
+        {
+          "item": "busjoint",
+          "qty": 1
+        },
+        {
+          "item": "conductor",
+          "qty": 2
+        },
+        {
+          "item": "ceramic",
+          "qty": 2
+        },
+        {
+          "item": "titan",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "hv_line",
+          "qty": 4
+        }
+      ],
+      "kind": "加工",
+      "seconds": 0,
+      "energy": 0,
+      "tools": [],
+      "note": "全网共享 262,144 XH/刻，混接按最低线级限流。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "craft": {
+        "mode": "无序九宫格",
+        "cells": [
+          {
+            "item": "busjoint",
+            "qty": 1
+          },
+          {
+            "item": "conductor",
+            "qty": 1
+          },
+          {
+            "item": "conductor",
+            "qty": 1
+          },
+          {
+            "item": "ceramic",
+            "qty": 1
+          },
+          {
+            "item": "ceramic",
+            "qty": 1
+          },
+          {
+            "item": "titan",
+            "qty": 1
+          },
+          null,
+          null,
+          null
+        ],
+        "tools": [],
+        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+      },
+      "automatic": true
+    },
+    {
+      "id": "EN-HV02",
+      "name": "超导输电母线装配",
+      "station": "workbench",
+      "unlock": "PUB-08",
+      "inputs": [
+        {
+          "item": "hv_line",
+          "qty": 2
+        },
+        {
+          "item": "boroglass",
+          "qty": 2
+        },
+        {
+          "item": "titan",
+          "qty": 2
+        },
+        {
+          "item": "capacity_2",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "super_bus",
+          "qty": 4
+        }
+      ],
+      "kind": "加工",
+      "seconds": 0,
+      "energy": 0,
+      "tools": [],
+      "note": "全网共享 2,097,152 XH/刻，混接按最低线级限流。",
+      "quality": "",
+      "inherited": true,
+      "balance": false,
+      "craft": {
+        "mode": "无序九宫格",
+        "cells": [
+          {
+            "item": "hv_line",
+            "qty": 1
+          },
+          {
+            "item": "hv_line",
+            "qty": 1
+          },
+          {
+            "item": "boroglass",
+            "qty": 1
+          },
+          {
+            "item": "boroglass",
+            "qty": 1
+          },
+          {
+            "item": "titan",
+            "qty": 1
+          },
+          {
+            "item": "titan",
+            "qty": 1
+          },
+          {
+            "item": "capacity_2",
+            "qty": 1
+          },
+          null,
+          null
+        ],
+        "tools": [],
+        "note": "每个非空格每次消耗1件；同种原料需要多件时分开放入多格。"
+      },
+      "automatic": true
     }
   ],
   "catalogue": [

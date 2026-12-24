@@ -15,7 +15,7 @@ public final class IndustryNetworks {
     private record End(BlockPos pos,Direction side){}
     private static final Map<Level,TickState> STATES=new WeakHashMap<>();
     private static final class TickState{long tick;Set<BlockPos>seen=new HashSet<>();TickState(long t){tick=t;}}
-    private static final Set<String> POWER=Set.of("cable","energy_junction","busjoint"),FLUID=Set.of("pipe","fluid_valve"),ITEM=Set.of("item_duct","item_extractor","item_router");
+    private static final Set<String> POWER=ConduitBlock.POWER,FLUID=Set.of("pipe","fluid_valve"),ITEM=Set.of("item_duct","item_extractor","item_router");
     public static void tick(IndustryBlockEntity be){
         if(be.generator()||be.kind().equals("s02"))directPower(be);
         Set<String>family=POWER.contains(be.kind())?POWER:FLUID.contains(be.kind())?FLUID:ITEM.contains(be.kind())?ITEM:null;
@@ -35,21 +35,37 @@ public final class IndustryNetworks {
     private static void directPower(IndustryBlockEntity source){if(source.redstoneStopped())return;for(Direction d:Direction.values()){
         BlockPos p=source.getBlockPos().relative(d);if(!source.getLevel().hasChunkAt(p))continue;
         var target=source.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK,p,d.getOpposite());if(target==null||!target.canReceive())continue;
-        if(source.kind().equals("s02")&&source.getLevel().getBlockEntity(p)instanceof IndustryBlockEntity other&&other.kind().equals("s02"))continue;
+        if(source.kind().equals("s02")&&reserve(source.getLevel(),p))continue;
         transfer(source.energyPort(d),target,source.generator()?Integer.MAX_VALUE:2048);
     }}
     private static int transfer(IEnergyStorage source,IEnergyStorage target,int budget){int offered=source.extractEnergy(budget,true),accepted=target.receiveEnergy(offered,true);if(accepted<=0)return 0;int removed=source.extractEnergy(accepted,false);int stored=target.receiveEnergy(removed,false);if(stored<removed)source.receiveEnergy(removed-stored,false);return stored;}
+    private static boolean reserve(Level level,BlockPos pos){
+        var entity=level.getBlockEntity(pos);
+        return entity instanceof IndustryBlockEntity be && be.kind().equals("s02")
+            || entity instanceof OrbitalBlockEntity orbital && orbital.array();
+    }
     private static void power(List<IndustryBlockEntity>nodes,Level level){
         var ends=ends(nodes);if(ends.isEmpty())return;Collections.rotate(ends,(int)(level.getGameTime()%ends.size()));
-        int budget=nodes.stream().allMatch(n->n.kind().equals("busjoint"))?32768:2048;
+        // One shared allowance, bounded by the weakest segment in this connected grid.
+        int budget=nodes.stream().mapToInt(n->switch(n.kind()){
+            case "super_bus" -> GridStorage.ARRAY_RATE;
+            case "hv_line" -> GridStorage.RELAY_RATE;
+            case "busjoint" -> 32768;
+            default -> 2048;
+        }).min().orElse(0);
         for(boolean reserve:new boolean[]{false,true})for(End source:ends){
-            boolean battery=level.getBlockEntity(source.pos)instanceof IndustryBlockEntity b&&b.kind().equals("s02");if(battery!=reserve)continue;
+            boolean battery=reserve(level,source.pos);if(battery!=reserve)continue;
             var from=level.getCapability(Capabilities.EnergyStorage.BLOCK,source.pos,source.side);if(from==null||!from.canExtract())continue;
             // Rotate reachable consumers too: rotating only sources can fill one large
             // idle buffer forever while other connected workstations receive no power.
             var targets=directedEnds(source,nodes,POWER);if(!targets.isEmpty())Collections.rotate(targets,(int)Math.floorMod(level.getGameTime(),targets.size()));
+            // Preserve round-robin order within each group, but serve loads before charging reserves.
+            targets.sort(java.util.Comparator.comparing(t->reserve(level,t.pos)));
             for(End target:targets){if(budget==0)return;if(source.pos.equals(target.pos))continue;
-                if(reserve&&level.getBlockEntity(target.pos)instanceof IndustryBlockEntity t&&t.kind().equals("s02"))continue;
+                if(reserve&&reserve(level,target.pos))continue;
+                if(from instanceof GridStorage && level.getBlockEntity(source.pos) instanceof OrbitalBlockEntity outlet
+                        && outlet.industrial() && level.getBlockEntity(target.pos) instanceof OrbitalBlockEntity inlet
+                        && inlet.industrial())continue;
                 var to=level.getCapability(Capabilities.EnergyStorage.BLOCK,target.pos,target.side);if(to==null||!to.canReceive())continue;budget-=transfer(from,to,budget);
             }
         }

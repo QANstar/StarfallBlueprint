@@ -13,18 +13,47 @@ import net.neoforged.neoforge.energy.EnergyStorage;
 /** Explicit edges, loaded endpoints only. Relays never create power or load chunks. */
 public final class OrbitalBlockEntity extends BlockEntity {
     public final Set<BlockPos> links=new LinkedHashSet<>();
-    public final EnergyStorage energy=new EnergyStorage(2000000,8192,8192){@Override public int receiveEnergy(int n,boolean sim){int r=super.receiveEnergy(n,sim);if(r>0&&!sim)setChanged();return r;}@Override public int extractEnergy(int n,boolean sim){int r=super.extractEnergy(n,sim);if(r>0&&!sim)setChanged();return r;}};
-    public OrbitalBlockEntity(BlockPos p,BlockState s){super(Haijia.BE.get(),p,s);}
-    public int kind(){for(int i=0;i<4;i++)if(getBlockState().is(Haijia.BLOCKS.get(List.of("relay","assembler","launchpad","console").get(i)).get()))return i;return -1;}
+    public final EnergyStorage energy;
+    boolean receiver;
+    public OrbitalBlockEntity(BlockPos p,BlockState s){
+        super(Haijia.BE.get(),p,s);
+        energy=industrial()||array()?new GridStorage(this):new EnergyStorage(2000000,8192,8192){
+            @Override public int receiveEnergy(int n,boolean sim){int r=super.receiveEnergy(n,sim);if(r>0&&!sim)setChanged();return r;}
+            @Override public int extractEnergy(int n,boolean sim){int r=super.extractEnergy(n,sim);if(r>0&&!sim)setChanged();return r;}
+        };
+    }
+    public boolean industrial(){return getBlockState().is(Haijia.BLOCKS.get("industrial_relay").get());}
+    public boolean array(){return getBlockState().is(Haijia.BLOCKS.get("grid_array").get());}
+    public net.minecraft.network.chat.Component gridStatus(){
+        String mode=array()?"array":links.isEmpty()?"idle":receiver?"receive":"send";
+        return Haijia.text("grid."+mode,energy.getEnergyStored(),energy.getMaxEnergyStored());
+    }
+    public int kind(){return industrial()?0:OrbitalStructure.KEYS.indexOf(OrbitalBlock.key(getBlockState()));}
     public boolean link(OrbitalBlockEntity b){
-        if(!OrbitalBlock.complete(this)||!OrbitalBlock.complete(b)||b==this||kind()!=0||b.kind()!=0||level!=b.level||worldPosition.distSqr(b.worldPosition)>4096||links.size()>=8||b.links.size()>=8)return false;
+        if(!OrbitalBlock.complete(this)||!OrbitalBlock.complete(b)||b==this||kind()!=0||b.kind()!=0||level!=b.level||industrial()!=b.industrial())return false;
+        if(industrial()){
+            if(!links.isEmpty()||!b.links.isEmpty()||worldPosition.distSqr(b.worldPosition)>256*256)return false;
+            receiver=false;b.receiver=true;
+        }else if(worldPosition.distSqr(b.worldPosition)>4096||links.size()>=8||b.links.size()>=8)return false;
         links.add(b.worldPosition);b.links.add(worldPosition);setChanged();b.setChanged();return true;
     }
     public static void tick(Level l,BlockPos p,BlockState s,OrbitalBlockEntity b){
+        if(b.industrial()){
+            if(b.links.isEmpty())return;
+            BlockPos remote=b.links.iterator().next();
+            if(!l.hasChunkAt(remote))return;
+            if(!(l.getBlockEntity(remote) instanceof OrbitalBlockEntity target)||!target.industrial()
+                    ||target.receiver==b.receiver||!target.links.contains(p)||p.distSqr(remote)>256*256){
+                b.links.clear();b.receiver=false;b.setChanged();return;
+            }
+            if(!b.receiver)((GridStorage)b.energy).transmit((GridStorage)target.energy);
+            if(l.getGameTime()%20==0)l.sendBlockUpdated(p,s,s,2);
+            return;
+        }
         if(b.kind()!=0||!OrbitalBlock.complete(b)||l.hasNeighborSignal(p))return;
         for(BlockPos other:new ArrayList<>(b.links)){
             if(!l.hasChunkAt(other))continue;
-            if(!(l.getBlockEntity(other) instanceof OrbitalBlockEntity target)||target.kind()!=0||!target.links.contains(p)||p.distSqr(other)>4096){b.links.remove(other);b.setChanged();continue;}
+            if(!(l.getBlockEntity(other) instanceof OrbitalBlockEntity target)||target.kind()!=0||target.industrial()||!target.links.contains(p)||p.distSqr(other)>4096){b.links.remove(other);b.setChanged();continue;}
             if(l.hasNeighborSignal(other))continue;
             int amount=Math.min(4096,(b.energy.getEnergyStored()-target.energy.getEnergyStored())/2);
             if(amount>0){int n=target.energy.receiveEnergy(amount,true);int removed=b.energy.extractEnergy(n,false);target.energy.receiveEnergy(removed,false);}
@@ -47,6 +76,12 @@ public final class OrbitalBlockEntity extends BlockEntity {
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider r){return saveWithoutMetadata(r);}
     @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket(){return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);}
-    @Override protected void saveAdditional(CompoundTag t,HolderLookup.Provider r){super.saveAdditional(t,r);t.putInt("Energy",energy.getEnergyStored());t.putLongArray("Links",links.stream().mapToLong(BlockPos::asLong).toArray());}
-    @Override protected void loadAdditional(CompoundTag t,HolderLookup.Provider r){super.loadAdditional(t,r);energy.deserializeNBT(r,net.minecraft.nbt.IntTag.valueOf(Math.clamp(t.getInt("Energy"),0,2000000)));links.clear();for(long v:t.getLongArray("Links")){if(links.size()>=8)break;links.add(BlockPos.of(v));}}
+    @Override protected void saveAdditional(CompoundTag t,HolderLookup.Provider r){super.saveAdditional(t,r);t.putInt("Energy",energy.getEnergyStored());t.putBoolean("Receiver",receiver);t.putLongArray("Links",links.stream().mapToLong(BlockPos::asLong).toArray());}
+    @Override protected void loadAdditional(CompoundTag t,HolderLookup.Provider r){
+        super.loadAdditional(t,r);
+        energy.deserializeNBT(r,IntTag.valueOf(Math.clamp(t.getInt("Energy"),0,energy.getMaxEnergyStored())));
+        links.clear();
+        for(long v:t.getLongArray("Links")){if(links.size()>=(industrial()?1:8))break;links.add(BlockPos.of(v));}
+        receiver=industrial()&&!links.isEmpty()&&t.getBoolean("Receiver");
+    }
 }

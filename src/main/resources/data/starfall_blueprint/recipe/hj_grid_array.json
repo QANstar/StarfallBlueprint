@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "starfall_blueprint:s02"
+    },
+    {
+      "item": "starfall_blueprint:s02"
+    },
+    {
+      "item": "starfall_blueprint:s02"
+    },
+    {
+      "item": "starfall_blueprint:s02"
+    },
+    {
+      "item": "starfall_blueprint:super_bus"
+    },
+    {
+      "item": "starfall_blueprint:super_bus"
+    },
+    {
+      "item": "starfall_blueprint:capacity_2"
+    },
+    {
+      "item": "starfall_blueprint:capacity_2"
+    },
+    {
+      "item": "starfall_blueprint:hj_processor"
+    }
+  ],
+  "result": {
+    "id": "starfall_blueprint:hj_grid_array",
+    "count": 1
+  }
+}

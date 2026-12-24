@@ -22,9 +22,9 @@ public final class Haijia {
     public static final DeferredBlock<Block> TUNGSTEN_ORE=StarfallBlueprint.BLOCKS.register("hj_tungsten_ore",()->new LayeredOreBlock(BlockBehaviour.Properties.of().strength(4.5f).requiresCorrectToolForDrops()));
     static {
         ITEMS.put("hj_tungsten_ore",StarfallBlueprint.ITEMS.register("hj_tungsten_ore",()->new BlockItem(TUNGSTEN_ORE.get(),new Item.Properties())));
-        for(String id:List.of("relay","assembler","launchpad","console")) {
+        for(String id:OrbitalStructure.KEYS) {
             var block=StarfallBlueprint.BLOCKS.register("hj_"+id,()->new OrbitalBlock(BlockBehaviour.Properties.of().strength(4).noOcclusion()));
-            BLOCKS.put(id,block); ITEMS.put("hj_"+id,StarfallBlueprint.ITEMS.register("hj_"+id,()->new BlockItem(block.get(),new Item.Properties())));
+            BLOCKS.put(id,block); ITEMS.put("hj_"+id,StarfallBlueprint.ITEMS.register("hj_"+id,()->id.equals("industrial_relay")||id.equals("grid_array")?new GridItem(block.get(),new Item.Properties(),id):new BlockItem(block.get(),new Item.Properties())));
         }
         for(String id:List.of("coil","processor","solar_wing","bus","thruster","launch_vehicle","laser_array","tungsten_ingot","tungsten_rod","weather_array","airframe","engine","missile","sat_charge","sat_laser","sat_kinetic","sat_weather","sat_charge_upgrade","sat_laser_upgrade","sat_kinetic_upgrade","bomb","cluster_missile"))
             ITEMS.put("hj_"+id,StarfallBlueprint.ITEMS.registerSimpleItem("hj_"+id));

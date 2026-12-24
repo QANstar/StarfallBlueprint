@@ -89,6 +89,15 @@ public final class FusionPlantGameTests {
                 h.assertTrue(wired>0 && transferred<=2048 && wired==transferred*90/100,"Real cable powers a battery within its own bandwidth");
                 level.removeBlock(cable,false);level.removeBlock(battery,false);
             }
+            // Do not reuse the low-voltage cable position: grids run once per world tick.
+            if(front==Direction.EAST){
+                var line=a.south();var root=line.south();
+                var array=GridGameTests.station(h,root,"grid_array");
+                level.setBlockAndUpdate(line,CatalogueContent.BLOCKS.get("super_bus").get().defaultBlockState());
+                IndustryNetworks.tick((IndustryBlockEntity)level.getBlockEntity(line));
+                h.assertTrue(array.energy.getEnergyStored()==FusionController.RATE,"One superconducting bus carries full fusion output: "+array.energy.getEnergyStored());
+                level.removeBlock(line,false);level.removeBlock(root,false);
+            }
             int available=left.extractEnergy(Integer.MAX_VALUE,true);
             int sent=left.extractEnergy(40,false)+right.extractEnergy(Integer.MAX_VALUE,false);
             h.assertTrue(sent==available && left.extractEnergy(1,false)==0,"Both ports share one tick allowance");

@@ -13,7 +13,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 
 /** The rendered arms, selection box and network use the same physical connections. */
 public class ConduitBlock extends IndustryBlock {
-    public static final Set<String> POWER=Set.of("cable","energy_junction","busjoint");
+    public static final Set<String> POWER=Set.of("cable","energy_junction","busjoint","hv_line","super_bus");
     public static final Set<String> FLUID=Set.of("pipe","fluid_valve");
     public static final Set<String> ITEM=Set.of("item_duct","item_extractor","item_router");
     public static final Map<Direction,BooleanProperty> CONNECTIONS=Map.of(
@@ -75,7 +75,7 @@ public class ConduitBlock extends IndustryBlock {
     @Override protected VoxelShape getShape(BlockState state,BlockGetter world,BlockPos pos,CollisionContext context){
         double low=kind.equals("cable")?6:5,high=16-low;
         VoxelShape shape=Block.box(low,low,low,high,high,high);
-        if(!Set.of("cable","pipe","item_duct","busjoint").contains(kind))shape=Shapes.or(shape,Block.box(4,4,4,12,12,12));
+        if(!Set.of("cable","pipe","item_duct","busjoint","hv_line","super_bus").contains(kind))shape=Shapes.or(shape,Block.box(4,4,4,12,12,12));
         for(Direction side:Direction.values())if(state.getValue(CONNECTIONS.get(side)))shape=Shapes.or(shape,switch(side){
             case DOWN->Block.box(low,0,low,high,low,high);case UP->Block.box(low,high,low,high,16,high);
             case NORTH->Block.box(low,low,0,high,high,low);case SOUTH->Block.box(low,low,high,high,high,16);

@@ -117,7 +117,6 @@ public final class RepairGameTests {
             menu.removed(player);
             player.getInventory().clearContent();
         }
-        h.succeed();
     }
 
     private static void checkGrindstone(GameTestHelper h, boolean shield) {
@@ -151,26 +150,19 @@ public final class RepairGameTests {
             menu.removed(player);
             player.getInventory().clearContent();
         }
+    }
+
+    @GameTest(template = "empty")
+    public static void reinforcedItemsSurviveAnvilRepair(GameTestHelper h) {
+        checkAnvilRepair(h, true);
+        checkAnvilRepair(h, false);
         h.succeed();
     }
 
     @GameTest(template = "empty")
-    public static void reinforcedPickSurvivesVanillaAnvilMaterialRepair(GameTestHelper h) {
-        checkAnvilRepair(h, false);
-    }
-
-    @GameTest(template = "empty")
-    public static void reinforcedShieldSurvivesVanillaAnvilMaterialRepair(GameTestHelper h) {
-        checkAnvilRepair(h, true);
-    }
-
-    @GameTest(template = "empty")
-    public static void reinforcedPickSurvivesSingleItemGrindstoneDisenchantment(GameTestHelper h) {
-        checkGrindstone(h, false);
-    }
-
-    @GameTest(template = "empty")
-    public static void reinforcedShieldSurvivesSingleItemGrindstoneDisenchantment(GameTestHelper h) {
+    public static void reinforcedItemsSurviveGrindstoneDisenchantment(GameTestHelper h) {
         checkGrindstone(h, true);
+        checkGrindstone(h, false);
+        h.succeed();
     }
 }

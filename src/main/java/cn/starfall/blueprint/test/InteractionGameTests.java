@@ -149,17 +149,13 @@ public final class InteractionGameTests {
         } finally {
             cleanPlayer(player);
         }
-        h.succeed();
     }
 
     @GameTest(template = "empty")
-    public static void survivalBucketsAtPreparationBench(GameTestHelper h) {
+    public static void survivalBucketsAtBenchAndTank(GameTestHelper h) {
         checkBuckets(h, true);
-    }
-
-    @GameTest(template = "empty")
-    public static void survivalBucketsAtWaterTank(GameTestHelper h) {
         checkBuckets(h, false);
+        h.succeed();
     }
 
     @GameTest(template = "empty")

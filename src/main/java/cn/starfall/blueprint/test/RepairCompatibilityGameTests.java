@@ -313,16 +313,12 @@ public final class RepairCompatibilityGameTests {
             menu.removed(player);
             player.getInventory().clearContent();
         }
-        h.succeed();
     }
 
     @GameTest(template = "empty")
-    public static void smithingReinforcedDiamondPickUsesNetheriteBase(GameTestHelper h) {
+    public static void smithingPreservesReinforcedAndVanillaPickDurability(GameTestHelper h) {
         checkSmithing(h, true);
-    }
-
-    @GameTest(template = "empty")
-    public static void smithingOrdinaryDiamondPickRemainsVanilla(GameTestHelper h) {
         checkSmithing(h, false);
+        h.succeed();
     }
 }

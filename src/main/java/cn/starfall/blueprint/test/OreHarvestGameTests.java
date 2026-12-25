@@ -33,6 +33,7 @@ public final class OreHarvestGameTests {
     @GameTest(template = "empty")
     public static void fortuneImprovesOreYieldAndGrade(GameTestHelper h) {
         ItemStack[] tools = {pick(h, 0), pick(h, 1), pick(h, 2), pick(h, 3)};
+        ItemStack overLevelled = pick(h, 10);
         BlockState ordinary = StarfallBlueprint.ORE.get().defaultBlockState();
         BlockState deep = StarfallBlueprint.DEEP_ORE.get().defaultBlockState();
         int[] totals = new int[4];
@@ -64,6 +65,10 @@ public final class OreHarvestGameTests {
                 h.assertTrue(ItemStack.matches(drop, harvest(h, ordinary, pos, tools[level]))
                                 && ItemStack.matches(drop, harvest(h, deep, pos, tools[level])),
                         "Repeated loot queries and both host rocks preserve the same seeded result");
+                if (level == 3 && sample % 32 < 8 && sample / 32 < 8) {
+                    h.assertTrue(ItemStack.matches(drop, harvest(h, ordinary, pos, overLevelled)),
+                            "Fortune above III cannot exceed the tier III count or quality budget");
+                }
                 totals[level] += drop.getCount();
                 grades[level] += batch.phaseMilliM();
                 previousGrade = batch.phaseMilliM();
@@ -105,19 +110,6 @@ public final class OreHarvestGameTests {
             var ordinary = harvest(h, state, pos, pick(h, 0));
             h.assertTrue(ordinary.getCount() == 1 && ordinary.has(StarfallBlueprint.BATCH.get())
                             && !ordinary.is(block.asItem()), "Unenchanted mining retains its original component-bearing raw drop");
-        }
-        h.succeed();
-    }
-
-    @GameTest(template = "empty")
-    public static void fortuneAboveThreeUsesTierThreeBudget(GameTestHelper h) {
-        ItemStack three = pick(h, 3);
-        ItemStack ten = pick(h, 10);
-        BlockState state = StarfallBlueprint.ORE.get().defaultBlockState();
-        for (int sample = 0; sample < 64; sample++) {
-            BlockPos pos = h.absolutePos(new BlockPos(sample % 8, 1, sample / 8));
-            h.assertTrue(ItemStack.matches(harvest(h, state, pos, three), harvest(h, state, pos, ten)),
-                    "Command-created Fortune levels above III cannot exceed the configured count or quality budget");
         }
         h.succeed();
     }

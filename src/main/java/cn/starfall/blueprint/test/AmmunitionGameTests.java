@@ -92,10 +92,6 @@ public final class AmmunitionGameTests {
         h.assertTrue(saved.getInt("AmmoType1")==3&&saved.getInt("Missiles")==64&&saved.getInt("Bombs")==64,"Packing preserves both installed stacks");h.succeed();
     }
     @GameTest(batch="ammunition",template="empty")
-    public static void sharedMaterialRecipesIncludingPowderConserveInputs(GameTestHelper h){
-        CatalogueGameTests.everyIndustrialProcessSurvivesReloadAndConservesInputs(h);
-    }
-    @GameTest(batch="ammunition",template="empty")
     public static void powderPausesAndResumesWithoutDuplicateReservation(GameTestHelper h){
         var be=(PreparationBlockEntity)machine(h,"prep");be.stock.set(0,new ItemStack(Items.CHARCOAL,4));be.stock.set(1,new ItemStack(Items.BONE_MEAL,4));be.stock.set(2,new ItemStack(Items.REDSTONE,2));be.water=249;be.setPower(1000);run(be,3);
         h.assertTrue(be.idle()&&be.water==249&&be.stock.get(0).getCount()==4,"Missing water reserves nothing");

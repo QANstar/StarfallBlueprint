@@ -176,15 +176,6 @@ public final class HaijiaGameTests {
     public static void public_recipes_have_real_items_and_match_runtime(GameTestHelper h){for(String id:List.of("hj_relay","hj_processor","hj_solar_wing","hj_tungsten_rod","hj_launch_vehicle","hj_terminal")){var recipe=h.getLevel().getRecipeManager().byKey(StarfallBlueprint.id(id));h.assertTrue(recipe.isPresent(),"Production recipe exists: "+id);for(var ingredient:recipe.orElseThrow().value().getIngredients())h.assertTrue(!ingredient.isEmpty()&&ingredient.getItems().length>0,"Ingredient resolves: "+id);}for(String key:Haijia.KNOWLEDGE)h.assertTrue(Progression.NODES.stream().anyMatch(n->n.id().equals("haijia:"+key)),"Research registered: "+key);h.succeed();}
 
     @GameTest(template="empty",timeoutTicks=100)
-    public static void terminal_charges_multiple_devices_and_spends_shared_budget(GameTestHelper h){
-        var p=player(h);p.tickCount=20;p.getInventory().setItem(0,Haijia.stack("hj_terminal",1));p.getInventory().setItem(1,Haijia.stack("hj_fighter",1));p.getInventory().setItem(2,CatalogueContent.stack("best_frame",1));
-        var fleet=OrbitalFleet.get(h.getLevel()).fleet(p);fleet.count[0]=2;fleet.energy=10000;
-        var frame=p.getInventory().getItem(2).getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);var plane=p.getInventory().getItem(1).getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);
-        for(int tick=0;tick<20;tick++){p.tickCount=tick;OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));}
-        h.assertTrue(frame.getEnergyStored()>0&&plane==null,"Packed aircraft cannot charge while other equipment charges");h.assertTrue(fleet.energy<10000&&fleet.energy>=2000,"Shared charging budget is deducted once");
-        long before=fleet.energy;fleet.active[0]=false;OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));h.assertTrue(fleet.energy==before,"Disabled satellite supplies no charge");h.succeed();
-    }
-    @GameTest(template="empty",timeoutTicks=100)
     public static void weather_uses_energy_and_shared_cooldown(GameTestHelper h){
         var p=player(h);var f=OrbitalFleet.get(h.getLevel()).fleet(p);f.count[3]=1;f.energy=800000;
         h.assertTrue(OrbitalTerminalItem.weather(p,0),"Weather control succeeds");h.assertTrue(f.energy==400000&&f.weatherReady==h.getLevel().getGameTime()+2400,"Exact cost and cooldown");
@@ -338,12 +329,34 @@ public final class HaijiaGameTests {
     public static void orbital_effect_strength_survives_delayed_entity_save(GameTestHelper h){var e=Haijia.STRIKE.get().create(h.getLevel());e.configure(1,UUID.randomUUID(),100);e.strength(1000,30,13);var tag=new CompoundTag();e.saveWithoutId(tag);var restored=Haijia.STRIKE.get().create(h.getLevel());restored.load(tag);h.assertTrue(restored.damage()==1000&&restored.radius()==30&&restored.blast()==13&&restored.age()==-100,"Marked attack keeps its snapshotted upgraded strength across saves");h.succeed();}
 
     @GameTest(template="empty",timeoutTicks=100)
-    public static void upgraded_charging_reaches_equipment_with_real_receiver_limits(GameTestHelper h){
+    public static void terminal_shares_budget_and_respects_receiver_limits(GameTestHelper h){
         var p=player(h);
         p.getInventory().setItem(0,Haijia.stack("hj_terminal",1));
         var f=OrbitalFleet.get(h.getLevel()).fleet(p);
         f.count[0]=1;
         f.energy=1000000;
+        var plane=Haijia.stack("hj_fighter",1);
+        p.getInventory().setItem(1,plane);
+        h.assertTrue(plane.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM)==null,
+                "Packed aircraft cannot charge");
+        var first=CatalogueContent.stack("best_cutter",1);
+        var second=CatalogueContent.stack("best_cutter",1);
+        p.getInventory().setItem(2,first);
+        p.getInventory().setItem(3,second);
+        f.upgrades[0]=2;
+        p.tickCount=0;
+        OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        h.assertTrue(BestEquipment.charge(first)==512 && BestEquipment.charge(second)==88 && f.energy==999400,
+                "Two receivers share exactly 600 energy after the first reaches its limit");
+        p.getInventory().setItem(2,ItemStack.EMPTY);
+        p.getInventory().setItem(3,ItemStack.EMPTY);
+        f.active[0]=false;
+        var idle=PowerCell.ITEM.get().getDefaultInstance();
+        p.getInventory().setItem(1,idle);
+        OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        h.assertTrue(f.energy==999400 && CatalogueEquipment.energy(idle).getEnergyStored()==0,"Disabled satellite is idle");
+        f.active[0]=true;
+        f.upgrades[0]=0;
         for(int step=0;step<3;step++){
             if(step==1)f.upgrades[0]=8;
             if(step==2){

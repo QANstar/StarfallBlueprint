@@ -1,5 +1,18 @@
 # 基础产线实现说明
 
+## 工务与产线回归入口
+
+下文带日期的测试报告保留当时的名称和数量。现行用例按行为归组：
+
+| 场景 | 覆盖范围 |
+| --- | --- |
+| `BestEngineeringGameTests` | 钻切器装配与菜单校验、维修、采矿、过热恢复、单刻充电预算、临满充电。无需个人研究，不再用旧骨架作测试物品。 |
+| `terminal_shares_budget_and_respects_receiver_limits` | 两把钻切器共享 600 能量，分别接收 512 和 88；另验停用、封装飞行器、普通及升级电池充电上限。 |
+| `survivalBucketsAtBenchAndTank` | 同一套整桶边界分别检查整备台和水罐；副手路由独立测试。 |
+| `RepairGameTests`、`RepairCompatibilityGameTests` | 铁砧和砂轮分别检查镐与盾；锻造对照普通镐与强化镐。 |
+| `fortuneImprovesOreYieldAndGrade` | 在原采样中对照时运 III 与超等级工具的掉落和品质。 |
+| `everyIndustrialProcessSurvivesReloadAndConservesInputs` | 工业配方全表仅在主组运行。弹药专项单独检查火药暂停和恢复，不重复遍历全表。 |
+
 ## 黑狗模块化与研发画布重构
 
 研发改为自定义全窗口缩放／拖动画布。战甲改为24种分级基底／核心＋12种可并用、可独立拆回的功能组件，不再按能力替换整件护甲；增加真实立体装甲模型与挂载外观，旧腕表自动转换。现行玩法见[黑狗指南](../guides/factions/LINGCHUAN_BLACKDOG.md)，取代下文首批方案中的同部位互斥和旧负载数值。

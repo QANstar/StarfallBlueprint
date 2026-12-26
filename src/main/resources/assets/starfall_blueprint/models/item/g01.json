@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/g01"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/g01",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/g01"
-      }
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        -0.0,
+        1.201,
+        0
+      ],
+      "scale": [
+        0.7124,
+        0.7124,
+        0.7124
+      ]
     }
   }
 }

@@ -1,12 +1,12 @@
 """Original inventory sprites. Run last after the individual resource generators."""
 from pathlib import Path
 import json
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageEnhance
 
 if __package__:
-    from .machine_art import machine_icon
+    from . import inventory_models, inventory_entities
 else:
-    from machine_art import machine_icon
+    import inventory_models, inventory_entities
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'src/main/resources/assets/starfall_blueprint'
@@ -104,20 +104,19 @@ def mineral(k):
         shape(m,2,7,5,3,9,2,11,4,8,8,4,9)
         shape(m,9,8,12,5,14,7,13,10,10,11)
         shape(m,3,10,6,9,8,11,6,13,3,12)
-        line(m[4],5,5,7,4); line(m[1],8,5,9,4); line(m[3],10,9,12,7)
-        if k=='rutile': line(red[3],5,7,8,4)
-        if k=='borate': rect(paper[3],6,5,8,6)
+        line(m[3],5,5,7,4)
         if k=='moon':
-            gem(lilac,6,5,3);stamp(lilac,4,3,'.44../44.../44.../.4444/..33.')
-        if k=='raw_meteor_phase':gem(cyan,7,4,3)
+            shape(lilac,4,5,8,1,10,4,7,7)
+        if k=='raw_meteor_phase':line(cyan[4],5,5,7,4)
         if k=='rutile':shape(copper,9,7,12,1,14,3,12,8)
         if k=='borate':shape(mint,2,4,6,2,8,5,5,8,2,7)
     elif k in chips:
         m=chips[k]
         if k in ('directed','anima'):
             shape(m,1,8,8,1,14,7,7,14)
-            shape(coal,3,8,8,3,12,7,7,12)
-            sign(m,'arrow' if k=='directed' else 'star')
+            line(m[4],3,8,8,3,11,6)
+            line(m[1],5,10,10,5)
+            if k=='directed':line(copper[3],7,12,12,7)
         elif k=='lunar':
             for x,y,r in ((5,5,3),(11,8,2),(6,12,2)):gem(lilac,x,y,r)
         elif k=='carbon_portion':
@@ -134,7 +133,7 @@ def mineral(k):
             stamp(m,x,y,'43/1.')
         for x,y in [(2,6),(11,4),(1,13)]:bolt(m,x,y)
         shape(m,2,7,13,7,11,14,4,14);line(m[4],3,8,12,8)
-        if k=='boron':stamp(green,5,9,'00000/0...0/00000')
+        line(m[3],5,10,7,13)
     elif k in ('refined','anima_basic','esper_maximizer','creative_construction_core','head'):
         m={'refined':cyan,'anima_basic':lilac,'esper_maximizer':rose,'creative_construction_core':violet,'head':blue}[k]
         if k in ('esper_maximizer','creative_construction_core'):
@@ -155,8 +154,6 @@ def mineral(k):
             line(iron[4],3,8,4,11);line(iron[1],11,8,10,12);line(iron[3],5,8,6,12)
         else:
             shape(m,7,1,13,9,11,13,5,14,2,11,3,7);line(m[4],4,9,5,7)
-        if k.endswith('_bucket'):rect(coal[0],5,7,10,12)
-        stamp(m,5,7,'....44/..4443/.4443./44.3../433.../3.....')
     else:return False
     return True
 
@@ -177,14 +174,14 @@ def stock(k):
         line(m[1],7,9,7,12);line(m[1],7,9,13,4);line(m[3],2,8,7,8);line(m[4],4,7,9,4)
         if k=='mixed_steel_billet':line(flame[2],3,10,6,10,10,7)
         if k=='ordinary_steel':line(iron[4],3,9,6,9)
-        if k=='laminar_alloy':line(lilac[0],2,10,7,10,13,6)
+        if k=='laminar_alloy':line(lilac[1],2,10,7,10,13,6)
         if k=='hj_tungsten_ingot':line(coal[1],6,5,10,7,10,10)
         if k=='mixed_steel_billet':line(flame[3],6,5,7,7,10,8)
     else:
         for offset in ([2,-1] if k in ('laminar','insulation','liner','ceramic') else [0]):
             y=7+offset
             shape(m,1,y,9,y-5,14,y-2,14,y,6,y+5,1,y+2)
-            line(m[1],6,y+3,14,y-2);line(m[3],2,y,6,y+2);line(m[4],5,y,10,y-3)
+            line(m[1],6,y+3,14,y-2);line(m[3],2,y,6,y+2)
         if k in ('conductor','isolation_substrate','load','sensor','wear','shield_lining'):
             line(steel[0],3,7,6,9,12,5);line(copper[3] if k=='conductor' else gold[3],4,7,6,8,11,5)
             bolt(iron,8,5)
@@ -197,7 +194,7 @@ def stock(k):
             for x in (3,5,7):line(copper[4],x,7,x+3,5)
         elif k=='isolation_substrate':shape(mint,4,6,9,3,12,5,7,8)
         elif k in ('iron_plate','copper_plate'):
-            for x,y in ((3,7),(6,9),(11,5),(8,4)):bolt(m,x,y)
+            line(m[3],5,7,10,4)
         elif k=='ceramic':line(paper[1],3,5,10,9);line(paper[1],5,9,11,4)
         elif k=='insulation':line(gold[2],4,5,10,8);line(gold[2],6,4,12,7)
         else:line(m[4],3,9,6,11,13,7)
@@ -233,79 +230,254 @@ GLYPHS={
  'arrow':'..3.../..43../34443./344443/..43../..3...',
  'drop':'..33../..43../.3433./343332/343332/.3322.',
 }
-UPGRADES=dict(zip(list(GLYPHS)[:12],(cyan,green,flame,gold,blue,violet,copper,green,flame,lilac,cyan,gold)))
-
-
-SIGNS = {
-    'drill':'#########/.######../.#######./..####.../..#####../...##..../...###.../....#....',
-    'cloak':'.......##/..####.#./.#...##../#...##..#/..###..#./.##.###../##.......',
-    'swarm':'....#..../...###.../.#.###.#./###.#.###/###...###/.#.....#./.#.....#.',
-    'eye':'..#####../.##...##./##..#..##/#..###..#/##..#..##/.##...##./..#####..',
-    'star':'....#..../.#..#..#./..#####../...###.../#########/...###.../..#####../.#..#..#./....#....',
-    'hammer':'..####.../.######../########./##..###../...##..../..##...../.##....../##.......',
-    'press':'#########/...###.../...###.../.#######./.#######./........./..#####../#########',
-    'saw':'...##..../.######../##.###.##/###...###/###.#.###/###...###/.#######./..#.##...',
-    'screen':'#########/#.......#/#.#.....#/#..#....#/#.#.###.#/#.......#/#########/....#..../..#####..',
-    'coil':'..#####../.##...##./##..#..##/#..###..#/#..###..#/#..#....#/##..#####/.##....../..######.',
-    'mist':'..#...#../.#...#.../..#...#../...#...#./........./#########/.#######./..#####..',
-    'recycle':'...##..../..####.#./.#..####./#....###./........./.##....#./####..#../.#.####../....##...',
-    'speed':'#...#.../##..##../.##..##./..##..##/.##..##./##..##../#...#...',
-    'energy_saving':'.....###/...#####/.#####.#/####..##/##..###./#.####../.##...../#.......',
-    'intake':'#......#/##....##/.##..##./..####../...##.../..####../.##..##./##....##/#......#',
-    'capacity':'..####../########/#......#/#.####.#/#......#/#.####.#/#......#/########',
-    'efficiency':'..####../.#....#./#.....##/#....###/#...##.#/#..##..#/.##..##.',
-    'bulk':'.##..##./####.###/......../.##..##./####.###/......../########',
-    'fortune':'.#######./##.#.#.##/#########/.##.#.##./..#####../...###.../....#....',
-    'auto_smelt':'....#..../...##..../...###..#/.######.#/####.####/###...###/##.....##/.##...##./..#####..',
-    'silk_touch':'.....###/....####/...###.#/..###.##/.###.##./.##.##../.#.#..../#.......',
-    'resonance_upgrade':'..#...#../.#.....#./#..#.#..#/#.#...#.#/#.#.#.#.#/#.#...#.#/#..#.#..#/.#.....#./..#...#..',
-    'power':'....###/...###./..###../.###.../#######/...###./..###../.###.../.##....',
-    'drop':'...#.../...#.../..###../.#####./##.####/#.#####/#######/.#####./..###..',
-    'wrench':'.....##../....###../....###.#/....#####/...#####./..###..../.###...../###....../##.......',
-    'shield':'....#..../.#######./###...###/##.....##/##.....##/.##...##./..##.##../...###.../....#....',
-    'aim':'....#..../..#####../.#..#..#./.#.....#./###.#.###/.#.....#./.#..#..#./..#####../....#....',
-    'book':'###...###/####.####/#..###..#/#..###..#/#..###..#/#..###..#/####.####/...###...',
-    'anvil':'.....###./#########/#########/.######../...###.../...###.../..#####../.#######.',
-    'flask':'..#####../...#.#.../...#.#.../..##.##../.##...##./##.....##/#########/#########/.#######.',
-    'cloud':'...###.../..#####../.#######./#########/.#######./........./.#..#..#./#..#..#..',
-    'rocket':'...#.../..###../..###../..#.#../..###../.#####./##.#.##/#..#..#',
-    'wing':'###...###/####.####/.###.###./..##.##../...#.#...',
-    'fan':'...###.../...###.../....#..../##..#..../#########/....#..##/....#..../...###.../...###...',
-    'plus':'...###.../...###.../...###.../#########/#########/#########/...###.../...###.../...###...',
-    'grid':'##.##.##/##.##.##/......../##.##.##/##.##.##/......../##.##.##/##.##.##',
-    'up':'....#..../...###.../..#####../.###.###./.##.#.##./...###.../..#####../.###.###./.##...##.',
-    'wave':'...#...../...##..../..###..../..#.#..#./###.##.##/.....###./.....##../......#..',
-}
-SIGNS['fluid_capacity']=SIGNS['drop']
 
 
 def sign(m,key,x=8,y=8):
-    rows=SIGNS.get(key,GLYPHS.get(key)).split('/')
-    for j,row in enumerate(rows):
-        for i,c in enumerate(row):
-            if c!='.':
-                shade=(4 if j<2 else 3 if j<6 else 2) if c=='#' else int(c)
-                draw.point((x-len(row)//2+i,y-len(rows)//2+j),m[shade])
+    rows=GLYPHS[key].split('/')
+    stamp(m,x-len(rows[0])//2,y-len(rows)//2,GLYPHS[key])
 
 
-def rank(tier):
-    if tier:
-        rect(coal[0],0,0,tier*2,5)
-        for i in range(tier):
-            line(gold[3],1+i*2,1,1+i*2,4)
-            draw.point((1+i*2,1),iron[4])
+def battery(m, cells):
+    for x in ({1: (5,), 2: (2, 9), 3: (1, 6, 11)})[cells]:
+        w = 3 if cells == 3 else 5
+        shape(iron,x+1,1,x+w-1,3)
+        shape(m,x,3,x+w,13,cut=1)
+        line(m[4],x+1,5,x+1,10)
+        for y in (4,12):line(steel[1],x,y,x+w,y)
 
 
-def module(m,symbol,tier=0,rim=steel):
-    for x in (3,6,9,12):
-        rect(gold[0],x-1,12,x+1,15)
-        line(gold[3],x,13,x,14)
-    shape([rim,iron,gold,violet][tier],1,1,14,12,cut=2)
-    shape(coal,2,2,13,11,cut=1)
-    rect(coal[0],3,3,12,11)
-    line(m[2],5,1,10,1)
-    sign(m,symbol,8,7)
-    rank(tier)
+def armor_plate(m, trim):
+    shape(m,1,3,7,5,14,3,13,10,8,14,2,10)
+    for y in (4,7):
+        line(m[0],2,y,7,y+2,13,y)
+        line(trim[3],2,y+1,7,y+3,13,y+1)
+
+
+def optics(m, twin=False):
+    shape(steel,2,4,13,11,cut=2)
+    if twin:
+        for x in (1,9):
+            shape(coal,x,5,x+5,12,cut=2)
+            shape(m,x+1,6,x+4,10,cut=1)
+            line(m[4],x+1,8,x+2,7)
+    else:
+        shape(iron,3,2,12,13,cut=3)
+        shape(m,4,4,11,11,cut=3)
+        line(m[4],5,7,7,5)
+        line(m[1],7,10,10,8)
+
+
+def missiles(n):
+    shape(steel,1,4,14,12,cut=1)
+    for i in range(n):
+        x,y=2+i%3*4,5+i//3*4
+        shape(coal,x,y,x+3,y+3)
+        stamp(red,x+1,y+1,'43/32')
+
+
+def engine(m, twin=False):
+    for x in ((1,9) if twin else (5,)):
+        shape(steel,x+1,2,x+4,10)
+        shape(iron,x,3,x+5,5)
+        line(m[3],x+1,6,x+1,8)
+        shape(coal,x+1,9,x+4,9,x+5,11,x,11)
+        shape(m,x+1,12,x+4,12,x+2,14)
+
+
+def board(m, dual=False):
+    shape(m,1,3,14,12,cut=1)
+    for x in range(3,14,2):line(gold[3],x,12,x,13)
+    for y in (5,8,10):line(m[3],2,y,13,y)
+    for x in ((3,9) if dual else (4,)):
+        shape(coal,x,5,x+(3 if dual else 5),10)
+        line(iron[3],x,5,x,8)
+    if not dual:
+        for y in (5,8):bolt(iron,12,y)
+
+
+def pack(m, tier):
+    shape(steel,4,2,11,13,cut=2)
+    for x in (2,11):
+        shape(coal,x,4,x+2,12,cut=1)
+        line(m[3],x+1,6,x+1,10)
+    for y in (5,7,9):line(steel[0],6,y,9,y)
+    if tier=='flight':
+        for x in (2,11):shape(flame,x,12,x+2,12,x+1,14)
+    elif tier=='cloak':
+        shape(lilac,5,4,10,9,cut=2)
+    else:
+        for x in range(('basic','reinforced','elite').index(tier)+1):
+            line(m[3],1+x*2,1,1+x*2,3)
+
+
+def upgrade(k):
+    key,_,level=k.rpartition('_')
+    if key not in ('bulk','capacity','energy_saving','speed','intake','fluid_capacity','efficiency'):
+        return False
+    high=level=='2'
+    m=gold if high else iron
+    if key=='capacity':
+        battery(gold,3 if high else 2)
+    elif key=='fluid_capacity':
+        for x in ((1,9) if high else (4,)):
+            w=5 if high else 7
+            shape(steel,x,2,x+w,13,cut=1)
+            shape(blue,x+1,5,x+w-1,11,stroke=False)
+            line(blue[4],x+1,4,x+1,9)
+            line(m[3],x,3,x+w,3)
+            line(m[2],x,12,x+w,12)
+    elif key=='energy_saving':
+        board(green,high)
+        line(gold[3],2,3,6,3)
+    elif key=='bulk':
+        for x in ((1,6,11) if high else (2,9)):
+            w=3 if high else 5
+            shape(steel,x,3,x+w,12)
+            rect(coal[0],x+1,5,x+w-1,10)
+            shape(flame,x+1,10,x+w//2,7,x+w-1,10,stroke=False)
+            line(m[3],x,3,x+w,3)
+    elif key=='speed':
+        shape(steel,2,2,13,13,cut=4)
+        for i in range(4):
+            blade=[(7,7),(6,2),(10,3),(10,5)]
+            for _ in range(i):blade=[(15-y,x) for x,y in blade]
+            shape(cyan if high else iron,*sum(blade,()))
+        shape(m,6,6,9,9,cut=1)
+    elif key=='intake':
+        for x in ((2,9) if high else (5,)):
+            for dx in (1,4):shape(gold,x+dx,1,x+dx,5)
+            shape(copper,x,5,x+5,10)
+            shape(steel,x+1,11,x+4,14)
+    elif key=='efficiency':
+        shape(steel,3,3,12,12)
+        for i in range(4,13,2):
+            for j in (1,13):
+                line(m[2],i,j,i,j+1)
+                line(m[2],j,i,j+1,i)
+        shape(m,5,5,10,10)
+    if high:stamp(gold,1,1,'404/303/303')
+    return True
+
+
+def hardware(k):
+    key=k.removeprefix('blackdog_component_').removeprefix('best_')
+    if k.startswith('blackdog_back_'):
+        tier=k.split('_')[-1]
+        pack(dict(basic=iron,reinforced=cyan,elite=gold,cloak=lilac,flight=blue)[tier],tier)
+    elif k.endswith('_watch'):
+        shape(coal,5,1,10,14)
+        shape(steel,2,4,13,11,cut=2)
+        rect(coal[0],4,5,11,10)
+        stamp(red if 'armed' in k else cyan,5,5,GLYPHS['aim' if 'armed' in k else 'wave'])
+    elif key in ('night','fire_control','nutao_fire_control','cloak'):
+        optics(dict(night=green,fire_control=red,nutao_fire_control=gold,cloak=lilac)[key],key in ('night','nutao_fire_control'))
+    elif key in ('shield','heavy','nutao_armor','energy_shield'):
+        armor_plate(dict(shield=mint,heavy=coal,nutao_armor=iron,energy_shield=blue)[key],gold if key=='nutao_armor' else iron)
+    elif key in ('missile','swarm','mech_explosive_launcher'):
+        if key=='missile':
+            for x in (2,9):
+                shape(iron,x,6,x+2,2,x+4,6,x+4,12,x,12)
+                line(red[2],x,6,x+4,6)
+                shape(steel,x,12,x+4,13)
+        else:
+            missiles(6)
+            if key=='swarm':
+                for x in (2,6,10):shape(red,x,2,x+3,3)
+    elif key in ('cannon','laser','turret','tianpu_module','zhenyuan_module'):
+        m=dict(cannon=iron,laser=red,turret=gold,tianpu_module=cyan,zhenyuan_module=copper)[key]
+        if key=='turret':
+            shape(steel,3,5,10,10,cut=2)
+            shape(iron,8,5,14,7)
+            shape(m,2,11,11,13)
+        else:
+            shape(steel,1,10,10,2,14,6,5,14,1,14)
+            shape(m,6,6,11,1,14,4,9,9)
+            line(m[4],7,6,11,2)
+            if key=='cannon':shape(coal,10,1,14,5,13,6,9,2)
+            if key=='zhenyuan_module':shape(iron,7,3,10,1,14,5,12,8)
+            if key=='tianpu_module':line(cyan[4],3,12,14,1)
+    elif key in ('jump','flight','canglan_mobility','mech_drive'):
+        engine(dict(jump=green,flight=blue,canglan_mobility=cyan,mech_drive=flame)[key],key in ('flight','mech_drive'))
+    elif key in ('sprint','stride_module','canglan_engineering'):
+        m=dict(sprint=red,stride_module=mint,canglan_engineering=blue)[key]
+        for x in (1,8):
+            shape(iron,x+2,2,x+3,12)
+            shape(steel,x+1,1,x+4,3)
+            shape(m,x+1,6,x+4,12)
+            shape(coal,x,12,x+5,14)
+        if key=='canglan_engineering':shape(iron,4,7,11,10)
+    elif key in ('breathing','power_cell','s01','canglan_endurance','nutao_sustained'):
+        m,n=dict(breathing=(blue,2),power_cell=(green,1),s01=(gold,1),canglan_endurance=(cyan,3),nutao_sustained=(red,3))[key]
+        battery(m,n)
+        if key=='breathing':line(steel[1],5,1,10,1)
+    elif key in ('control_board','esper_retuner','combat_confluence','engineering_confluence','hj_processor','hj_bus','clean_module'):
+        board(dict(control_board=green,esper_retuner=lilac,combat_confluence=copper,engineering_confluence=blue,hj_processor=steel,hj_bus=iron,clean_module=mint)[key],key.endswith('confluence'))
+    elif key in ('circuit_breaker','auto_smelt','pressure_module','ore_indicator'):
+        if key=='circuit_breaker':
+            shape(iron,3,2,12,13)
+            shape(coal,5,3,10,11)
+            shape(red,4,5,11,8)
+        elif key=='auto_smelt':
+            shape(steel,2,5,13,13,cut=1)
+            rect(coal[0],4,7,11,12)
+            shape(flame,4,10,7,2,8,7,10,5,11,10,9,12,6,12)
+            shape(gold,6,11,8,8,9,11,stroke=False)
+        else:
+            shape(steel,6,10,9,14)
+            shape(iron,2,2,13,12,cut=4)
+            shape(paper,4,4,11,10,cut=2)
+            line(red[2] if key=='pressure_module' else green[1],7,9,10 if key=='pressure_module' else 5,5)
+            bolt(coal,7,8)
+    elif key in ('resonance_upgrade','mech_wireless_charger','changchuan_module','hj_weather_array'):
+        m=dict(resonance_upgrade=lilac,mech_wireless_charger=cyan,changchuan_module=gold,hj_weather_array=iron)[key]
+        shape(steel,6,8,9,12)
+        shape(steel,3,12,12,14)
+        shape(m,1,3,5,6,10,6,14,3,12,8,9,10,6,10,3,8)
+        line(iron[3],7,3,7,8)
+        bolt(m,7,2)
+        if key=='mech_wireless_charger':line(cyan[3],4,13,10,13)
+    elif key=='hj_laser_array':
+        for x in (1,6,11):
+            shape(iron,x,4,x+3,13)
+            shape(red,x,2,x+3,5)
+        shape(steel,1,10,14,13)
+    elif key in ('mining_module','mech_drill_arm','cutter'):
+        m=cyan if key=='cutter' else gold if key=='mech_drill_arm' else iron
+        shape(coal,1,10,6,6,10,10,6,14,1,14)
+        shape(m,3,6,6,4,11,9,9,12)
+        shape(iron,6,4,14,1,11,9)
+        for i in (0,3):line(steel[1],8+i,4-i//2,11+i//2,7-i)
+        if key=='cutter':shape(cyan,1,11,4,14,1,14)
+    elif key=='service_kit':
+        shape(steel,5,2,10,5)
+        shape(wood,1,5,14,13,cut=2)
+        line(wood[0],1,8,14,8)
+        for x in (3,11):shape(iron,x,7,x+1,10)
+    elif key=='mech_radiator':
+        for x in range(2,15,3):shape(iron,x,3,x+1,12)
+        for y in (5,10):line(copper[2],1,y,14,y)
+    elif key=='mech_generator_core' or key=='mech_heavy_fusion_core':
+        m=flame if 'generator' in key else cyan
+        shape(steel,3,3,12,12)
+        for y in (1,11):shape(iron,2,y,13,y+3)
+        for x in (4,7,10):shape(m,x,5,x+1,10)
+    elif key.endswith('_drone'):
+        m={'attack':red,'healing':green,'defense':blue,'maintenance':gold}[key.split('_')[-2]]
+        for x in (1,10):
+            shape(steel,x+1,4,x+3,9)
+            line(iron[4],x,3,x+4,3)
+            shape(m,x,4,x+4,5)
+        shape(steel,4,5,11,11,cut=2)
+        line(m[3],5,7,10,7)
+        if 'attack' in key:
+            for x in (5,10):shape(coal,x,10,x+1,14)
+        elif 'healing' in key:
+            line(green[3],7,5,7,10)
+            shape(iron,5,12,10,13)
+        elif 'defense' in key:shape(blue,3,10,12,10,8,14)
+        else:line(gold[2],4,10,3,13,5,13,5,12)
+    else:return False
+    return True
 
 
 def equipment(k):
@@ -327,12 +499,6 @@ def equipment(k):
         shape(m,3,2,12,2,13,13,9,13,8,7,7,7,6,13,2,13)
         rect(coal[0],3,4,12,5);shape(a,6,4,9,5)
         for x in (3,10):shape(m,x,8,x+2,10);line(a[3],x,9,x+1,9)
-    elif part=='back':
-        shape(m,4,2,11,13,cut=2)
-        for x in (2,11):
-            shape(steel,x,4,x+2,11,cut=1);line(a[2],x+1,5,x+1,9)
-            if tier=='flight':line(flame[3],x+1,12,x+1,14)
-        stamp(a,5,5,GLYPHS['eye' if tier=='cloak' else 'up'])
     elif part in ('feet','hands','shoulders'):
         for x in (1,9):
             if part=='feet':shape(m,x+2,4,x+5,4,x+5,12,x,12,x,10,x+2,8)
@@ -341,46 +507,7 @@ def equipment(k):
             line(a[3],x+1,9,x+4,8);line(m[4],x+2,5,x+4,5)
             if tier in ('turret','missile','laser','cannon'):shape(a,x+2,3,x+3,6)
             if tier=='jump':line(a[3],x+1,14,x+4,14)
-    elif 'watch' in k:
-        shape(coal,5,1,10,14);shape(steel,2,4,13,11,cut=2);rect(coal[0],4,5,11,10);stamp(red,5,5,GLYPHS['aim' if 'armed' in k else 'wave'])
-    elif part=='core':
-        m={'basic':steel,'compressed':iron,'reactor':gold}[tier]
-        shape(m,2,5,5,2,10,2,13,5,13,10,10,13,5,13,2,10);gem(red,7,7,4);bolt(m,11,4)
-    elif part=='component':
-        symbol=dict(breathing='drop',cannon='drill',cloak='cloak',flight='wing',heavy='grid',jump='up',laser='star',missile='rocket',night='eye',shield='shield',sprint='speed',swarm='swarm',turret='aim')[tier]
-        shape(a,1,5,5,1,10,1,14,5,14,10,10,14,5,14,1,10)
-        shape(coal,2,5,5,2,10,2,13,5,13,10,10,13,5,13,2,10)
-        rect(coal[0],4,4,11,11)
-        sign(a,symbol)
-    elif k=='blackdog_fire_control':
-        shape(coal,3,6,6,7,4,14,1,13);shape(steel,2,4,13,2,14,6,3,9);line(red[3],4,6,12,4);bolt(red,10,3)
     else:raise ValueError(k)
-    if '_armor_' in k:
-        gem(red,7,3,2);line(gold[3],6,3,8,3)
-    elif tier in ('basic','reinforced','elite'):
-        rank(('basic','reinforced','elite').index(tier)+1)
-    elif 'watch' in k:
-        shape(coal,3,3,12,12,cut=2);sign(red,'aim' if 'armed' in k else 'wave')
-    elif part=='core':
-        if tier=='reactor':sign(gold,'power')
-        else:gem(violet,7,7,2)
-    elif part!='component':
-        if tier=='flight':
-            for x in (2,11):shape(flame,x,11,x+2,11,x+1,14)
-        elif tier=='cloak':sign(a,'cloak')
-        elif tier=='shield':shape(coal,3,4,12,13,cut=2);sign(cyan,'shield',8,9)
-        elif tier=='heavy':
-            for y in (7,10):shape(copper,2,y,7,y+2,13,y,12,y+2,7,y+4,3,y+2)
-        elif tier=='aquatic':shape(cyan,3,5,12,9,cut=2);line(cyan[4],4,8,6,6)
-        elif tier=='night':gem(green,7,4,2)
-        elif tier in ('jump','sprint'):stamp(a,5,0,GLYPHS['up' if tier=='jump' else 'speed'])
-        elif tier in ('missile','cannon','laser','turret'):
-            for x in (1,9):
-                if tier=='missile':shape(red,x+1,6,x+3,1,x+5,6)
-                if tier=='cannon':shape(iron,x,6,x+2,1,x+4,6)
-                if tier=='laser':line(rose[4],x+3,0,x+3,7)
-                if tier=='turret':shape(gold,x,2,x+5,4)
-        elif k=='blackdog_fire_control':line(rose[4],7,5,13,3)
 
 
 def book(k):
@@ -467,51 +594,12 @@ def tool(k):
             if k=='guide':stamp(gold,5,4,GLYPHS['power'])
             elif k=='efficient_connector':line(green[3],8,4,10,10)
             else:line(paper[4],9,4,11,5,12,9)
-    elif k.startswith('froststring_bow'):
-        n=int(k[-1]) if k[-1].isdigit() else 0
-        line(iron[3],1,4,6-n,9+n,11,14);shape(blue,1,3,7,1,12,3,14,8,12,14,12,8,9,4,6,3);gem(cyan,11,4,2)
-        if n:line(wood[3],6-n,9+n,13-n,2+n);bolt(iron,13-n,2+n)
-        line(iron[4],3,3,7,2,10,3);line(cyan[3],13,7,13,11)
-    elif k.endswith('_spawn_egg'):
-        accent={'best_sapper_spawn_egg':gold,'haijia_sentry_spawn_egg':cyan,'furnace_warden_spawn_egg':flame}[k]
-        shape(coal,2,8,5,2,9,1,13,7,13,11,10,14,5,14,2,11)
-        for x,y in [(6,3),(4,7),(9,6),(7,11),(11,10)]:stamp(accent,x,y,'32/21')
-        sign(accent,'wrench' if accent==gold else 'aim' if accent==cyan else 'auto_smelt')
     else:return False
     return True
 
 
 def mecha(k):
-    if k.removesuffix('_loaded') in ('best_mech','best_universal_mech','best_combat_mech'):
-        m=gold if 'combat' in k else cyan if 'universal' in k else blue
-        for x in (2,10):
-            shape(steel,x,6,x+3,13);shape(iron,x-1,4,x+4,7,cut=1);line(m[2],x,6,x+3,6)
-            shape(steel,x,12,x+3,14)
-        shape(iron,4,5,11,10,cut=1);shape(steel,5,1,10,5,cut=1);line(m[3],6,4,9,4);gem(m,7,8,2)
-        if 'combat' in k:
-            for x in (1,12):shape(gold,x,1,x+2,6)
-        if k.removesuffix('_loaded')=='best_mech':shape(gold,1,6,4,6,2,11)
-        if 'universal' in k:
-            shape(cyan,1,1,5,4,4,6,1,5);shape(cyan,14,1,10,4,11,6,14,5)
-        if k.endswith('loaded'):shape(coal,1,9,6,14);stamp(green,1,10,'....4/4..43/.443./..3..')
-    elif k.endswith('drone'):
-        m={'attack':red,'healing':green,'defense':blue,'maintenance':gold}[k.split('_')[-2]]
-        for x in (1,10):
-            shape(steel,x,5,x+4,7);line(m[3],x,4,x+4,4);line(iron[2],x+1,9,x+3,9)
-        shape(steel,3,3,13,13,cut=3)
-        rect(coal[0],4,4,12,12)
-        sign(m,dict(attack='aim',healing='plus',defense='shield',maintenance='wrench')[k.split('_')[-2]])
-    elif k.endswith('_arm'):
-        m=gold if 'heavy' in k else cyan
-        shape(steel,1,11,5,7,9,11,6,14,1,14);bolt(iron,3,11)
-        if 'drill' in k:
-            shape(iron,4,5,14,1,11,10);line(steel[1],8,4,12,8);line(steel[1],11,3,13,5)
-        else:
-            shape(steel,4,5,9,2,14,3,10,5,9,8,14,8,10,11)
-            line(iron[4],9,3,13,3);line(iron[3],10,9,12,9)
-        if 'heavy' in k:shape(gold,1,9,5,13,4,14,1,11)
-        shape(m,3,6,5,4,11,10,9,12)
-    elif k.endswith('fusion_fuel'):
+    if k.endswith('fusion_fuel'):
         shape(green,4,2,11,13,cut=2)
         shape(steel,3,1,12,3);shape(steel,3,12,12,14)
         line(green[4],5,5,5,10);gem(gold,9,8,2)
@@ -521,9 +609,6 @@ def mecha(k):
         if 'bullet' in k:line(gold[4],6,5,7,2)
         if 'sniper' in k:shape(cyan,6,1,9,1,9,8,6,8)
         if 'explosive' in k:shape(red,3,3,12,9,cut=3);stamp(gold,5,4,GLYPHS['star'])
-    elif k.endswith('launcher'):
-        shape(steel,1,3,14,12,cut=2)
-        for x,y in ((4,6),(11,6),(7,10)):gem(red,x,y,2)
     elif k.endswith(('laser','sniper','machine_gun')):
         m=red if 'laser' in k else cyan if 'sniper' in k else gold if 'machine' in k else copper
         shape(steel,2,9,12,1,14,3,5,12);shape(iron,2,8,8,4,11,7,5,12);shape(coal,1,11,4,9,6,11,4,14,1,14);line(m[3],4,9,9,5);bolt(m,12,2)
@@ -534,10 +619,6 @@ def mecha(k):
             for i in range(3):line(steel[1],9+i,4+i,13+i,1+i)
         if 'laser' in k:
             shape(red,8,4,11,7,6,11,4,8);line(rose[4],8,6,14,0)
-    elif k.endswith(('drive','charger')):
-        shape(steel,1,5,5,1,10,1,14,5,14,11,11,14,4,14,1,11)
-        shape(coal,3,3,12,12,cut=2)
-        sign(cyan if 'charger' in k else red,'resonance_upgrade' if 'charger' in k else 'speed')
     elif k.endswith(('radiator','wheels','reinforced_body','load_armor')):
         if k.endswith('wheels'):
             m=gold
@@ -551,28 +632,17 @@ def mecha(k):
             else:shape(coal,3,3,12,12,cut=2);sign(cyan,'fan')
         else:
             shape(iron,1,3,7,5,14,3,13,10,8,14,2,10);shape(steel,3,5,7,7,12,5,11,9,8,12,4,9);gem(gold if 'load' in k else cyan,7,8,2)
-    elif k.endswith('core'):
-        m=flame if 'heavy' in k else cyan
-        shape(steel,3,2,12,13,cut=2);shape(iron,2,2,13,4);shape(iron,2,11,13,13);gem(m,7,7,3)
-        if 'heavy' in k:sign(gold,'coil')
-        else:sign(green,'power')
-    else:
-        key=k.removeprefix('best_')
-        symbols={'canglan_endurance':'power','canglan_engineering':'wrench','canglan_mobility':'speed','changchuan_module':'wave','combat_confluence':'cross','engineering_confluence':'grid','fire_control':'aim','nutao_armor':'shield','nutao_fire_control':'aim','nutao_sustained':'bars','stride_module':'up','tianpu_module':'star','zhenyuan_module':'ring'}
-        m=gold if key.startswith(('combat','nutao')) else green if 'repair' in key else blue if 'canglan' in key else cyan
-        module(m,symbols[key],rim=iron)
-        if 'nutao' in key or 'canglan' in key:
-            shape(m,1,1,5,1,1,5)
+    else:raise ValueError(k)
 
 
 def aerospace(k):
-    if k.startswith('hj_sat_') or k=='esper_satellite':
-        m=violet if 'esper' in k else dict(weather=green,charge=gold,laser=red,kinetic=blue)[k.split('_')[2]]
+    if k=='esper_satellite':
         for x in (1,10):
-            shape(blue,x,4,x+4,11);line(iron[2],x+2,4,x+2,11);line(iron[2],x,8,x+4,8)
-        shape(steel,4,2,12,13,cut=2);rect(coal[0],4,4,12,12)
-        sign(m,'grid' if 'esper' in k else dict(weather='cloud',charge='power',laser='star',kinetic='drill')[k.split('_')[2]])
-        if k.endswith('upgrade'):shape(coal,1,1,5,5);stamp(gold,1,1,'..4../..4../44344/..3../..3..')
+            shape(blue,x,4,x+4,11)
+            line(iron[2],x+2,4,x+2,11)
+            line(iron[2],x,8,x+4,8)
+        shape(iron,6,2,9,13)
+        shape(lilac,6,3,9,5)
     elif k.endswith(('fighter','airframe','solar_wing')):
         m=gold if 'creative' in k else steel if 'airframe' in k else blue
         if k.endswith('wing'):
@@ -602,116 +672,48 @@ def aerospace(k):
     elif k.endswith('terminal'):
         m=gold if 'creative' in k else violet if 'esper' in k else blue
         shape(m,2,1,13,14,cut=1);shape(coal,3,2,12,11);sign(m,'wave' if 'esper' in k else 'resonance_upgrade',8,7);line(m[4],6,13,9,13)
-    else:module(*{'hj_processor':(blue,'grid'),'hj_bus':(gold,'arrow'),'hj_weather_array':(blue,'drop'),'hj_laser_array':(red,'star')}[k])
+    else:raise ValueError(k)
 
 
-CIRCUITS={'s01':(gold,'power'),'clean_module':(mint,'star'),'pressure_module':(red,'wave'),'control_board':(green,'grid'),'ore_indicator':(cyan,'bars'),'circuit_breaker':(red,'cross'),'esper_retuner':(violet,'wave')}
-MACHINES = """
-auto_blast_furnace auto_furnace auto_smoker auto_smith auto_stonecutter auto_brewer autocrafter
-g01 g02 g03 g04 g05 g06 g07 s02 crusher quarry refiner bio_processor plant_cultivator
-phase_extractor dew recycler press pump terminal supply_terminal supply_crate alloy_furnace
-preparation_bench water_tank rain_collector fusion_window fusion_core fusion_casing fusion_port
-fusion_coil fusion_control lc_armor_assembler lc_armor_charger lc_parts_fabricator
-lc_research_station lc_alloy_forge esper_awakener esper_compute_unit esper_launcher
-hj_assembler hj_console hj_launchpad hj_relay hj_cluster_missile blueprint_builder
-mech_maintenance_platform phase_matrix_frame phase_matrix_meteor phase_matrix_rutile
-phase_matrix_borate electric_engine outpost_terminal hj_lance_laser hj_pulse_laser
-hj_missile_launcher machine_frame best_workbench
-""".split()
-CONDUITS = {
- 'pipe':(blue,'ring'),'item_duct':(gold,'ring'),'cable':(copper,'ring'),'energy_junction':(gold,'cross'),'item_router':(gold,'fan'),'item_extractor':(gold,'arrow'),'fluid_valve':(blue,'cross'),'damper':(cyan,'wave'),'busjoint':(copper,'cross'),
-}
+# Component textures also serve as the katana bench's individual part previews.
+KATANA_PARTS = set("life_knot moon_knot impact_grip reach_grip iron_tsuba storm_tsuba gale_saya focus_saya rime_blade ember_blade".split())
 
 
-def conduit(k):
-    a,symbol=CONDUITS[k]
-    if k in ('pipe','item_duct','cable'):
-        shape(a,1,8,10,2,14,4,14,8,6,14,1,12);line(a[4],4,8,11,3)
-        if k=='cable':
-            shape(coal,4,6,8,3,13,8,9,11);line(copper[3],5,6,9,10)
-            for x in (1,3,5):line(gold[3],x,8+x,x+2,6+x)
-        else:
-            shape(iron,1,7,7,13,cut=2 if k=='pipe' else 0)
-            shape(a,2,8,6,12);rect(coal[0],3,9,5,11)
-            if k=='item_duct':rect(wood[3],3,9,5,11)
-    elif k=='damper':
-        for y in (4,7,10):shape(copper,4,y,11,y-2,11,y,4,y+2)
-        for y in (1,12):shape(steel,2,y,13,y+2)
-    else:
-        shape(iron,1,6,14,10)
-        if k in ('item_router','busjoint'):shape(a,6,1,9,14)
-        if k=='fluid_valve':shape(red,3,1,12,3);shape(steel,7,4,8,6)
-        shape(steel,3,4,12,13,cut=2)
-        sign(a,{'energy_junction':'power','item_router':'fan','fluid_valve':'drop'}.get(k,symbol),8,9)
-
-
-def cube(m):
-    shape(m,1,4,7,1,14,4,14,11,8,14,1,11)
-    draw.polygon((1,4,7,1,14,4,8,7),fill=m[3]);draw.polygon((9,7,14,5,14,11,9,13),fill=m[1]);line(m[4],1,4,8,7,14,4)
-    line(m[3],1,5,1,10);line(m[1],2,11,8,14)
-
-
-def block(k):
-    if k=='boroglass':
-        cube(mint);draw.polygon((2,6,7,8,7,12,2,10),fill=(0,0,0,0));line(mint[4],3,9,5,7);line(mint[3],10,10,13,7);return
-    if k.startswith('resonance_base_') or k.endswith('_ore') or 'ore_meteor' in k:
-        name=k.removeprefix('resonance_base_');deep=name.startswith('deepslate');name=name.removeprefix('deepslate_').removesuffix('_ore')
-        rocks={'stone':iron,'deepslate':coal,'granite':copper,'diorite':paper,'andesite':steel,'calcite':paper,'tuff':mint,'basalt':coal,'blackstone':coal,'end_stone':paper,'netherrack':red,'obsidian':violet,'ancient_debris':wood,'gilded_blackstone':coal,'nether_quartz':red,'nether_gold':red,'glowstone':gold,'amethyst_cluster':violet}
-        ore={'coal':coal,'iron':paper,'copper':copper,'diamond':cyan,'lapis':blue,'redstone':red,'emerald':green,'gold':gold,'nether_gold':gold,'nether_quartz':paper,'gilded_blackstone':gold,'ore_meteor_phase':cyan,'rutile':copper,'borate':green,'hj_tungsten':steel}
-        m=rocks.get(name,coal if deep else steel);a=ore.get(name,m);cube(m)
-        for x,y in [(3,6),(5,9),(10,9),(12,6),(7,3)]:stamp(a,x,y,'43/21')
-        if name in ore:
-            shape(a,3,4,6,3,9,5,8,8,5,9,3,7)
-            line(a[4],4,6,6,4);line(a[1],6,8,8,6)
-            if name=='diamond':gem(cyan,6,6,3)
-            if name=='emerald':shape(green,4,3,7,9,cut=1)
-            if name=='lapis':stamp(gold,5,5,'3../..3')
-        if name=='copper':line(mint[2],3,7,4,7)
-        if name=='coal':rect(coal[0],3,6,5,8);rect(coal[0],11,7,13,8)
-        if name=='blackstone':line(lilac[1],2,5,7,7,13,5);line(coal[0],3,8,6,9)
-        if name=='deepslate':line(steel[3],2,7,7,9,13,6);line(coal[0],3,5,7,6)
-        if name=='end_stone':stamp(gold,4,3,'3323/2233');line(gold[3],3,7,6,8)
-        if name=='borate':gem(mint,5,6,2);line(paper[3],9,4,11,5)
-        if name=='gilded_blackstone':line(gold[3],2,7,6,9,8,7,12,6)
-        if name=='amethyst_cluster':gem(lilac,8,4,3)
-        if name=='ancient_debris':line(paper[2],3,4,7,2,11,4,7,5,6,4)
-        if name in ('basalt','calcite','tuff','andesite'):line(m[1],2,8,5,8,6,11)
-        if name=='obsidian':rect(coal[1],3,6,6,9)
-        if k.startswith('resonance_base_'):
-            shape(steel,1,10,7,12,14,10,14,12,8,14,1,12)
-            line(cyan[3],1,11,8,13,14,11);gem(cyan if name!='ore_meteor_phase' else violet,8,12,2)
-        return
-    raise ValueError(k)
-
-
-def sprite(k):
+def sprite(k, atlas):
     global draw
-    if k in MACHINES:return machine_icon(k)
-    image=blank();draw=ImageDraw.Draw(image)
-    family,_,level=k.rpartition('_')
-    if k in CONDUITS:conduit(k)
-    elif k=='boroglass' or k.startswith('resonance_base_') or k.endswith('_ore') or 'ore_meteor' in k:block(k)
-    elif k=='power_cell':
-        shape(gold,6,1,9,3);shape(iron,3,3,12,14,cut=1);rect(coal[0],4,4,11,13)
-        sign(green,'power',8,9)
-    elif k in PLATES:stock(k)
-    elif mineral(k) or tool(k):pass
-    elif k=='power':stamp(gold,5,5,GLYPHS['power']);shape(gold,3,8,10,1,9,6,13,6,5,14,6,9)
-    elif k in UPGRADES:module(UPGRADES[k],k)
-    elif family in UPGRADES:module(UPGRADES[family],family,int(level))
-    elif k in CIRCUITS:module(*CIRCUITS[k])
+    entity = inventory_entities.sprite(k, atlas)
+    if entity is not None:
+        return entity
+    if k in KATANA_PARTS:
+        return Image.open(ITEM / (k+'.png')).convert('RGBA')
+    image=blank()
+    draw=ImageDraw.Draw(image)
+    if k in PLATES:stock(k)
+    elif mineral(k) or upgrade(k) or hardware(k) or tool(k):pass
     elif k.startswith('best_'):mecha(k)
     elif k.startswith('blackdog_'):equipment(k)
     elif k.startswith(('hj_','esper_')):aerospace(k)
-    elif k=='white_devil_trial':
-        shape(lilac,1,2,6,5,9,5,14,2,12,11,8,14,3,11);shape(iron,4,4,11,10,cut=1);gem(violet,7,8,3)
+    elif k in ('machine_frame','phase_matrix_frame'):
+        m = steel if k=='machine_frame' else cyan
+        for x in (2,10):shape(m,x,2,x+2,13)
+        for y in (2,11):shape(m,1,y,14,y+2)
+        for x in (2,11):
+            for y in (2,11):bolt(iron,x,y)
+        if k=='phase_matrix_frame':gem(lilac,7,7,3)
     else:raise ValueError(k)
-    return image
+    return ImageEnhance.Color(image).enhance(.78)
 
 
 def icons():
-    names={f.stem for f in MODELS.glob('*.json')}-{'blackdog_fire_control_held','froststring_bow_geometry'}
-    return {k:sprite(k) for k in sorted(names|{'bio','power'})}
+    atlas = Image.open(inventory_entities.ATLAS).convert('RGBA')
+    images = {}
+    for file in sorted(MODELS.glob('*.json')):
+        data = json.loads(file.read_bytes())
+        if data.get('parent') not in ('minecraft:item/generated','minecraft:item/handheld'):
+            continue
+        assert data['textures']['layer0'] == 'starfall_blueprint:item/' + file.stem, file
+        images[file.stem] = sprite(file.stem, atlas)
+    return images
 
 
 def preview(images):
@@ -727,47 +729,11 @@ def preview(images):
     sheet.resize((sheet.width*2,sheet.height*2),Image.Resampling.NEAREST).save(ROOT/'build/inventory-art.png')
 
 
-def save_json(path, data):
-    path.parent.mkdir(parents=True,exist_ok=True)
-    path.write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n',encoding='utf8',newline='\n')
-
-
-def install(images):
-    # A baked face works even where a nested generated model would not be extruded.
-    template='starfall_blueprint:inventory/face'
-    save_json(MODELS.parent/'inventory/face.json',{
-        'gui_light':'front','textures':{'particle':'#layer0'},
-        'elements':[{'from':[0,0,8],'to':[16,16,8], 'faces':{
-            'south':{'uv':[0,0,16,16],'texture':'#layer0'},
-            'north':{'uv':[16,0,0,16],'texture':'#layer0'}}}]})
-    for key,image in images.items():
-        image.save(ITEM/f'{key}.png')
-        file=MODELS/f'{key}.json'
-        if not file.exists():continue
-        model=json.loads(file.read_bytes())
-        texture={'layer0':'starfall_blueprint:item/'+key}
-        # Preserve existing GUI wrappers and their non-inventory transforms.
-        if model.get('perspectives',{}).get('gui',{}).get('textures')==texture:
-            continue
-        if model.get('parent') in ('minecraft:item/generated','minecraft:item/handheld'):
-            assert model['textures']==texture,key
-            continue
-        base=model.get('base',model).copy()
-        overrides=base.pop('overrides',model.get('overrides'))
-        # Upgrade geometry inherits the unwrapped satellite and overrides its trim.
-        if key.startswith('hj_sat_') and key.endswith('_upgrade'):
-            base['parent']='starfall_blueprint:inventory/'+key.removesuffix('_upgrade')
-        elif key in ('hj_sat_charge','hj_sat_kinetic','hj_sat_laser'):
-            if 'elements' in base:save_json(MODELS.parent/f'inventory/{key}.json',base)
-            base={'parent':'starfall_blueprint:inventory/'+key}
-        wrapper={'loader':'neoforge:separate_transforms','gui_light':'front','base':base,
-                 'perspectives':{'gui':{'parent':template,'textures':texture}}}
-        if overrides:wrapper['overrides']=overrides
-        save_json(file,wrapper)
-
-
 if __name__=='__main__':
+    inventory_models.install()
     images=icons()
     preview(images)
-    install(images)
-    print(f'Generated {len(images)} unique sprites.')
+    for key, icon in images.items():
+        if key not in KATANA_PARTS:
+            icon.save(ITEM / (key+'.png'))
+    print(f'Checked {len(images)} unique sprites.')

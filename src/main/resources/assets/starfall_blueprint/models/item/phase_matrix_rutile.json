@@ -1,14 +1,34 @@
 {
   "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
   "base": {
     "parent": "starfall_blueprint:block/phase_matrix_rutile"
   },
   "perspectives": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
+      "parent": "minecraft:block/cube_bottom_top",
       "textures": {
-        "layer0": "starfall_blueprint:item/phase_matrix_rutile"
+        "bottom": "starfall_blueprint:block/phase_matrix_rutile",
+        "side": "starfall_blueprint:block/phase_matrix_rutile",
+        "top": "starfall_blueprint:block/rutile_ore"
+      },
+      "display": {
+        "gui": {
+          "rotation": [
+            39,
+            217,
+            0
+          ],
+          "translation": [
+            -0.0,
+            -0.0,
+            0
+          ],
+          "scale": [
+            0.5653,
+            0.5653,
+            0.5653
+          ]
+        }
       }
     }
   }

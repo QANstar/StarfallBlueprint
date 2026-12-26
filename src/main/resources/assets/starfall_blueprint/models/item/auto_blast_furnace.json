@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/auto_blast_furnace"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/auto_blast_furnace",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/auto_blast_furnace"
-      }
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        -0.0,
+        0.317,
+        0
+      ],
+      "scale": [
+        0.6695,
+        0.6695,
+        0.6695
+      ]
     }
   }
 }

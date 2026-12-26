@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/hj_console"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/hj_console",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/hj_console"
-      }
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        -1.726,
+        3.039,
+        0
+      ],
+      "scale": [
+        0.8216,
+        0.8216,
+        0.8216
+      ]
     }
   }
 }

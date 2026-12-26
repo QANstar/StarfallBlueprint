@@ -1,3 +1,22 @@
 {
-  "parent": "starfall_blueprint:block/fluid_valve_inventory"
+  "parent": "starfall_blueprint:block/fluid_valve_inventory",
+  "display": {
+    "gui": {
+      "rotation": [
+        37,
+        218,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -0.779,
+        0
+      ],
+      "scale": [
+        0.9068,
+        0.9068,
+        0.9068
+      ]
+    }
+  }
 }

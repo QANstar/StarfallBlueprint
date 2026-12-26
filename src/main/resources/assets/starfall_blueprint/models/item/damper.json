@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/damper"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/damper",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/damper"
-      }
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -0.0,
+        0
+      ],
+      "scale": [
+        0.608,
+        0.608,
+        0.608
+      ]
     }
   }
 }

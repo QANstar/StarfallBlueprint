@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/quarry"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/quarry",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/quarry"
-      }
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        -0.0,
+        0.611,
+        0
+      ],
+      "scale": [
+        0.3339,
+        0.3339,
+        0.3339
+      ]
     }
   }
 }

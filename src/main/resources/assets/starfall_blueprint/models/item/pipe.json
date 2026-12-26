@@ -1,3 +1,22 @@
 {
-  "parent": "starfall_blueprint:block/pipe_inventory"
+  "parent": "starfall_blueprint:block/pipe_inventory",
+  "display": {
+    "gui": {
+      "rotation": [
+        37,
+        218,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -0.0,
+        0
+      ],
+      "scale": [
+        1.0119,
+        1.0119,
+        1.0119
+      ]
+    }
+  }
 }

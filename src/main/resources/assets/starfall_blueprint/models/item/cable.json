@@ -1,15 +1,23 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/cable_inventory"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/cable_inventory",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/cable"
-      }
+      "rotation": [
+        37,
+        218,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -0.0,
+        0
+      ],
+      "scale": [
+        1.3266,
+        1.3266,
+        1.1536
+      ]
     }
-  }
+  },
+  "gui_light": "front"
 }

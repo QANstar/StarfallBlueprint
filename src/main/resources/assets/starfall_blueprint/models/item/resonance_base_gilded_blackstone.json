@@ -1,14 +1,34 @@
 {
   "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
   "base": {
     "parent": "starfall_blueprint:block/resonance_base_gilded_blackstone"
   },
   "perspectives": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
+      "parent": "minecraft:block/cube_bottom_top",
       "textures": {
-        "layer0": "starfall_blueprint:item/resonance_base_gilded_blackstone"
+        "bottom": "starfall_blueprint:block/resonance_base_gilded_blackstone",
+        "side": "starfall_blueprint:block/resonance_base_gilded_blackstone",
+        "top": "minecraft:block/gilded_blackstone"
+      },
+      "display": {
+        "gui": {
+          "rotation": [
+            39,
+            217,
+            0
+          ],
+          "translation": [
+            -0.0,
+            -0.0,
+            0
+          ],
+          "scale": [
+            0.5653,
+            0.5653,
+            0.5653
+          ]
+        }
       }
     }
   }

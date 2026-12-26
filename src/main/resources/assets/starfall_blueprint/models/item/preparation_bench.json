@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/preparation_bench"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/preparation_bench",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/preparation_bench"
-      }
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        -0.0,
+        1.549,
+        0
+      ],
+      "scale": [
+        0.6679,
+        0.6679,
+        0.6679
+      ]
     }
   }
 }

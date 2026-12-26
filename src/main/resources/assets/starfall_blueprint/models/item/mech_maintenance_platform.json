@@ -1,6 +1,22 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "starfall_blueprint:item/mech_maintenance_platform"
+  "parent": "starfall_blueprint:block/mech_maintenance_platform",
+  "display": {
+    "gui": {
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -0.0,
+        0
+      ],
+      "scale": [
+        0.608,
+        0.608,
+        0.608
+      ]
+    }
   }
 }

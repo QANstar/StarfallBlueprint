@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:inventory/hj_sat_kinetic"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:inventory/hj_sat_kinetic",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/hj_sat_kinetic"
-      }
+      "rotation": [
+        32,
+        25,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -0.215,
+        0
+      ],
+      "scale": [
+        0.8388,
+        0.8388,
+        0.8388
+      ]
     }
   }
 }

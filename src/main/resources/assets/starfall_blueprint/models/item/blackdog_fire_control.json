@@ -1,15 +1,23 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:item/blackdog_fire_control_held"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:item/blackdog_fire_control_held",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/blackdog_fire_control"
-      }
+      "rotation": [
+        18,
+        115,
+        -18
+      ],
+      "translation": [
+        1.856,
+        0.386,
+        0
+      ],
+      "scale": [
+        0.893,
+        0.893,
+        0.893
+      ]
     }
-  }
+  },
+  "gui_light": "front"
 }

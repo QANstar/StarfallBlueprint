@@ -118,6 +118,8 @@ public final class ClientSetup {
         KatanaMotion.properties();
         if (Boolean.getBoolean("starfall.nightwatchPreview"))
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NightwatchPreview::previewTick);
+        if (Boolean.getBoolean("starfall.inventoryCheck"))
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(InventoryCheck::check);
         registerMechItemModels();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(WandererHands::chargeEffect);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ExcaliburHands.INSTANCE::tick);

@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/rain_collector"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/rain_collector",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/rain_collector"
-      }
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -0.206,
+        0
+      ],
+      "scale": [
+        0.6247,
+        0.6247,
+        0.6247
+      ]
     }
   }
 }

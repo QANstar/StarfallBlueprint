@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/hv_line_inventory"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/hv_line_inventory",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/hv_line"
-      }
+      "rotation": [
+        37,
+        218,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -0.0,
+        0
+      ],
+      "scale": [
+        1.1536,
+        1.1536,
+        1.1536
+      ]
     }
   }
 }

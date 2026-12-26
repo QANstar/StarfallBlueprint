@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/supply_crate"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/supply_crate",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/supply_crate"
-      }
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -0.218,
+        0
+      ],
+      "scale": [
+        0.661,
+        0.661,
+        0.661
+      ]
     }
   }
 }

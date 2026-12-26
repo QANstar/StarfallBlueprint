@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/phase_pipe_inventory"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/phase_pipe_inventory",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/phase_pipe"
-      }
+      "rotation": [
+        37,
+        218,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -0.0,
+        0
+      ],
+      "scale": [
+        1.0119,
+        1.0119,
+        1.0119
+      ]
     }
   }
 }

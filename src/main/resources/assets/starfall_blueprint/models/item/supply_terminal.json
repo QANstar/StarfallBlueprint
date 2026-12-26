@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/supply_terminal"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/supply_terminal",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/supply_terminal"
-      }
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        -0.0,
+        0.391,
+        0
+      ],
+      "scale": [
+        0.6758,
+        0.6758,
+        0.6758
+      ]
     }
   }
 }

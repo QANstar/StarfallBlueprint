@@ -4,6 +4,7 @@ param(
     [string]$QuickPlayWorld = '',
     [switch]$LingchuanVisualCheck,
     [switch]$NightwatchCheck,
+    [switch]$InventoryCheck,
     [switch]$BlackDogPlaytest,
     [switch]$BlackDogWorkshopCheck,
     [switch]$BlackDogPolishCheck,
@@ -71,6 +72,9 @@ try {
     }
     if ($NightwatchCheck) {
         $arguments = @('-Dstarfall.nightwatchPreview=true') + $arguments + @('--width', '1440', '--height', '900')
+    }
+    if ($InventoryCheck) {
+        $arguments = @('-Dstarfall.inventoryCheck=true') + $arguments + @('--width', '1440', '--height', '900')
     }
     if ($BlackDogPlaytest) {
         $arguments = @('-Dstarfall.blackdogPlaytest=true') + $arguments + @('--width', '1440', '--height', '900')

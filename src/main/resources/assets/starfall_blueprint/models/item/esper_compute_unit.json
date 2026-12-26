@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/esper_compute_unit"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/esper_compute_unit",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/esper_compute_unit"
-      }
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        -0.0,
+        0.5,
+        0
+      ],
+      "scale": [
+        0.6485,
+        0.6485,
+        0.6485
+      ]
     }
   }
 }

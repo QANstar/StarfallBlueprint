@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/hj_missile_launcher"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/hj_missile_launcher",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/hj_missile_launcher"
-      }
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        0.383,
+        -0.523,
+        0
+      ],
+      "scale": [
+        0.6581,
+        0.6581,
+        0.6581
+      ]
     }
   }
 }

@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from random import Random
 from PIL import Image, ImageDraw
+from inventory_models import blade_pose
 
 root = Path(__file__).resolve().parents[1] / "src/main/resources/assets/starfall_blueprint"
 mod = "starfall_blueprint:"
@@ -122,7 +123,8 @@ for form in range(8):
         if not reach:
             model("item/" + ("ember_saya" if fire else "rime_saya"), solid(parts[body_start:]))
     obj = solid(parts)
-    obj["display"] = {"gui": transform([0, 0, -40], [0, -1, 0], 0.53),
+    obj["gui_light"] = "front"
+    obj["display"] = {"gui": blade_pose(parts),
                       "ground": transform([0, 0, 70], [0, 2, 0], 0.42),
                       "fixed": transform([0, 180, 45], [0, 0, 0], 0.52)}
     for hand in ("righthand", "lefthand"):

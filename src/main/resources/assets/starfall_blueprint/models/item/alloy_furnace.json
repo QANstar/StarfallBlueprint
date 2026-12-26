@@ -1,15 +1,22 @@
 {
-  "loader": "neoforge:separate_transforms",
-  "gui_light": "front",
-  "base": {
-    "parent": "starfall_blueprint:block/alloy_furnace"
-  },
-  "perspectives": {
+  "parent": "starfall_blueprint:block/alloy_furnace",
+  "display": {
     "gui": {
-      "parent": "starfall_blueprint:inventory/face",
-      "textures": {
-        "layer0": "starfall_blueprint:item/alloy_furnace"
-      }
+      "rotation": [
+        28,
+        232,
+        0
+      ],
+      "translation": [
+        -0.0,
+        0.887,
+        0
+      ],
+      "scale": [
+        0.7124,
+        0.7124,
+        0.7124
+      ]
     }
   }
 }

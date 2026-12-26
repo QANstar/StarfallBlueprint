@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": ["ProjectileShieldMixin"],
   "client": [
+    "client.KatanaPoseMixin",
+    "client.KatanaItemMixin",
     "client.EntityRenderDispatcherMixin",
     "client.GameRendererMixin"
   ],

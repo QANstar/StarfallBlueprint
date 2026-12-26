@@ -219,6 +219,14 @@ public final class IndustryNetworks {
                 if(head.facing()==port.side)inputs.add(port);
             }
         }
+        // An unconfigured point-to-point duct can infer its source from the radio's
+        // one-way socket. Never reinterpret a manual inlet, junction or extractor.
+        if (inputs.isEmpty() && ports.size()==2 && nodes.stream().allMatch(n -> n.kind().equals("item_duct"))) {
+            for (int i=0;i<2;i++) {
+                if (level.getBlockEntity(ports.get(i).pos) instanceof WirelessPort.Port port && !port.key.isEmpty())
+                    return List.of(ports.get(port.output ? i : 1-i));
+            }
+        }
         if(inputs.isEmpty()&&FLUID.contains(nodes.getFirst().kind())){
             for(End port:ports){
                 var tank=level.getCapability(Capabilities.FluidHandler.BLOCK,port.pos,port.side);

@@ -1,0 +1,291 @@
+package cn.starfall.blueprint;
+
+import java.util.*;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.*;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.phys.*;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.registries.DeferredItem;
+
+public final class NightKatana extends Item {
+    public static final DeferredItem<NightKatana> SWORD = StarfallBlueprint.ITEMS.registerItem("blackdog_katana",NightKatana::new);
+    public static final DeferredItem<Item> ICE = StarfallBlueprint.ITEMS.registerSimpleItem("rime_blade");
+    public static final DeferredItem<Item> FIRE = StarfallBlueprint.ITEMS.registerSimpleItem("ember_blade");
+    public static final DeferredItem<Item> HEAVY = StarfallBlueprint.ITEMS.registerSimpleItem("impact_grip");
+    public static final DeferredItem<Item> LONG = StarfallBlueprint.ITEMS.registerSimpleItem("reach_grip");
+    static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, StarfallBlueprint.id("katana"));
+    private static final Map<Player,Chain> CHAINS = new WeakHashMap<>();
+    private NightKatana(Properties props) { super(props.stacksTo(1)); }
+    @Override public boolean doesSneakBypassUse(ItemStack stack,net.minecraft.world.level.LevelReader level,
+                                                net.minecraft.core.BlockPos pos,Player player) { return true; }
+    @Override public boolean shouldCauseReequipAnimation(ItemStack old, ItemStack next, boolean changed) {
+        return changed || !old.is(next.getItem());
+    }
+
+    public enum Move {
+        SHEATHE("收刀"), DRAW("居合"), FIRST("逆袈裟"), SECOND("横断"), THIRD("落月"),
+        DASH("瞬步居合"), FROST("霜封"), BLAZE("烬轮"), BREAK("断岳"), WIND("长风"),
+        CHARGE("蓄势居合"), THUNDER("引雷"), WARD("铁壁"), WAVE("弦月剑气"), DRAIN("回生");
+        public final String title;
+        Move(String title) { this.title=title; }
+    }
+    public enum Fitting {
+        NONE(0,"",""),
+        GALE(3,"gale_saya","逐风鞘"),
+        FOCUS(3,"focus_saya","蓄势鞘"),
+        STORM(4,"storm_tsuba","鸣雷镡"),
+        IRON(4,"iron_tsuba","玄铁镡"),
+        MOON(5,"moon_knot","弦月绪"),
+        LIFE(5,"life_knot","回生绪");
+
+        public final int slot;
+        public final String id, label;
+        final DeferredItem<Item> item;
+        Fitting(int slot,String id,String label) {
+            this.slot=slot; this.id=id; this.label=label;
+            item=slot==0 ? null : StarfallBlueprint.ITEMS.registerSimpleItem(id);
+        }
+        public ItemStack stack() { return this==NONE ? ItemStack.EMPTY : new ItemStack(item.get()); }
+        public static Fitting of(ItemStack stack) {
+            for (var part:values()) if (part!=NONE && stack.is(part.item.get())) return part;
+            return NONE;
+        }
+        static Fitting read(String id,int slot) {
+            for (var part:values()) if (part.slot==slot && part.id.equals(id)) return part;
+            return NONE;
+        }
+    }
+
+    public record Technique(String keys,String name,String detail) {
+        public String description() { return keys+"  "+name+(detail.isEmpty() ? "" : " · "+detail); }
+    }
+
+    public record Build(boolean fire,boolean reach,Fitting saya,Fitting guard,Fitting knot) {
+        public Build(boolean fire,boolean reach) { this(fire,reach,Fitting.NONE,Fitting.NONE,Fitting.NONE); }
+        public static Build read(ItemStack stack) {
+            var tag=CatalogueEquipment.getData(stack);
+            return new Build(tag.getBoolean("Ember"),tag.getBoolean("Reach"),Fitting.read(tag.getString("Saya"),3),
+                    Fitting.read(tag.getString("Tsuba"),4),Fitting.read(tag.getString("Knot"),5));
+        }
+        public Fitting fitting(int slot) {
+            return switch(slot) { case 3 -> saya; case 4 -> guard; case 5 -> knot; default -> Fitting.NONE; };
+        }
+        void write(ItemStack sword) {
+            var data=CatalogueEquipment.getData(sword);
+            data.putBoolean("Ember",fire); data.putBoolean("Reach",reach);
+            data.putString("Saya",saya.id); data.putString("Tsuba",guard.id); data.putString("Knot",knot.id);
+            data.putBoolean("Drawn",false);
+            data.remove("CutTime"); data.remove("Cut"); data.remove("CutVector");
+            CatalogueEquipment.setData(sword,data);
+        }
+        public Item blade() { return fire ? FIRE.get() : ICE.get(); }
+        public Item grip() { return reach ? LONG.get() : HEAVY.get(); }
+        public ItemStack component(int slot) {
+            return switch(slot) {
+                case 1 -> new ItemStack(blade());
+                case 2 -> new ItemStack(grip());
+                default -> fitting(slot).stack();
+            };
+        }
+        public ItemStack model(boolean drawn) {
+            var item=new ItemStack(SWORD.get());
+            write(item);
+            var tag=CatalogueEquipment.getData(item);
+            tag.putBoolean("Drawn",drawn);
+            CatalogueEquipment.setData(item,tag);
+            return item;
+        }
+        public String parts() { return (fire ? "烬刃 · 点燃" : "霜刃 · 冻结") + (reach ? "  /  延柄 · 范围 +1.5" : "  /  重柄 · 伤害 +3"); }
+        Move element() { return fire ? Move.BLAZE : Move.FROST; }
+        Move finisher() { return reach ? Move.WIND : Move.BREAK; }
+        Move guardMove() { return guard==Fitting.STORM ? Move.THUNDER : Move.WARD; }
+        Move knotMove() { return knot==Fitting.MOON ? Move.WAVE : Move.DRAIN; }
+        public List<Technique> techniques() {
+            var lines=new ArrayList<>(List.of(
+                    new Technique("右 / 左","收刀 / 居合","收刀后左键拔刀"),
+                    new Technique("左左左","三段斩","出刀后逆袈裟 > 横断 > 落月"),
+                    new Technique("右右左","瞬步居合",saya==Fitting.GALE ? "突进 7 格并加速" : "突进 5 格"),
+                    new Technique("左右左",element().title,fire ? "环形焚烧" : "前方群体冻结"),
+                    new Technique("左左右",finisher().title,reach ? "远距刀风收刀" : "重劈击退收刀")));
+            if (saya==Fitting.FOCUS) lines.add(new Technique("长按右","蓄势居合","0.6 秒后松开，1.5 秒满蓄"));
+            if (guard!=Fitting.NONE) lines.add(new Technique("右左右",guardMove().title,guard==Fitting.STORM ? "落雷轰击瞄准点" : "震退并获得抗性"));
+            if (knot!=Fitting.NONE) lines.add(new Technique("右右右",knotMove().title,knot==Fitting.MOON ? "16 格贯穿" : "命中敌人回复生命"));
+            return lines;
+        }
+        public List<String> chart() { return techniques().stream().map(Technique::description).toList(); }
+    }
+
+    public record Press(boolean right,boolean release) implements CustomPacketPayload {
+        public Press(boolean right) { this(right,false); }
+        static final Type<Press> TYPE = new Type<>(StarfallBlueprint.id("katana_press"));
+        static final StreamCodec<RegistryFriendlyByteBuf,Press> CODEC = StreamCodec.of(
+                (buf,msg) -> { buf.writeBoolean(msg.right); buf.writeBoolean(msg.release); },
+                buf -> new Press(buf.readBoolean(),buf.readBoolean()));
+        public Type<Press> type() { return TYPE; }
+    }
+    static void register(IEventBus bus) {
+        Fitting.values(); // Register the fittings before the item registry closes.
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NightKatana::tick);
+        bus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").playToServer(Press.TYPE,Press.CODEC,
+                (msg,ctx) -> ctx.enqueueWork(() -> {
+                    if (ctx.player() instanceof ServerPlayer player) {
+                        if (msg.release) release(player);
+                        else press(player,msg.right);
+                    }
+                })));
+    }
+    static final class Chain {
+        private String keys="";
+        private int stage;
+        private long last=-100, ready;
+        private ItemStack weapon;
+        private long charging=-1;
+        private KatanaSkills.Wave wave;
+        Move next(ItemStack stack,boolean right,long now) {
+            if (now<ready || now-last<2) return null;
+            if (weapon!=stack || now-last>16) { keys=""; stage=0; weapon=stack; }
+            last=now;
+            keys+=right ? "R":"L";
+            Build build=Build.read(stack);
+            Move move;
+            if (keys.endsWith("RRL")) move=Move.DASH;
+            else if (keys.endsWith("LRL")) move=build.element();
+            else if (keys.endsWith("LLR")) move=build.finisher();
+            else if (keys.endsWith("RLR") && build.guard!=Fitting.NONE) move=build.guardMove();
+            else if (keys.endsWith("RRR") && build.knot!=Fitting.NONE) move=build.knotMove();
+            else if (right) move=Move.SHEATHE;
+            else if (!CatalogueEquipment.getData(stack).getBoolean("Drawn")) move=Move.DRAW;
+            else move=switch (stage++%3) { case 0 -> Move.FIRST; case 1 -> Move.SECOND; default -> Move.THIRD; };
+            boolean special=move.ordinal()>=Move.DASH.ordinal();
+            if (right || special || move==Move.DRAW) stage=0;
+            keys=special ? "" : keys.substring(Math.max(0,keys.length()-2));
+            ready=now+(special ? 12 : right ? 2 : 4);
+            charging=move==Move.SHEATHE && build.saya==Fitting.FOCUS ? now : -1;
+            return move;
+        }
+        int finishCharge(ItemStack stack,long now) {
+            long duration=now-charging;
+            boolean valid=charging>=0 && weapon==stack && duration>=12 && duration<=120 && Build.read(stack).saya==Fitting.FOCUS;
+            charging=-1;
+            if (!valid) return 0;
+            keys=""; stage=0; ready=now+15;
+            return (int)Math.min(30,duration);
+        }
+    }
+
+    private static boolean armed(ServerPlayer p) {
+        return p.getMainHandItem().is(SWORD.get()) && p.isAlive() && !p.isSpectator() &&
+                !p.isUsingItem() && p.containerMenu==p.inventoryMenu;
+    }
+    private static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        Chain chain=CHAINS.get(p);
+        if (chain==null) return;
+        if (chain.wave!=null && chain.wave.tick(p)) chain.wave=null;
+        if (chain.charging<0) return;
+        long age=p.level().getGameTime()-chain.charging;
+        if (!armed(p) || p.getMainHandItem()!=chain.weapon || age>120) { chain.charging=-1; return; }
+        if (age>=4 && age%2==0) {
+            int progress=(int)Math.min(15,age/2);
+            p.displayClientMessage(Component.literal("蓄势居合  "+"▰".repeat(progress)+"▱".repeat(15-progress))
+                    .withColor(age>=30 ? 0xffce69 : age>=12 ? 0x6ceeff : 0xaaaaaa),true);
+        }
+    }
+    static void release(ServerPlayer p) {
+        Chain chain=CHAINS.get(p);
+        if (chain==null) return;
+        if (!armed(p)) { chain.charging=-1; return; }
+        int charge=chain.finishCharge(p.getMainHandItem(),p.level().getGameTime());
+        if (charge>0) perform(p,Move.CHARGE,charge);
+    }
+    static void press(ServerPlayer p,boolean right) {
+        var stack=p.getMainHandItem();
+        if (!armed(p)) return;
+        long now=p.level().getGameTime();
+        Move move=CHAINS.computeIfAbsent(p,k -> new Chain()).next(stack,right,now);
+        if (move==null) return;
+        perform(p,move,0);
+    }
+    private static void perform(ServerPlayer p,Move move,int charge) {
+        var stack=p.getMainHandItem();
+        Build build=Build.read(stack);
+        boolean sheathed=move==Move.SHEATHE || move==Move.BREAK || move==Move.WIND;
+        var data=CatalogueEquipment.getData(stack);
+        data.putBoolean("Drawn",!sheathed);
+        data.putInt("Cut",move.ordinal());
+        data.putLong("CutTime",p.level().getGameTime());
+        data.remove("CutVector");
+        if (move==Move.WAVE || move==Move.THUNDER) {
+            var path=KatanaSkills.path(p,move==Move.THUNDER);
+            data.putIntArray("CutVector",new int[]{(int)(path.x*1024),(int)(path.y*1024),(int)(path.z*1024)});
+            if (move==Move.WAVE) CHAINS.get(p).wave=new KatanaSkills.Wave(p,path,build);
+            else KatanaSkills.thunder(p,path,build);
+        }
+        CatalogueEquipment.setData(stack,data);
+        p.displayClientMessage(Component.literal("夜巡 / "+move.title+(sheathed ? "  [鞘]" : "  [刃]")),true);
+        p.level().playSound(null,p.blockPosition(),sheathed ? net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_IRON.value()
+                : net.minecraft.sounds.SoundEvents.TRIDENT_THROW.value(),p.getSoundSource(),0.65F,1.1F+move.ordinal()*0.06F);
+        if (move!=Move.SHEATHE && move!=Move.THUNDER && move!=Move.WAVE) strike(p,build,move,charge);
+    }
+
+    private static void strike(ServerPlayer p,Build build,Move move,int charge) {
+        var level=p.serverLevel();
+        Vec3 forward=Vec3.directionFromRotation(0,p.getYRot());
+        Vec3 start=p.position();
+        double dash=0;
+        if (move==Move.DASH && !p.isPassenger()) {
+            // Sweep the full player box, including thin collision shapes, before moving.
+            boolean gale=build.saya==Fitting.GALE;
+            if (gale) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,50,1));
+            for (int i=1;i<=(gale ? 28:20);i++) {
+                var box=p.getBoundingBox().move(forward.scale(i*0.25));
+                if (!level.getWorldBorder().isWithinBounds(box) || !level.noCollision(p,box)) break;
+                dash=i*0.25;
+            }
+        }
+        double range=(build.reach ? 4.8:3.3)+switch(move) {
+            case WIND -> 5; case CHARGE -> charge*.13; case BLAZE,FROST -> 2; default -> 0;
+        };
+        float damage=(build.reach ? 0:3)+switch(move) {
+            case DRAW,THIRD -> 10;
+            case DASH,FROST,BLAZE,WIND -> 14;
+            case BREAK -> 20;
+            case CHARGE -> 10+charge*0.8F;
+            default -> 7;
+        };
+        if (move==Move.WARD) p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,60,0));
+        int drained=0;
+        var area=p.getBoundingBox().expandTowards(forward.scale(dash)).inflate(range);
+        for (LivingEntity t:level.getEntitiesOfClass(LivingEntity.class,area)) {
+            if (!KatanaSkills.target(p,t)) continue;
+            Vec3 delta=t.getBoundingBox().getCenter().subtract(p.getBoundingBox().getCenter());
+            double along=delta.dot(forward);
+            if (delta.subtract(forward.scale(Math.clamp(along,0,dash))).length()>range) continue;
+            if (move!=Move.BLAZE && move!=Move.WARD && along<delta.horizontalDistance()*(move==Move.WIND ? 0.92 : 0.18)) continue;
+            if (!t.hurt(KatanaSkills.source(p),damage)) continue;
+            if (move==Move.DRAIN && drained++<3) p.heal(2);
+            if (move==Move.WARD) t.knockback(1.7,-delta.x,-delta.z);
+            if (build.fire) t.igniteForSeconds(move==Move.BLAZE ? 7:2);
+            else if (t.canFreeze()) {
+                t.setTicksFrozen(Math.max(t.getTicksFrozen(),t.getTicksRequiredToFreeze()+(move==Move.FROST ? 120:20)));
+                t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,move==Move.FROST ? 65:20,move==Move.FROST ? 6:1));
+            }
+            if (move==Move.BREAK) t.knockback(2,-forward.x,-forward.z);
+        }
+        if (dash>0) {
+            Vec3 end=start.add(forward.scale(dash));
+            p.connection.teleport(end.x,end.y,end.z,p.getYRot(),p.getXRot());
+        }
+    }
+}

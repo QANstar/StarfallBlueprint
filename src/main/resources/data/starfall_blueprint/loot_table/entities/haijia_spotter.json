@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:hj_coil",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:stable_crystal",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:efficient_connector",
+          "weight": 1
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.65
+        }
+      ]
+    }
+  ]
+}

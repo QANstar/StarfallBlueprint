@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "starfall_blueprint:signal_vault",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 36,
+    "separation": 15,
+    "salt": 7215732
+  }
+}

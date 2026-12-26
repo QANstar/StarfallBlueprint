@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "ARA",
+    " C "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:lightning_rod"
+    },
+    "A": {
+      "item": "starfall_blueprint:stable_crystal"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:storm_tsuba",
+    "count": 1
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "starfall_blueprint:signal_vault",
+  "biomes": [
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:savanna",
+    "minecraft:desert",
+    "minecraft:taiga",
+    "minecraft:meadow",
+    "minecraft:forest"
+  ],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

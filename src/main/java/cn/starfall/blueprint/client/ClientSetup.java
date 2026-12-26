@@ -14,18 +14,31 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 @EventBusSubscriber(modid = StarfallBlueprint.ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
+    @SubscribeEvent public static void katanaModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        event.register(KatanaMotion.saya(false));
+        event.register(KatanaMotion.saya(true));
+        for (var part:cn.starfall.blueprint.NightKatana.Fitting.values())
+            if (part.slot!=0) event.register(KatanaMotion.mount(part));
+    }
+    @SubscribeEvent public static void logisticsScreens(RegisterMenuScreensEvent event) {
+        event.register(cn.starfall.blueprint.WirelessPort.MENU.get(), WirelessScreen::new);
+        event.register(cn.starfall.blueprint.BladeBench.MENU.get(), BladeScreen::new);
+    }
     @SubscribeEvent
     public static void wandererRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(WandererWeapons.ARROW.get(), WandererEffects.ShotRenderer::new);
         event.registerEntityRenderer(WandererWeapons.BURST.get(), WandererEffects.BurstRenderer::new);
         if (net.neoforged.fml.ModList.get().isLoaded("create")) FieldScreens.Engine.renderers(event);
         event.registerEntityRenderer(cn.starfall.blueprint.SalvageBot.SAPPER.get(), c -> new SalvageRenderer(c,SalvageRenderer.SAPPER));
+        VaultRenderer.renderers(event);
+        event.registerBlockEntityRenderer(cn.starfall.blueprint.WirelessPort.ENTITY.get(),WirelessLabel::new);
         event.registerEntityRenderer(cn.starfall.blueprint.SalvageBot.SENTRY.get(), c -> new SalvageRenderer(c,SalvageRenderer.SENTRY));
         event.registerEntityRenderer(WandererWeapons.WHITE_DEVIL.get(), WhiteDevilRenderer::new);
     }
     @SubscribeEvent
     public static void wandererLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SalvageRenderer.SAPPER,SalvageRenderer::sapper);
+        VaultRenderer.layers(event);
         event.registerLayerDefinition(SalvageRenderer.SENTRY,SalvageRenderer::sentry);
         event.registerLayerDefinition(WhiteDevilRenderer.LAYER, WhiteDevilModel::layer);
     }
@@ -102,6 +115,9 @@ public final class ClientSetup {
         }
     }
     @SubscribeEvent public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event){event.enqueueWork(()->{
+        KatanaMotion.properties();
+        if (Boolean.getBoolean("starfall.nightwatchPreview"))
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(NightwatchPreview::previewTick);
         registerMechItemModels();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(WandererHands::chargeEffect);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ExcaliburHands.INSTANCE::tick);

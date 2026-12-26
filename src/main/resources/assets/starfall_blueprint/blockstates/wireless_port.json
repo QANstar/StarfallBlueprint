@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "starfall_blueprint:block/wireless_port"
+    },
+    "powered=true": {
+      "model": "starfall_blueprint:block/wireless_output"
+    }
+  }
+}

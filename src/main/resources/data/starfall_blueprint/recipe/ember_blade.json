@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  A",
+    " AC",
+    "X  "
+  ],
+  "key": {
+    "A": {
+      "item": "starfall_blueprint:ordinary_steel"
+    },
+    "C": {
+      "item": "starfall_blueprint:stable_crystal"
+    },
+    "X": {
+      "item": "minecraft:fire_charge"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:ember_blade",
+    "count": 1
+  }
+}

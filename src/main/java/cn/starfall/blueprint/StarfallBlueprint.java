@@ -94,6 +94,8 @@ public final class StarfallBlueprint {
             .icon(() -> new ItemStack(CRYSTAL.get())).displayItems((parameters, output) -> {
                 output.accept(SalvageBot.SAPPER_EGG.get());
                 output.accept(SalvageBot.SENTRY_EGG.get());
+                VaultGuard.EGGS.forEach(egg -> output.accept(egg.get()));
+                output.accept(WirelessPort.ITEM.get());
                 output.accept(Outpost.ITEM.get());
                 output.accept(PowerCell.ITEM.get());
                 if (net.neoforged.fml.ModList.get().isLoaded("create")) output.accept(CreateEngine.ITEM.get());
@@ -127,6 +129,13 @@ public final class StarfallBlueprint {
         .title(net.minecraft.network.chat.Component.translatable("itemGroup.starfall_blueprint.lingchuan"))
         .icon(()->new ItemStack(CatalogueContent.item("blackdog_watch"))).displayItems((p,o)->{
             o.accept(BlackDogArmor.ARMED_WATCH.get());
+            o.accept(BladeBench.ITEM.get());
+            o.accept(NightKatana.SWORD.get());
+            o.accept(NightKatana.ICE.get());
+            o.accept(NightKatana.FIRE.get());
+            o.accept(NightKatana.HEAVY.get());
+            o.accept(NightKatana.LONG.get());
+            for (var part:NightKatana.Fitting.values()) if (part!=NightKatana.Fitting.NONE) o.accept(part.stack());
             CatalogueContent.ITEMS.forEach((k,v)->{if(Lingchuan.isContent(k)&&!k.equals("lc_research_station")&&!k.startsWith("blackdog_armor_")&&!Lingchuan.legacy(k))o.accept(v.get());});
         }).build());
 
@@ -135,10 +144,15 @@ public final class StarfallBlueprint {
         Outpost.register();
         AirWeapons.register(bus);
         SalvageBot.register(bus);
+        WirelessPort.register(bus);
+        VaultGuard.register(bus);
+        SignalVault.register(bus);
         PowerCell.register(bus);
         if (net.neoforged.fml.ModList.get().isLoaded("create")) CreateEngine.register(bus);
         WandererWeapons.register(bus);
         BlackDogArmor.initialize();
+        BladeBench.initialize();
+        NightKatana.register(bus);
         BlackDogWeapons.register(bus);
         bus.addListener(BlackDogNetworking::register);
         CatalogueContent.initialize(); CatalogueEquipment.initialize(); RopeSystem.initialize();Blueprints.initialize();AggregateMachines.initialize();BestEngineering.initialize();Lingchuan.initialize();
@@ -195,6 +209,7 @@ public final class StarfallBlueprint {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,AggregateMachines.PART_ENTITY.get(),(part,side)->{var owner=part.owner();return owner==null?null:new SidedInvWrapper(owner.workInventory(),side==null?net.minecraft.core.Direction.UP:side);});
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,Blueprints.ENTITY.get(),(be,side)->new SidedInvWrapper(be,side==null?net.minecraft.core.Direction.UP:side));
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, CatalogueContent.ENTITY.get(), (be, side) -> new SidedInvWrapper(be, side == null ? net.minecraft.core.Direction.UP : side));
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, WirelessPort.ENTITY.get(), (be,side) -> be.access);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, CatalogueContent.ENTITY.get(), (be, side) -> be.hasFluidPort()?be.fluidPort():null);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, CatalogueContent.ENTITY.get(), (be, side) -> be.hasEnergyPort()?be.energyPort(side):null);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, PREPARATION_ENTITY.get(), (be, side) -> be.energyPort(side));

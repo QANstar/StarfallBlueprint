@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " LA",
+    "C L",
+    "PL "
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "C": {
+      "item": "starfall_blueprint:stable_crystal"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:focus_saya",
+    "count": 1
+  }
+}

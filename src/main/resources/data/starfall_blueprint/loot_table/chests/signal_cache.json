@@ -1,0 +1,132 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 5,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:stable_crystal",
+          "weight": 7
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:efficient_connector",
+          "weight": 5
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:ordinary_steel",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:control_board",
+          "weight": 4
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:tool_brace",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:shield_lining",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:laminar_crystal",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:hj_coil",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:power_cell",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:wireless_port",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:laminar_alloy",
+          "weight": 6
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:blackdog_core_compressed",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:blackdog_core_reactor",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:best_mech_drive",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:blackdog_component_shield",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:hj_coil",
+          "weight": 3
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.09
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:rime_blade",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:ember_blade",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:impact_grip",
+          "weight": 3
+        },
+        {
+          "type": "minecraft:item",
+          "name": "starfall_blueprint:reach_grip",
+          "weight": 3
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.05
+        }
+      ]
+    }
+  ]
+}

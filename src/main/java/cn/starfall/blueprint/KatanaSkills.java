@@ -26,6 +26,11 @@ final class KatanaSkills {
     }
 
     // Use the same clipped eye ray for the damage path and the client ribbon.
+    static Vec3 line(LivingEntity p) {
+        Vec3 eye=p.getEyePosition();
+        return clip(p,eye,eye.add(p.getLookAngle().scale(20))).getLocation().subtract(eye);
+    }
+
     static Vec3 path(LivingEntity p,boolean thunder) {
         Vec3 eye=p.getEyePosition();
         Vec3 end=clip(p,eye,eye.add(p.getLookAngle().scale(thunder ? 12 : 16))).getLocation();
@@ -45,7 +50,7 @@ final class KatanaSkills {
         double radius=build.reach() ? 3.8:2.8;
         for (var t:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(center,center).inflate(radius))) {
             if (target(p,t) && t.getBoundingBox().distanceToSqr(center)<=radius*radius)
-                t.hurt(source(p),(build.reach() ? 15:18)+4*BladeTempering.rank(p.getMainHandItem(),4));
+                Lingdie.hit(p,t,15+build.power(0)+4*BladeTempering.rank(p.getMainHandItem(),4));
         }
     }
 
@@ -61,7 +66,7 @@ final class KatanaSkills {
             this.vector=vector;
             this.dimension=p.level().dimension();
             this.build=build;
-            damage=(build.reach() ? 12:15)+4*BladeTempering.rank(p.getMainHandItem(),5);
+            damage=12+build.power(0)+4*BladeTempering.rank(p.getMainHandItem(),5);
         }
         boolean tick(LivingEntity p) {
             if (!p.isAlive() || p.isSpectator() || p.level().dimension()!=dimension || vector.lengthSqr()<.01) return true;
@@ -75,7 +80,7 @@ final class KatanaSkills {
                 var bounds=t.getBoundingBox().inflate(width,.45,width);
                 if (!bounds.contains(from) && bounds.clip(from,end).isEmpty()) continue;
                 hit.add(t.getId());
-                t.hurt(source(p),damage);
+                Lingdie.hit(p,t,damage);
             }
             return age>=10 || block.getType()!=HitResult.Type.MISS;
         }
@@ -165,9 +170,9 @@ final class KatanaSkills {
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.SWEEP_ATTACK,center.x,center.y,center.z,1,.3,.4,.3,0);
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,center.x,center.y,center.z,12,.35,.5,.35,.08);
                 level.playSound(null,p.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,p.getSoundSource(),.85f,1+age*.04f);
-                p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                p.swing(net.minecraft.world.InteractionHand.MAIN_HAND,true);
                 for(var enemy:level.getEntitiesOfClass(LivingEntity.class,new AABB(center,center).inflate(2))){
-                    if(p.distanceToSqr(enemy)>16 || !target(p,enemy) || !enemy.hurt(source(p),damage))continue;
+                    if(p.distanceToSqr(enemy)>16 || !target(p,enemy) || !Lingdie.hit(p,enemy,damage))continue;
                     enemy.igniteForSeconds(4);
                     enemy.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WITHER,80,1),p);
                 }

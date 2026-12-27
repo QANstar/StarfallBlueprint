@@ -138,6 +138,8 @@ public final class StarfallBlueprint {
             o.accept(NightKatana.FIRE.get());
             o.accept(NightKatana.HEAVY.get());
             o.accept(NightKatana.LONG.get());
+            o.accept(NightKatana.LOOT.get());
+            o.accept(NightKatana.SPIRIT.get());
             for (var part:NightKatana.Fitting.values()) if (part!=NightKatana.Fitting.NONE) o.accept(part.stack());
             CatalogueContent.ITEMS.forEach((k,v)->{if(Lingchuan.isContent(k)&&!k.equals("lc_research_station")&&!k.startsWith("blackdog_armor_")&&!Lingchuan.legacy(k))o.accept(v.get());});
         }).build());

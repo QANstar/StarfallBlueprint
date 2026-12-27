@@ -1,4 +1,11 @@
 {
+  "item.starfall_blueprint.lingdie_blade": "灵刀·灵蝶",
+  "item.starfall_blueprint.plunder_grip": "掠柄",
+  "item.starfall_blueprint.pure_tsuba": "净心镡",
+  "effect.starfall_blueprint.soul_siphon": "灵魂摄取",
+  "effect.starfall_blueprint.soul_wound": "灵魂损伤",
+  "entity.starfall_blueprint.lingdie": "灵蝶",
+  "block.starfall_blueprint.butterfly_altar": "灵蝶祭坛",
   "item.starfall_blueprint.gale_saya": "逐风鞘",
   "item.starfall_blueprint.focus_saya": "蓄势鞘",
   "item.starfall_blueprint.storm_tsuba": "鸣雷镡",

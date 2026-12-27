@@ -1,4 +1,11 @@
 {
+  "item.starfall_blueprint.lingdie_blade": "Spirit Blade: Lingdie",
+  "item.starfall_blueprint.plunder_grip": "Plunder Grip",
+  "item.starfall_blueprint.pure_tsuba": "Purifying Guard",
+  "effect.starfall_blueprint.soul_siphon": "Soul Siphon",
+  "effect.starfall_blueprint.soul_wound": "Soul Wound",
+  "entity.starfall_blueprint.lingdie": "Lingdie",
+  "block.starfall_blueprint.butterfly_altar": "Butterfly Altar",
   "item.starfall_blueprint.gale_saya": "Gale Scabbard",
   "item.starfall_blueprint.focus_saya": "Focus Scabbard",
   "item.starfall_blueprint.storm_tsuba": "Storm Guard",

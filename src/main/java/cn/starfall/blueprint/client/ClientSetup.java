@@ -17,6 +17,7 @@ public final class ClientSetup {
     @SubscribeEvent public static void katanaModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(KatanaMotion.saya(false));
         event.register(KatanaMotion.saya(true));
+        event.register(net.minecraft.client.resources.model.ModelResourceLocation.standalone(StarfallBlueprint.id("item/lingdie_saya")));
         for (var part:cn.starfall.blueprint.NightKatana.Fitting.values())
             if (part.slot!=0) event.register(KatanaMotion.mount(part));
     }
@@ -36,6 +37,7 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(cn.starfall.blueprint.BladeBench.RACK.get(),BladeRackRenderer::new);
         event.registerEntityRenderer(cn.starfall.blueprint.SalvageBot.SENTRY.get(), c -> new SalvageRenderer(c,SalvageRenderer.SENTRY));
         event.registerEntityRenderer(WandererWeapons.WHITE_DEVIL.get(), WhiteDevilRenderer::new);
+        event.registerEntityRenderer(cn.starfall.blueprint.ButterflyShrine.BOSS.get(), LingdieRenderer::new);
     }
     @SubscribeEvent
     public static void wandererLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event) {

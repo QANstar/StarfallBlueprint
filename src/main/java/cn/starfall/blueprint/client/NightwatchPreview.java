@@ -19,6 +19,13 @@ final class NightwatchPreview extends Screen {
     static void previewTick(ClientTickEvent.Post event) {
         var mc=Minecraft.getInstance();
         if (mc.getOverlay()!=null) return;
+        if(mc.gameDirectory.toPath().toAbsolutePath().normalize().endsWith("build/lingdie-review")){
+            if(mc.screen instanceof BackupConfirmScreen && ++forgeTicks==30)
+                mc.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                        .map(net.minecraft.client.gui.components.Button.class::cast).findFirst().orElseThrow().onPress();
+            if(mc.player!=null && mc.getSingleplayerServer()!=null)lingdieTest(mc);
+            return;
+        }
         if(mc.gameDirectory.toPath().toAbsolutePath().normalize().endsWith("build/blade-review")){
             if(mc.screen instanceof BackupConfirmScreen && ++step==30)
                 mc.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
@@ -70,6 +77,91 @@ final class NightwatchPreview extends Screen {
         if(tick==260 && mc.player.getY()<158)
             org.slf4j.LoggerFactory.getLogger(NightwatchPreview.class).error("Flurry QA: upward dash failed");
         if(tick==285)mc.stop();
+    }
+    private static void lingdieTest(Minecraft mc) {
+        if(SpiritModels.AVAILABLE && mc.player.tickCount<180){
+            mc.options.pauseOnLostFocus=false;
+            return;
+        }
+        int tick=++step;
+        if(tick==1){
+            mc.options.pauseOnLostFocus=false;
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            mc.setScreen(null);
+            var server=mc.getSingleplayerServer();
+            var id=mc.player.getUUID();
+            server.execute(()->{
+                var p=server.getPlayerList().getPlayer(id);
+                NightwatchGameTests.previewForges(p,false);
+                p.teleportTo(6.5,146,7.5);
+                var level=p.serverLevel();
+                var blade=new NightKatana.Build(NightKatana.SPIRIT.get(),NightKatana.LOOT.get(),
+                        NightKatana.Fitting.FOCUS,NightKatana.Fitting.PURE,NightKatana.Fitting.WITHER,
+                        SpiritModels.AVAILABLE?new Lingdie.Look("wine_fox/14_momo","skin_green"):Lingdie.Look.NATIVE).model(true);
+                var data=CatalogueEquipment.getData(blade);
+                data.putInt("Souls",100);
+                CatalogueEquipment.setData(blade,data);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,blade);
+                for(var old:level.getEntitiesOfClass(LingdieBoss.class,p.getBoundingBox().inflate(16)))old.discard();
+                for(int i:new int[]{0,1}){
+                    var boss=ButterflyShrine.BOSS.get().create(level);
+                    boss.setNoAi(true);
+                    boss.moveTo(5.5+i*2,146,4.7,i*180,0);
+                    level.addFreshEntity(boss);
+                }
+            });
+        }
+        mc.player.setYRot(180);
+        mc.player.setXRot(tick<60?12:4);
+        if(tick==25)mc.options.hideGui=true;
+        if(tick==56) {
+            mc.options.hideGui=false;
+            var server=mc.getSingleplayerServer();
+            var id=mc.player.getUUID();
+            server.execute(()->{
+                var p=server.getPlayerList().getPlayer(id);
+                for(var boss:p.serverLevel().getEntitiesOfClass(LingdieBoss.class,p.getBoundingBox().inflate(8))){
+                    if(boss.getX()>6.5)boss.discard();
+                    else boss.teleportTo(6.5,146,.5);
+                }
+            });
+        }
+        if(tick==52 || tick==116 || tick==119 || tick==122)
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new Lingdie.Middle());
+        if(tick==70)mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        if(tick==98)mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if(tick==88)net.neoforged.neoforge.network.PacketDistributor.sendToServer(new NightKatana.Press(false));
+        if(tick==45 || tick==65 || tick==85 || tick==91 || tick==131 || tick==149 || tick==156 || tick==166)
+            Screenshot.grab(mc.gameDirectory,"lingdie-"+tick+".png",mc.getMainRenderTarget(),m->{});
+        if(tick==180)mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        if(tick==186 || tick==205 || tick==227)
+            Screenshot.grab(mc.gameDirectory,"lingdie-"+tick+".png",mc.getMainRenderTarget(),m->{});
+        if(tick==236){
+            var server=mc.getSingleplayerServer();
+            var id=mc.player.getUUID();
+            server.execute(()->NightwatchGameTests.previewWorkbench(server.getPlayerList().getPlayer(id)));
+        }
+        if(mc.screen instanceof BladeScreen bench && SpiritModels.AVAILABLE){
+            if(tick==248)bench.mouseClicked(bench.getGuiLeft()+115,bench.getGuiTop()+130,0);
+            if(tick==274)bench.mouseClicked(bench.getGuiLeft()+75,bench.getGuiTop()+215,0);
+            if(tick==296){
+                bench.mouseClicked(bench.getGuiLeft()+190,bench.getGuiTop()+36,0);
+                bench.charTyped('灵',0);
+                bench.charTyped('蝶',0);
+            }
+            if(tick==300)bench.mouseClicked(bench.getGuiLeft()+201,bench.getGuiTop()+58,0);
+            if(tick==315){
+                int x=bench.getGuiLeft()+75,y=bench.getGuiTop()+110;
+                bench.mouseClicked(x,y,0);
+                bench.mouseDragged(x+100,y,0,100,0);
+                bench.mouseReleased(x+100,y,0);
+                bench.mouseScrolled(x,y,0,1);
+            }
+            if(tick==328)bench.mouseClicked(bench.getGuiLeft()+245,bench.getGuiTop()+216,0);
+            if(tick==254 || tick==270 || tick==293 || tick==310 || tick==322 || tick==337)
+                Screenshot.grab(mc.gameDirectory,"lingdie-"+tick+".png",mc.getMainRenderTarget(),m->{});
+        }
+        if(tick==341)mc.stop();
     }
     private static void motionTest(Minecraft mc) {
         if (mc.player==null || mc.getSingleplayerServer()==null) return;

@@ -44,6 +44,12 @@ for y in range(64):
         border = (20 if y % 16 == 0 or x % 16 == 0 else -22 if y % 16 == 15 or x % 16 == 15 else 0)
         atlas.putpixel((x, y), shade(base, border + random.randint(-4, 4)))
 atlas.save(root / "textures/block/nightwatch.png")
+spirit_atlas = atlas.copy()
+for index, color in ((10, 0x7043ab), (11, 0xc78cff), (12, 0xffe9ff)):
+    for y in range(16):
+        for x in range(16):
+            spirit_atlas.putpixel((index % 4 * 16+x, index // 4 * 16+y), shade(color, (x+y)//2-8))
+spirit_atlas.save(root / "textures/block/lingdie.png")
 
 
 def box(lo, hi, index):
@@ -84,8 +90,9 @@ def transform(rot, pos, scale):
     return {"rotation": rot, "translation": pos, "scale": [scale]*3}
 
 
-for form in range(8):
-    reach, fire, drawn = form & 1, form & 2, form & 4
+for form in range(12):
+    spirit = form >= 8
+    reach, fire, drawn = form & 1, not spirit and form & 2, form & (2 if spirit else 4)
     core, edge, enamel = (8, 9, 6) if fire else (11, 12, 10)
     h = -5 if reach else -2
     parts = [box([7.3, h, 7.4], [8.7, 6, 8.6], 0), box([7, h-0.6, 7], [9, h, 9], 4),
@@ -111,9 +118,17 @@ for form in range(8):
         for y in (8, 9, 11):
             parts.append(box([6.9, y, 7.2], [9.1, y+0.45, 8.8], core if y == 9 else 4))
         if not reach:
-            model("item/" + ("ember_saya" if fire else "rime_saya"), solid(parts[body_start:]))
+            saya = solid(parts[body_start:])
+            if spirit:
+                saya["textures"]["panel"] = mod + "block/lingdie"
+            model("item/" + ("lingdie_saya" if spirit else "ember_saya" if fire else "rime_saya"), saya)
     obj = solid(parts)
-    obj["gui_light"] = "front"
+    if spirit:
+        obj["textures"]["panel"] = mod + "block/lingdie"
+        for s in (-1, 1):
+            x = 8+s*2.2
+            parts.extend([box([x-.7, 6, 7], [x+.7, 7.5, 9], 10),
+                          box([x-.35, 6.4, 6.9], [x+.35, 7.3, 9.1], 11)])
     obj["display"] = {"gui": blade_pose(parts),
                       "ground": transform([0, 0, 70], [0, 2, 0], 0.42),
                       "fixed": transform([0, 180, 45], [0, 0, 0], 0.52)}
@@ -121,13 +136,26 @@ for form in range(8):
         obj["display"]["thirdperson_"+hand] = transform([0, -90, 55], [0, 4, 1.5], 0.98)
         obj["display"]["firstperson_"+hand] = transform([0, -70, 16], [0, 2, 0], 0.84)
     if not form:
-        obj["overrides"] = [{"predicate": {mod+"blade_form": i/8}, "model": mod+"item/katana_"+str(i)} for i in range(1, 8)]
+        obj["overrides"] = [{"predicate": {mod+"blade_form": i/16}, "model": mod+"item/katana_"+str(i)} for i in range(1, 12)]
+    obj["gui_light"] = "front"
     model("item/"+("katana_"+str(form) if form else "blackdog_katana"), obj)
 
-for idx, name in enumerate(("rime_blade", "ember_blade", "impact_grip", "reach_grip")):
+for idx, name in enumerate(("rime_blade", "ember_blade", "impact_grip", "reach_grip", "lingdie_blade", "plunder_grip")):
     img = Image.new("RGBA", (32, 32))
     draw = ImageDraw.Draw(img)
-    if idx < 2:
+    if idx == 4:
+        draw.polygon([(1,29),(21,6),(31,1),(28,9),(5,31)],fill="#3a2355")
+        draw.line([(4,28),(24,7),(29,3)],fill="#c887ff",width=4)
+        draw.line([(5,29),(27,6)],fill="#fff1ff",width=2)
+        draw.polygon([(10,22),(3,19),(2,12),(8,14),(10,21),(16,22),(19,29),(12,28)],fill="#a45aff",outline="#ffbde7")
+        draw.ellipse((8,20,11,23),fill="#fff0ac")
+    elif idx == 5:
+        draw.line([(6,26),(23,9)],fill="#2e2136",width=9)
+        for x in range(6,24,4):
+            draw.line([(x-2,29-x),(x+2,33-x)],fill="#db8a2a",width=2)
+        draw.line([(17,4),(28,15)],fill="#fff196",width=3)
+        draw.ellipse((2,21,10,29),fill="#2aa888",outline="#ffda60",width=2)
+    elif idx < 2:
         draw.polygon([(2, 29), (5, 23), (22, 6), (30, 2), (27, 9), (9, 27)], fill="#18253a")
         draw.line([(6, 25), (22, 9), (28, 4)], fill="#ff7227" if idx else "#42caf9", width=3)
         draw.line([(8, 26), (26, 8)], fill="#f5ffff", width=1)
@@ -142,7 +170,7 @@ for idx, name in enumerate(("rime_blade", "ember_blade", "impact_grip", "reach_g
     model("item/"+name, {"parent": "minecraft:item/generated", "textures": {"layer0": mod+"item/"+name}})
 
 # Attachments share the sword's guard origin. The knot is offset for the long grip at render time.
-for name, accent, glow in (("gale_saya", 10, 14), ("focus_saya", 6, 5), ("storm_tsuba", 10, 11),
+for name, accent, glow in (("gale_saya", 10, 14), ("focus_saya", 6, 5), ("storm_tsuba", 10, 11), ("pure_tsuba", 13, 14),
                            ("iron_tsuba", 1, 2), ("moon_knot", 10, 12), ("life_knot", 6, 7)):
     img = Image.new("RGBA", (32, 32))
     draw = ImageDraw.Draw(img)
@@ -185,3 +213,13 @@ for name, accent, glow in (("gale_saya", 10, 14), ("focus_saya", 6, 5), ("storm_
     img.save(root / "textures/item" / (name+".png"))
     model("item/"+name, {"parent": "minecraft:item/generated", "textures": {"layer0": mod+"item/"+name}})
     model("item/"+name+"_mount", solid(parts))
+
+runpy.run_path(str(Path(__file__).with_name("lingdie_skin.py")))
+effects = root / "textures/mob_effect"
+effects.mkdir(exist_ok=True)
+for name, color in (("soul_wound","#9266da"), ("soul_siphon","#ffc1e8")):
+    icon = Image.new("RGBA", (18,18))
+    draw = ImageDraw.Draw(icon)
+    draw.polygon([(9,1),(16,10),(14,15),(9,17),(4,15),(2,10)],fill=color,outline="#431960")
+    draw.line([(11,4),(7,9),(10,10),(7,15)] if name=="soul_wound" else [(6,9),(6,12),(8,13)],fill="#fff9ff",width=2)
+    icon.save(effects / (name+".png"))

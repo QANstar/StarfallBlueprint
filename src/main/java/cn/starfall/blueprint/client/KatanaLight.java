@@ -22,7 +22,7 @@ public final class KatanaLight {
                 65536,false,false,CompositeState.builder().setShaderState(POSITION_COLOR_SHADER)
                 .setTransparencyState(LIGHTNING_TRANSPARENCY).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
     }
-    private record Trace(Vec3 origin,Vec3 axis,Move move,NightKatana.Build build,long start) {}
+    private record Trace(Vec3 origin,Vec3 axis,Move move,NightKatana.Build build,long start,int caster) {}
     private static final List<Trace> active=new ArrayList<>();
     private static final Map<UUID,Long> seen=new HashMap<>();
     private static ClientLevel world;
@@ -30,7 +30,7 @@ public final class KatanaLight {
         if (level!=world) { active.clear(); seen.clear(); world=level; }
         if (level==null) return;
         long now=level.getGameTime();
-        active.removeIf(t -> now-t.start>=11);
+        active.removeIf(t -> now-t.start>=(t.move==Move.RETURN ? Lingdie.RETURN_TICKS+16 : t.move==Move.PETAL ? 3 : 11));
         seen.values().removeIf(time -> now-time>40);
         for (var p:level.players()) {
             var stack=p.getMainHandItem();
@@ -41,10 +41,10 @@ public final class KatanaLight {
             Move move=Move.values()[Math.clamp(data.getInt("Cut"),0,Move.values().length-1)];
             KatanaMotion.start(p,move);
             var path=data.getIntArray("CutVector");
-            boolean aimed=path.length==3 && (move==Move.WAVE || move==Move.THUNDER);
+            boolean aimed=path.length==3 && (move==Move.WAVE || move==Move.THUNDER || move==Move.CHARGE || move==Move.PETAL);
             if (move!=Move.SHEATHE) active.add(new Trace(aimed ? p.getEyePosition() : p.position().add(0,1.15,0),
                     aimed ? new Vec3(path[0]/1024.,path[1]/1024.,path[2]/1024.) : move==Move.FLURRY ? p.getLookAngle():Vec3.directionFromRotation(0,p.getYRot()),
-                    move,NightKatana.Build.read(stack),now));
+                    move,NightKatana.Build.read(stack),now,p.getId()));
         }
     }
 
@@ -56,6 +56,17 @@ public final class KatanaLight {
         float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
         for (Trace trace:active) {
             if (trace.origin.distanceToSqr(eye)>4096) continue;
+            float age=world.getGameTime()-trace.start+partial;
+            if(trace.move==Move.RETURN) {
+                var caster=world.getEntity(trace.caster);
+                if(caster!=null && age>=Lingdie.RETURN_TICKS)
+                    pen.sphere(caster.getPosition(partial).add(0,caster.getBbHeight()/2,0).subtract(eye),age-Lingdie.RETURN_TICKS);
+                continue;
+            }
+            if(trace.move==Move.PETAL) {
+                pen.petal(trace.origin.add(trace.axis).subtract(eye),trace.axis,age/3,trace.start);
+                continue;
+            }
             float t=(world.getGameTime()-trace.start+partial-1.5F)/9.5F;
             if (t<0) continue;
             pen.paint(trace,trace.origin.subtract(eye),Math.clamp(t,0,1));
@@ -65,7 +76,7 @@ public final class KatanaLight {
 
     static void preview(net.minecraft.client.gui.GuiGraphics g,Move move,boolean fire) {
         var pen=new Pen(g.bufferSource().getBuffer(Ink.GLOW),g.pose().last().pose());
-        pen.paint(new Trace(Vec3.ZERO,new Vec3(0,0,1),move,new NightKatana.Build(fire,false),0),Vec3.ZERO,0.34);
+        pen.paint(new Trace(Vec3.ZERO,new Vec3(0,0,1),move,new NightKatana.Build(fire,false),0,0),Vec3.ZERO,0.34);
         g.flush();
     }
 
@@ -95,6 +106,43 @@ public final class KatanaLight {
                 prev=next;
             }
         }
+        void thread(Vec3 a,Vec3 b,Vec3 normal,double alpha,int tint) {
+            for(int sign:new int[]{1,-1}) {
+                Vec3 halo=normal.scale(.18*sign),core=normal.scale(.025*sign);
+                band(a.add(halo),b.add(halo),b,a,tint,0,alpha);
+                band(a.add(core),b.add(core),b,a,0xffefff,alpha,alpha);
+            }
+        }
+        void butterfly(Vec3 p,Vec3 side,Vec3 up,double time,double fade) {
+            for(int s:new int[]{-1,1}) {
+                Vec3 w=side.scale(s*(.12+.07*Math.cos(time*22))), h=up.scale(.19);
+                band(p,p.add(h.scale(.4)),p.add(w).add(h),p.add(w.scale(.85)),0xe3beff,fade,fade*.65);
+                band(p,p.add(w.scale(.85)),p.add(w.scale(.63)).subtract(h.scale(.77)),p.subtract(h.scale(.36)),0xb98aff,fade,fade*.8);
+            }
+        }
+        void petal(Vec3 p,Vec3 delta,double t,long seed) {
+            Vec3 axis=delta.normalize(),side=axis.cross(new Vec3(0,1,0)).normalize(),up=side.cross(axis);
+            Vec3 span=side.scale(Math.cos(seed*.78)).add(up.scale(Math.sin(seed*.78)));
+            thread(p.subtract(span.scale(1.8)),p.add(span.scale(-1.8+3.6*Math.min(1,t*3+.1))),axis.cross(span),1-t*t,0xbc80ff);
+            butterfly(p.add(span.scale(1+t)),side,up,t,1-t);
+        }
+        void sphere(Vec3 p,double age) {
+            int wave=(int)(age/4);
+            double t=age%4/4;
+            for(int k=0;k<5;k++){
+                double tilt=(wave*5+k)*2.4;
+                Vec3 u=new Vec3(Math.cos(tilt),0,Math.sin(tilt));
+                Vec3 v=u.cross(new Vec3(0,1,0)).scale(Math.cos(k*.61+wave)).add(0,Math.sin(k*.61+wave),0);
+                Vec3 normal=u.cross(v);
+                for(int i=0;i<64;i++){
+                    double a=i*Math.PI/32+t*1.6,b=a+Math.PI/32;
+                    Vec3 from=u.scale(Math.cos(a)).add(v.scale(Math.sin(a))).scale(Lingdie.RADIUS);
+                    Vec3 to=u.scale(Math.cos(b)).add(v.scale(Math.sin(b))).scale(Lingdie.RADIUS);
+                    thread(p.add(from),p.add(to),normal,1-t*t,0xc787ff);
+                    if(i%32==0)butterfly(p.add(from),u,v,t,1-t);
+                }
+            }
+        }
         void paint(Trace trace,Vec3 center,double t) {
             Move m=trace.move;
             Vec3 axis=trace.axis.normalize(), up=new Vec3(0,1,0);
@@ -109,27 +157,38 @@ public final class KatanaLight {
             }
             Vec3 side=Math.abs(axis.y)>.99 ? new Vec3(1,0,0) : axis.cross(up).normalize();
             up=side.cross(axis).normalize();
+            if(m==Move.CHARGE){
+                Vec3 a=center.add(axis.scale(.42)).subtract(up.scale(.14)),b=center.add(trace.axis);
+                int tint=trace.build.spirit()?0xd1a7ff:0xffc552;
+                thread(a,b,side,1-t,tint);
+                thread(a,b,up,1-t,tint);
+                return;
+            }
             int rgb=trace.build.fire()?0xff4216:0x199fff;
             rgb=switch(m) {
                 case THUNDER -> 0x705aff; case WAVE -> 0x3fffea; case WARD -> 0xffbd38;
-                case FLURRY -> 0xff5024; case DRAIN -> 0xff194e; case CHARGE -> 0xffcf48; default -> rgb;
+                case FLURRY -> 0xff5024; case DRAIN -> 0xff194e; case PURIFY -> 0x87ffbb; default -> rgb;
             };
+            if(trace.build.spirit()){
+                rgb=0xc696ff;
+                for(int i=-2;i<=2;i++)butterfly(center.add(axis.scale(2+t)).add(side.scale(i*.86))
+                        .add(up.scale(.55*Math.sin(i*7)+t)),side,up,t+i*.15,1-t*t);
+            }
             double tilt=switch(m) {
                 case FIRST,FROST -> -0.81; case THIRD,BREAK -> 1.46; case DASH,DRAW -> 0.34; default -> -0.09;
             };
             double radius=(trace.build.reach()?3.8:2.7)*(0.62+0.46*Math.sqrt(t));
             if (m==Move.WAVE) { radius=trace.build.reach()?1.55:1.14; center=center.subtract(axis.scale(radius*.75)); }
             if (m==Move.THUNDER) radius=2.7*Math.sqrt(t);
-            if (m==Move.CHARGE) radius*=1.85;
             if (m==Move.WIND) center=center.add(axis.scale(t*6));
-            if (m==Move.BLAZE || m==Move.FROST) radius*=1.5;
+            if (m==Move.BLAZE || m==Move.FROST || m==Move.BUTTERFLY) radius*=1.5;
             double fade=Math.min(1,1.65*Math.pow(1-t,1.4));
-            int cuts=m==Move.FLURRY ? 5 : m==Move.FROST || m==Move.DASH || m==Move.BREAK || m==Move.CHARGE ? 2:1;
+            int cuts=m==Move.FLURRY ? 5 : m==Move.FROST || m==Move.DASH || m==Move.BREAK ? 2:1;
             for (int k=0;k<cuts;k++) {
                 double roll=m==Move.FLURRY ? (k-2)*.56 : k==0 ? tilt:-tilt+0.24;
                 Vec3 span=side.scale(Math.cos(roll)).add(up.scale(Math.sin(roll)));
                 Vec3 normal=axis.cross(span);
-                double sweep=m==Move.BLAZE || m==Move.THUNDER || m==Move.WARD ? 2*Math.PI : 2.8;
+                double sweep=m==Move.BLAZE || m==Move.BUTTERFLY || m==Move.THUNDER || m==Move.WARD ? 2*Math.PI : 2.8;
                 double sign=(m==Move.FIRST || m==Move.THIRD) ? -1:1;
                 for (int i=0;i<56;i++) {
                     double u=i/56.0;

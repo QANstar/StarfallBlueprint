@@ -2,6 +2,7 @@ package cn.starfall.blueprint.client;
 
 import cn.starfall.blueprint.BladeBench;
 import cn.starfall.blueprint.NightKatana;
+import cn.starfall.blueprint.Lingdie;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.math.Axis;
 import java.util.List;
@@ -19,7 +20,8 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
     private static final String[] PART={"成刀","刀身","刀柄","刀鞘","刀镡","刀绪"};
     private static final int ACTION=-1, SHOW_BLADE=-2, SHOW_SAYA=-3, APPLY=-4;
     private final Inventory inventory;
-    private Tool apply, back, remove;
+    private Tool apply, back, remove, spirit;
+    private SpiritPicker picker;
     private final Tool[] variants=new Tool[3];
     private boolean drawn=true, modelDrawn, dragging;
     private float roll=22;
@@ -72,6 +74,12 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
 
     @Override protected void init() {
         super.init();
+        if(picker!=null)picker.init(minecraft,width,height);
+        spirit=addRenderableWidget(new Tool(92,126,111,17,"",CYAN,ACTION,()->{
+            dragging=false;
+            picker=new SpiritPicker(menu,kit,()->picker=null);
+            picker.init(minecraft,width,height);
+        }));
         addRenderableWidget(new Tool(143,6,32,17,"展刃",CYAN,SHOW_BLADE,() -> drawn=true));
         addRenderableWidget(new Tool(176,6,32,17,"入鞘",CYAN,SHOW_SAYA,() -> drawn=false));
         apply=addRenderableWidget(new Tool(232,5,75,19,"组装",GOLD,APPLY,() -> send(0)));
@@ -90,6 +98,8 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
     }
 
     private static String shortName(ItemStack item) {
+        if (item.is(NightKatana.SPIRIT.get())) return "灵蝶";
+        if (item.is(NightKatana.LOOT.get())) return "掠柄";
         if (item.is(NightKatana.FIRE.get())) return "烬刃";
         if (item.is(NightKatana.ICE.get())) return "霜刃";
         if (item.is(NightKatana.LONG.get())) return "延柄";
@@ -98,13 +108,16 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
     }
 
     private static String effect(ItemStack item) {
+        if (item.is(NightKatana.SPIRIT.get())) return "摄魂";
+        if (item.is(NightKatana.LOOT.get())) return "抢夺 V";
         if (item.is(NightKatana.FIRE.get())) return "点燃";
         if (item.is(NightKatana.ICE.get())) return "冻结";
         if (item.is(NightKatana.LONG.get())) return "增距";
         if (item.is(NightKatana.HEAVY.get())) return "增伤";
         return switch (NightKatana.Fitting.of(item)) {
             case GALE -> "加速";
-            case FOCUS -> "蓄力";
+            case FOCUS -> "一线";
+            case PURE -> "净化";
             case STORM -> "引雷";
             case IRON -> "抗性";
             case MOON -> "剑气";
@@ -131,9 +144,12 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
         apply.active=menu.ready() && menu.getCarried().isEmpty();
         apply.setMessage(Component.literal(menu.hasSword() ? menu.ready() ? "应用改装" : "已装配" : "组装太刀"));
         back.visible=selected!=0;
+        spirit.visible=kit.spirit() && SpiritModels.AVAILABLE;
+        spirit.active=menu.getCarried().isEmpty();
+        spirit.setMessage(Component.literal(kit.look().equals(Lingdie.Look.NATIVE)?"刀灵：原生灵蝶 >":"刀灵：YSM >"));
         for (int i=0;i<variants.length;i++) {
             var option=variants[i];
-            option.visible=selected!=0 && (i<2 || selected==5);
+            option.visible=selected!=0 && (i<2 || selected!=3);
             if (!option.visible) continue;
             var item=BladeBench.Menu.option(selected,i);
             option.active=!menu.displayed(selected).is(item.getItem()) && !menu.mounted(selected).is(item.getItem())
@@ -142,8 +158,8 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
         }
         remove.visible=selected!=0 && (menu.getSlot(selected).hasItem() || selected>=3 && !menu.mounted(selected).isEmpty());
         remove.active=menu.getCarried().isEmpty();
-        remove.setY(topPos+(selected==5 ? 153 : 211));
-        remove.setWidth(selected==5 ? 77 : 125);
+        remove.setY(topPos+(selected!=3 ? 153 : 211));
+        remove.setWidth(selected!=3 ? 77 : 125);
         if (remove.visible) remove.setMessage(Component.literal(menu.getSlot(selected).hasItem() ? "撤回待装件" : "拆下"+PART[selected]));
     }
 
@@ -156,6 +172,7 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
     }
 
     @Override public boolean mouseClicked(double x,double y,int button) {
+        if(picker!=null){picker.mouseClicked(x,y,button);return true;}
         double u=x-leftPos,v=y-topPos;
         int part=socketAt(u,v);
         if (menu.getCarried().isEmpty()) {
@@ -176,14 +193,25 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
         return super.mouseClicked(x,y,button);
     }
     @Override public boolean mouseDragged(double x,double y,int b,double dx,double dy) {
+        if(picker!=null)return picker.mouseDragged(x,y,b,dx,dy);
         if (dragging) { roll+=(float)(dy*2+dx*.6); return true; }
         return super.mouseDragged(x,y,b,dx,dy);
     }
     @Override public boolean mouseReleased(double x,double y,int b) {
+        if(picker!=null)return picker.mouseReleased(x,y,b);
         if (dragging) { dragging=false; return true; }
         return super.mouseReleased(x,y,b);
     }
+    @Override public boolean mouseScrolled(double x,double y,double dx,double dy) {
+        if(picker!=null)return picker.mouseScrolled(x,y,dx,dy);
+        return super.mouseScrolled(x,y,dx,dy);
+    }
+    @Override public boolean charTyped(char c,int mods) {
+        if(picker!=null)return picker.charTyped(c,mods);
+        return super.charTyped(c,mods);
+    }
     @Override public boolean keyPressed(int key,int scan,int mods) {
+        if(picker!=null){picker.keyPressed(key,scan,mods);return true;}
         if (key==256 && selected!=0) { selected=0; return true; }
         return super.keyPressed(key,scan,mods);
     }
@@ -273,28 +301,29 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
         String name=custom!=null ? custom.getString() : menu.hasSword() ? "黑狗 · 夜巡太刀" : "新刀组装";
         if (font.width(name)>102) name=font.plainSubstrByWidth(name,92)+"...";
         g.drawString(font,name,34,16,WHITE,false);
-        if (menu.hasSword() || menu.ready()) {
-            String stats=(kit.fire()?"点燃":"冻结")+"  /  "+(kit.reach()?"范围 +1.5":"伤害 +3");
-            g.drawCenteredString(font,stats,145,131,kit.fire()?0xffac73:0x93daee);
-        } else {
+        if (!spirit.visible && (menu.hasSword() || menu.ready())) {
+            String stats=(kit.spirit()?"摄魂":kit.fire()?"点燃":"冻结")+" / "+(kit.plunder()?"抢夺 V":kit.reach()?"范围 +1.5":"伤害 +3");
+            g.drawCenteredString(font,stats,145,131,kit.spirit()?0xd4adff:kit.fire()?0xffac73:0x93daee);
+        } else if (!spirit.visible) {
             g.drawCenteredString(font,"基础样式预览",145,131,SUB);
         }
         if (selected==0) {
-            int row=154;
+            int row=154,step=moves.size()>8 ? 8:9;
             for (var move:moves) {
                 boolean over=x>=leftPos+181 && x<leftPos+308 && y>=topPos+row && y<topPos+row+9;
                 if (over) g.fill(181,row-1,308,row+9,0xff303d47);
                 g.drawString(font,move.keys(),184,row,row>=199?GOLD:CYAN,false);
                 g.drawString(font,move.name(),230,row,WHITE,false);
-                row+=9;
+                row+=step;
             }
         } else {
-            if (selected!=5 || !remove.visible) g.drawString(font,PART[selected]+" / 选件",183,157,GOLD,false);
-            if (selected!=5 && !remove.visible) g.drawString(font,selected<=2?"基础部件":"可选部件",184,215,SUB,false);
+            if (selected==3 || !remove.visible) g.drawString(font,PART[selected]+" / 选件",183,157,GOLD,false);
         }
     }
 
     @Override public void render(GuiGraphics g,int x,int y,float partial) {
+        if(picker!=null && !menu.preview().spirit())picker=null;
+        if(picker!=null){picker.render(g,x,y,partial);return;}
         hover=socketAt(x-leftPos,y-topPos);
         refresh();
         super.render(g,x,y,partial);
@@ -307,7 +336,7 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
             if (!installed.isEmpty()) g.renderTooltip(font,installed,x,y);
         }
         if (selected==0 && x>=leftPos+181 && x<leftPos+308 && y>=topPos+154) {
-            int row=(y-topPos-154)/9;
+            int row=(y-topPos-154)/(moves.size()>8 ? 8:9);
             if (row<moves.size()) g.renderTooltip(font,Component.literal(moves.get(row).description()),x,y);
         }
         if (selected!=0) for (int i=0;i<variants.length;i++) if (variants[i].visible && variants[i].isMouseOver(x,y))

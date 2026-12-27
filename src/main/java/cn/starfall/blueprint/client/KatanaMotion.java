@@ -32,8 +32,19 @@ public final class KatanaMotion {
         ItemProperties.register(NightKatana.SWORD.get(),StarfallBlueprint.id("blade_form"),(stack,level,e,seed) -> {
             var data=CatalogueEquipment.getData(stack);
             int id=(data.getBoolean("Drawn")?4:0)+(data.getBoolean("Ember")?2:0)+(data.getBoolean("Reach")?1:0);
-            return id/8F;
+            if(data.getBoolean("Lingdie"))id=8+(id&1)+(id>=4?2:0);
+            return id/16F;
         });
+    }
+    @SubscribeEvent public static void middle(InputEvent.MouseButton.Pre event) {
+        var mc=Minecraft.getInstance();
+        if(event.getButton()!=2 || mc.screen!=null || mc.player==null || mc.player.isSpectator() || !mc.mouseHandler.isMouseGrabbed())return;
+        var item=mc.player.getMainHandItem();
+        if(!item.is(NightKatana.SWORD.get()) || !NightKatana.Build.read(item).spirit())return;
+        if(event.getAction()==org.lwjgl.glfw.GLFW.GLFW_PRESS) {
+            event.setCanceled(true);
+            PacketDistributor.sendToServer(new Lingdie.Middle());
+        }
     }
     @SubscribeEvent public static void input(InputEvent.InteractionKeyMappingTriggered event) {
         var mc=Minecraft.getInstance();
@@ -66,11 +77,17 @@ public final class KatanaMotion {
                         BladeTempering.effect(piece,rank)).withColor(0xffbd66));
             }
         }
+        if(stack.is(NightKatana.LOOT.get()))e.getToolTip().add(Component.literal("刀柄 / 抢夺 +5，每次强化额外 +1").withColor(0xffd28d));
+        if(stack.is(NightKatana.SPIRIT.get())) {
+            e.getToolTip().add(Component.literal("刀身 / 命中摄取灵魂、削弱攻击，积满灵能可施放归蝶").withColor(0xd5b1ff));
+            e.getToolTip().add(Component.literal("末地 · 灵蝶祠 / 击败灵蝶").withColor(0xb2a3ce));
+        }
         var part=NightKatana.Fitting.of(stack);
         if (part!=NightKatana.Fitting.NONE) {
             e.getToolTip().add(Component.literal(switch(part) {
                 case GALE -> "刀鞘 / 右右左  突进至 7 格并加速";
-                case FOCUS -> "刀鞘 / 按住右键蓄力，松开居合";
+                case FOCUS -> "刀鞘 / 右键蓄满 1.5 秒，松开施放居合·一线";
+                case PURE -> "刀镡 / 右左右  灭火、解毒、解除凋零并获得抗火";
                 case STORM -> "刀镡 / 右左右  引雷轰击瞄准点";
                 case IRON -> "刀镡 / 右左右  震退并获得抗性";
                 case MOON -> "刀绪 / 右右右  贯穿剑气";
@@ -83,7 +100,11 @@ public final class KatanaMotion {
         if (!sword) return;
         var build=NightKatana.Build.read(stack);
         var lines=e.getToolTip();
-        lines.add(Component.literal(build.parts()).withColor(build.fire()?0xff905d:0x6ceeff));
+        lines.add(Component.literal(build.parts()).withColor(build.spirit()?0xd9bcff:build.fire()?0xff905d:0x6ceeff));
+        if (build.spirit()) lines.add(Component.literal("灵能 "+Lingdie.energy(stack)+" / "+Lingdie.CAP+
+                (Lingdie.energy(stack)==Lingdie.CAP ? "  ·  归蝶就绪":"")).withColor(0xc8abef));
+        if (build.spirit() && Screen.hasShiftDown() && !build.look().equals(Lingdie.Look.NATIVE))
+            lines.add(Component.literal("刀灵 · "+build.look().model()+" / "+build.look().texture()).withColor(0x8fdace));
         var fittings=new java.util.StringJoiner(" / ");
         for (int i=3;i<=5;i++) if (build.fitting(i)!=NightKatana.Fitting.NONE) fittings.add(build.fitting(i).label);
         if (fittings.length()>0) lines.add(Component.literal(fittings.toString()).withColor(0xffd28d));
@@ -115,6 +136,8 @@ public final class KatanaMotion {
     private static final Pose LEFT=new Pose(-.61F,.18F,.82F,-65,23);
     private static final Pose OVERHEAD=new Pose(.24F,.46F,.74F,15,12);
     private static final Pose DOWN=new Pose(-.19F,-.4F,.98F,-164,41);
+    private static final Pose MOUTH=new Pose(.13F,-.04F,1.18F,-90,0);
+    private static final Pose ALIGN=new Pose(.89F,-.04F,1.18F,-90,0);
 
     private record Swing(Move move,int start,Pose initial) {
         private Pose arc(float age, Pose wind,Pose cross,Pose end,Pose rest) {
@@ -130,7 +153,10 @@ public final class KatanaMotion {
                 case DRAW,DASH,CHARGE -> arc(age,PULL,new Pose(-.04F,-.15F,1.01F,-69,76),RIGHT,HIGH);
                 case THUNDER -> arc(age,OVERHEAD,CENTER,LOW_RIGHT,HIGH);
                 case WAVE -> arc(age,LOW_LEFT,CENTER,RIGHT,HIGH);
-                case DRAIN,WARD -> arc(age,RIGHT,CENTER,LEFT,HIGH);
+                case DRAIN,WARD,PURIFY,BUTTERFLY -> arc(age,RIGHT,CENTER,LEFT,HIGH);
+                case PETAL -> arc(age*1.55F,RIGHT,CENTER,LOW_LEFT,HIGH);
+                case RETURN -> age<5 ? initial.toward(ALIGN,ease(age/5)) : age<Lingdie.RETURN_TICKS ?
+                        ALIGN.toward(MOUTH,ease((age-5)/(Lingdie.RETURN_TICKS-5))) : MOUTH.toward(HIP,ease((age-Lingdie.RETURN_TICKS-2)/6));
                 case FLURRY -> arc(age%3*3,RIGHT,CENTER,LOW_LEFT,HIGH);
                 case FIRST -> arc(age,RIGHT,CENTER,LOW_LEFT,HIGH);
                 case SECOND,BLAZE -> arc(age,LOW_LEFT,new Pose(0,-.21F,1.06F,0,85),RIGHT,HIGH);
@@ -144,6 +170,7 @@ public final class KatanaMotion {
         boolean blade(float age) {
             return switch(move) {
                 case SHEATHE -> age<2;
+                case RETURN -> age<Lingdie.RETURN_TICKS;
                 case BREAK,WIND -> age<8;
                 case DASH,DRAW,CHARGE -> age>=1.35F;
                 default -> true;
@@ -165,7 +192,7 @@ public final class KatanaMotion {
         var action=swings.get(p);
         if (action!=null) {
             float age=p.tickCount-action.start+partial;
-            if (age>=0 && age<11) return new Frame(action.at(age),action.blade(age));
+            if (age>=0 && age<(action.move==Move.RETURN?Lingdie.RETURN_TICKS+8:11)) return new Frame(action.at(age),action.blade(age));
         }
         boolean drawn=CatalogueEquipment.getData(p.getMainHandItem()).getBoolean("Drawn");
         Pose rest=drawn ? HIGH:HIP;
@@ -187,7 +214,8 @@ public final class KatanaMotion {
     }
     static void renderSaya(ItemStack item,PoseStack stack,MultiBufferSource buffers,int light) {
         var mc=Minecraft.getInstance();
-        var model=mc.getModelManager().getModel(saya(NightKatana.Build.read(item).fire()));
+        var kit=NightKatana.Build.read(item);
+        var model=mc.getModelManager().getModel(kit.spirit()?ModelResourceLocation.standalone(StarfallBlueprint.id("item/lingdie_saya")):saya(kit.fire()));
         stack.translate(0,(8-6.25)/16,0);
         mc.getItemRenderer().render(item,ItemDisplayContext.NONE,false,stack,buffers,light,OverlayTexture.NO_OVERLAY,model);
         attachment(NightKatana.Build.read(item).saya(),item,stack,buffers,light);
@@ -220,22 +248,26 @@ public final class KatanaMotion {
         var frame=frame(p,e.getPartialTick());
         var a=frame.pose;
         PoseStack stack=e.getPoseStack();
+        var swing=swings.get(p);
+        float age=swing==null ? 11 : p.tickCount-swing.start+e.getPartialTick();
+        boolean closing=swing!=null && swing.move==Move.RETURN && age<Lingdie.RETURN_TICKS+8;
+        float scale=closing ? .76F-.24F*Swing.ease(age/5)*Swing.ease((Lingdie.RETURN_TICKS+8-age)/6) : .76F;
         if (frame.blade) {
-            var swing=swings.get(p);
-            float age=swing==null ? 11 : p.tickCount-swing.start+e.getPartialTick();
             float retract=swing!=null && (swing.move==Move.DRAW || swing.move==Move.DASH || swing.move==Move.CHARGE) ?
                     Swing.ease((age-1.35F)/2.8F) : 1;
             stack.pushPose();
-            stack.translate(HIP.x-.16F*retract,HIP.y-.14F*retract,-HIP.depth);
-            HIP.rotate(stack);
-            stack.scale(.76F,.76F,.76F);
+            var sheath=new Pose(HIP.x-.16F*retract,HIP.y-.14F*retract,HIP.depth,HIP.angle,HIP.pitch);
+            if(closing)sheath=sheath.toward(MOUTH,Swing.ease(age/5));
+            stack.translate(sheath.x,sheath.y,-sheath.depth);
+            sheath.rotate(stack);
+            stack.scale(scale,scale,scale);
             renderSaya(p.getMainHandItem(),stack,e.getMultiBufferSource(),e.getPackedLight());
             stack.popPose();
         }
         stack.pushPose();
         stack.translate(a.x,a.y,-a.depth);
         a.rotate(stack);
-        stack.scale(.76F,.76F,.76F);
+        stack.scale(scale,scale,scale);
         renderBlade(p,frame,stack,e.getMultiBufferSource(),e.getPackedLight());
         stack.popPose();
     }

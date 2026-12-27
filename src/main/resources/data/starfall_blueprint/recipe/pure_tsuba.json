@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " A ",
+    "MTM",
+    " A "
+  ],
+  "key": {
+    "M": {
+      "item": "minecraft:milk_bucket"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "T": {
+      "item": "starfall_blueprint:iron_tsuba"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:pure_tsuba",
+    "count": 1
+  }
+}

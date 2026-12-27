@@ -16,6 +16,8 @@ public final class BladeTempering {
 
     public static int slot(ItemStack part) {
         if(part.isEmpty())return 0;
+        if(part.is(NightKatana.SPIRIT.get()))return 1;
+        if(part.is(NightKatana.LOOT.get()))return 2;
         if(part.is(NightKatana.FIRE.get()) || part.is(NightKatana.ICE.get()))return 1;
         if(part.is(NightKatana.HEAVY.get()) || part.is(NightKatana.LONG.get()))return 2;
         return NightKatana.Fitting.of(part).slot;
@@ -34,11 +36,18 @@ public final class BladeTempering {
         if(index<1 || index>5)return ItemStack.EMPTY;
         if(!item.is(NightKatana.SWORD.get()))return slot(item)==index ? item:ItemStack.EMPTY;
         var part=NightKatana.Build.read(item).component(index);
+        if(part.is(NightKatana.SPIRIT.get())){
+            var data=CatalogueEquipment.getData(part);
+            NightKatana.Build.read(item).look().write(data);
+            CatalogueEquipment.setData(part,data);
+        }
         int value=rank(item,index);
         if(!part.isEmpty() && value>0)set(part,index,value);
         return part;
     }
     public static String effect(ItemStack part,int n) {
+        if(part.is(NightKatana.SPIRIT.get()))return "斩击 +"+n+"  /  摄魂 +"+n+" 秒";
+        if(part.is(NightKatana.LOOT.get()))return "额外抢夺 +"+n;
         if(part.is(NightKatana.FIRE.get()))return "斩击 +"+n+"  /  燃烧 +"+n+" 秒";
         if(part.is(NightKatana.ICE.get()))return "斩击 +"+n+"  /  冻结 +"+n+" 秒";
         if(part.is(NightKatana.HEAVY.get()))return "斩击伤害 +"+2*n;
@@ -48,6 +57,7 @@ public final class BladeTempering {
             case FOCUS -> "满蓄伤害 +"+6*n;
             case STORM -> "落雷伤害 +"+4*n;
             case IRON -> "抗性持续 +"+n+" 秒";
+            case PURE -> "抗火持续 +"+n+" 秒";
             case MOON -> "剑气伤害 +"+4*n;
             case LIFE -> "每次汲取 +"+n+" 生命";
             case WITHER -> "每斩 +"+n+"  /  冷却 -"+n*200+" ms";

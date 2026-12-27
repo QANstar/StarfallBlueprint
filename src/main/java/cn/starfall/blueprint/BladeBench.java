@@ -116,9 +116,16 @@ public final class BladeBench extends Block implements EntityBlock {
                 new NightKatana.Build(false,false,NightKatana.Fitting.GALE,NightKatana.Fitting.STORM,NightKatana.Fitting.MOON),
                 new NightKatana.Build(true,true,NightKatana.Fitting.FOCUS,NightKatana.Fitting.IRON,NightKatana.Fitting.LIFE)};
         public static ItemStack option(int part,int variant) {
-            return part==5 && variant==2 ? NightKatana.Fitting.WITHER.stack() : OPTIONS[variant].component(part);
+            if (variant<2) return OPTIONS[variant].component(part);
+            return switch(part) {
+                case 1 -> NightKatana.SPIRIT.toStack();
+                case 2 -> NightKatana.LOOT.toStack();
+                case 4 -> NightKatana.Fitting.PURE.stack();
+                case 5 -> NightKatana.Fitting.WITHER.stack();
+                default -> ItemStack.EMPTY;
+            };
         }
-        public static int choose(int part,int variant) { return 10+(part-1)*2+variant; }
+        public static int choose(int part,int variant) { return variant==2 ? 30+part : 10+(part-1)*2+variant; }
         private final ContainerLevelAccess access;
         private final SimpleContainer inputs=new SimpleContainer(6);
         private final SimpleContainer blade;
@@ -135,8 +142,7 @@ public final class BladeBench extends Block implements EntityBlock {
                     @Override public boolean mayPlace(ItemStack stack) {
                         return switch(index) {
                             case 0 -> stack.is(NightKatana.SWORD.get());
-                            case 1 -> stack.is(NightKatana.ICE.get()) || stack.is(NightKatana.FIRE.get());
-                            case 2 -> stack.is(NightKatana.HEAVY.get()) || stack.is(NightKatana.LONG.get());
+                            case 1,2 -> BladeTempering.slot(stack)==index;
                             default -> NightKatana.Fitting.of(stack).slot==index;
                         };
                     }
@@ -161,8 +167,10 @@ public final class BladeBench extends Block implements EntityBlock {
                 parts[i-3]=remove==i ? NightKatana.Fitting.NONE :
                         remove==0 && !pending.isEmpty() ? NightKatana.Fitting.of(pending) : base.fitting(i);
             }
-            return new NightKatana.Build(remove!=0 || blade.isEmpty() ? base.fire() : blade.is(NightKatana.FIRE.get()),
-                    remove!=0 || grip.isEmpty() ? base.reach() : grip.is(NightKatana.LONG.get()),parts[0],parts[1],parts[2]);
+            boolean swap=remove==0 && !blade.isEmpty();
+            return new NightKatana.Build(swap ? blade.getItem():base.blade(),
+                    remove!=0 || grip.isEmpty() ? base.grip():grip.getItem(),parts[0],parts[1],parts[2],
+                    swap ? Lingdie.Look.read(CatalogueEquipment.getData(blade)):base.look());
         }
         public boolean ready() {
             boolean blade=!inputs.getItem(1).isEmpty(), grip=!inputs.getItem(2).isEmpty();
@@ -170,11 +178,35 @@ public final class BladeBench extends Block implements EntityBlock {
             for (int i=1;i<6;i++) if (!inputs.getItem(i).isEmpty()) return true;
             return false;
         }
+        public Lingdie.Look wornLook=Lingdie.Look.NATIVE;
+        public boolean selectLook(Player p,Lingdie.Look look) {
+            if(!stillValid(p) || p.level().isClientSide || !getCarried().isEmpty() || !preview().spirit() || !look.valid())return false;
+            var target=inputs.getItem(1).isEmpty() ? blade.getItem(0):inputs.getItem(1);
+            var data=CatalogueEquipment.getData(target);
+            look.write(data);
+            CatalogueEquipment.setData(target,data);
+            blade.setChanged();
+            broadcastChanges();
+            return true;
+        }
         @Override public boolean clickMenuButton(Player p,int button) {
             if (!stillValid(p) || p.level().isClientSide || !getCarried().isEmpty()) return false;
-            if (button>=10 && button<=20) {
-                int part=button==20 ? 5 : 1+(button-10)/2;
-                Item wanted=option(part,button==20 ? 2 : button%2).getItem();
+            if(button==30 && preview().spirit() && p instanceof net.minecraft.server.level.ServerPlayer server){
+                var type=net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES.get(
+                        net.minecraft.resources.ResourceLocation.parse("yes_steve_model:model_id"));
+                if(type!=null && p.getExistingDataOrNull(type) instanceof net.neoforged.neoforge.common.util.INBTSerializable<?> state
+                        && state.serializeNBT(p.registryAccess()) instanceof CompoundTag saved) {
+                    var look=new Lingdie.Look(saved.getString("model_id"),saved.getString("select_texture"));
+                    if(!look.equals(Lingdie.Look.NATIVE) && look.valid()) {
+                        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(server,new Lingdie.SelectLook(containerId,look));
+                        return true;
+                    }
+                }
+                return false;
+            }
+            if (button>=10 && button<=20 || button>=31 && button<=35 && button!=33) {
+                int part=button>=31 ? button-30 : button==20 ? 5 : 1+(button-10)/2;
+                Item wanted=option(part,button>=20 ? 2 : button%2).getItem();
                 if (displayed(part).is(wanted) || mounted(part).is(wanted)) return false;
                 for (int i=0;i<36;i++) {
                     var inv=p.getInventory();
@@ -213,6 +245,11 @@ public final class BladeBench extends Block implements EntityBlock {
             for (int i=1;i<6;i++) {
                 var next=inputs.removeItem(i,1);
                 if(next.isEmpty())continue;
+                if(i==1) {
+                    var data=CatalogueEquipment.getData(sword);
+                    data.remove("Souls");
+                    CatalogueEquipment.setData(sword,data);
+                }
                 if(!fresh){
                     var back=mounted(i);
                     if(!back.isEmpty())p.getInventory().placeItemBackInInventory(back);

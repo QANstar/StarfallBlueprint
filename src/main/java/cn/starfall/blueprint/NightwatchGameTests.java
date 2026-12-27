@@ -191,6 +191,9 @@ public final class NightwatchGameTests {
             menu.getSlot(part.slot).set(part.stack());
         h.assertTrue(menu.clickMenuButton(p,0) && !skills.equals(menu.installed().chart()),"Changing kit did not change skills");
         p.getInventory().add(NightKatana.Fitting.WITHER.stack());
+        p.getInventory().add(NightKatana.Fitting.PURE.stack());
+        h.assertTrue(menu.clickMenuButton(p,BladeBench.Menu.choose(4,2)) && menu.clickMenuButton(p,0)
+                && menu.installed().guard()==NightKatana.Fitting.PURE,"Third guard replaces the installed guard");
         h.assertTrue(menu.clickMenuButton(p,BladeBench.Menu.choose(5,2)) && menu.clickMenuButton(p,0)
                 && menu.installed().knot()==NightKatana.Fitting.WITHER,"Third knot replaces the installed knot");
         for (int i=3;i<=5;i++) h.assertTrue(menu.clickMenuButton(p,i) && !menu.clickMenuButton(p,i),"Repeated removal");
@@ -286,7 +289,7 @@ public final class NightwatchGameTests {
         }
         var chain=new NightKatana.Chain();
         chain.next(sword,true,0);
-        h.assertTrue(chain.finishCharge(sword,11)==0,"Short hold charged");
+        h.assertTrue(chain.finishCharge(sword,29)==0,"Partial charge must not trigger One Line");
         chain.next(sword,true,20);
         h.assertTrue(chain.finishCharge(sword,51)==30 && chain.finishCharge(sword,52)==0,"Charge limit or double release");
         chain.next(sword,true,70);
@@ -294,6 +297,156 @@ public final class NightwatchGameTests {
         new NightKatana.Build(true,true).write(sword);
         chain.next(sword,true,110);
         h.assertTrue(chain.finishCharge(sword,142)==0,"Charged without fitting");
+        h.succeed();
+    }
+
+    @GameTest(template="combat")
+    public static void lingdieForgeAndPlunder(GameTestHelper h) {
+        var p=player(h);
+        var menu=new BladeBench.Menu(1,p.getInventory(),ContainerLevelAccess.NULL);
+        var grip=NightKatana.LOOT.toStack();
+        BladeTempering.set(grip,2,5);
+        p.getInventory().add(grip);
+        p.getInventory().add(NightKatana.SPIRIT.toStack());
+        h.assertTrue(menu.clickMenuButton(p,BladeBench.Menu.choose(1,2)) && menu.clickMenuButton(p,BladeBench.Menu.choose(2,2))
+                && !menu.selectLook(p,new Lingdie.Look("../bad","skin")) && menu.selectLook(p,new Lingdie.Look("misc/3_default_boy","blue"))
+                && menu.clickMenuButton(p,0),"New parts cannot be assembled");
+        var sword=menu.getSlot(0).getItem();
+        h.assertTrue(menu.installed().spirit() && menu.installed().look().equals(new Lingdie.Look("misc/3_default_boy","blue"))
+                && menu.installed().plunder(),"Lost blade flags");
+        var lookup=h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var loot=lookup.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.LOOTING);
+        h.assertTrue(sword.getEnchantmentLevel(loot)==10 && sword.getAllEnchantments(lookup).getLevel(loot)==10,"Looting X not exposed");
+        menu.getSlot(1).set(NightKatana.FIRE.toStack());
+        menu.getSlot(2).set(NightKatana.LONG.toStack());
+        h.assertTrue(menu.clickMenuButton(p,0) && !menu.installed().spirit() && menu.installed().look().equals(Lingdie.Look.NATIVE)
+                && sword.getEnchantmentLevel(loot)==0 && p.getInventory().countItem(NightKatana.SPIRIT.get())==1
+                && p.getInventory().items.stream().anyMatch(s->s.is(NightKatana.LOOT.get()) && BladeTempering.rank(s,2)==5),"Socket state leaked");
+        h.succeed();
+    }
+
+    private static ItemStack butterfly() {
+        return new NightKatana.Build(NightKatana.SPIRIT.get(),NightKatana.LOOT.get(),NightKatana.Fitting.FOCUS,
+                NightKatana.Fitting.PURE,NightKatana.Fitting.NONE,Lingdie.Look.NATIVE).model(false);
+    }
+
+    @GameTest(template="combat")
+    public static void lingdieOneLineAndCompanion(GameTestHelper h) {
+        var p=player(h);
+        var sword=butterfly();
+        p.setItemInHand(InteractionHand.MAIN_HAND,sword);
+        p.setYRot(0); p.setXRot(0);
+        var a=h.spawn(EntityType.IRON_GOLEM,2,2,5);
+        var b=h.spawn(EntityType.IRON_GOLEM,3,2,10);
+        var c=h.spawn(EntityType.IRON_GOLEM,2,2,15);
+        for(int i=0;i<4;i++)h.setBlock(new BlockPos(2,2+i,12),Blocks.STONE);
+        NightKatana.strike(p,NightKatana.Build.read(sword),NightKatana.Move.CHARGE,30);
+        h.assertTrue(a.getHealth()==66 && b.getHealth()==66 && c.getHealth()==100,"One Line missed or penetrated wall");
+        h.assertTrue(a.hasEffect(Lingdie.DRAIN) && a.hasEffect(Lingdie.WOUND) && Lingdie.energy(sword)==20,"Soul effects or energy missing");
+        h.assertTrue(sword.isBarVisible() && sword.getBarWidth()==3,"Partial charge should use the item's own bar");
+        var spirit=new Lingdie();
+        spirit.press(p);
+        spirit.tick(p);
+        h.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE) && a.getHealth()+b.getHealth()==126,
+                "Companion must assist, grant resistance and not self-charge");
+        p.igniteForSeconds(6);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON,80));
+        NightKatana.strike(p,NightKatana.Build.read(sword),NightKatana.Move.PURIFY,0);
+        h.assertTrue(!p.isOnFire() && !p.hasEffect(net.minecraft.world.effect.MobEffects.POISON),"Purify did not cleanse");
+        h.succeed();
+    }
+
+    @GameTest(template="combat")
+    public static void lingdieKeepsTargetUntilLeashOrTimeout(GameTestHelper h) {
+        var p=player(h);
+        var sword=butterfly();
+        p.setItemInHand(InteractionHand.MAIN_HAND,sword);
+        var t=h.spawn(EntityType.IRON_GOLEM,2,2,6);
+        t.setNoAi(true);
+        t.setNoGravity(true);
+        var spirit=new Lingdie();
+        spirit.press(p);
+        Lingdie.hit(p,t,1);
+        spirit.tick(p);
+        long start=CatalogueEquipment.getData(sword).getLong("SpiritHit");
+        h.assertTrue(t.getHealth()==93,"Missing opening assist");
+        t.setPos(p.position().add(0,0,11));
+        h.runAfterDelay(17,()->{
+            spirit.tick(p);
+            var data=CatalogueEquipment.getData(sword);
+            h.assertTrue(t.getHealth()<=87 && data.getLong("SpiritHit")==start && data.getLong("AssistTime")>start
+                    && data.getLong("OrbitStart")==start,"Assist must stay on target and not extend its own timeout");
+            t.setPos(p.position().add(0,0,17));
+            spirit.tick(p);
+            h.assertTrue(!CatalogueEquipment.getData(sword).contains("SpiritTarget"),"Over-leash target retained");
+            t.setPos(p.position().add(0,0,4));
+            spirit.tick(p);
+            h.assertTrue(!CatalogueEquipment.getData(sword).contains("OrbitStart"),"Stale target reacquired");
+            Lingdie.hit(p,t,1);
+            var old=CatalogueEquipment.getData(sword);
+            old.putLong("SpiritHit",p.level().getGameTime()-Lingdie.FOLLOW_TICKS);
+            CatalogueEquipment.setData(sword,old);
+            spirit.tick(p);
+            h.assertTrue(!CatalogueEquipment.getData(sword).contains("SpiritVictim"),"Inactivity must recall spirit");
+            t.discard();
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="combat")
+    public static void lingdieTimedFinisher(GameTestHelper h) {
+        // NeoForge FakePlayer ignores teleport packets; use the in-level test connection.
+        var p=h.makeMockServerPlayerInLevel();
+        p.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,2,2))));
+        p.setNoGravity(true);
+        var sword=butterfly();
+        p.setItemInHand(InteractionHand.MAIN_HAND,sword);
+        p.setYRot(0); p.setXRot(0);
+        var data=CatalogueEquipment.getData(sword);
+        data.putInt("Souls",100);
+        CatalogueEquipment.setData(sword,data);
+        h.assertTrue(sword.isBarVisible() && sword.getBarWidth()==13,"Missing full charge on item");
+        for(int z=2;z<=10;z++) h.setBlock(new BlockPos(2,1,z),Blocks.STONE);
+        var target=h.spawn(EntityType.IRON_GOLEM,2,2,10);
+        target.setNoAi(true);
+        var side=h.spawn(EntityType.IRON_GOLEM,5,2,8);
+        side.setNoAi(true);
+        var spirit=new Lingdie();
+        spirit.press(p);
+        h.runAfterDelay(2,()->spirit.press(p));
+        h.runAfterDelay(4,()->{
+            h.assertTrue(spirit.press(p) && Lingdie.energy(sword)==0 && !CatalogueEquipment.getData(sword).getBoolean("SpiritActive"),
+                    "Triple tap did not trigger or toggled companion");
+            h.assertTrue(p.distanceToSqr(target)<9,"Blink missed target");
+            h.assertTrue(!sword.isBarVisible(),"Spent charge must disappear from item");
+            for(int age=0;age<=48;age++){
+                spirit.tick(p);
+                if(age==2)h.assertTrue(target.getHealth()==91,"Slashes were not staggered");
+                if(age==18)h.assertTrue(target.getHealth()==46 && !CatalogueEquipment.getData(sword).getBoolean("Drawn"),"Expected six cuts and sheathing");
+                if(age==35)h.assertTrue(side.getHealth()==100,"Sphere started before sheathing");
+            }
+            h.assertTrue(side.getHealth()==60 && !spirit.busy() && Lingdie.energy(sword)==0,"Four pulses did not finish cleanly");
+            p.setHealth(10);
+            side.tickCount=20;
+            Lingdie.DRAIN.value().applyEffectTick(side,0);
+            h.assertTrue(side.getHealth()==58 && p.getHealth()==12,"Siphon must heal caster for actual health lost");
+            h.getLevel().getServer().getPlayerList().remove(p);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="combat")
+    public static void lingdieShrineReward(GameTestHelper h) {
+        var pos=new BlockPos(4,2,4);
+        h.setBlock(pos,ButterflyShrine.Dais.block(0,1,0));
+        var p=player(h);
+        var altar=h.absolutePos(pos);
+        h.assertTrue(ButterflyShrine.summon(h.getLevel(),altar,p) && !ButterflyShrine.summon(h.getLevel(),altar,p),"Altar must be single use");
+        var area=new net.minecraft.world.phys.AABB(altar).inflate(4);
+        var boss=h.getLevel().getEntitiesOfClass(LingdieBoss.class,area).getFirst();
+        boss.hurt(KatanaSkills.source(p),2000);
+        var drops=h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,area);
+        h.assertTrue(drops.stream().filter(e->e.getItem().is(NightKatana.SPIRIT.get())).count()==1,"Expected one blade");
         h.succeed();
     }
 

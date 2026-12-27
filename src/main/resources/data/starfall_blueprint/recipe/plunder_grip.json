@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " EG",
+    "EHE",
+    "GE "
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:emerald"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "H": {
+      "item": "starfall_blueprint:impact_grip"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:plunder_grip",
+    "count": 1
+  }
+}

@@ -6,10 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ClientInformation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
-import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
@@ -106,18 +102,12 @@ public final class BlackFingerGameTests {
     }
 
     @GameTest(template="combat")
-    public static void witherKnotTeleportsToFrontAndCutsFiveTimes(GameTestHelper h) {
-        // FakePlayer deliberately ignores teleport packets, so exercise the real server connection.
-        var level=h.getLevel();
-        var profile=new GameProfile(UUID.randomUUID(),"FlurryTest");
-        var p=new ServerPlayer(level.getServer(),level,profile,ClientInformation.createDefault());
-        var link=new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
-        var channel=new io.netty.channel.embedded.EmbeddedChannel(link);
-        p.connection=new ServerGamePacketListenerImpl(level.getServer(),link,p,CommonListenerCookie.createInitial(profile,false));
-        p.moveTo(h.absolutePos(new BlockPos(8,5,8)),0,0);
+    public static void witherKnotRushesThenCutsFiveTimes(GameTestHelper h) {
+        var p=player(h);
         var mob=h.spawn(EntityType.IRON_GOLEM,8,5,14);
         mob.setYRot(0);
         var sword=new NightKatana.Build(true,false,NightKatana.Fitting.NONE,NightKatana.Fitting.NONE,NightKatana.Fitting.WITHER).model(false);
+        p.setItemInHand(InteractionHand.MAIN_HAND,sword);
         var chain=new NightKatana.Chain();
         chain.next(sword,true,100);
         chain.next(sword,true,104);
@@ -125,16 +115,45 @@ public final class BlackFingerGameTests {
         var wall=h.absolutePos(new BlockPos(8,6,11));
         h.getLevel().setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
         h.getLevel().setBlockAndUpdate(wall.above(),Blocks.STONE.defaultBlockState());
-        h.assertTrue(KatanaSkills.Flurry.begin(p,mob)==null,"No blink through cover");
+        h.assertTrue(KatanaSkills.Flurry.begin(p,mob)==null,"No target lock through cover");
+        var blocked=KatanaSkills.Flurry.begin(p,null);
+        for(int i=0;i<10;i++){
+            blocked.tick(p);
+            p.move(MoverType.SELF,p.getDeltaMovement());
+        }
+        h.assertTrue(p.getBoundingBox().maxZ<=wall.getZ() && mob.getHealth()==mob.getMaxHealth(),"Free dash stops at wall");
+        p.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(8,5,8))));
         h.getLevel().removeBlock(wall,false);
         h.getLevel().removeBlock(wall.above(),false);
         h.assertTrue(KatanaSkills.aimed(p)==mob,"Clear reticle acquires target");
         var attack=KatanaSkills.Flurry.begin(p,mob);
-        channel.finishAndReleaseAll();
-        h.assertTrue(attack!=null && p.getZ()>mob.getZ(),"Blink lands on the facing side of the target");
+        double start=p.getZ();
+        h.assertTrue(attack!=null && p.getZ()==start,"Casting does not teleport");
         float before=mob.getHealth();
-        for (int i=0;i<13;i++) h.assertTrue(attack.tick(p)==(i==12),"Flurry lasts thirteen ticks");
+        int ticks=0;
+        while(!attack.tick(p) && ++ticks<30){
+            p.move(MoverType.SELF,p.getDeltaMovement());
+            if(ticks==1)h.assertTrue(p.getZ()>start && p.getZ()<=start+2.26,"Intermediate position");
+        }
+        h.assertTrue(ticks>=14 && ticks<30 && p.getZ()<mob.getZ(),"Stops in front before strikes");
         h.assertTrue(before-mob.getHealth()==35 && mob.isOnFire() && mob.hasEffect(MobEffects.WITHER),"Five hits inflict burn and wither");
+        p.setXRot(-75);
+        double y=p.getY();
+        var ascent=KatanaSkills.Flurry.begin(p,null);
+        for(int i=0;i<8;i++){
+            ascent.tick(p);
+            p.move(MoverType.SELF,p.getDeltaMovement());
+        }
+        h.assertTrue(p.getY()-y>16 && p.getY()-y<=18,"Aim into the sky without a target");
+        p.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(8,5,8))));
+        mob.setPos(p.position().add(0,9,9));
+        var pursuit=KatanaSkills.Flurry.begin(p,mob);
+        h.assertTrue(pursuit!=null,"Airborne enemy can be targeted from the ground");
+        for(int i=0;i<8;i++){
+            pursuit.tick(p);
+            p.move(MoverType.SELF,p.getDeltaMovement());
+        }
+        h.assertTrue(p.distanceTo(mob)<2 && p.getY()>y+7,"Rush closes vertical and horizontal distance");
         h.succeed();
     }
 

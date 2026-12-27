@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["SAS","CBC","RFR"],
+  "key": {
+    "S": {"item": "starfall_blueprint:ordinary_steel"},
+    "A": {"item": "minecraft:anvil"},
+    "C": {"item": "minecraft:amethyst_shard"},
+    "B": {"item": "minecraft:smithing_table"},
+    "R": {"item": "minecraft:redstone"},
+    "F": {"item": "minecraft:blast_furnace"}
+  },
+  "result": {"id": "starfall_blueprint:blade_tempering","count": 1}
+}

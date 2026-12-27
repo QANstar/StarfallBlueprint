@@ -20,6 +20,37 @@ import net.neoforged.neoforge.gametest.*;
 @GameTestHolder("starfall_blueprint_lingchuan")
 @PrefixGameTestTemplate(false)
 public final class NightwatchGameTests {
+    public static void previewForges(net.minecraft.server.level.ServerPlayer p,boolean open){
+        var level=p.serverLevel();
+        var root=new BlockPos(-2,146,0);
+        if(open){
+            var pos=root.east(3);
+            var rack=(BladeBench.Rack)level.getBlockEntity(pos);
+            p.openMenu(new SimpleMenuProvider((id,inv,who)->new BladeTempering.Menu(id,inv,rack),BladeBench.TEMPER.get().getName()));
+            return;
+        }
+        p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        p.getInventory().clearContent();
+        p.getInventory().selected=0;
+        p.getInventory().setItem(3,new ItemStack(Items.IRON_INGOT,16));
+        p.getInventory().setItem(4,new ItemStack(Items.FLINT,16));
+        level.setDayTime(3000);
+        p.teleportTo(.5,146,4.5);
+        for(int x=-10;x<=10;x++)for(int z=-9;z<=8;z++)
+            level.setBlockAndUpdate(new BlockPos(x,145,z),Blocks.POLISHED_ANDESITE.defaultBlockState());
+        for(int i=0;i<2;i++){
+            var pos=root.east(i*3);
+            var block=i==0?BladeBench.BLOCK.get():BladeBench.TEMPER.get();
+            level.removeBlock(pos,false);
+            var state=block.defaultBlockState().setValue(BladeBench.SIDE,net.minecraft.world.level.block.state.properties.ChestType.LEFT);
+            level.setBlockAndUpdate(pos,state);
+            block.setPlacedBy(level,pos,state,p,ItemStack.EMPTY);
+            var rack=(BladeBench.Rack)level.getBlockEntity(pos);
+            var item=new NightKatana.Build(i==1,false,NightKatana.Fitting.GALE,NightKatana.Fitting.STORM,NightKatana.Fitting.WITHER).model(false);
+            rack.display.setItem(0,item);
+            p.getInventory().setItem(1,item.copy());
+        }
+    }
     public static void preparePreview(net.minecraft.server.level.ServerPlayer p) {
         var sword=new ItemStack(NightKatana.SWORD.get());
         new NightKatana.Build(false,true,NightKatana.Fitting.FOCUS,NightKatana.Fitting.STORM,NightKatana.Fitting.MOON).write(sword);
@@ -105,7 +136,8 @@ public final class NightwatchGameTests {
         h.assertTrue(!chart.equals(m.preview().chart()) && m.clickMenuButton(p,0),"Swap preview");
         h.assertTrue(p.getInventory().countItem(NightKatana.ICE.get())==1 && m.preview().fire() && m.preview().reach(),"Old blade returned");
         m.removed(p);
-        h.assertTrue(p.getInventory().countItem(NightKatana.SWORD.get())==1,"Close returns weapon");
+        var reopened=new BladeBench.Menu(2,p.getInventory(),ContainerLevelAccess.create(h.getLevel(),h.absolutePos(pos)));
+        h.assertTrue(p.getInventory().countItem(NightKatana.SWORD.get())==0 && reopened.hasSword() && reopened.installed().fire(),"Close leaves weapon on rack");
         h.succeed();
     }
 
@@ -189,8 +221,55 @@ public final class NightwatchGameTests {
                 && inv.countItem(NightKatana.ICE.get())==1,"Replacement did not preserve other parts");
         h.assertTrue(m.clickMenuButton(p,BladeBench.Menu.choose(1,0)),"Cannot reselect original blade");
         m.removed(p);
-        h.assertTrue(inv.countItem(NightKatana.SWORD.get())==1 && inv.countItem(NightKatana.ICE.get())==1 &&
-                inv.countItem(NightKatana.FIRE.get())==2,"Closing must return the sword and loose parts only");
+        h.assertTrue(inv.countItem(NightKatana.SWORD.get())==0 && inv.countItem(NightKatana.ICE.get())==1 &&
+                inv.countItem(NightKatana.FIRE.get())==2 && m.hasSword(),"Closing returns loose parts and leaves the sword mounted");
+        h.succeed();
+    }
+
+    @GameTest(template="empty")
+    public static void temperedPartsSurviveSwapSaveAndEitherHalfBreaking(GameTestHelper h) {
+        var p=player(h);
+        var pos=h.absolutePos(new BlockPos(2,2,3));
+        var level=h.getLevel();
+        var forge=BladeBench.TEMPER.get();
+        var state=forge.defaultBlockState().setValue(BladeBench.SIDE,net.minecraft.world.level.block.state.properties.ChestType.LEFT);
+        level.setBlockAndUpdate(pos,state);
+        forge.setPlacedBy(level,pos,state,p,ItemStack.EMPTY);
+        var rack=(BladeBench.Rack)level.getBlockEntity(pos);
+        var menu=new BladeTempering.Menu(1,p.getInventory(),rack);
+        var knot=NightKatana.Fitting.WITHER.stack();
+        menu.getSlot(0).set(knot);
+        int action=menu.action(5);
+        h.assertFalse(menu.clickMenuButton(p,action),"Cannot temper without materials");
+        p.getInventory().add(new ItemStack(Items.IRON_INGOT,8));
+        p.getInventory().add(new ItemStack(Items.LAPIS_LAZULI,6));
+        h.assertTrue(menu.clickMenuButton(p,action) && !menu.clickMenuButton(p,action)
+                && p.getInventory().countItem(Items.IRON_INGOT)==4,"Only charge once for quoted rank");
+        var tuned=menu.getSlot(0).remove(1);
+        var sword=new NightKatana.Build(false,false).model(false);
+        menu.getSlot(0).set(sword);
+        p.getInventory().add(new ItemStack(Items.FLINT,2));
+        h.assertTrue(menu.clickMenuButton(p,menu.action(1)),"Temper installed blade");
+        var bench=pos.west();
+        level.setBlockAndUpdate(bench,BladeBench.BLOCK.get().defaultBlockState());
+        var assembly=new BladeBench.Menu(2,p.getInventory(),ContainerLevelAccess.create(level,bench));
+        assembly.getSlot(0).set(menu.getSlot(0).remove(1));
+        assembly.getSlot(5).set(tuned);
+        h.assertTrue(assembly.clickMenuButton(p,0)&&BladeTempering.rank(assembly.mounted(5),5)==1,"Mount tuned fitting");
+        assembly.getSlot(1).set(new ItemStack(NightKatana.FIRE.get()));
+        h.assertTrue(assembly.clickMenuButton(p,0)&&BladeTempering.rank(assembly.mounted(1),1)==0
+                && p.getInventory().items.stream().anyMatch(s->s.is(NightKatana.ICE.get())&&BladeTempering.rank(s,1)==1),
+                "Removed blade keeps its rank without copying it to replacement");
+        menu.getSlot(0).set(assembly.getSlot(0).remove(1));
+        menu.removed(p);
+        var restored=new BladeBench.Rack(pos,state);
+        restored.loadAdditional(rack.getUpdateTag(level.registryAccess()),level.registryAccess());
+        h.assertTrue(ItemStack.matches(restored.item(),rack.item()) && BladeTempering.rank(restored.item(),5)==1,"Saved blade includes fitting levels");
+        level.destroyBlock(pos.east(),true);
+        var drops=level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new net.minecraft.world.phys.AABB(pos).inflate(2));
+        h.assertTrue(level.isEmptyBlock(pos)&&!menu.stillValid(p)
+                && drops.stream().filter(d->d.getItem().is(NightKatana.SWORD.get())).count()==1
+                && drops.stream().filter(d->d.getItem().is(BladeBench.TEMPER_ITEM.get())).count()==1,"Right half drops one bench and one sword");
         h.succeed();
     }
 
@@ -240,6 +319,22 @@ public final class NightwatchGameTests {
         KatanaSkills.thunder(p,KatanaSkills.path(p,true),build);
         h.assertTrue(first.getHealth()<85 && blocked.getHealth()==100,"Thunder missed nearest visible target");
         first.discard(); second.discard(); blocked.discard();
+        h.succeed();
+    }
+
+    @GameTest(template="combat")
+    public static void fullTemperChangesCombatAndCooldown(GameTestHelper h){
+        var p=player(h);
+        p.setYRot(0);
+        var build=new NightKatana.Build(true,false,NightKatana.Fitting.FOCUS,NightKatana.Fitting.STORM,NightKatana.Fitting.WITHER);
+        var sword=build.model(false);
+        h.assertTrue(NightKatana.flurryCooldown(sword)==60,"Base flurry cooldown is three seconds");
+        for(int i=1;i<=5;i++)BladeTempering.set(sword,i,5);
+        p.setItemInHand(InteractionHand.MAIN_HAND,sword);
+        var dummy=h.spawn(EntityType.IRON_GOLEM,2,2,4);
+        NightKatana.strike(p,build,NightKatana.Move.CHARGE,30);
+        h.assertTrue(dummy.getHealth()==18 && dummy.isOnFire(),"Max blade, grip and scabbard add 45 damage to charged cut");
+        h.assertTrue(NightKatana.flurryCooldown(sword)==40,"Max wither knot reduces cooldown to two seconds");
         h.succeed();
     }
 

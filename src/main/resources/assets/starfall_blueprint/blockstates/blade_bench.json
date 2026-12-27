@@ -1,7 +1,1 @@
-{
-  "variants": {
-    "": {
-      "model": "starfall_blueprint:block/blade_bench"
-    }
-  }
-}
+{"variants":{"facing=south,side=left":{"model":"starfall_blueprint:block/blade_bench_left","y":0},"facing=west,side=left":{"model":"starfall_blueprint:block/blade_bench_left","y":90},"facing=north,side=left":{"model":"starfall_blueprint:block/blade_bench_left","y":180},"facing=east,side=left":{"model":"starfall_blueprint:block/blade_bench_left","y":270},"facing=south,side=right":{"model":"starfall_blueprint:block/blade_bench_right","y":0},"facing=west,side=right":{"model":"starfall_blueprint:block/blade_bench_right","y":90},"facing=north,side=right":{"model":"starfall_blueprint:block/blade_bench_right","y":180},"facing=east,side=right":{"model":"starfall_blueprint:block/blade_bench_right","y":270},"facing=south,side=single":{"model":"starfall_blueprint:block/blade_bench","y":0},"facing=west,side=single":{"model":"starfall_blueprint:block/blade_bench","y":90},"facing=north,side=single":{"model":"starfall_blueprint:block/blade_bench","y":180},"facing=east,side=single":{"model":"starfall_blueprint:block/blade_bench","y":270}}}

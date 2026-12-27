@@ -171,7 +171,7 @@ public final class BlackFinger extends BlackDogSoldier {
             FurnaceBattle.ring(level,t.position(),1.8,ParticleTypes.FLAME);
         }
         if (nextBlink<=0 && distance<=18) {
-            nextBlink=145;
+            nextBlink=105;
             flurry=KatanaSkills.Flurry.begin(this,t);
             if (flurry!=null) {
                 getNavigation().stop();

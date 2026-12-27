@@ -132,6 +132,7 @@ public final class StarfallBlueprint {
             o.accept(BlackFinger.EGG.get());
             o.accept(BlackFinger.CORE.get());
             o.accept(BladeBench.ITEM.get());
+            o.accept(BladeBench.TEMPER_ITEM.get());
             o.accept(NightKatana.SWORD.get());
             o.accept(NightKatana.ICE.get());
             o.accept(NightKatana.FIRE.get());

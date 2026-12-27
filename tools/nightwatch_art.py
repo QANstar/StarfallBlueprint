@@ -76,18 +76,8 @@ for name, tint in [("wireless_port", 14), ("wireless_output", 8)]:
                           box([8-r, 15.5, x], [8+r, 16, x+1], tint)])
     model("block/"+name, solid(parts))
 
-parts = [box([0, 0, 0], [16, 2, 16], 0), box([0, 12, 0], [16, 14, 16], 1),
-         box([1, 3, 2], [15, 10, 14], 13), box([2, 14, 3], [14, 15, 9], 2),
-         box([0, 11, 0], [16, 12, 16], 6), box([1, 15, 5], [13, 15.5, 6], 3)]
-for x in (1, 12):
-    for z in (0, 13):
-        parts.append(box([x, 2, z], [x+3, 11, z+3], 1))
-    parts.append(box([x, 14, 11], [x+2, 16, 13], 4))
-for z in (1, 14):
-    for y in (4, 7):
-        parts.append(box([5, y, z], [11, y+2, z+1], 15))
-        parts.append(box([7, y+0.5, z-0.1], [9, y+1.5, z+1.1], 5))
-model("block/blade_bench", solid(parts))
+import runpy
+runpy.run_path(str(Path(__file__).with_name("blade_station_art.py")))
 
 
 def transform(rot, pos, scale):

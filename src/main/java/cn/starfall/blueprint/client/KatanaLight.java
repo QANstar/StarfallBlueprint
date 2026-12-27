@@ -43,7 +43,7 @@ public final class KatanaLight {
             var path=data.getIntArray("CutVector");
             boolean aimed=path.length==3 && (move==Move.WAVE || move==Move.THUNDER);
             if (move!=Move.SHEATHE) active.add(new Trace(aimed ? p.getEyePosition() : p.position().add(0,1.15,0),
-                    aimed ? new Vec3(path[0]/1024.,path[1]/1024.,path[2]/1024.) : Vec3.directionFromRotation(0,p.getYRot()),
+                    aimed ? new Vec3(path[0]/1024.,path[1]/1024.,path[2]/1024.) : move==Move.FLURRY ? p.getLookAngle():Vec3.directionFromRotation(0,p.getYRot()),
                     move,NightKatana.Build.read(stack),now));
         }
     }

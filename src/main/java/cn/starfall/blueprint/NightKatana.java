@@ -121,7 +121,7 @@ public final class NightKatana extends Item {
                     new Technique("左左右",finisher().title,reach ? "远距刀风收刀" : "重劈击退收刀")));
             if (saya==Fitting.FOCUS) lines.add(new Technique("长按右","蓄势居合","0.6 秒后松开，1.5 秒满蓄"));
             if (guard!=Fitting.NONE) lines.add(new Technique("右左右",guardMove().title,guard==Fitting.STORM ? "落雷轰击瞄准点" : "震退并获得抗性"));
-            if (knot!=Fitting.NONE) lines.add(new Technique("右右右",knotMove().title,knot==Fitting.WITHER ? "18 格瞬移，五连斩点燃并凋零" : knot==Fitting.MOON ? "16 格贯穿" : "命中敌人回复生命"));
+            if (knot!=Fitting.NONE) lines.add(new Technique("右右右",knotMove().title,knot==Fitting.WITHER ? "向准星突进至多 18 格，五连斩点燃并凋零" : knot==Fitting.MOON ? "16 格贯穿" : "命中敌人回复生命"));
             return lines;
         }
         public List<String> chart() { return techniques().stream().map(Technique::description).toList(); }
@@ -195,7 +195,12 @@ public final class NightKatana extends Item {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         Chain chain=CHAINS.get(p);
         if (chain==null) return;
-        if (chain.flurry!=null && (!armed(p) || p.getMainHandItem()!=chain.weapon || chain.flurry.tick(p))) chain.flurry=null;
+        if (chain.flurry!=null) {
+            if(!armed(p) || p.getMainHandItem()!=chain.weapon){
+                chain.flurry.cancel(p);
+                chain.flurry=null;
+            }else if(chain.flurry.tick(p))chain.flurry=null;
+        }
         if (chain.wave!=null && chain.wave.tick(p)) chain.wave=null;
         if (chain.charging<0) return;
         long age=p.level().getGameTime()-chain.charging;
@@ -235,15 +240,15 @@ public final class NightKatana extends Item {
             }
             chain.flurry=KatanaSkills.Flurry.begin(p,KatanaSkills.aimed(p));
             if (chain.flurry==null) {
-                p.displayClientMessage(Component.literal("凋火瞬斩 · 无有效目标或落点"),true);
+                p.displayClientMessage(Component.literal("凋火瞬斩 · 当前无法突进"),true);
                 return;
             }
-            chain.nextFlurry=now+120;
+            chain.nextFlurry=now+flurryCooldown(stack);
         }
         boolean sheathed=move==Move.SHEATHE || move==Move.BREAK || move==Move.WIND;
         var data=CatalogueEquipment.getData(stack);
         data.putBoolean("Drawn",!sheathed);
-        data.putInt("Cut",move.ordinal());
+        data.putInt("Cut",(move==Move.FLURRY ? Move.DASH:move).ordinal());
         data.putLong("CutTime",p.level().getGameTime());
         data.remove("CutVector");
         if (move==Move.WAVE || move==Move.THUNDER) {
@@ -259,32 +264,36 @@ public final class NightKatana extends Item {
         if (move!=Move.SHEATHE && move!=Move.THUNDER && move!=Move.WAVE && move!=Move.FLURRY) strike(p,build,move,charge);
     }
 
+    static int flurryCooldown(ItemStack sword){return 60-4*BladeTempering.rank(sword,5);}
+
     static void strike(LivingEntity p,Build build,Move move,int charge) {
         var level=p.level();
         Vec3 forward=Vec3.directionFromRotation(0,p.getYRot());
         Vec3 start=p.position();
+        var sword=p.getMainHandItem();
+        int edge=BladeTempering.rank(sword,1),grip=BladeTempering.rank(sword,2),saya=BladeTempering.rank(sword,3);
         double dash=0;
         if (move==Move.DASH && !p.isPassenger()) {
             // Sweep the full player box, including thin collision shapes, before moving.
             boolean gale=build.saya==Fitting.GALE;
             if (gale) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,50,1));
-            for (int i=1;i<=(gale ? 28:20);i++) {
+            for (int i=1;i<=(gale ? 28+4*saya:20);i++) {
                 var box=p.getBoundingBox().move(forward.scale(i*0.25));
                 if (!level.getWorldBorder().isWithinBounds(box) || !level.noCollision(p,box)) break;
                 dash=i*0.25;
             }
         }
-        double range=(build.reach ? 4.8:3.3)+switch(move) {
+        double range=(build.reach ? 4.8+grip*.5:3.3)+switch(move) {
             case WIND -> 5; case CHARGE -> charge*.13; case BLAZE,FROST -> 2; default -> 0;
         };
-        float damage=(build.reach ? 0:3)+switch(move) {
+        float damage=edge+(build.reach ? 0:3+grip*2)+switch(move) {
             case DRAW,THIRD -> 10;
             case DASH,FROST,BLAZE,WIND -> 14;
             case BREAK -> 20;
-            case CHARGE -> 10+charge*0.8F;
+            case CHARGE -> 10+charge*(.8F+.2F*saya);
             default -> 7;
         };
-        if (move==Move.WARD) p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,60,0));
+        if (move==Move.WARD) p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,60+20*BladeTempering.rank(sword,4),0));
         int drained=0;
         var area=p.getBoundingBox().expandTowards(forward.scale(dash)).inflate(range);
         for (LivingEntity t:level.getEntitiesOfClass(LivingEntity.class,area)) {
@@ -294,12 +303,12 @@ public final class NightKatana extends Item {
             if (delta.subtract(forward.scale(Math.clamp(along,0,dash))).length()>range) continue;
             if (move!=Move.BLAZE && move!=Move.WARD && along<delta.horizontalDistance()*(move==Move.WIND ? 0.92 : 0.18)) continue;
             if (!t.hurt(KatanaSkills.source(p),damage)) continue;
-            if (move==Move.DRAIN && drained++<3) p.heal(2);
+            if (move==Move.DRAIN && drained++<3) p.heal(2+BladeTempering.rank(sword,5));
             if (move==Move.WARD) t.knockback(1.7,-delta.x,-delta.z);
-            if (build.fire) t.igniteForSeconds(move==Move.BLAZE ? 7:2);
+            if (build.fire) t.igniteForSeconds((move==Move.BLAZE ? 7:2)+edge);
             else if (t.canFreeze()) {
-                t.setTicksFrozen(Math.max(t.getTicksFrozen(),t.getTicksRequiredToFreeze()+(move==Move.FROST ? 120:20)));
-                t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,move==Move.FROST ? 65:20,move==Move.FROST ? 6:1));
+                t.setTicksFrozen(Math.max(t.getTicksFrozen(),t.getTicksRequiredToFreeze()+20*edge+(move==Move.FROST ? 120:20)));
+                t.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,20*edge+(move==Move.FROST ? 65:20),move==Move.FROST ? 6:1));
             }
             if (move==Move.BREAK) t.knockback(2,-forward.x,-forward.z);
         }

@@ -19,6 +19,13 @@ final class NightwatchPreview extends Screen {
     static void previewTick(ClientTickEvent.Post event) {
         var mc=Minecraft.getInstance();
         if (mc.getOverlay()!=null) return;
+        if(mc.gameDirectory.toPath().toAbsolutePath().normalize().endsWith("build/blade-review")){
+            if(mc.screen instanceof BackupConfirmScreen && ++step==30)
+                mc.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                        .map(net.minecraft.client.gui.components.Button.class::cast).findFirst().orElseThrow().onPress();
+            if(mc.player!=null && mc.getSingleplayerServer()!=null)forgeTest(mc);
+            return;
+        }
         if (mc.gameDirectory.toPath().toAbsolutePath().normalize().endsWith("build/nightwatch-motion")) {
             motionTest(mc);
             return;
@@ -32,6 +39,38 @@ final class NightwatchPreview extends Screen {
     }
     // Only run in the disposable build/nightwatch-motion copy of the playtest world.
     private static int step;
+    private static int forgeTicks;
+    private static void forgeTest(Minecraft mc){
+        int tick=++forgeTicks;
+        if(tick==1 || tick==115 || tick==201){
+            mc.options.pauseOnLostFocus=false;
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            var server=mc.getSingleplayerServer();
+            var id=mc.player.getUUID();
+            server.execute(()->NightwatchGameTests.previewForges(server.getPlayerList().getPlayer(id),tick!=1));
+        }
+        if(tick<110){
+            mc.player.getInventory().selected=0;
+            mc.player.setYRot(180);
+            mc.player.setXRot(11);
+        }
+        if(tick==150 && mc.screen instanceof BladeTemperingScreen screen)
+            screen.mouseClicked(screen.getGuiLeft()+239,screen.getGuiTop()+210,0);
+        if(tick==177 || tick==224)mc.player.closeContainer();
+        if(tick==108 || tick==141 || tick==168 || tick==194 || tick==218 || tick==256)
+            Screenshot.grab(mc.gameDirectory,"forge-"+tick+".png",mc.getMainRenderTarget(),m->{});
+        if(tick==229){
+            mc.player.getInventory().selected=1;
+            mc.player.setXRot(-65);
+        }
+        if(tick==237 || tick==241 || tick==245)
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new NightKatana.Press(true));
+        if(tick>=245 && tick<=260)org.slf4j.LoggerFactory.getLogger(NightwatchPreview.class)
+                .info("Flurry QA {} client position {}",tick,mc.player.position());
+        if(tick==260 && mc.player.getY()<158)
+            org.slf4j.LoggerFactory.getLogger(NightwatchPreview.class).error("Flurry QA: upward dash failed");
+        if(tick==285)mc.stop();
+    }
     private static void motionTest(Minecraft mc) {
         if (mc.player==null || mc.getSingleplayerServer()==null) return;
         if (++step==1) {

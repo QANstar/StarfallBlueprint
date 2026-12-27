@@ -23,6 +23,7 @@ public final class ClientSetup {
     @SubscribeEvent public static void logisticsScreens(RegisterMenuScreensEvent event) {
         event.register(cn.starfall.blueprint.WirelessPort.MENU.get(), WirelessScreen::new);
         event.register(cn.starfall.blueprint.BladeBench.MENU.get(), BladeScreen::new);
+        event.register(cn.starfall.blueprint.BladeTempering.MENU.get(), BladeTemperingScreen::new);
     }
     @SubscribeEvent
     public static void wandererRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
@@ -32,6 +33,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(cn.starfall.blueprint.SalvageBot.SAPPER.get(), c -> new SalvageRenderer(c,SalvageRenderer.SAPPER));
         VaultRenderer.renderers(event);
         event.registerBlockEntityRenderer(cn.starfall.blueprint.WirelessPort.ENTITY.get(),WirelessLabel::new);
+        event.registerBlockEntityRenderer(cn.starfall.blueprint.BladeBench.RACK.get(),BladeRackRenderer::new);
         event.registerEntityRenderer(cn.starfall.blueprint.SalvageBot.SENTRY.get(), c -> new SalvageRenderer(c,SalvageRenderer.SENTRY));
         event.registerEntityRenderer(WandererWeapons.WHITE_DEVIL.get(), WhiteDevilRenderer::new);
     }

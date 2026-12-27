@@ -56,6 +56,16 @@ public final class KatanaMotion {
     }
     @SubscribeEvent public static void tooltip(ItemTooltipEvent e) {
         var stack=e.getItemStack();
+        boolean sword=stack.is(NightKatana.SWORD.get());
+        if(!sword && BladeTempering.slot(stack)==0)return;
+        for(int i=1;i<=5;i++){
+            int rank=BladeTempering.rank(stack,i);
+            if(rank>0){
+                var piece=BladeTempering.component(stack,i);
+                if(!piece.isEmpty())e.getToolTip().add(Component.literal(piece.getHoverName().getString()+"  +"+rank+"  "+
+                        BladeTempering.effect(piece,rank)).withColor(0xffbd66));
+            }
+        }
         var part=NightKatana.Fitting.of(stack);
         if (part!=NightKatana.Fitting.NONE) {
             e.getToolTip().add(Component.literal(switch(part) {
@@ -65,12 +75,12 @@ public final class KatanaMotion {
                 case IRON -> "刀镡 / 右左右  震退并获得抗性";
                 case MOON -> "刀绪 / 右右右  贯穿剑气";
                 case LIFE -> "刀绪 / 右右右  斩击吸取生命";
-                case WITHER -> "刀绪 / 右右右  瞬移五连斩，点燃并凋零";
+                case WITHER -> "刀绪 / 右右右  向准星突进五连斩，可对空，基础冷却 3 秒";
                 default -> "";
             }).withColor(0xffd28d));
             return;
         }
-        if (!stack.is(NightKatana.SWORD.get())) return;
+        if (!sword) return;
         var build=NightKatana.Build.read(stack);
         var lines=e.getToolTip();
         lines.add(Component.literal(build.parts()).withColor(build.fire()?0xff905d:0x6ceeff));

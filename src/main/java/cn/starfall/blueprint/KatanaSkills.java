@@ -45,7 +45,7 @@ final class KatanaSkills {
         double radius=build.reach() ? 3.8:2.8;
         for (var t:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(center,center).inflate(radius))) {
             if (target(p,t) && t.getBoundingBox().distanceToSqr(center)<=radius*radius)
-                t.hurt(source(p),build.reach() ? 15:18);
+                t.hurt(source(p),(build.reach() ? 15:18)+4*BladeTempering.rank(p.getMainHandItem(),4));
         }
     }
 
@@ -53,6 +53,7 @@ final class KatanaSkills {
         private final Vec3 eye,vector;
         private final net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension;
         private final NightKatana.Build build;
+        private final int damage;
         private final Set<Integer> hit=new HashSet<>();
         private int age;
         Wave(LivingEntity p,Vec3 vector,NightKatana.Build build) {
@@ -60,6 +61,7 @@ final class KatanaSkills {
             this.vector=vector;
             this.dimension=p.level().dimension();
             this.build=build;
+            damage=(build.reach() ? 12:15)+4*BladeTempering.rank(p.getMainHandItem(),5);
         }
         boolean tick(LivingEntity p) {
             if (!p.isAlive() || p.isSpectator() || p.level().dimension()!=dimension || vector.lengthSqr()<.01) return true;
@@ -73,7 +75,7 @@ final class KatanaSkills {
                 var bounds=t.getBoundingBox().inflate(width,.45,width);
                 if (!bounds.contains(from) && bounds.clip(from,end).isEmpty()) continue;
                 hit.add(t.getId());
-                t.hurt(source(p),build.reach() ? 12:15);
+                t.hurt(source(p),damage);
             }
             return age>=10 || block.getType()!=HitResult.Type.MISS;
         }
@@ -95,43 +97,79 @@ final class KatanaSkills {
 
     static final class Flurry {
         private final UUID victim;
-        private int age;
-        private Flurry(LivingEntity t) { victim=t.getUUID(); }
+        private final Vec3 direction;
+        private final ServerLevel level;
+        private final int damage;
+        private double remaining=18;
+        private int age,travel;
 
-        static Flurry begin(LivingEntity p,LivingEntity t) {
-            if (t==null || p.isPassenger() || p.distanceToSqr(t)>18*18 || !target(p,t)) return null;
-            var level=(ServerLevel)p.level();
-            Vec3 forward=Vec3.directionFromRotation(0,t.getYRot());
-            for (double offset:new double[]{0,.65,-.65}) {
-                Vec3 at=t.position().add(forward.yRot((float)offset).scale(1.1+t.getBbWidth()/2));
-                var box=p.getBoundingBox().move(at.subtract(p.position()));
-                if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(at)) || !level.getWorldBorder().isWithinBounds(box)
-                        || !level.noCollision(p,box) || level.containsAnyLiquid(box)
-                        || clip(p,t.getEyePosition(),at.add(0,p.getEyeHeight(),0)).getType()!=HitResult.Type.MISS) continue;
-                FurnaceBattle.beam(level,p.getEyePosition(),at.add(0,1,0),net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME);
-                float yaw=(float)Math.toDegrees(Math.atan2(at.x-t.getX(),t.getZ()-at.z));
-                if (p instanceof net.minecraft.server.level.ServerPlayer player) player.connection.teleport(at.x,at.y,at.z,yaw,0);
-                else { p.teleportTo(at.x,at.y,at.z); p.setYRot(yaw); }
-                p.fallDistance=0;
-                p.setDeltaMovement(Vec3.ZERO);
-                level.playSound(null,p.blockPosition(),SoundEvents.ENDERMAN_TELEPORT,p.getSoundSource(),1,1.5f);
-                return new Flurry(t);
-            }
-            return null;
+        private Flurry(LivingEntity p,LivingEntity t) {
+            level=(ServerLevel)p.level();
+            victim=t==null ? null:t.getUUID();
+            direction=p.getLookAngle().normalize();
+            damage=p instanceof Player ? 7+BladeTempering.rank(p.getMainHandItem(),5):4;
         }
-
+        static Flurry begin(LivingEntity p,LivingEntity t) {
+            if (p.isPassenger() || !p.isAlive() || p.isSpectator()) return null;
+            if (t!=null && (p.distanceToSqr(t)>19*19 || !target(p,t))) return null;
+            p.level().playSound(null,p.blockPosition(),SoundEvents.TRIDENT_RIPTIDE_1.value(),p.getSoundSource(),.9f,1.5f);
+            return new Flurry(p,t);
+        }
+        private void move(LivingEntity p,Vec3 velocity) {
+            p.setDeltaMovement(velocity);
+            p.hurtMarked=true;
+            p.fallDistance=0;
+        }
+        void cancel(LivingEntity p){
+            if(p.level()==level && p.isAlive() && !p.isPassenger())move(p,Vec3.ZERO);
+        }
+        private boolean advance(LivingEntity p,LivingEntity t) {
+            Vec3 delta=t==null ? direction.scale(remaining):t.position().subtract(p.position());
+            double distance=Math.min(remaining,delta.length()-(t==null?0:1.1+t.getBbWidth()/2));
+            if(distance<.08)return false;
+            Vec3 step=delta.normalize().scale(Math.min(2.25,distance));
+            if(p.onGround() && step.y<0)step=new Vec3(step.x,0,step.z);
+            // Sweep the entire body before sending a velocity, including diagonal ascents.
+            Vec3 safe=Vec3.ZERO;
+            for(int i=1;i<=12;i++){
+                var offset=step.scale(i/12.0);
+                var box=p.getBoundingBox().move(offset);
+                if(!level.hasChunkAt(net.minecraft.core.BlockPos.containing(box.getCenter()))
+                        || !level.getWorldBorder().isWithinBounds(box) || !level.noCollision(p,box))break;
+                safe=offset;
+            }
+            if(safe.lengthSqr()<.005)return false;
+            remaining-=safe.length();
+            move(p,safe);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME,
+                    p.getX(),p.getY()+.8,p.getZ(),10,.23,.4,.23,.04);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
+                    p.getX(),p.getY()+.65,p.getZ(),7,.18,.3,.18,.08);
+            return true;
+        }
         boolean tick(LivingEntity p) {
-            var level=(ServerLevel)p.level();
-            if (!(level.getEntity(victim) instanceof LivingEntity t) || !target(p,t) || p.distanceToSqr(t)>16) return true;
+            if(p.level()!=level || !p.isAlive() || p.isSpectator() || p.isPassenger())return true;
+            LivingEntity t=victim!=null && level.getEntity(victim) instanceof LivingEntity e && target(p,e) ? e:null;
+            if(age==0 && travel++<8 && remaining>0 && (victim==null || t!=null) && advance(p,t))return false;
+            move(p,Vec3.ZERO);
+            if(age==0 && p instanceof Player){
+                var sword=p.getMainHandItem();
+                var data=CatalogueEquipment.getData(sword);
+                data.putInt("Cut",NightKatana.Move.FLURRY.ordinal());
+                data.putLong("CutTime",level.getGameTime());
+                CatalogueEquipment.setData(sword,data);
+            }
             if (age++%3==0) {
-                var center=t.getBoundingBox().getCenter();
+                Vec3 center=t!=null && p.distanceToSqr(t)<=16 ? t.getBoundingBox().getCenter():
+                        p.getBoundingBox().getCenter().add(direction.scale(1.7));
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.SWEEP_ATTACK,center.x,center.y,center.z,1,.3,.4,.3,0);
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,center.x,center.y,center.z,12,.35,.5,.35,.08);
-                level.playSound(null,t.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,p.getSoundSource(),.85f,1+age*.04f);
+                level.playSound(null,p.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,p.getSoundSource(),.85f,1+age*.04f);
                 p.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                if (t.hurt(source(p),p instanceof Player ? 7:4)) {
-                    t.igniteForSeconds(4);
-                    t.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WITHER,80,1),p);
+                for(var enemy:level.getEntitiesOfClass(LivingEntity.class,new AABB(center,center).inflate(2))){
+                    if(p.distanceToSqr(enemy)>16 || !target(p,enemy) || !enemy.hurt(source(p),damage))continue;
+                    enemy.igniteForSeconds(4);
+                    enemy.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WITHER,80,1),p);
                 }
             }
             return age>=13;

@@ -27,7 +27,6 @@ im.save(ASSETS / f'textures/item/{KEY}.png')
 
 for locale, values in {
     'zh_cn': {
-        'lc.armed_watch_hint': '创造预装：III阶八部位 · 全部13种组件（含追猎蜂群）· 初始满电1,000,000 XH',
         f'item.starfall_blueprint.{KEY}': '追猎蜂群飞弹组件',
         'lc.ability.swarm': '长按火控终端右键瞄准生物，0.8秒锁定；准星移远或遮挡取消。锁定后松开发射16枚追踪飞弹，间隔0.15秒，消耗16000 XH。',
         'lc.system.swarm': '追猎蜂群',
@@ -37,7 +36,6 @@ for locale, values in {
         'lc.swarm_locked': '追猎蜂群 · 已锁定 · 松开右键发射',
     },
     'en_us': {
-        'lc.armed_watch_hint': 'Creative preset: eight tier III bases, all 13 components including Huntsman Swarm, starts with 1,000,000 XH',
         f'item.starfall_blueprint.{KEY}': 'Huntsman Missile Swarm Component',
         'lc.ability.swarm': 'Hold terminal use to aim at any living target. Lock in 0.8s; looking away or blocked sight cancels. Release to launch 16 homing missiles, 0.15s apart. Costs 16000 XH.',
         'lc.system.swarm': 'Huntsman Swarm',

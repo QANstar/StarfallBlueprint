@@ -20,6 +20,7 @@ public final class BlackDogWorkshopCheck {
     private static int phase,ticks;
     private static volatile boolean ready;
     private static int chargerMask;
+    private static net.minecraft.world.phys.Vec3 impact;
     private static BlockPos root;
     private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger(BlackDogWorkshopCheck.class);
     private static void server(java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> action){var mc=Minecraft.getInstance();var server=mc.getSingleplayerServer();if(server!=null&&mc.player!=null){var id=mc.player.getUUID();server.execute(()->{try{var player=server.getPlayerList().getPlayer(id);if(player!=null)action.accept(player);}catch(Exception e){fail(e);}});}}
@@ -66,7 +67,25 @@ public final class BlackDogWorkshopCheck {
             }else if(phase==5&&ticks>=35&&mc.screen instanceof LingchuanScreen screen){screen.reviewEnhance();phase=6;ticks=0;
             }else if(phase==6&&ticks==15){shot("workshop-enhancement.png");phase=7;ticks=0;
             }else if(phase==7&&ticks==30){server(p->{check(BlackDogTuning.rank(station(p,10).getItem(BlackDogTuning.SLOT),BlackDogTuning.Stat.LASER)==1&&station(p,10).getPower()==1990000,"laser enhancement applies one rank and its exact cost");p.teleportTo(6,121,-7.5);});mc.player.closeContainer();mc.setScreen(null);mc.player.setYRot(0);mc.player.setXRot(8);phase=8;ticks=0;
-            }else if(phase==8&&ticks==40){shot("workshop-machines.png");mc.player.setYRot(-45);phase=9;ticks=0;
+            }else if(phase==8&&ticks==40){
+                shot("workshop-machines.png");
+                server(p->{
+                    int y=p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,5,-2);
+                    impact=new net.minecraft.world.phys.Vec3(5,y,-2);
+                    p.teleportTo(5,y+8,-11);
+                });
+                phase=12;ticks=0;
+            }else if(phase==12&&ticks==15){
+                mc.player.setXRot(45);
+                server(p->BlackDogWeapons.beam(p.serverLevel(),impact,impact,BlackDogBeam.BARRAGE_IMPACT));
+                phase=13;ticks=0;
+            }else if(phase==13&&ticks>=6){
+                var waves=mc.level.getEntitiesOfClass(BlackDogBeam.class,mc.player.getBoundingBox().inflate(16),
+                        b->b.style()==BlackDogBeam.BARRAGE_IMPACT && b.tickCount>=5);
+                if(waves.isEmpty())return;
+                shot("workshop-barrage.png");
+                server(p->p.teleportTo(6,121,-7.5));
+                mc.player.setXRot(8);mc.player.setYRot(-45);phase=9;ticks=0;
             }else if(phase==9&&ticks==20){shot("workshop-machines-angle.png");server(p->{var be=station(p,0);be.clearContent();for(int i:new int[]{0,1,2,6})be.setItem(i,CatalogueContent.stack(Lingchuan.baseKey(i,i==6?2:3),1));be.setItem(10,CatalogueContent.stack("blackdog_component_flight",1));p.teleportTo(3,121,-5);p.openMenu(be);});phase=10;ticks=0;
             }else if(phase==10&&ticks>=35&&mc.screen instanceof LingchuanScreen screen){check(java.util.Arrays.stream(screen.getMenu().preview().getIntArray("ChassisTiers")).filter(i->i>0).count()==4,"unfinished assembly displays only its four placed chassis parts");shot("workshop-assembly-partial.png");check(Integer.bitCount(chargerMask)==Lingchuan.ABILITIES.size(),"charger synchronizes complete watch configuration");Files.writeString(mc.gameDirectory.toPath().resolve("blackdog-workshop-result.txt"),"PASS: real canvas drag, server item/power transaction, detach, synchronized gantry, partial assembly and complete charging model, enhancement, screenshots.");mc.stop();phase=11;}
         }catch(Exception e){fail(e);}

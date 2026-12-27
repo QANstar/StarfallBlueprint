@@ -1,0 +1,27 @@
+{
+  "type": "starfall_blueprint:blackdog_upgrade",
+  "category": "equipment",
+  "pattern": [
+    "AMA",
+    "CPC",
+    "AMA"
+  ],
+  "key": {
+    "A": {
+      "item": "starfall_blueprint:laminar_alloy"
+    },
+    "C": {
+      "item": "starfall_blueprint:laminar_crystal"
+    },
+    "M": {
+      "item": "starfall_blueprint:blackdog_siege_matrix"
+    },
+    "P": {
+      "item": "starfall_blueprint:blackdog_core_reactor"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:blackdog_core_siege",
+    "count": 1
+  }
+}

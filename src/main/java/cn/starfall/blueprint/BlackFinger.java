@@ -304,8 +304,10 @@ public final class BlackFinger extends BlackDogSoldier {
         bar.removeAllPlayers();
         if (site!=null && !LingchuanFront.victory(level,site,getUUID())) return;
         if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
-            for (var stack:List.of(CORE.toStack(),NightKatana.Fitting.WITHER.stack(),NightKatana.FIRE.toStack(),
-                    NightKatana.HEAVY.toStack(),CatalogueContent.stack("laminar_alloy",12),CatalogueContent.stack("laminar_crystal",6))) {
+            for (var stack:List.of(CatalogueContent.stack("blackdog_component_barrage",1),
+                    CatalogueContent.stack("blackdog_siege_matrix",9),CatalogueContent.stack("laminar_alloy",32),
+                    CatalogueContent.stack("laminar_crystal",16),NightKatana.Fitting.WITHER.stack(),
+                    NightKatana.FIRE.toStack(),NightKatana.HEAVY.toStack())) {
                 ItemEntity drop=spawnAtLocation(stack);
                 if (drop!=null) { drop.setGlowingTag(true); drop.setInvulnerable(true); }
             }

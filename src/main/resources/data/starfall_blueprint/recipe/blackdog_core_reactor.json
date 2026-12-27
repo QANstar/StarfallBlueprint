@@ -4,7 +4,7 @@
   "pattern": [
     "ANA",
     "CPC",
-    "ABA"
+    "DBD"
   ],
   "key": {
     "A": {
@@ -15,6 +15,9 @@
     },
     "C": {
       "item": "starfall_blueprint:laminar_crystal"
+    },
+    "D": {
+      "item": "minecraft:diamond"
     },
     "N": {
       "item": "minecraft:netherite_scrap"

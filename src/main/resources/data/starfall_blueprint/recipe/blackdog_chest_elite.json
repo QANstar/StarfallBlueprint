@@ -2,9 +2,9 @@
   "type": "starfall_blueprint:blackdog_upgrade",
   "category": "equipment",
   "pattern": [
-    "ANA",
+    "SAS",
     "CPC",
-    "ABA"
+    "DBD"
   ],
   "key": {
     "A": {
@@ -16,11 +16,14 @@
     "C": {
       "item": "starfall_blueprint:laminar_crystal"
     },
-    "N": {
-      "item": "minecraft:netherite_scrap"
+    "D": {
+      "item": "minecraft:diamond"
     },
     "P": {
       "item": "starfall_blueprint:blackdog_chest_reinforced"
+    },
+    "S": {
+      "item": "starfall_blueprint:ordinary_steel"
     }
   },
   "result": {

@@ -236,7 +236,6 @@ public final class StarfallJeiPlugin implements IModPlugin {
         }
         for (var r : OrbitalMenu.RECIPES) add(displays, "hj_assembly", r.output(), costs(r.inputs()), List.of(Slot.item(Haijia.stack(r.output(), 1), OUTPUT)), r.energy(), 0, "完整织星装配台；材料从玩家背包扣除，电力由装配台提供。");
         var parts=new ArrayList<>(Lingchuan.MODULES);
-        parts.add(Lingchuan.module(CatalogueContent.stack("blackdog_core_siege",1)));
         for (var part:parts) {
             var raw=CatalogueContent.stack(part.key(),1);
             var cost=BlackDogTuning.cost(part,1);

@@ -24,6 +24,9 @@ public final class CatalogueEquipment {
         if(key.equals("blackdog_fire_control"))return new BlackDogArmor.FireControl(p);
         if(key.equals("blackdog_watch"))return new BlackDogArmor.Watch(p);
         if(key.startsWith("blackdog_armor_"))return BlackDogArmor.createProjection(key,p);
+        if(key.equals("blackdog_siege_matrix"))return new Item(p.fireResistant().rarity(Rarity.EPIC));
+        if(key.equals("blackdog_component_barrage")||key.endsWith("_siege")&&key.startsWith("blackdog_"))
+            return Lingchuan.moduleItem(key,p.fireResistant().rarity(Rarity.EPIC));
         if(key.startsWith("blackdog_"))return Lingchuan.moduleItem(key,p);
         if(key.equals("best_combat_mech"))return new BestMechItem(p,"combat");
         if(key.equals("best_universal_mech"))return new BestMechItem(p,"universal");

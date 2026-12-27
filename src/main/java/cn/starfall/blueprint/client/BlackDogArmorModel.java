@@ -51,6 +51,14 @@ public final class BlackDogArmorModel extends HumanoidModel<LivingEntity> {
             part(pod,"nozzle",96,-1.2f,3.2f,-1.2f,2.4f,.9f,2.4f);part(pod,"exhaust",64,-.8f,4,-.8f,1.6f,.25f,1.6f);
             pod.addOrReplaceChild("fairing",box(0,-1.5f,-2.5f,-.4f,3,5,.8f),PartPose.offsetAndRotation(sign*.5f,-1.5f,1.2f,.15f,0,-sign*.12f));
         }
+        var rack=body.addOrReplaceChild("barrage",box(96,-3,3,4.8f,6,3,1.4f),PartPose.ZERO);
+        for(int sign:new int[]{-1,1}){
+            var bank=rack.addOrReplaceChild("bank"+sign,box(0,-1.65f,-5,-1.5f,3.3f,10,3),
+                    PartPose.offsetAndRotation(sign*3.45f,2,7.1f,-.16f,0,sign*.2f));
+            part(bank,"band",96,-1.8f,-3.4f,-1.65f,3.6f,.9f,3.3f);
+            part(bank,"stripe",64,-1.2f,-2,1.5f,2.4f,.4f,.15f);
+            for(int n=0;n<4;n++)part(bank,"warhead"+n,64,-1.22f+n%2*1.45f,-5.45f,-1.18f+n/2*1.4f,1,.5f,1);
+        }
         part(body,"cloak",64,-2.8f,1.8f,4.65f,5.6f,.3f,.2f);
         var shield=body.addOrReplaceChild("shield",CubeListBuilder.create(),PartPose.ZERO);
         part(shield,"left",64,4.45f,3.2f,-1.8f,.25f,3.5f,.5f);part(shield,"right",64,-4.7f,3.2f,-1.8f,.25f,3.5f,.5f);
@@ -92,7 +100,7 @@ public final class BlackDogArmorModel extends HumanoidModel<LivingEntity> {
         flight.visible=slot==EquipmentSlot.CHEST&&ability(mask,"flight");cloak.visible=slot==EquipmentSlot.CHEST&&ability(mask,"cloak");shield.visible=slot==EquipmentSlot.CHEST&&ability(mask,"shield");heavy.visible=slot==EquipmentSlot.CHEST&&ability(mask,"heavy");
         laser.visible=ability(mask,"laser");cannon.visible=ability(mask,"cannon");leftMissile.visible=rightMissile.visible=ability(mask,"missile")||ability(mask,"swarm");leftTurret.visible=rightTurret.visible=ability(mask,"turret");
         var tiers=data.getIntArray("ChassisTiers");crown.visible=tiers.length==8&&tiers[0]>=3;
-        if(tiers.length==8 && tiers[2]==4)leftMissile.visible=rightMissile.visible=true;
+        body.getChild("barrage").visible=slot==EquipmentSlot.CHEST&&ability(mask,"barrage");
         for(var leg:new ModelPart[]{leftLeg,rightLeg}){
             // Base cubes are drawn once with leggings; boots retain their own rigid geometry.
             leg.skipDraw=slot!=EquipmentSlot.LEGS;

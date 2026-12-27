@@ -58,7 +58,7 @@ final class JeiIntegrationCheck {
                 }
                 require(counts.get("phase_extractor") == 3, "All three condensation routes must be indexed");
                 require(counts.get("plant_cultivator") == PlantCultivation.samples().size(), "Missing cultivation profiles");
-                require(counts.get("lc_parts_fabricator") == Lingchuan.MODULES.size()+1, "Missing Black Dog enhancement previews");
+                require(counts.get("lc_parts_fabricator") == Lingchuan.MODULES.size(), "Missing Black Dog enhancement previews");
                 var bulk = manager.createRecipeLookup(types.get("autocrafter")).get().toList();
                 require(bulk.stream().anyMatch(recipe -> recipe.inputs().size() == 54), "Install the 54-slot test datapack fixture");
                 require(bulk.stream().flatMap(recipe -> recipe.inputs().stream()).flatMap(slot -> slot.items().stream()).anyMatch(stack -> stack.getCount() == 128), "Counted ingredients must retain amounts above 64");

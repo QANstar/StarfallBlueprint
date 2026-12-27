@@ -8,7 +8,7 @@ import net.minecraft.world.phys.*;
 import org.joml.Vector3f;
 
 public final class BlackDogBeam extends Entity {
-    public static final int TRACER_MISS=11, TRACER_HIT=12, TRACER_BLOCK=13;
+    public static final int TRACER_MISS=11, TRACER_HIT=12, TRACER_BLOCK=13, BARRAGE_IMPACT=14;
     public boolean tracer() { return style() >= TRACER_MISS && style() <= TRACER_BLOCK; }
     public double flightTicks() { return Math.clamp(end().length()/12.0, 1.5, 4.5); }
     private static final EntityDataAccessor<Vector3f> END=SynchedEntityData.defineId(BlackDogBeam.class,EntityDataSerializers.VECTOR3);
@@ -21,10 +21,19 @@ public final class BlackDogBeam extends Entity {
     public void configure(Vec3 end,int style){entityData.set(END,end.toVector3f());entityData.set(STYLE,style);}
     public Vec3 end(){return new Vec3(entityData.get(END));}
     public int style(){return entityData.get(STYLE);}
-    public int lifetime(){return style()==10?34:style()==9?26:style()==7?20:style()==8?18:style()==6?16:style()==5?10:style()==1?16:style()==3?18:8;}
+    public int lifetime(){return style()==BARRAGE_IMPACT?18:style()==10?34:style()==9?26:style()==7?20:style()==8?18:style()==6?16:style()==5?10:style()==1?16:style()==3?18:8;}
     @Override public void tick(){
         super.tick();
         if((!level().isClientSide || tracer()) && tickCount>=lifetime()) { discard(); return; }
+        if(level().isClientSide && style()==BARRAGE_IMPACT && tickCount==1) {
+            for(int i=0;i<18;i++){
+                double angle=(i+random.nextDouble())*Math.PI/9;
+                double speed=.3+random.nextDouble()*.35;
+                level().addParticle(i%3==0 ? net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE
+                        : net.minecraft.core.particles.ParticleTypes.FLAME,getX(),getY()+.25,getZ(),
+                        Math.cos(angle)*speed,.1+random.nextDouble()*.24,Math.sin(angle)*speed);
+            }
+        }
         if(!level().isClientSide || !tracer()) return;
         if(tickCount==3 || tickCount==6) level().addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
                 getX(),getY(),getZ(),0,.04,0);

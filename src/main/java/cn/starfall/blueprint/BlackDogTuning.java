@@ -20,6 +20,7 @@ public final class BlackDogTuning {
         SHIELD("护盾吸收",2,"% 吸收率"), LASER("激光聚焦",2," 伤害"),
         CANNON("贯穿增幅",3," 伤害"), MISSILE("战斗部",3," 直击伤害"),
         TURRET("浮游炮火力",1," 伤害"), SWARM("发射阵列",2," 枚飞弹"),
+        BARRAGE("重弹挂架",2," 枚重弹"),
         EFFICIENCY("能源效率",-8,"% 能耗"), RESERVE("应急储能",2,"% 容量");
 
         public final String label;
@@ -58,6 +59,7 @@ public final class BlackDogTuning {
             case "cannon" -> Stat.CANNON;
             case "turret" -> Stat.TURRET;
             case "swarm" -> Stat.SWARM;
+            case "barrage" -> Stat.BARRAGE;
             default -> Stat.RESERVE;
         };
         return List.of(function,Stat.EFFICIENCY);
@@ -126,7 +128,7 @@ public final class BlackDogTuning {
 
     // Encode the displayed part and rank so a second viewer cannot spend on a swapped item or a stale price.
     public static int action(Lingchuan.Module part,int track,int rank) {
-        int index=part==Lingchuan.SIEGE_CORE ? Lingchuan.MODULES.size():Lingchuan.MODULES.indexOf(part);
+        int index=Lingchuan.MODULES.indexOf(part);
         return 1000+(index*2+track)*MAX+rank;
     }
     static boolean enhance(Player player,IndustryBlockEntity station,int action) {

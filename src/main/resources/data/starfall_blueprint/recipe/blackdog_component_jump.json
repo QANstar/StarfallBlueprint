@@ -2,19 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " C ",
-    "AXA",
-    " B "
+    " R ",
+    "UXU",
+    " I "
   ],
   "key": {
-    "A": {
-      "item": "starfall_blueprint:laminar_alloy"
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
-    "B": {
-      "item": "starfall_blueprint:control_board"
+    "R": {
+      "item": "minecraft:redstone"
     },
-    "C": {
-      "item": "starfall_blueprint:laminar_crystal"
+    "U": {
+      "item": "minecraft:copper_ingot"
     },
     "X": {
       "item": "minecraft:slime_ball"

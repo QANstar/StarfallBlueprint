@@ -59,7 +59,7 @@ public final class LingchuanScreen extends AbstractContainerScreen<LingchuanMenu
         model=new BlackDogArmorModel(minecraft.getEntityModels().bakeLayer(BlackDogArmorModel.LAYER));
         assemble=refit=enhance=null;
         if(assembly()){
-            assemble=button(text("assemble"),332,253,55,()->send(50));
+            assemble=button(text("assemble"),332,253,55,()->send(menu.watch().isEmpty()?50:52));
             refit=button(text("refit"),393,253,55,()->send(51));
             assemble.setTooltip(Tooltip.create(Component.translatable("lc.assemble")));
             refit.setTooltip(Tooltip.create(Component.translatable("lc.refit")));
@@ -88,7 +88,16 @@ public final class LingchuanScreen extends AbstractContainerScreen<LingchuanMenu
     private void refresh(){
         if(assemble!=null){
             boolean existing=menu.watch().getItem() instanceof BlackDogArmor.Watch;
-            assemble.active=!existing&&menu.getSlot(9).getItem().isEmpty()&&menu.power()>=10000;
+            var caption=existing?Component.translatable("lc.dismantle"):text("assemble");
+            if(!assemble.getMessage().equals(caption)){
+                assemble.setMessage(caption);
+                assemble.setTooltip(Tooltip.create(Component.translatable(existing?"lc.dismantle_hint":"lc.assemble")));
+            }
+            assemble.active=menu.getSlot(9).getItem().isEmpty()&&menu.power()>=10000;
+            if(existing){
+                if(menu.watch().getItem() instanceof BlackDogArmor.ArmedWatch)assemble.active=false;
+                for(int i=0;i<22;i++)if(i!=8&&menu.getSlot(i).hasItem())assemble.active=false;
+            }
             refit.active=existing&&menu.power()>=5000;
             var watch=existing?menu.watch():menu.getSlot(9).getItem();
             if(!ItemStack.matches(lastWatch,watch)){
@@ -167,7 +176,7 @@ public final class LingchuanScreen extends AbstractContainerScreen<LingchuanMenu
         if(menu.getSlot(9).isActive())label(g,Component.translatable("lc.output_slot"),416,207,36,SUB);
     }
     private ItemStack attachment(int index){
-        var item=CatalogueContent.item(Lingchuan.MODULES.get(24+index).key());
+        var item=CatalogueContent.item(Lingchuan.attachment(index).key());
         for(var stack:attachments)if(stack.is(item))return stack;
         if(menu.watch().isEmpty())for(int i=10;i<22;i++)if(menu.getSlot(i).getItem().is(item))return menu.getSlot(i).getItem();
         return ItemStack.EMPTY;
@@ -202,7 +211,7 @@ public final class LingchuanScreen extends AbstractContainerScreen<LingchuanMenu
             bar(g,nx,y+19,45,used,cap,CYAN);
         }
         for(int i=0;i<Lingchuan.ABILITIES.size();i++){
-            var part=Lingchuan.MODULES.get(24+i);
+            var part=Lingchuan.attachment(i);
             int x=BlackDogWorkstations.optionX(i),y=BlackDogWorkstations.optionY(i);
             var stack=attachment(i);
             boolean active=!stack.isEmpty(),hot=contains(mx,my,x-2,y-2,20,20);
@@ -301,7 +310,7 @@ public final class LingchuanScreen extends AbstractContainerScreen<LingchuanMenu
                 var item=attachment(i);
                 if(!item.isEmpty())g.renderTooltip(font,item,mx,my);
                 else{
-                    var m=Lingchuan.MODULES.get(24+i);
+                    var m=Lingchuan.attachment(i);
                     g.renderComponentTooltip(font,List.of(m.name(),Component.translatable("lc.module_spec",Component.translatable("lc.part."+Lingchuan.PARTS.get(m.slot())),m.tier(),m.load()),text("component_hint",count(m.key()))),mx,my);
                 }
             }
@@ -318,7 +327,7 @@ public final class LingchuanScreen extends AbstractContainerScreen<LingchuanMenu
             for(int i=0;i<Lingchuan.ABILITIES.size();i++){
                 if(!contains(mx,my,BlackDogWorkstations.optionX(i)-2,BlackDogWorkstations.optionY(i)-2,20,20))continue;
                 if(button==1&&menu.getCarried().isEmpty()&&!attachment(i).isEmpty())send(200+i);
-                if(button==0&&attachment(i).isEmpty()&&(menu.getCarried().isEmpty()||Lingchuan.MODULES.get(24+i).equals(carried)))send(300+i);
+                if(button==0&&attachment(i).isEmpty()&&(menu.getCarried().isEmpty()||Lingchuan.attachment(i).equals(carried)))send(300+i);
                 return true;
             }
             if(button==0&&carried!=null&&!carried.ability().isEmpty()){
@@ -341,8 +350,8 @@ public final class LingchuanScreen extends AbstractContainerScreen<LingchuanMenu
         return super.mouseReleased(mx/uiScale,my/uiScale,button);
     }
     void reviewConnect(int ability){
-        int part=Lingchuan.MODULES.get(24+ability).slot();
-        for(var slot:menu.slots)if(slot.index>=23&&slot.getItem().is(CatalogueContent.item(Lingchuan.MODULES.get(24+ability).key()))){
+        int part=Lingchuan.attachment(ability).slot();
+        for(var slot:menu.slots)if(slot.index>=23&&slot.getItem().is(CatalogueContent.item(Lingchuan.attachment(ability).key()))){
             minecraft.gameMode.handleInventoryMouseClick(menu.containerId,slot.index,0,net.minecraft.world.inventory.ClickType.PICKUP,minecraft.player);break;
         }
         mouseClicked((leftPos+BlackDogWorkstations.PART_X[part]+8)*uiScale,(topPos+BlackDogWorkstations.PART_Y[part]+8)*uiScale,0);

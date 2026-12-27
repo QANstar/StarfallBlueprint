@@ -19,22 +19,25 @@ final class BlackDogBarrage {
     private final ItemStack watch;
     private final ResourceKey<Level> dimension;
     private final Vec3 center;
+    private final int duration;
     private int age;
 
     private BlackDogBarrage(ItemStack watch,ResourceKey<Level> dimension,Vec3 center) {
         this.watch=watch;
         this.dimension=dimension;
         this.center=center;
+        duration=3*(24+BlackDogTuning.bonus(CatalogueEquipment.getData(watch),BlackDogTuning.Stat.BARRAGE));
     }
 
     static boolean start(Player p,ItemStack watch) {
         if (!p.isAlive() || p.isSpectator() || ACTIVE.containsKey(p)
-                || !BlackDogArmor.modules(watch).get(2).is(BlackFinger.CORE.get())) return false;
-        if (BlackDogArmor.charge(watch)<=48000) return Lingchuan.fail(p,"lc.power_missing");
+                || !BlackDogArmor.has(watch,"barrage")) return false;
+        int cost=BlackDogTuning.energy(CatalogueEquipment.getData(watch),"barrage",48000);
+        if (BlackDogArmor.charge(watch)<=cost) return Lingchuan.fail(p,"lc.power_missing");
         var eye=p.getEyePosition();
         var hit=p.level().clip(new ClipContext(eye,eye.add(p.getLookAngle().scale(64)),
                 ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
-        BlackDogArmor.spend(watch,48000);
+        BlackDogArmor.spend(watch,cost);
         ACTIVE.put(p,new BlackDogBarrage(watch,p.level().dimension(),hit.getLocation()));
         return true;
     }
@@ -50,7 +53,7 @@ final class BlackDogBarrage {
             return;
         }
         if (volley.age%3==0) launch(p,volley.center,10);
-        if (++volley.age>=72) cancel(p);
+        if (++volley.age>=volley.duration) cancel(p);
     }
 
     static void launch(LivingEntity shooter,Vec3 center,double radius) {

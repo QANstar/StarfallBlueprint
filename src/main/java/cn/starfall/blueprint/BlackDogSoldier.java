@@ -23,7 +23,7 @@ public class BlackDogSoldier extends Monster {
         if (level.isClientSide) return;
         boolean elite=this instanceof BlackFinger;
         var data=new CompoundTag();
-        data.putIntArray("ChassisTiers",elite ? new int[]{3,3,4,3,3,3,3,3}:new int[]{1,1,1,1,1,1,1,1});
+        data.putIntArray("ChassisTiers",elite ? new int[]{4,4,4,4,4,4,4,4}:new int[]{1,1,1,1,1,1,1,1});
         data.putInt("Abilities",elite ? (1<<Lingchuan.ABILITIES.size())-1:0);
         for (var slot:new EquipmentSlot[]{EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET}) {
             var armor=CatalogueContent.stack("blackdog_armor_"+slot.getName(),1);

@@ -1,29 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "category": "equipment",
   "pattern": [
-    "SCS",
-    "BDB",
-    "RFR"
+    "SBS",
+    "URU",
+    "GFG"
   ],
   "key": {
-    "S": {
-      "item": "starfall_blueprint:ordinary_steel"
-    },
-    "C": {
-      "item": "starfall_blueprint:control_board"
-    },
     "B": {
-      "item": "starfall_blueprint:stable_crystal"
-    },
-    "D": {
-      "item": "starfall_blueprint:laminar_alloy"
-    },
-    "R": {
-      "item": "minecraft:redstone_block"
+      "item": "starfall_blueprint:control_board"
     },
     "F": {
       "item": "starfall_blueprint:machine_frame"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "S": {
+      "item": "starfall_blueprint:ordinary_steel"
+    },
+    "U": {
+      "item": "minecraft:copper_ingot"
     }
   },
   "result": {

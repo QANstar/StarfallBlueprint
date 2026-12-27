@@ -74,6 +74,7 @@ public final class LingchuanMenu extends AbstractContainerMenu {
         else if(action==40||action==41)result=Lingchuan.forge(player,station,action-40);
         else if(action==50)result=Lingchuan.assemble(player,station);
         else if(action==51)result=Lingchuan.refit(player,station);
+        else if(action==52)result=Lingchuan.dismantle(player,station);
         else return false;
         broadcastChanges();return result;
     }

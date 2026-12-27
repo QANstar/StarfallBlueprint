@@ -51,6 +51,10 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
         }
         var buffer=source.getBuffer(beam.style()==3?BlackDogShieldEffects.RENDER_TYPE:ADDITIVE_ENERGY);float age=beam.tickCount+partial,alpha=Math.max(0,1-age/beam.lifetime());
         int style=beam.style();Vec3 end=beam.end();int color=style==1?0x70ddff:style==2?0xffce65:style==3?0xe44d76:style==4?0xff8a45:style==5?0x83e7ff:0xff4868;
+        if(style==BlackDogBeam.BARRAGE_IMPACT){
+            renderBarrageImpact(buffer,pose,age,alpha);
+            return;
+        }
         if(style==3){
             var mc=net.minecraft.client.Minecraft.getInstance();if(mc.player!=null&&mc.options.getCameraType().isFirstPerson()&&beam.shieldOwner()==mc.player.getId())return;
             BlackDogShieldEffects.impact(buffer,pose,end,age);
@@ -237,6 +241,27 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
     public static void sphere(VertexConsumer b,PoseStack p,Vec3 center,double radius,int color,float alpha){
         for(int i=0;i<7;i++){double angle=(i-3)*Math.PI/8,y=Math.sin(angle)*radius,r=Math.cos(angle)*radius;ring(b,p,center.add(0,y,0),new Vec3(1,0,0),new Vec3(0,0,1),r,.008,color,alpha);}
         for(int i=0;i<6;i++){double a=i*Math.PI/6;ring(b,p,center,new Vec3(Math.cos(a),0,Math.sin(a)),new Vec3(0,1,0),radius,.008,color,alpha);}
+    }
+    private static void renderBarrageImpact(VertexConsumer b,PoseStack p,float age,float alpha){
+        double radius=.35+8.65*(1-alpha*alpha);
+        if(age<7) filledSphere(b,p,new Vec3(0,.3+age*.1,0),.6+age*.38,0xff952a,.65f*(1-age/7));
+        // Two concentric, sloped ribbons stay visible from both ground level and above.
+        for(int i=0;i<48;i++){
+            double angle=i*Math.PI/24;
+            Vec3 a=new Vec3(Math.cos(angle),0,Math.sin(angle));
+            Vec3 c=new Vec3(Math.cos(angle+Math.PI/24),0,Math.sin(angle+Math.PI/24));
+            Vec3 edgeA=a.scale(radius).add(0,.24,0),edgeB=c.scale(radius).add(0,.24,0);
+            Vec3 crestA=a.scale(radius*.94).add(0,.42+alpha*.42,0);
+            Vec3 crestB=c.scale(radius*.94).add(0,.42+alpha*.42,0);
+            vertex(b,p,edgeA,0xff6420,alpha);
+            vertex(b,p,edgeB,0xff6420,alpha);
+            vertex(b,p,crestB,0xfff2ad,alpha);
+            vertex(b,p,crestA,0xfff2ad,alpha);
+            vertex(b,p,crestA,0xff8124,alpha*.75f);
+            vertex(b,p,crestB,0xff8124,alpha*.75f);
+            vertex(b,p,c.scale(radius*.62).add(0,.12,0),0xe5210e,0);
+            vertex(b,p,a.scale(radius*.62).add(0,.12,0),0xe5210e,0);
+        }
     }
     public static void filledSphere(VertexConsumer b,PoseStack p,Vec3 center,double radius,int color,float alpha){
         int rings=7, segs=12;

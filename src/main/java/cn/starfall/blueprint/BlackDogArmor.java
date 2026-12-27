@@ -59,8 +59,8 @@ public final class BlackDogArmor {
         var core=Lingchuan.module(list.get(2));data.putInt("CoreTier",core==null?0:core.tier());
         int abilities=0;for(int i=0;i<ABILITIES.size();i++){String a=ABILITIES.get(i);if(components.stream().map(Lingchuan::module).anyMatch(m->m!=null&&m.ability().equals(a)))abilities|=1<<i;}
         data.putIntArray("ChassisTiers",modules.stream().map(Lingchuan::module).mapToInt(m->m==null?0:m.tier()).toArray());
-        int[][] defense={{1,2,3},{3,4,5},{0,0,0},{2,3,4},{1,2,2},{0,1,1},{0,1,1},{1,1,2}};int armor=0;
-        for(int i=0;i<8;i++){var base=Lingchuan.module(modules.get(i));if(base!=null)armor+=defense[i][Math.clamp(base.tier()-1,0,2)];}
+        int[][] defense={{1,2,3,4},{3,4,5,6},{0,0,0,0},{2,3,4,5},{1,2,2,3},{0,1,1,2},{0,1,1,2},{1,1,2,3}};int armor=0;
+        for(int i=0;i<8;i++){var base=Lingchuan.module(modules.get(i));if(base!=null)armor+=defense[i][Math.clamp(base.tier()-1,0,3)];}
         data.putInt("Load",8+components.stream().map(Lingchuan::module).filter(Objects::nonNull).mapToInt(Lingchuan.Module::load).sum());
         BlackDogTuning.aggregate(data,modules,components);
         data.putInt("Armor",armor+BlackDogTuning.bonus(data,BlackDogTuning.Stat.ARMOR));
@@ -190,7 +190,6 @@ public final class BlackDogArmor {
     public static void setCharge(ItemStack watch,int energy){var data=CatalogueEquipment.getData(watch);data.putInt("Energy",Math.clamp(energy,0,capacity(watch)));CatalogueEquipment.setData(watch,data);}
     public static boolean spend(ItemStack watch,int amount){if(amount<0||charge(watch)<amount)return false;setCharge(watch,charge(watch)-amount);return true;}
     public static boolean has(ItemStack watch,String ability){
-        if(ability.equals("barrage"))return tier(watch)==4;
         int i=ABILITIES.indexOf(ability);return i>=0&&(CatalogueEquipment.getData(watch).getInt("Abilities")&(1<<i))!=0;
     }
     public static boolean deployed(ItemStack watch){return watch.getItem() instanceof Watch&&CatalogueEquipment.getData(watch).getBoolean("Deployed");}
@@ -438,14 +437,21 @@ public final class BlackDogArmor {
         public ArmedWatch(Properties p){super(p);}
         public void prepare(ItemStack stack){
             if(CatalogueEquipment.getData(stack).getInt("Format")>=2){
-                if(!has(stack,"swarm")){
-                    var functions=new ArrayList<>(BlackDogArmor.components(stack));functions.add(CatalogueContent.stack("blackdog_component_swarm",1));
-                    configure(stack,modules(stack),functions);
+                if(!has(stack,"swarm")||!has(stack,"barrage")){
+                    var functions=new ArrayList<>(BlackDogArmor.components(stack));
+                    for(var a:List.of("swarm","barrage"))if(!has(stack,a))functions.add(CatalogueContent.stack("blackdog_component_"+a,1));
+                    var parts=new ArrayList<>(modules(stack));
+                    for(int i=0;i<8;i++){
+                        var next=CatalogueContent.stack(Lingchuan.baseKey(i,4),1);
+                        BlackDogTuning.inherit(parts.get(i),next);
+                        parts.set(i,next);
+                    }
+                    configure(stack,parts,functions);
                 }
                 return;
             }
             var bases=new ArrayList<ItemStack>();
-            for(int i=0;i<8;i++)bases.add(CatalogueContent.stack(Lingchuan.baseKey(i,3),1));
+            for(int i=0;i<8;i++)bases.add(CatalogueContent.stack(Lingchuan.baseKey(i,4),1));
             var functions=ABILITIES.stream().map(a->CatalogueContent.stack("blackdog_component_"+a,1)).toList();
             configure(stack,bases,functions);
             var data=CatalogueEquipment.getData(stack);data.putUUID("SuitId",UUID.randomUUID());CatalogueEquipment.setData(stack,data);

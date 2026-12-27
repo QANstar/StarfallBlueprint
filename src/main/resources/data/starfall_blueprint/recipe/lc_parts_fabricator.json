@@ -1,29 +1,29 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
+  "category": "equipment",
   "pattern": [
-    "SCS",
-    "BDB",
-    "PFP"
+    "SBS",
+    "CDC",
+    "XFX"
   ],
   "key": {
-    "S": {
-      "item": "starfall_blueprint:ordinary_steel"
-    },
-    "C": {
+    "B": {
       "item": "starfall_blueprint:control_board"
     },
-    "B": {
-      "item": "starfall_blueprint:stable_crystal"
+    "C": {
+      "item": "starfall_blueprint:laminar_crystal"
     },
     "D": {
-      "item": "starfall_blueprint:laminar_alloy"
-    },
-    "P": {
-      "item": "minecraft:piston"
+      "item": "minecraft:diamond"
     },
     "F": {
       "item": "starfall_blueprint:machine_frame"
+    },
+    "S": {
+      "item": "starfall_blueprint:ordinary_steel"
+    },
+    "X": {
+      "item": "minecraft:piston"
     }
   },
   "result": {

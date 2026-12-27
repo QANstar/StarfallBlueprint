@@ -40,11 +40,11 @@ public final class Lingchuan {
         public Component name(){return Component.translatable("item.starfall_blueprint."+key);}
     }
     public static final List<Module> MODULES;
-    public static final List<String> ABILITIES=List.of("night","breathing","sprint","jump","flight","shield","heavy","cloak","laser","missile","cannon","turret","swarm");
+    public static final List<String> ABILITIES=List.of("night","breathing","sprint","jump","flight","shield","heavy","cloak","laser","missile","cannon","turret","swarm","barrage");
     private static final Map<String,Module> LEGACY=new HashMap<>();
     static {
         var list=new ArrayList<Module>();
-        for(int tier=1;tier<=3;tier++)for(int i=0;i<PARTS.size();i++)list.add(new Module(baseKey(i,tier),i,tier,tier,1,""));
+        for(int tier=1;tier<=4;tier++)for(int i=0;i<PARTS.size();i++)list.add(new Module(baseKey(i,tier),i,tier,Math.min(3,tier),1,""));
         int[] slots={0,0,3,4,6,1,1,6,5,7,5,7},tiers={1,1,1,1,2,2,2,3,2,2,3,3},nodes={4,5,6,7,8,9,10,11,12,13,14,15},loads={1,1,1,1,3,2,2,3,2,2,3,3};
         String[] old={"head_night","head_aquatic","legs_sprint","feet_jump","back_flight","chest_shield","chest_heavy","back_cloak","hands_laser","shoulders_missile","hands_cannon","shoulders_turret"};
         for(int i=0;i<old.length;i++){
@@ -52,18 +52,17 @@ public final class Lingchuan {
             LEGACY.put("blackdog_"+old[i],new Module("blackdog_"+old[i],m.slot(),m.tier(),m.research(),m.load(),m.ability()));
         }
         list.add(new Module("blackdog_component_swarm",7,3,15,3,"swarm"));
+        list.add(new Module("blackdog_component_barrage",6,3,15,2,"barrage"));
         MODULES=List.copyOf(list);
     }
-    // The siege core is recovered in combat, not a craftable tier.
-    static final Module SIEGE_CORE=new Module("blackdog_core_siege",2,4,3,1,"");
-    public static String baseKey(int slot,int tier){return slot==2?switch(tier){case 2->"blackdog_core_compressed";case 3->"blackdog_core_reactor";case 4->SIEGE_CORE.key();default->"blackdog_core_basic";}:"blackdog_"+PARTS.get(slot)+switch(tier){case 2->"_reinforced";case 3->"_elite";default->"_basic";};}
-    public static int interfaces(int tier){return Math.clamp(tier,1,3)*2;}
+    public static Module attachment(int index){return MODULES.get(MODULES.size()-ABILITIES.size()+index);}
+    public static String baseKey(int slot,int tier){return slot==2?switch(tier){case 2->"blackdog_core_compressed";case 3->"blackdog_core_reactor";case 4->"blackdog_core_siege";default->"blackdog_core_basic";}:"blackdog_"+PARTS.get(slot)+switch(tier){case 2->"_reinforced";case 3->"_elite";case 4->"_siege";default->"_basic";};}
+    public static int interfaces(int tier){return Math.clamp(tier,1,4)*2;}
     public static boolean legacy(String key){return LEGACY.containsKey(key);}
     public static void initialize(){}
     public static boolean isStation(String key){return STATIONS.contains(key);}
     public static boolean isContent(String key){return isStation(key)||key.startsWith("blackdog_")||key.equals("laminar_alloy")||key.equals("laminar_crystal");}
     public static Module module(ItemStack stack){
-        if(stack.is(BlackFinger.CORE.get()))return SIEGE_CORE;
         var found=MODULES.stream().filter(m->stack.is(CatalogueContent.item(m.key()))).findFirst().orElse(null);
         if(found!=null)return found;
         return LEGACY.values().stream().filter(m->stack.is(CatalogueContent.item(m.key()))).findFirst().orElse(null);
@@ -72,7 +71,6 @@ public final class Lingchuan {
     public static boolean component(ItemStack stack){var m=module(stack);return m!=null&&!m.ability().isEmpty()&&!legacy(m.key());}
     public static Item moduleItem(String key,Item.Properties properties){return new Item(properties.stacksTo(1)){
         @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){
-            if(key.equals(SIEGE_CORE.key()))ItemTooltips.wrapped(lines,Component.translatable("lc.ability.barrage"),net.minecraft.ChatFormatting.GOLD);
             moduleTooltip(key).ifPresent(m->{
                 BlackDogTuning.tooltip(stack,m,lines);
                 lines.add(Component.translatable("lc.module_spec",Component.translatable("lc.part."+PARTS.get(m.slot())),m.tier(),m.load()).withStyle(net.minecraft.ChatFormatting.AQUA));
@@ -89,7 +87,7 @@ public final class Lingchuan {
         }
     };}
     private static Optional<Module> moduleTooltip(String key){
-        return key.equals(SIEGE_CORE.key())?Optional.of(SIEGE_CORE):MODULES.stream().filter(m->m.key().equals(key)).findFirst();
+        return MODULES.stream().filter(m->m.key().equals(key)).findFirst();
     }
     public static int knowledge(Player player){return 65535;}
     public static boolean knows(Player player,int node){return node>=0&&node<RESEARCH.size()&&(knowledge(player)&(1<<node))!=0;}
@@ -163,6 +161,21 @@ public final class Lingchuan {
         ItemStack watch=BlackDogArmor.build(modules,components);for(int i=0;i<8;i++)be.getItem(i).shrink(1);
         for(int i=10;i<22;i++)if(!be.getItem(i).isEmpty())be.getItem(i).shrink(1);
         be.setPower(be.getPower()-10000);be.setItem(9,watch);return true;
+    }
+    public static boolean dismantle(Player player,IndustryBlockEntity be){
+        if(!be.kind().equals("lc_armor_assembler"))return false;
+        var watch=be.getItem(8);
+        if(!watch.is(CatalogueContent.item("blackdog_watch"))||BlackDogArmor.deployed(watch)||!BlackDogArmor.valid(watch))
+            return fail(player,"lc.watch_missing");
+        for(int i=0;i<22;i++)if(i!=8&&!be.getItem(i).isEmpty())return fail(player,"lc.output_full");
+        if(be.getPower()<10000)return fail(player,"lc.power_missing");
+        var bases=BlackDogArmor.modules(watch);
+        var components=BlackDogArmor.components(watch);
+        be.setPower(be.getPower()-10000+BlackDogArmor.charge(watch));
+        be.setItem(8,ItemStack.EMPTY);
+        for(int i=0;i<8;i++)be.setItem(i,bases.get(i));
+        for(int i=0;i<components.size();i++)be.setItem(10+i,components.get(i));
+        return true;
     }
     /** Swap only occupied bays; displaced parts return to those same bays atomically. */
     public static boolean refit(Player player,IndustryBlockEntity be){

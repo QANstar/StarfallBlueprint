@@ -354,3 +354,4 @@ import runpy
 runpy.run_path(str(ROOT/'tools/generate_blackdog_workshop.py'), run_name='__main__')
 runpy.run_path(str(ROOT/'tools/generate_blackdog_swarm_resources.py'), run_name='__main__')
 runpy.run_path(str(ROOT/'tools/generate_blackdog_crafting.py'), run_name='__main__')
+runpy.run_path(str(ROOT/'tools/generate_black_finger_icons.py'), run_name='__main__')

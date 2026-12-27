@@ -92,6 +92,8 @@ public final class BlackDogMissile extends Projectile {
         }else if(tickCount>100||!level().hasChunkAt(blockPosition()))discard();
     }
     private void detonate() {
+        if(barrageTarget!=null) BlackDogWeapons.beam((net.minecraft.server.level.ServerLevel)level(),
+                position(),position(),BlackDogBeam.BARRAGE_IMPACT);
         boolean terrain=getOwner() instanceof BlackFinger boss
                 ? net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(),boss)
                 : getOwner() instanceof net.minecraft.world.entity.player.Player player && PlayerManual.allows(player,PlayerManual.BLACK_DOG);

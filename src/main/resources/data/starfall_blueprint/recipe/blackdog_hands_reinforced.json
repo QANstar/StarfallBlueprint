@@ -2,22 +2,25 @@
   "type": "starfall_blueprint:blackdog_upgrade",
   "category": "equipment",
   "pattern": [
-    "ACA",
-    "BPB",
-    "ACA"
+    "SCS",
+    "GPG",
+    "SBS"
   ],
   "key": {
-    "A": {
-      "item": "starfall_blueprint:laminar_alloy"
-    },
     "B": {
       "item": "starfall_blueprint:control_board"
     },
     "C": {
       "item": "starfall_blueprint:laminar_crystal"
     },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
     "P": {
       "item": "starfall_blueprint:blackdog_hands_basic"
+    },
+    "S": {
+      "item": "starfall_blueprint:ordinary_steel"
     }
   },
   "result": {

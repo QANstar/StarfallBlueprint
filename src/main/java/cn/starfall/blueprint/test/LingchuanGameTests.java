@@ -45,8 +45,8 @@ public final class LingchuanGameTests {
         p.setItemInHand(InteractionHand.MAIN_HAND,stack);
         stack.getItem().use(h.getLevel(),p,InteractionHand.MAIN_HAND);
         h.assertTrue(BlackDogArmor.valid(stack)&&BlackDogArmor.deployed(stack)&&BlackDogArmor.complete(p,stack),"Fresh creative watch deploys without research or assembly");
-        h.assertTrue(BlackDogArmor.charge(stack)==1_000_000&&BlackDogArmor.components(stack).size()==Lingchuan.ABILITIES.size()&&BlackDogArmor.has(stack,"swarm"),"Preset starts full with every component");
-        for(int i=0;i<8;i++)h.assertTrue(Lingchuan.module(BlackDogArmor.modules(stack).get(i)).tier()==3,"Every chassis and core is tier III");
+        h.assertTrue(BlackDogArmor.charge(stack)==2_000_000&&BlackDogArmor.components(stack).size()==Lingchuan.ABILITIES.size()&&BlackDogArmor.has(stack,"barrage"),"Preset starts full with every component");
+        for(int i=0;i<8;i++)h.assertTrue(Lingchuan.module(BlackDogArmor.modules(stack).get(i)).tier()==4,"Every chassis and core is tier IV");
         h.assertTrue(p.getInventory().contains(CatalogueContent.stack("blackdog_fire_control",1)),"First deployment supplies the weapon controller");
         var identity=CatalogueEquipment.getData(stack).getUUID("SuitId");
         BlackDogArmor.setCharge(stack,12345);
@@ -62,10 +62,10 @@ public final class LingchuanGameTests {
     @GameTest(template="empty",timeoutTicks=100)
     public static void oldCreativeWatchAddsSwarmWithoutResettingSuit(GameTestHelper h){
         var p=player(h);var stack=new ItemStack(BlackDogArmor.ARMED_WATCH.get());var item=(BlackDogArmor.ArmedWatch)stack.getItem();item.prepare(stack);
-        var oldFunctions=BlackDogArmor.components(stack).stream().filter(s->!Lingchuan.module(s).ability().equals("swarm")).toList();
-        BlackDogArmor.configure(stack,BlackDogArmor.modules(stack),oldFunctions);BlackDogArmor.setCharge(stack,12345);p.getInventory().setItem(1,stack);BlackDogArmor.toggle(p,stack);
+        var oldFunctions=BlackDogArmor.components(stack).stream().filter(s->!List.of("swarm","barrage").contains(Lingchuan.module(s).ability())).toList();
+        BlackDogArmor.configure(stack,parts(3),oldFunctions);BlackDogArmor.setCharge(stack,12345);p.getInventory().setItem(1,stack);BlackDogArmor.toggle(p,stack);
         var identity=CatalogueEquipment.getData(stack).getUUID("SuitId");item.prepare(stack);item.prepare(stack);p.tickCount=1;BlackDogArmor.tickPlayer(p);
-        h.assertTrue(BlackDogArmor.has(stack,"swarm")&&BlackDogArmor.components(stack).size()==13&&BlackDogArmor.valid(stack),"Old creative watch gains exactly one swarm component and remains valid");
+        h.assertTrue(BlackDogArmor.has(stack,"swarm")&&BlackDogArmor.has(stack,"barrage")&&BlackDogArmor.components(stack).size()==14&&BlackDogArmor.valid(stack),"Old creative watch gains both launchers exactly once");
         h.assertTrue(BlackDogArmor.charge(stack)==12345&&BlackDogArmor.deployed(stack)&&BlackDogArmor.complete(p,stack)&&CatalogueEquipment.getData(stack).getUUID("SuitId").equals(identity),"Upgrade preserves energy, identity and deployed projections");
         h.assertTrue(BlackDogArmor.selectSystem(p,BlackDogArmor.SYSTEMS.indexOf("swarm"))==false,"Selection still requires a terminal");
         p.setItemInHand(InteractionHand.MAIN_HAND,CatalogueContent.stack("blackdog_fire_control",1));h.assertTrue(BlackDogArmor.selectSystem(p,BlackDogArmor.SYSTEMS.indexOf("swarm")),"Upgraded watch exposes swarm through the normal terminal");
@@ -110,7 +110,9 @@ public final class LingchuanGameTests {
         var level=h.getLevel();
         var recipes=level.getRecipeManager();
         var products=new ArrayList<>(Lingchuan.MODULES.stream().map(Lingchuan.Module::key).toList());
+        products.remove("blackdog_component_barrage");
         products.add("blackdog_fire_control");
+        products.addAll(List.of("lc_armor_assembler","lc_armor_charger","lc_parts_fabricator"));
         for(String key:products){
             var recipe=recipes.byKey(StarfallBlueprint.id(key)).orElseThrow().value();
             h.assertTrue(recipe instanceof net.minecraft.world.item.crafting.ShapedRecipe,"Workbench recipe "+key);
@@ -133,7 +135,24 @@ public final class LingchuanGameTests {
                 h.assertFalse(match.value().matches(net.minecraft.world.item.crafting.CraftingInput.of(3,3,grid),level),"Cannot skip the previous tier");
             }
         }
-        h.assertTrue(recipes.byKey(StarfallBlueprint.id("blackdog_core_siege")).isEmpty(),"Siege IV remains a boss trophy");
+        h.assertTrue(recipes.byKey(StarfallBlueprint.id("blackdog_component_barrage")).isEmpty(),"Barrage is a boss trophy");
+        h.succeed();
+    }
+    @GameTest(template="empty")
+    public static void recoverChassisForWorkbenchUpgrade(GameTestHelper h){
+        var p=player(h);
+        var be=station(h,"lc_armor_assembler");
+        var chassis=parts(3);
+        chassis.set(2,BlackDogTuning.upgraded(chassis.get(2),BlackDogTuning.Stat.CAPACITY));
+        var launcher=BlackDogTuning.upgraded(CatalogueContent.stack("blackdog_component_barrage",1),BlackDogTuning.Stat.BARRAGE);
+        var watch=BlackDogArmor.build(chassis,List.of(launcher));
+        be.setItem(8,watch);
+        be.setItem(0,parts(1).getFirst());
+        h.assertFalse(Lingchuan.dismantle(p,be),"Cannot overwrite occupied slots");
+        be.setItem(0,ItemStack.EMPTY);
+        h.assertTrue(Lingchuan.dismantle(p,be)&&be.getItem(8).isEmpty(),"Watch consumed");
+        for(int i=0;i<8;i++)h.assertTrue(ItemStack.matches(be.getItem(i),chassis.get(i)),"Returned tuned chassis");
+        h.assertTrue(ItemStack.matches(be.getItem(10),launcher)&&!Lingchuan.dismantle(p,be),"Returned launcher only once");
         h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=100)

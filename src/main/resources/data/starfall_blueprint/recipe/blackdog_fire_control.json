@@ -3,21 +3,24 @@
   "category": "equipment",
   "pattern": [
     "RBR",
-    "ACA",
-    "RB "
+    "SUS",
+    "RI "
   ],
   "key": {
-    "A": {
-      "item": "starfall_blueprint:laminar_alloy"
-    },
     "B": {
       "item": "starfall_blueprint:control_board"
     },
-    "C": {
-      "item": "starfall_blueprint:laminar_crystal"
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
     "R": {
       "item": "minecraft:redstone"
+    },
+    "S": {
+      "item": "starfall_blueprint:ordinary_steel"
+    },
+    "U": {
+      "item": "minecraft:copper_ingot"
     }
   },
   "result": {

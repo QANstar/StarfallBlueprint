@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "RCR",
+    "ABA",
+    "RCR"
+  ],
+  "key": {
+    "A": {
+      "item": "starfall_blueprint:laminar_alloy"
+    },
+    "B": {
+      "item": "starfall_blueprint:control_board"
+    },
+    "C": {
+      "item": "starfall_blueprint:laminar_crystal"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:blackdog_core_basic",
+    "count": 1
+  }
+}

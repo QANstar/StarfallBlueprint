@@ -20,7 +20,7 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
     private static final int ACTION=-1, SHOW_BLADE=-2, SHOW_SAYA=-3, APPLY=-4;
     private final Inventory inventory;
     private Tool apply, back, remove;
-    private final Tool[] variants=new Tool[2];
+    private final Tool[] variants=new Tool[3];
     private boolean drawn=true, modelDrawn, dragging;
     private float roll=22;
     private int selected, hover;
@@ -76,7 +76,7 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
         addRenderableWidget(new Tool(176,6,32,17,"入鞘",CYAN,SHOW_SAYA,() -> drawn=false));
         apply=addRenderableWidget(new Tool(232,5,75,19,"组装",GOLD,APPLY,() -> send(0)));
         back=addRenderableWidget(new Tool(263,154,44,14,"招式表",CYAN,ACTION,() -> selected=0));
-        for (int i=0;i<2;i++) {
+        for (int i=0;i<variants.length;i++) {
             int option=i;
             variants[i]=addRenderableWidget(new Tool(182,171+i*20,125,18,"",GOLD,i,
                     () -> send(BladeBench.Menu.choose(selected,option))));
@@ -109,6 +109,7 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
             case IRON -> "抗性";
             case MOON -> "剑气";
             case LIFE -> "吸血";
+            case WITHER -> "瞬斩";
             default -> "";
         };
     }
@@ -130,9 +131,9 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
         apply.active=menu.ready() && menu.getCarried().isEmpty();
         apply.setMessage(Component.literal(menu.hasSword() ? menu.ready() ? "应用改装" : "已装配" : "组装太刀"));
         back.visible=selected!=0;
-        for (int i=0;i<2;i++) {
+        for (int i=0;i<variants.length;i++) {
             var option=variants[i];
-            option.visible=selected!=0;
+            option.visible=selected!=0 && (i<2 || selected==5);
             if (!option.visible) continue;
             var item=BladeBench.Menu.option(selected,i);
             option.active=!menu.displayed(selected).is(item.getItem()) && !menu.mounted(selected).is(item.getItem())
@@ -141,6 +142,8 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
         }
         remove.visible=selected!=0 && (menu.getSlot(selected).hasItem() || selected>=3 && !menu.mounted(selected).isEmpty());
         remove.active=menu.getCarried().isEmpty();
+        remove.setY(topPos+(selected==5 ? 153 : 211));
+        remove.setWidth(selected==5 ? 77 : 125);
         if (remove.visible) remove.setMessage(Component.literal(menu.getSlot(selected).hasItem() ? "撤回待装件" : "拆下"+PART[selected]));
     }
 
@@ -286,8 +289,8 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
                 row+=9;
             }
         } else {
-            g.drawString(font,PART[selected]+" / 选件",183,157,GOLD,false);
-            if (!remove.visible) g.drawString(font,selected<=2?"基础部件":"可选部件",184,215,SUB,false);
+            if (selected!=5 || !remove.visible) g.drawString(font,PART[selected]+" / 选件",183,157,GOLD,false);
+            if (selected!=5 && !remove.visible) g.drawString(font,selected<=2?"基础部件":"可选部件",184,215,SUB,false);
         }
     }
 
@@ -307,7 +310,7 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
             int row=(y-topPos-154)/9;
             if (row<moves.size()) g.renderTooltip(font,Component.literal(moves.get(row).description()),x,y);
         }
-        if (selected!=0) for (int i=0;i<2;i++) if (variants[i].isMouseOver(x,y))
+        if (selected!=0) for (int i=0;i<variants.length;i++) if (variants[i].visible && variants[i].isMouseOver(x,y))
             g.renderTooltip(font,BladeBench.Menu.option(selected,i),x,y);
     }
 }

@@ -51,6 +51,8 @@ public final class ClientSetup {
         event.registerEntityRenderer(cn.starfall.blueprint.FurnaceWarden.TURRET.get(), context -> new BlackDogHardwareRenderer<>(context, false));
         event.registerEntityRenderer(cn.starfall.blueprint.FurnaceWarden.DRONE.get(), context -> new BlackDogHardwareRenderer<>(context, false));
         event.registerEntityRenderer(cn.starfall.blueprint.FurnaceWarden.TYPE.get(), FurnaceWardenRenderer::new);
+        event.registerEntityRenderer(cn.starfall.blueprint.BlackDogSoldier.TYPE.get(), BlackDogTrooperRenderer::new);
+        event.registerEntityRenderer(cn.starfall.blueprint.BlackFinger.TYPE.get(), BlackDogTrooperRenderer::new);
     }
     @SubscribeEvent public static void furnaceLayer(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(FurnaceWardenRenderer.LAYER, FurnaceWardenRenderer::layer);

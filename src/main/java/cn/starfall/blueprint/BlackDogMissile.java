@@ -11,17 +11,22 @@ public final class BlackDogMissile extends Projectile {
     private LivingEntity target;
     LivingEntity trackedTarget() { return target; }
     private int loftTicks;
+    Vec3 barrageTarget;
+    int directDamage=18;
     public void track(LivingEntity target){this.target=target;}
     public void launchTopAttack(LivingEntity target, int loft){this.target=target;this.loftTicks=Math.max(0,loft);}
     public BlackDogMissile(EntityType<? extends BlackDogMissile> type,Level level){super(type,level);setNoGravity(true);}
     @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b){}
     @Override protected boolean canHitEntity(Entity entity) {
+        if((barrageTarget!=null || getOwner() instanceof BlackFinger) && (entity instanceof BlackDogMissile || entity instanceof BlackDogDrone))return false;
+        if(getOwner() instanceof BlackFinger && entity instanceof BlackDogSoldier)return false;
         if (getOwner() instanceof FurnaceWarden && (entity instanceof FurnaceWarden || entity instanceof FurnaceTurret
                 || entity instanceof FurnaceRepairDrone || entity instanceof BlackDogMissile)) return false;
         return super.canHitEntity(entity);
     }
     @Override public void tick(){
         super.tick();
+        if(!level().isClientSide && getOwner() instanceof BlackFinger boss && !boss.isAlive()){discard();return;}
         if(!level().isClientSide&&target!=null){
             if(!target.isAlive()||target.level()!=level() || getOwner() instanceof FurnaceWarden boss && !CombatTargets.allowed(boss,target)){discard();return;}
             if (loftTicks > 0) {
@@ -40,6 +45,13 @@ public final class BlackDogMissile extends Projectile {
         }
         Vec3 motion=getDeltaMovement();
         var hit=ProjectileUtil.getHitResultOnMoveVector(this,this::canHitEntity);
+        // Detonate at the selected point even if earlier impacts have already removed the ground.
+        if (!level().isClientSide && barrageTarget!=null && hit.getType()==HitResult.Type.MISS
+                && distanceToSqr(barrageTarget)<=motion.lengthSqr()) {
+            setPos(barrageTarget);
+            detonate();
+            return;
+        }
         if(!level().isClientSide&&hit.getType()!=HitResult.Type.MISS){
             setPos(hit.getLocation());
             if (getOwner() instanceof FurnaceWarden boss && level() instanceof net.minecraft.server.level.ServerLevel server) {
@@ -67,7 +79,8 @@ public final class BlackDogMissile extends Projectile {
                 playSound(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),1,1.4f);
                 discard(); return;
             }
-            if(hit instanceof EntityHitResult entityHit)entityHit.getEntity().hurt(damageSources().thrown(this,getOwner()),18);
+            if(barrageTarget!=null || getOwner() instanceof BlackFinger){detonate();return;}
+            if(hit instanceof EntityHitResult entityHit)entityHit.getEntity().hurt(damageSources().thrown(this,getOwner()),directDamage);
             Outpost.explode(level(),this,getX(),getY(),getZ(),2f,getOwner() instanceof net.minecraft.world.entity.player.Player player && PlayerManual.allows(player,PlayerManual.BLACK_DOG) ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE);
             BlackDogWeapons.beam((net.minecraft.server.level.ServerLevel)level(),position(),position(),4);discard();return;
         }
@@ -77,5 +90,13 @@ public final class BlackDogMissile extends Projectile {
             for(int i=0;i<4;i++){Vec3 trail=position().subtract(motion.scale(i*.18));level().addParticle(ParticleTypes.FLAME,trail.x,trail.y,trail.z,-motion.x*.03,-motion.y*.03,-motion.z*.03);}
             level().addParticle(ParticleTypes.SMOKE,getX(),getY(),getZ(),0,.01,0);
         }else if(tickCount>100||!level().hasChunkAt(blockPosition()))discard();
+    }
+    private void detonate() {
+        boolean terrain=getOwner() instanceof BlackFinger boss
+                ? net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(),boss)
+                : getOwner() instanceof net.minecraft.world.entity.player.Player player && PlayerManual.allows(player,PlayerManual.BLACK_DOG);
+        Outpost.explode(level(),this,getX(),getY(),getZ(),barrageTarget!=null ? 4.5f:2.5f,
+                terrain ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE);
+        discard();
     }
 }

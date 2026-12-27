@@ -1,0 +1,27 @@
+{
+  "type": "starfall_blueprint:blackdog_upgrade",
+  "category": "equipment",
+  "pattern": [
+    "ACA",
+    "BPB",
+    "ACA"
+  ],
+  "key": {
+    "A": {
+      "item": "starfall_blueprint:laminar_alloy"
+    },
+    "B": {
+      "item": "starfall_blueprint:control_board"
+    },
+    "C": {
+      "item": "starfall_blueprint:laminar_crystal"
+    },
+    "P": {
+      "item": "starfall_blueprint:blackdog_chest_basic"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:blackdog_chest_reinforced",
+    "count": 1
+  }
+}

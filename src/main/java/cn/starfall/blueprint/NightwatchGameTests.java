@@ -158,6 +158,9 @@ public final class NightwatchGameTests {
         for (var part:List.of(NightKatana.Fitting.GALE,NightKatana.Fitting.IRON,NightKatana.Fitting.LIFE))
             menu.getSlot(part.slot).set(part.stack());
         h.assertTrue(menu.clickMenuButton(p,0) && !skills.equals(menu.installed().chart()),"Changing kit did not change skills");
+        p.getInventory().add(NightKatana.Fitting.WITHER.stack());
+        h.assertTrue(menu.clickMenuButton(p,BladeBench.Menu.choose(5,2)) && menu.clickMenuButton(p,0)
+                && menu.installed().knot()==NightKatana.Fitting.WITHER,"Third knot replaces the installed knot");
         for (int i=3;i<=5;i++) h.assertTrue(menu.clickMenuButton(p,i) && !menu.clickMenuButton(p,i),"Repeated removal");
         for (var part:NightKatana.Fitting.values()) if (part.slot>0)
             h.assertTrue(p.getInventory().countItem(part.item.get())==1,"Fitting count "+part);

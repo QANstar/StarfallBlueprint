@@ -65,6 +65,7 @@ public final class KatanaMotion {
                 case IRON -> "刀镡 / 右左右  震退并获得抗性";
                 case MOON -> "刀绪 / 右右右  贯穿剑气";
                 case LIFE -> "刀绪 / 右右右  斩击吸取生命";
+                case WITHER -> "刀绪 / 右右右  瞬移五连斩，点燃并凋零";
                 default -> "";
             }).withColor(0xffd28d));
             return;
@@ -120,6 +121,7 @@ public final class KatanaMotion {
                 case THUNDER -> arc(age,OVERHEAD,CENTER,LOW_RIGHT,HIGH);
                 case WAVE -> arc(age,LOW_LEFT,CENTER,RIGHT,HIGH);
                 case DRAIN,WARD -> arc(age,RIGHT,CENTER,LEFT,HIGH);
+                case FLURRY -> arc(age%3*3,RIGHT,CENTER,LOW_LEFT,HIGH);
                 case FIRST -> arc(age,RIGHT,CENTER,LOW_LEFT,HIGH);
                 case SECOND,BLAZE -> arc(age,LOW_LEFT,new Pose(0,-.21F,1.06F,0,85),RIGHT,HIGH);
                 case THIRD -> arc(age,OVERHEAD,CENTER,DOWN,HIGH);

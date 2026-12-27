@@ -33,7 +33,9 @@ public final class BladeBench extends Block {
         private static final NightKatana.Build[] OPTIONS={
                 new NightKatana.Build(false,false,NightKatana.Fitting.GALE,NightKatana.Fitting.STORM,NightKatana.Fitting.MOON),
                 new NightKatana.Build(true,true,NightKatana.Fitting.FOCUS,NightKatana.Fitting.IRON,NightKatana.Fitting.LIFE)};
-        public static ItemStack option(int part,int variant) { return OPTIONS[variant].component(part); }
+        public static ItemStack option(int part,int variant) {
+            return part==5 && variant==2 ? NightKatana.Fitting.WITHER.stack() : OPTIONS[variant].component(part);
+        }
         public static int choose(int part,int variant) { return 10+(part-1)*2+variant; }
         private final ContainerLevelAccess access;
         private final SimpleContainer inputs=new SimpleContainer(6);
@@ -84,9 +86,9 @@ public final class BladeBench extends Block {
         }
         @Override public boolean clickMenuButton(Player p,int button) {
             if (!stillValid(p) || p.level().isClientSide || !getCarried().isEmpty()) return false;
-            if (button>=10 && button<20) {
-                int part=1+(button-10)/2;
-                Item wanted=option(part,button%2).getItem();
+            if (button>=10 && button<=20) {
+                int part=button==20 ? 5 : 1+(button-10)/2;
+                Item wanted=option(part,button==20 ? 2 : button%2).getItem();
                 if (displayed(part).is(wanted) || mounted(part).is(wanted)) return false;
                 for (int i=0;i<36;i++) {
                     var inv=p.getInventory();

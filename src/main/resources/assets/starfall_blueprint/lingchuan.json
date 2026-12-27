@@ -71,7 +71,7 @@
   },
   "lc_parts_fabricator": {
     "id": "lc_parts_fabricator",
-    "name": "装甲部件制造台",
+    "name": "装甲部件强化台",
     "unit": "件",
     "icon": "machine",
     "note": "岭川黑狗模块化武装",

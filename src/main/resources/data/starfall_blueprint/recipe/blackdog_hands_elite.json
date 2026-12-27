@@ -1,0 +1,30 @@
+{
+  "type": "starfall_blueprint:blackdog_upgrade",
+  "category": "equipment",
+  "pattern": [
+    "ANA",
+    "CPC",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "starfall_blueprint:laminar_alloy"
+    },
+    "B": {
+      "item": "starfall_blueprint:control_board"
+    },
+    "C": {
+      "item": "starfall_blueprint:laminar_crystal"
+    },
+    "N": {
+      "item": "minecraft:netherite_scrap"
+    },
+    "P": {
+      "item": "starfall_blueprint:blackdog_hands_reinforced"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:blackdog_hands_elite",
+    "count": 1
+  }
+}

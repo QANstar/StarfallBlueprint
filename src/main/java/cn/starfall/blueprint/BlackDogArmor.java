@@ -1,6 +1,7 @@
 package cn.starfall.blueprint;
 
 import java.util.*;
+import static cn.starfall.blueprint.BlackDogTuning.Stat.*;
 import net.minecraft.core.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -59,12 +60,14 @@ public final class BlackDogArmor {
         int abilities=0;for(int i=0;i<ABILITIES.size();i++){String a=ABILITIES.get(i);if(components.stream().map(Lingchuan::module).anyMatch(m->m!=null&&m.ability().equals(a)))abilities|=1<<i;}
         data.putIntArray("ChassisTiers",modules.stream().map(Lingchuan::module).mapToInt(m->m==null?0:m.tier()).toArray());
         int[][] defense={{1,2,3},{3,4,5},{0,0,0},{2,3,4},{1,2,2},{0,1,1},{0,1,1},{1,1,2}};int armor=0;
-        for(int i=0;i<8;i++){var base=Lingchuan.module(modules.get(i));if(base!=null)armor+=defense[i][Math.clamp(base.tier()-1,0,2)];}data.putInt("Armor",armor);
+        for(int i=0;i<8;i++){var base=Lingchuan.module(modules.get(i));if(base!=null)armor+=defense[i][Math.clamp(base.tier()-1,0,2)];}
         data.putInt("Load",8+components.stream().map(Lingchuan::module).filter(Objects::nonNull).mapToInt(Lingchuan.Module::load).sum());
+        BlackDogTuning.aggregate(data,modules,components);
+        data.putInt("Armor",armor+BlackDogTuning.bonus(data,BlackDogTuning.Stat.ARMOR));
         data.putInt("Abilities",abilities);CatalogueEquipment.setData(watch,data);
     }
     private static final List<String> ABILITIES=Lingchuan.ABILITIES;
-    public static final List<String> SYSTEMS=List.of("laser","missile","cannon","turret","shield","cloak","swarm");
+    public static final List<String> SYSTEMS=List.of("laser","missile","cannon","turret","shield","cloak","swarm","barrage");
     public static boolean enabled(ItemStack watch,String ability){
         var data=CatalogueEquipment.getData(watch);
         boolean defaultOn=!ability.equals("turret")&&!ability.equals("cloak");
@@ -129,7 +132,10 @@ public final class BlackDogArmor {
         return player.level().getGameTime()>=CatalogueEquipment.getData(watch).getLong("CombatUntil")&&(!deployed(watch)||!enabled(watch,"turret"))&&!(deployed(watch)&&(player.getAbilities().flying||cruise(player)));
     }
     public static void regenerate(Player player,ItemStack watch){
-        if(valid(watch)&&canRegenerate(player,watch))setCharge(watch,charge(watch)+switch(tier(watch)){case 1->80;case 2->240;default->800;});
+        if(valid(watch)&&canRegenerate(player,watch)){
+            int rate=switch(tier(watch)){case 1->80;case 2->240;default->800;};
+            setCharge(watch,charge(watch)+rate*(100+BlackDogTuning.bonus(CatalogueEquipment.getData(watch),REGEN))/100);
+        }
     }
     public static boolean compatible(List<ItemStack> modules){
         return compatible(modules,List.of());
@@ -148,7 +154,7 @@ public final class BlackDogArmor {
         }
         return load<=budget(core.tier());
     }
-    public static int budget(int tier){return tier==1?12:tier==2?24:tier==3?40:0;}
+    public static int budget(int tier){return tier==1?12:tier==2?24:tier==3?40:tier==4?52:0;}
     public static ItemStack build(List<ItemStack> modules){
         return build(modules,List.of());
     }
@@ -174,12 +180,19 @@ public final class BlackDogArmor {
         if(!(watch.getItem() instanceof Watch))return false;migrate(watch);
         return compatible(modules(watch),components(watch),watch.getItem() instanceof ArmedWatch)&&CatalogueEquipment.getData(watch).hasUUID("SuitId");
     }
-    public static int tier(ItemStack watch){return Math.clamp(CatalogueEquipment.getData(watch).getInt("CoreTier"),0,3);}
-    public static int capacity(ItemStack watch){return switch(tier(watch)){case 1->100000;case 2->400000;case 3->1000000;default->0;};}
+    public static int tier(ItemStack watch){return Math.clamp(CatalogueEquipment.getData(watch).getInt("CoreTier"),0,4);}
+    public static int capacity(ItemStack watch){
+        var data=CatalogueEquipment.getData(watch);
+        int base=switch(data.getInt("CoreTier")){case 1->100000;case 2->400000;case 3->1000000;case 4->2000000;default->0;};
+        return base*(100+BlackDogTuning.bonus(data,CAPACITY)+BlackDogTuning.bonus(data,RESERVE))/100;
+    }
     public static int charge(ItemStack watch){return Math.clamp(CatalogueEquipment.getData(watch).getInt("Energy"),0,capacity(watch));}
     public static void setCharge(ItemStack watch,int energy){var data=CatalogueEquipment.getData(watch);data.putInt("Energy",Math.clamp(energy,0,capacity(watch)));CatalogueEquipment.setData(watch,data);}
     public static boolean spend(ItemStack watch,int amount){if(amount<0||charge(watch)<amount)return false;setCharge(watch,charge(watch)-amount);return true;}
-    public static boolean has(ItemStack watch,String ability){int i=ABILITIES.indexOf(ability);return i>=0&&(CatalogueEquipment.getData(watch).getInt("Abilities")&(1<<i))!=0;}
+    public static boolean has(ItemStack watch,String ability){
+        if(ability.equals("barrage"))return tier(watch)==4;
+        int i=ABILITIES.indexOf(ability);return i>=0&&(CatalogueEquipment.getData(watch).getInt("Abilities")&(1<<i))!=0;
+    }
     public static boolean deployed(ItemStack watch){return watch.getItem() instanceof Watch&&CatalogueEquipment.getData(watch).getBoolean("Deployed");}
     public static ItemStack active(Player player){for(int i=0;i<player.getInventory().getContainerSize();i++){var stack=player.getInventory().getItem(i);if(deployed(stack))return stack;}return ItemStack.EMPTY;}
     private static boolean linked(ItemStack projection,ItemStack watch){var a=CatalogueEquipment.getData(projection);var b=CatalogueEquipment.getData(watch);return projection.getItem() instanceof Projection&&a.hasUUID("SuitId")&&b.hasUUID("SuitId")&&a.getUUID("SuitId").equals(b.getUUID("SuitId"));}
@@ -199,6 +212,7 @@ public final class BlackDogArmor {
         return true;
     }
     public static void recall(Player player,ItemStack watch){
+        BlackDogBarrage.cancel(player);
         stopFlight(player,watch,player.onGround());
         BlackDogWeapons.clearDrones(player);
         BlackDogMissileLock.cancel(player);
@@ -243,6 +257,11 @@ public final class BlackDogArmor {
         player.getPersistentData().putBoolean("BlackDogCruise",false);
         if(player.getPersistentData().getBoolean("BlackDogCruisePose")){player.stopFallFlying();player.setPose(Pose.STANDING);player.getPersistentData().putBoolean("BlackDogCruisePose",false);}
         attribute(player,Attributes.ARMOR,DEFENSE,0,AttributeModifier.Operation.ADD_VALUE);
+        attribute(player,Attributes.ARMOR_TOUGHNESS,DEFENSE,0,AttributeModifier.Operation.ADD_VALUE);
+        attribute(player,Attributes.KNOCKBACK_RESISTANCE,DEFENSE,0,AttributeModifier.Operation.ADD_VALUE);
+        attribute(player,Attributes.BLOCK_INTERACTION_RANGE,DEFENSE,0,AttributeModifier.Operation.ADD_VALUE);
+        attribute(player,Attributes.SUBMERGED_MINING_SPEED,DEFENSE,0,AttributeModifier.Operation.ADD_VALUE);
+        attribute(player,Attributes.SNEAKING_SPEED,DEFENSE,0,AttributeModifier.Operation.ADD_VALUE);
         attribute(player,Attributes.MOVEMENT_SPEED,SPRINT,0,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         attribute(player,Attributes.JUMP_STRENGTH,JUMP,0,AttributeModifier.Operation.ADD_VALUE);
         for(String ability:List.of("night","breathing","cloak"))clearEffect(player,ability);
@@ -260,6 +279,7 @@ public final class BlackDogArmor {
         if(player.level().isClientSide)return;
         var watch=active(player);
         if(watch.isEmpty()){
+            BlackDogBarrage.cancel(player);
             BlackDogMissileLock.cancel(player);
             for(var slot:SLOTS)if(player.getItemBySlot(slot).getItem() instanceof Projection)player.setItemSlot(slot,ItemStack.EMPTY);
             clearEffects(player);return;
@@ -270,6 +290,7 @@ public final class BlackDogArmor {
         }
         if(!ensurePower(player,watch))return;
         BlackDogMissileLock.tick(player);
+        BlackDogBarrage.tick(player,watch);
         if(data.getBoolean("Hovering")){
             if(!player.onGround())player.getPersistentData().putBoolean("BlackDogAirborne",true);
             else if(player.getPersistentData().getBoolean("BlackDogAirborne")||player.level().getGameTime()>player.getPersistentData().getLong("BlackDogTakeoffUntil")){
@@ -279,8 +300,15 @@ public final class BlackDogArmor {
         boolean powered=charge(watch)>0;
         for(var slot:SLOTS){var projection=player.getItemBySlot(slot);var visual=CatalogueEquipment.getData(projection);if(visual.getInt("VisualVersion")<2||visual.getInt("Abilities")!=CatalogueEquipment.getData(watch).getInt("Abilities")){var configuration=CatalogueEquipment.getData(watch);visual.putIntArray("ChassisTiers",configuration.getIntArray("ChassisTiers"));visual.putInt("Abilities",configuration.getInt("Abilities"));visual.putInt("CoreTier",tier(watch));visual.putInt("VisualVersion",2);CatalogueEquipment.setData(projection,visual);}}
         attribute(player,Attributes.ARMOR,DEFENSE,CatalogueEquipment.getData(watch).getInt("Armor")+(powered&&has(watch,"heavy")?6:0),AttributeModifier.Operation.ADD_VALUE);
-        attribute(player,Attributes.MOVEMENT_SPEED,SPRINT,powered&&has(watch,"sprint")&&player.isSprinting()?0.25:0,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        attribute(player,Attributes.JUMP_STRENGTH,JUMP,powered&&has(watch,"jump")?0.25:0,AttributeModifier.Operation.ADD_VALUE);
+        attribute(player,Attributes.ARMOR_TOUGHNESS,DEFENSE,BlackDogTuning.bonus(data,TOUGHNESS),AttributeModifier.Operation.ADD_VALUE);
+        attribute(player,Attributes.KNOCKBACK_RESISTANCE,DEFENSE,BlackDogTuning.bonus(data,STABILITY)*.01,AttributeModifier.Operation.ADD_VALUE);
+        attribute(player,Attributes.BLOCK_INTERACTION_RANGE,DEFENSE,powered&&enabled(watch,"night")?BlackDogTuning.bonus(data,OPTICS)*.01:0,AttributeModifier.Operation.ADD_VALUE);
+        attribute(player,Attributes.SUBMERGED_MINING_SPEED,DEFENSE,powered&&enabled(watch,"breathing")?BlackDogTuning.bonus(data,DIVING)*.01:0,AttributeModifier.Operation.ADD_VALUE);
+        attribute(player,Attributes.SNEAKING_SPEED,DEFENSE,powered&&enabled(watch,"cloak")?BlackDogTuning.bonus(data,STEALTH)*.01:0,AttributeModifier.Operation.ADD_VALUE);
+        double speed=(has(watch,"sprint")?.25:0)+BlackDogTuning.bonus(data,SPEED)*.01;
+        double jump=(has(watch,"jump")?.25:0)+BlackDogTuning.bonus(data,BlackDogTuning.Stat.JUMP)*.01;
+        attribute(player,Attributes.MOVEMENT_SPEED,SPRINT,powered&&player.isSprinting()?speed:0,AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        attribute(player,Attributes.JUMP_STRENGTH,JUMP,powered?jump:0,AttributeModifier.Operation.ADD_VALUE);
         boolean flight=has(watch,"flight")&&charge(watch)>=100;
         if(flight&&!player.getAbilities().mayfly){player.getAbilities().mayfly=true;player.onUpdateAbilities();}
         if(flight)player.getPersistentData().putBoolean("BlackDogFlight",true);
@@ -292,19 +320,20 @@ public final class BlackDogArmor {
         if(!cruise)player.getPersistentData().putBoolean("BlackDogCruise",false);
         if(cruise){player.startFallFlying();player.setPose(Pose.FALL_FLYING);player.getPersistentData().putBoolean("BlackDogCruisePose",true);}
         else if(player.getPersistentData().getBoolean("BlackDogCruisePose")){player.stopFallFlying();player.setPose(Pose.STANDING);player.getPersistentData().putBoolean("BlackDogCruisePose",false);if(flight&&data.getBoolean("Hovering")){player.getAbilities().flying=true;player.onUpdateAbilities();}}
-        if((player.getAbilities().flying||cruise)&&flight){if(!spend(watch,cruise?350:100)){recall(player,watch);return;}player.fallDistance=0;}
+        if((player.getAbilities().flying||cruise)&&flight){if(!spend(watch,BlackDogTuning.energy(data,"flight",cruise?350:100))){recall(player,watch);return;}player.fallDistance=0;}
         if(!ensurePower(player,watch))return;
         BlackDogWeapons.tickDrones(player,watch);
         syncVisuals(player,watch,cruise);
         if(player.tickCount%20==0){
-            int upkeep=(has(watch,"sprint")&&player.isSprinting()&&!player.getAbilities().flying?300:0)+(has(watch,"jump")&&!player.onGround()&&!player.getAbilities().flying?150:0);
+            int upkeep=(has(watch,"sprint")&&player.isSprinting()&&!player.getAbilities().flying?BlackDogTuning.energy(data,"sprint",300):0)+(has(watch,"jump")&&!player.onGround()&&!player.getAbilities().flying?BlackDogTuning.energy(data,"jump",150):0);
             if(upkeep>0)spend(watch,upkeep);
             effect(player,watch,"night",MobEffects.NIGHT_VISION,80);
             effect(player,watch,"breathing",MobEffects.WATER_BREATHING,120);
             effect(player,watch,"cloak",MobEffects.INVISIBILITY,800);
-            if(enabled(watch,"turret")&&charge(watch)>=600&&player.level() instanceof ServerLevel level){
+            int droneCost=BlackDogTuning.energy(data,"turret",600);
+            if(enabled(watch,"turret")&&charge(watch)>=droneCost&&player.level() instanceof ServerLevel level){
                 var target=level.getEntitiesOfClass(Monster.class,player.getBoundingBox().inflate(12),e->e.isAlive()&&player.hasLineOfSight(e)&&!player.isAlliedTo(e)).stream().min(Comparator.comparingDouble(player::distanceToSqr));
-                if(target.isPresent()&&spend(watch,600)){var t=target.get();markCombat(player,watch);BlackDogWeapons.droneShot(player,t);t.hurt(player.damageSources().playerAttack(player),6);}
+                if(target.isPresent()&&spend(watch,droneCost)){var t=target.get();markCombat(player,watch);BlackDogWeapons.droneShot(player,t);t.hurt(player.damageSources().playerAttack(player),6+BlackDogTuning.bonus(data,TURRET));}
             }
         }
         ensurePower(player,watch);
@@ -319,7 +348,7 @@ public final class BlackDogArmor {
         }
     }
     private static void effect(Player player,ItemStack watch,String ability,net.minecraft.core.Holder<MobEffect> effect,int power){
-        if(enabled(watch,ability)&&spend(watch,power)){
+        if(enabled(watch,ability)&&spend(watch,BlackDogTuning.energy(CatalogueEquipment.getData(watch),ability,power))){
             var current=player.getEffect(effect);
             if(current==null||!current.isInfiniteDuration()&&current.getAmplifier()==0&&current.getDuration()<500){player.addEffect(new MobEffectInstance(effect,600,0,false,false,true));player.getPersistentData().putBoolean("BlackDogEffect_"+ability,true);}
         }else clearEffect(player,ability);
@@ -335,8 +364,11 @@ public final class BlackDogArmor {
         if(!(event.getEntity() instanceof Player player)||player.level().isClientSide||event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY))return;
         var watch=active(player);if(watch.isEmpty()||!complete(player,watch))return;
         if(event.getAmount()<=0)return;markCombat(player,watch);
-        float absorb=Math.min(event.getAmount()*(enabled(watch,"shield")?0.8f:0.2f),charge(watch)/500f);
-        if(absorb>0&&spend(watch,(int)Math.ceil(absorb*500))){event.setAmount(Math.max(0,event.getAmount()-absorb));if(enabled(watch,"shield"))BlackDogWeapons.shieldImpact(player,event.getSource().getSourcePosition());ensurePower(player,watch);}
+        var data=CatalogueEquipment.getData(watch);
+        boolean shield=enabled(watch,"shield");
+        int cost=shield?BlackDogTuning.energy(data,"shield",500):500;
+        float absorb=Math.min(event.getAmount()*(shield?(80+BlackDogTuning.bonus(data,SHIELD))/100f:0.2f),charge(watch)/(float)cost);
+        if(absorb>0&&spend(watch,(int)Math.ceil(absorb*cost))){event.setAmount(Math.max(0,event.getAmount()-absorb));if(shield)BlackDogWeapons.shieldImpact(player,event.getSource().getSourcePosition());ensurePower(player,watch);}
     }
     public static void drops(LivingDropsEvent event){
         if(event.getEntity() instanceof Player){event.getDrops().removeIf(e->e.getItem().getItem() instanceof Projection);
@@ -471,8 +503,14 @@ public final class BlackDogArmor {
             if(weapon.isEmpty()){Lingchuan.fail(player,"lc.weapon_missing");return InteractionResultHolder.fail(terminal);}
             if(player.isShiftKeyDown()){selectSystem(player,-1);return InteractionResultHolder.success(terminal);}
             if(player.getCooldowns().isOnCooldown(this))return InteractionResultHolder.fail(terminal);
+            if(weapon.equals("barrage")){
+                if(!BlackDogBarrage.start(player,watch))return InteractionResultHolder.fail(terminal);
+                player.getCooldowns().addCooldown(this,BlackDogTuning.cooldown(watch,300));
+                markCombat(player,watch);
+                return InteractionResultHolder.success(terminal);
+            }
             if(weapon.equals("swarm")){
-                if(player.isSpectator()||charge(watch)<BlackDogMissileLock.COST){Lingchuan.fail(player,"lc.power_missing");return InteractionResultHolder.fail(terminal);}
+                if(player.isSpectator()||charge(watch)<BlackDogMissileLock.cost(watch)){Lingchuan.fail(player,"lc.power_missing");return InteractionResultHolder.fail(terminal);}
                 BlackDogMissileLock.begin(player,watch);player.startUsingItem(hand);return InteractionResultHolder.consume(terminal);
             }
             if(List.of("turret","shield","cloak").contains(weapon)){
@@ -480,9 +518,9 @@ public final class BlackDogArmor {
                 player.getCooldowns().addCooldown(this,4);
                 return InteractionResultHolder.success(terminal);
             }
-            int cost=weapon.equals("laser")?1200:weapon.equals("missile")?5000:8000;
+            int cost=BlackDogTuning.energy(CatalogueEquipment.getData(watch),weapon,weapon.equals("laser")?1200:weapon.equals("missile")?5000:8000);
             if(player.getCooldowns().isOnCooldown(this)||!spend(watch,cost)){Lingchuan.fail(player,"lc.power_missing");return InteractionResultHolder.fail(terminal);}
-            player.getCooldowns().addCooldown(this,weapon.equals("laser")?10:40);
+            player.getCooldowns().addCooldown(this,BlackDogTuning.cooldown(watch,weapon.equals("laser")?10:40));
             markCombat(player,watch);BlackDogWeapons.fire(player,watch,weapon);ensurePower(player,watch);return InteractionResultHolder.success(terminal);
         }
         @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){

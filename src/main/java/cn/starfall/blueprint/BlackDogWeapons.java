@@ -51,6 +51,7 @@ public final class BlackDogWeapons {
         var level=(ServerLevel)player.level();Vec3 from=player.getEyePosition(),direction=player.getLookAngle();
         if(weapon.equals("missile")){
             var missile=MISSILE.get().create(level);if(missile==null)return;
+            missile.directDamage+=BlackDogTuning.bonus(CatalogueEquipment.getData(watch),BlackDogTuning.Stat.MISSILE);
             missile.setOwner(player);missile.setPos(from.add(direction.scale(.8)));missile.setDeltaMovement(direction.scale(1.8));missile.setYRot(player.getYRot());missile.setXRot(player.getXRot());level.addFreshEntity(missile);
             sound(player,SoundEvents.FIREWORK_ROCKET_LAUNCH,1.2f,.65f);return;
         }
@@ -65,7 +66,8 @@ public final class BlackDogWeapons {
             if(target.getBoundingBox().inflate(cannon?1.8:.2).clip(from,end).isEmpty())continue;
             var obstruction=level.clip(new ClipContext(from,target.getEyePosition(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,player));
             if(obstruction.getType()!=HitResult.Type.MISS&&from.distanceToSqr(obstruction.getLocation())+.3<from.distanceToSqr(target.getEyePosition()))continue;
-            target.hurt(player.damageSources().playerAttack(player),cannon?24:12);
+            int extra=BlackDogTuning.bonus(CatalogueEquipment.getData(watch),cannon?BlackDogTuning.Stat.CANNON:BlackDogTuning.Stat.LASER);
+            target.hurt(player.damageSources().playerAttack(player),(cannon?24:12)+extra);
         }
     }
     /** 48 m, five by five bore, at most 1536 successful breaks; each ray stops at protected blocks. */
@@ -73,6 +75,7 @@ public final class BlackDogWeapons {
         var level=player.serverLevel();
         if(!PlayerManual.allows(player,PlayerManual.BLACK_DOG))return level.clip(new ClipContext(from,from.add(direction.scale(48)),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,player)).getLocation();
         var checked=new HashSet<BlockPos>();
+        int cost=BlackDogTuning.energy(CatalogueEquipment.getData(watch),"cannon",100);
         Vec3 right=direction.cross(new Vec3(0,1,0)).normalize();if(right.lengthSqr()<.01)right=new Vec3(1,0,0);
         Vec3 up=right.cross(direction).normalize();int broken=0;double range=48;
         var offsets=new ArrayList<int[]>();offsets.add(new int[]{0,0});
@@ -84,11 +87,11 @@ public final class BlackDogWeapons {
                 if(checked.contains(pos))continue;
                 if(!level.hasChunkAt(pos)){if(center)range=Math.max(0,distance-.75);break;}
                 var state=level.getBlockState(pos);if(state.isAir()){checked.add(pos);continue;}
-                boolean blocked=!Outpost.allows(level,pos)||broken>=1536||BlackDogArmor.charge(watch)<100||!level.mayInteract(player,pos)||state.getDestroySpeed(level,pos)<0||state.getDestroySpeed(level,pos)>100||level.getBlockEntity(pos)!=null;
+                boolean blocked=!Outpost.allows(level,pos)||broken>=1536||BlackDogArmor.charge(watch)<cost||!level.mayInteract(player,pos)||state.getDestroySpeed(level,pos)<0||state.getDestroySpeed(level,pos)>100||level.getBlockEntity(pos)!=null;
                 if(blocked||!player.gameMode.destroyBlock(pos)){if(center)range=Math.max(0,distance-.75);break;}
-                BlackDogArmor.spend(watch,100);broken++;checked.add(pos);
+                BlackDogArmor.spend(watch,cost);broken++;checked.add(pos);
             }
-            if(broken>=1536||BlackDogArmor.charge(watch)<100)break;
+            if(broken>=1536||BlackDogArmor.charge(watch)<cost)break;
         }
         return from.add(direction.scale(range));
     }

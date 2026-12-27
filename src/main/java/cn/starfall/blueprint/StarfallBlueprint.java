@@ -129,6 +129,8 @@ public final class StarfallBlueprint {
         .title(net.minecraft.network.chat.Component.translatable("itemGroup.starfall_blueprint.lingchuan"))
         .icon(()->new ItemStack(CatalogueContent.item("blackdog_watch"))).displayItems((p,o)->{
             o.accept(BlackDogArmor.ARMED_WATCH.get());
+            o.accept(BlackFinger.EGG.get());
+            o.accept(BlackFinger.CORE.get());
             o.accept(BladeBench.ITEM.get());
             o.accept(NightKatana.SWORD.get());
             o.accept(NightKatana.ICE.get());
@@ -158,6 +160,7 @@ public final class StarfallBlueprint {
         CatalogueContent.initialize(); CatalogueEquipment.initialize(); RopeSystem.initialize();Blueprints.initialize();AggregateMachines.initialize();BestEngineering.initialize();Lingchuan.initialize();
         MechMaintenancePlatforms.initialize();
         FurnaceWarden.register(bus);
+        BlackFinger.register(bus);
         bus.addListener(FusionController::register);
         NeoForge.EVENT_BUS.addListener(FusionController::changed);
         BestMechs.initialize(); BestMechs.register(bus); Progression.initialize(); PlayerManual.initialize(); Haijia.register(bus);

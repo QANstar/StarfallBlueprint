@@ -34,13 +34,18 @@ public final class LingchuanMenu extends AbstractContainerMenu {
             @Override public boolean isActive(){return kind().equals("lc_armor_assembler")||kind().equals("lc_armor_charger");}
         });
         addSlot(new Slot(inventory,9,422,222){@Override public boolean mayPlace(ItemStack stack){return false;}
-            @Override public boolean isActive(){return !kind().equals("lc_research_station")&&!kind().equals("lc_armor_charger");}
+            @Override public boolean isActive(){return kind().equals("lc_armor_assembler")||kind().equals("lc_alloy_forge")||kind().equals("lc_parts_fabricator")&&hasItem();}
         });
         for(int i=0;i<12;i++){final int slot=10+i;addSlot(new Slot(inventory,slot,12+i%6*20,220+i/6*20){
             @Override public boolean isActive(){return kind().equals("lc_armor_assembler");}
             @Override public boolean mayPlace(ItemStack stack){return isActive()&&Lingchuan.accepts(kind(),slot,stack);}
             @Override public int getMaxStackSize(){return 1;}
         });}
+        addSlot(new Slot(inventory,BlackDogTuning.SLOT,77,79){
+            @Override public boolean isActive(){return kind().equals("lc_parts_fabricator");}
+            @Override public boolean mayPlace(ItemStack stack){return isActive()&&Lingchuan.accepts(kind(),BlackDogTuning.SLOT,stack);}
+            @Override public int getMaxStackSize(){return 1;}
+        });
         for(int row=0;row<3;row++)for(int col=0;col<9;col++)addSlot(playerSlot(playerInventory,9+row*9+col,150+col*18,212+row*18));
         for(int col=0;col<9;col++)addSlot(playerSlot(playerInventory,col,150+col*18,270));
         addDataSlots(data);
@@ -64,8 +69,7 @@ public final class LingchuanMenu extends AbstractContainerMenu {
         else if(action==91&&kind().equals("lc_armor_assembler")){data.set(5,componentView()?0:1);result=true;}
         else if(action>=300&&action<300+Lingchuan.ABILITIES.size())result=BlackDogWorkstations.connect(player,station,action-300);
         else if(action>=0&&action<16)result=Lingchuan.research(player,station,action,materials());
-        else if(action>=100&&action<100+Lingchuan.MODULES.size())result=Lingchuan.manufacture(player,station,action-100);
-        else if(action==180&&kind().equals("lc_parts_fabricator"))result=Lingchuan.makeFireControl(player,station);
+        else if(action>=1000)result=BlackDogTuning.enhance(player,station,action);
         else if(action>=200&&action<200+Lingchuan.ABILITIES.size())result=BlackDogWorkstations.disconnect(player,station,action-200);
         else if(action==40||action==41)result=Lingchuan.forge(player,station,action-40);
         else if(action==50)result=Lingchuan.assemble(player,station);
@@ -77,7 +81,7 @@ public final class LingchuanMenu extends AbstractContainerMenu {
         if(index<0||index>=slots.size())return ItemStack.EMPTY;var slot=slots.get(index);
         if(!slot.hasItem()||!slot.mayPickup(player)||BlackDogArmor.deployed(slot.getItem()))return ItemStack.EMPTY;
         var stack=slot.getItem();var before=stack.copy();
-        if(!(index<22?moveItemStackTo(stack,22,58,true):moveItemStackTo(stack,0,22,false)))return ItemStack.EMPTY;
+        if(!slot.isActive()||!(index<23?moveItemStackTo(stack,23,59,true):moveItemStackTo(stack,0,23,false)))return ItemStack.EMPTY;
         if(stack.isEmpty())slot.setByPlayer(ItemStack.EMPTY);else slot.setChanged();slot.onTake(player,stack);return before;
     }
 }

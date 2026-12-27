@@ -18,7 +18,7 @@ public final class BlackDogDrone extends Entity {
     private float aimYaw,previousAimYaw,aimPitch,previousAimPitch;
     public BlackDogDrone(EntityType<? extends BlackDogDrone> type,Level level){super(type,level);noPhysics=true;setNoGravity(true);}
     @Override protected void defineSynchedData(SynchedEntityData.Builder b){b.define(OWNER,-1);b.define(SIDE,0);b.define(TARGET,-1);}
-    public void configure(Player owner,int side){entityData.set(OWNER,owner.getId());entityData.set(SIDE,side);}
+    public void configure(LivingEntity owner,int side){entityData.set(OWNER,owner.getId());entityData.set(SIDE,side);}
     public int ownerId(){return entityData.get(OWNER);}
     public Entity owner(){return level().getEntity(ownerId());}
     public Entity target(){return level().getEntity(entityData.get(TARGET));}
@@ -34,7 +34,7 @@ public final class BlackDogDrone extends Entity {
     public Vec3 renderPosition(float partial){var owner=owner();return animationReady&&owner!=null?owner.getPosition(partial).add(previousOffset.lerp(offset,partial)):getPosition(partial);}
     public float aimYaw(float partial){return Mth.rotLerp(partial,previousAimYaw,aimYaw);}
     public float aimPitch(float partial){return Mth.lerp(partial,previousAimPitch,aimPitch);}
-    private void animate(Player player){
+    private void animate(LivingEntity player){
         Vec3 targetOffset=anchor(player,1).subtract(player.position());
         if(!animationReady){
             offset=previousOffset=pathStart=pathControl=pathEnd=targetOffset;aimYaw=previousAimYaw=player.getYRot();animationReady=true;
@@ -51,7 +51,20 @@ public final class BlackDogDrone extends Entity {
     }
     @Override public void tick(){
         super.tick();var owner=owner();
-        if(owner instanceof Player player&&player.isAlive()){
+        if(owner instanceof BlackFinger boss && boss.isAlive()){
+            if(level().isClientSide)animate(boss);
+            else {
+                setPos(anchor(boss,1));
+                var victim=boss.getTarget();
+                if(level().getGameTime()-fired>6)entityData.set(TARGET,-1);
+                if(boss.tickCount%20==entityData.get(SIDE)*10 && CombatTargets.allowed(boss,victim)
+                        && distanceToSqr(victim)<144 && boss.hasLineOfSight(victim) && !boss.isInvisible()){
+                    fireAt(victim);
+                    BlackDogWeapons.beam((net.minecraft.server.level.ServerLevel)level(),position(),victim.getEyePosition(),2);
+                    victim.hurt(damageSources().mobAttack(boss),6);
+                }
+            }
+        }else if(owner instanceof Player player&&player.isAlive()){
             if(!level().isClientSide){var watch=BlackDogArmor.active(player);if(watch.isEmpty()||!BlackDogArmor.complete(player,watch)||!BlackDogArmor.enabled(watch,"turret")||BlackDogArmor.charge(watch)<=0){discard();return;}if(level().getGameTime()-fired>6)entityData.set(TARGET,-1);}
             if(level().isClientSide)animate(player);else setPos(anchor(player,1));
         }else if(!level().isClientSide)discard();

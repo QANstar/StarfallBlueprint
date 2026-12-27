@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "SCS",
+    "ABA",
+    "SBS"
+  ],
+  "key": {
+    "A": {
+      "item": "starfall_blueprint:laminar_alloy"
+    },
+    "B": {
+      "item": "starfall_blueprint:control_board"
+    },
+    "C": {
+      "item": "starfall_blueprint:laminar_crystal"
+    },
+    "S": {
+      "item": "starfall_blueprint:ordinary_steel"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:blackdog_back_basic",
+    "count": 1
+  }
+}

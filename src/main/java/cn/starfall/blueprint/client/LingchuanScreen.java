@@ -3,154 +3,350 @@ package cn.starfall.blueprint.client;
 import cn.starfall.blueprint.*;
 import java.util.*;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.*;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 
-/** A wiring canvas for assembly and a filtered manufacturing catalogue. */
 public final class LingchuanScreen extends AbstractContainerScreen<LingchuanMenu> {
-    private String shownKind="",query="";
-    private int category,selected=-1,dragging=-1,listOffset;
-    private float modelYaw=155;
-    private float uiScale=1;
+    private static final int INK=0xff10151a, PANEL=0xff192128, LINE=0xff39464f, WHITE=0xffecf1f2,
+            SUB=0xffa1b1bc, GOLD=0xfff6bc63, CYAN=0xff6fdfd2, RED=0xfffc8675;
+    private static final int[] PINS={59,88,91,129,159,119,75,79};
+    private static final String[] TIERS={"","I","II","III","IV"};
+    private final Inventory inventory;
+    private String shownKind="";
+    private float modelYaw=160,uiScale=1;
     private boolean rotating;
     private BlackDogArmorModel model;
-    private StarfallUi.StarfallButton make,assemble,refit;
-    private final StarfallUi.StarfallButton[] categoryTabs=new StarfallUi.StarfallButton[3];
-    private EditBox search;
-    public LingchuanScreen(LingchuanMenu menu,Inventory inventory,Component title){super(menu,inventory,title);imageWidth=460;imageHeight=294;inventoryLabelX=150;inventoryLabelY=201;}
+    private Button assemble,refit,enhance;
+    private int selected;
+    private ItemStack previous=ItemStack.EMPTY;
+    private final NonNullList<ItemStack> mounted=NonNullList.withSize(8,ItemStack.EMPTY);
+    private final NonNullList<ItemStack> attachments=NonNullList.withSize(Lingchuan.ABILITIES.size(),ItemStack.EMPTY);
+    private ItemStack lastWatch=ItemStack.EMPTY;
+
+    public LingchuanScreen(LingchuanMenu menu,Inventory inventory,Component title){
+        super(menu,inventory,title);
+        this.inventory=inventory;
+        imageWidth=460;
+        imageHeight=294;
+    }
     private static Component text(String key,Object...args){return Component.translatable("lc.workshop."+key,args);}
-    private void send(int action){if(Boolean.getBoolean("starfall.blackdogWorkshopCheck"))org.slf4j.LoggerFactory.getLogger(getClass()).info("WORKSHOP QA sending container={} action={}",menu.containerId,action);if(minecraft!=null&&minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);}
-    private StarfallUi.StarfallButton button(Component label,int x,int y,int w,Runnable action){return addRenderableWidget(new StarfallUi.StarfallButton(leftPos+x,topPos+y,w,18,label,b->action.run()).accent(StarfallUi.PLUM));}
+    private static String power(int amount){return String.format(Locale.ROOT,"%,d XH",amount);}
+    private void send(int action){minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);}
+    private boolean assembly(){return shownKind.equals("lc_armor_assembler");}
+    private boolean tuning(){return shownKind.equals("lc_parts_fabricator");}
+    private ItemStack input(){return menu.getSlot(BlackDogTuning.SLOT).getItem();}
+    private Button button(Component label,int x,int y,int w,Runnable action){
+        return addRenderableWidget(new Button(leftPos+x,topPos+y,w,19,label,b->action.run(),s->s.get()){
+            @Override protected void renderWidget(GuiGraphics g,int mx,int my,float partial){
+                int color=!active?0xff273138:isHoveredOrFocused()?0xffffda9b:GOLD;
+                g.fill(getX(),getY(),getX()+getWidth(),getY()+height,color);
+                g.drawString(font,getMessage(),getX()+(getWidth()-font.width(getMessage()))/2,getY()+5,active?INK:SUB,false);
+            }
+        });
+    }
     @Override protected void init(){
-        super.init();uiScale=Math.min(1,Math.min((width-12)/460f,(height-12)/294f));leftPos=(int)((width/uiScale-460)/2);topPos=(int)((height/uiScale-294)/2);shownKind=menu.kind();model=new BlackDogArmorModel(minecraft.getEntityModels().bakeLayer(BlackDogArmorModel.LAYER));
-        search=null;Arrays.fill(categoryTabs,null);make=null;assemble=null;refit=null;
-        if(shownKind.equals("lc_armor_assembler")){
-            assemble=button(text("assemble"),332,249,56,()->send(50)).primary(true).accent(StarfallUi.TEAL);assemble.setTooltip(Tooltip.create(Component.translatable("lc.assemble")));
-            refit=button(text("refit"),394,249,56,()->send(51)).accent(StarfallUi.PLUM);refit.setTooltip(Tooltip.create(Component.translatable("lc.refit")));
-        }else if(shownKind.equals("lc_parts_fabricator")){
-            search=addRenderableWidget(new EditBox(font,leftPos+20,topPos+33,188,12,text("search")));
-            search.setBordered(false);search.setTextColor(StarfallUi.TEXT);search.setTextColorUneditable(StarfallUi.MUTED);
-            search.setHint(text("search"));search.setValue(query);search.setResponder(value->{query=value;listOffset=0;});
-            for(int i=0;i<3;i++){final int tab=i;categoryTabs[i]=button(text("category."+i),16+i*68,49,64,()->{category=tab;listOffset=0;syncCategoryTabs();});}
-            syncCategoryTabs();
-            make=button(text("manufacture"),246,166,106,()->{if(selected>=0)send(selected==Lingchuan.MODULES.size()?180:100+selected);}).primary(true).accent(StarfallUi.TEAL);
+        super.init();
+        uiScale=Math.min(1,Math.min((width-12)/460f,(height-12)/294f));
+        leftPos=(int)((width/uiScale-imageWidth)/2);
+        topPos=(int)((height/uiScale-imageHeight)/2);
+        shownKind=menu.kind();
+        model=new BlackDogArmorModel(minecraft.getEntityModels().bakeLayer(BlackDogArmorModel.LAYER));
+        assemble=refit=enhance=null;
+        if(assembly()){
+            assemble=button(text("assemble"),332,253,55,()->send(50));
+            refit=button(text("refit"),393,253,55,()->send(51));
+            assemble.setTooltip(Tooltip.create(Component.translatable("lc.assemble")));
+            refit.setTooltip(Tooltip.create(Component.translatable("lc.refit")));
+        }else if(tuning()){
+            enhance=button(text("enhance"),329,253,119,this::applyTuning);
         }else if(shownKind.equals("lc_alloy_forge")){
-            button(Component.translatable("lc.forge_crystal"),20,60,180,()->send(40)).primary(true);
-            button(Component.translatable("lc.forge_alloy"),20,95,180,()->send(41)).primary(true);
-        }else if(shownKind.equals("lc_research_station"))button(ProgressionInventoryTab.text("open"),100,80,260,ProgressionInventoryTab::open).primary(true).accent(StarfallUi.TEAL);
+            button(Component.translatable("lc.forge_crystal"),20,60,180,()->send(40));
+            button(Component.translatable("lc.forge_alloy"),20,95,180,()->send(41));
+        }else if(shownKind.equals("lc_research_station")){
+            button(ProgressionInventoryTab.text("open"),100,80,260,ProgressionInventoryTab::open);
+        }
+        refresh();
     }
-    private void syncCategoryTabs(){for(int i=0;i<3;i++)if(categoryTabs[i]!=null)categoryTabs[i].selected=(i==category);}
+    private void applyTuning(){
+        var part=Lingchuan.module(input());
+        var tracks=BlackDogTuning.tracks(part);
+        if(tracks.isEmpty())return;
+        int rank=BlackDogTuning.rank(input(),tracks.get(selected));
+        if(rank<BlackDogTuning.MAX)send(BlackDogTuning.action(part,selected,rank));
+    }
     @Override protected void containerTick(){
-        super.containerTick();if(!shownKind.equals(menu.kind())){rebuildWidgets();return;}
-        if(make!=null)make.active=selected>=0&&menu.researched(selected==Lingchuan.MODULES.size()?12:Lingchuan.MODULES.get(selected).research());
-        if(assemble!=null)assemble.active=menu.watch().isEmpty();if(refit!=null)refit.active=menu.watch().getItem() instanceof BlackDogArmor.Watch;
+        super.containerTick();
+        if(!shownKind.equals(menu.kind()))rebuildWidgets();
+        else refresh();
     }
-    private List<Integer> products(){var result=new ArrayList<Integer>();for(int i=0;i<=Lingchuan.MODULES.size();i++){
-        if(category==1&&i>=24||category==2&&i<24)continue;
-        if(name(i).getString().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))result.add(i);
-    }return result;}
-    private ItemStack product(int index){return CatalogueContent.stack(index==Lingchuan.MODULES.size()?"blackdog_fire_control":Lingchuan.MODULES.get(index).key(),1);}
-    private Component name(int index){return product(index).getHoverName();}
-    private boolean contains(double mx,double my,int x,int y,int w,int h){return mx>=leftPos+x&&mx<leftPos+x+w&&my>=topPos+y&&my<topPos+y+h;}
-    private void label(GuiGraphics g,Component value,int x,int y,int max,int color){g.drawString(font,font.plainSubstrByWidth(value.getString(),max),leftPos+x,topPos+y,color,false);}
-    private void box(GuiGraphics g,int x,int y,int w,int h,int edge,int fill){g.fill(leftPos+x-1,topPos+y-1,leftPos+x+w+1,topPos+y+h+1,edge);g.fill(leftPos+x,topPos+y,leftPos+x+w,topPos+y+h,fill);}
-    private void bar(GuiGraphics g,int x,int y,int w,int used,int max,int color){g.fill(leftPos+x,topPos+y,leftPos+x+w,topPos+y+3,0xff343e4b);g.fill(leftPos+x,topPos+y,leftPos+x+(int)(w*Math.clamp(used/(double)Math.max(1,max),0,1)),topPos+y+3,used>max?0xfff07865:color);}
-    private void wire(GuiGraphics g,int x1,int y1,int x2,int y2,int color){int steps=Math.max(Math.abs(x2-x1),Math.abs(y2-y1));for(int i=0;i<=steps;i++){float t=steps==0?0:i/(float)steps;int x=Math.round(x1+(x2-x1)*t),y=Math.round(y1+(y2-y1)*t);g.fill(leftPos+x,topPos+y,leftPos+x+1,topPos+y+1,color);}}
+    private void refresh(){
+        if(assemble!=null){
+            boolean existing=menu.watch().getItem() instanceof BlackDogArmor.Watch;
+            assemble.active=!existing&&menu.getSlot(9).getItem().isEmpty()&&menu.power()>=10000;
+            refit.active=existing&&menu.power()>=5000;
+            var watch=existing?menu.watch():menu.getSlot(9).getItem();
+            if(!ItemStack.matches(lastWatch,watch)){
+                lastWatch=watch.copy();
+                mounted.clear();attachments.clear();
+                if(watch.getItem() instanceof BlackDogArmor.Watch){
+                    var data=CatalogueEquipment.getData(watch);
+                    var registry=inventory.player.registryAccess();
+                    ContainerHelper.loadAllItems(data.getCompound("Modules"),mounted,registry);
+                    ContainerHelper.loadAllItems(data.getCompound("Components"),attachments,registry);
+                }
+            }
+        }
+        if(enhance==null)return;
+        if(!ItemStack.isSameItem(previous,input()))selected=0;
+        previous=input().copy();
+        var part=Lingchuan.module(input());
+        var tracks=BlackDogTuning.tracks(part);
+        enhance.active=false;
+        enhance.setMessage(text("enhance"));
+        if(tracks.isEmpty())return;
+        int rank=BlackDogTuning.rank(input(),tracks.get(selected));
+        if(rank>=BlackDogTuning.MAX){enhance.setMessage(text("max"));return;}
+        var price=BlackDogTuning.cost(part,rank+1);
+        boolean paid=price.materials().entrySet().stream().allMatch(e->count(e.getKey())>=e.getValue());
+        enhance.active=paid&&menu.power()>=price.power();
+        if(!enhance.active)enhance.setMessage(text(paid?"low_power":"missing"));
+    }
+    private int count(String key){
+        int sum=0;
+        for(var stack:inventory.items)if(CatalogueContent.matches(key,stack))sum+=stack.getCount();
+        return sum;
+    }
+    private boolean contains(double mx,double my,int x,int y,int w,int h){
+        return mx>=leftPos+x&&mx<leftPos+x+w&&my>=topPos+y&&my<topPos+y+h;
+    }
+    private void label(GuiGraphics g,Component value,int x,int y,int max,int color){
+        g.drawString(font,font.plainSubstrByWidth(value.getString(),max),leftPos+x,topPos+y,color,false);
+    }
+    private void line(GuiGraphics g,String value,int x,int y,int color){
+        g.drawString(font,value,leftPos+x,topPos+y,color,false);
+    }
+    private void fill(GuiGraphics g,int x,int y,int w,int h,int color){
+        g.fill(leftPos+x,topPos+y,leftPos+x+w,topPos+y+h,color);
+    }
+    private void box(GuiGraphics g,int x,int y,int w,int h,int edge,int bg){
+        fill(g,x-1,y-1,w+2,h+2,edge);fill(g,x,y,w,h,bg);
+    }
+    private void bar(GuiGraphics g,int x,int y,int w,int used,int max,int color){
+        fill(g,x,y,w,2,LINE);
+        fill(g,x,y,(int)(w*Math.clamp(used/(double)Math.max(1,max),0,1)),2,used>max?RED:color);
+    }
+    private void wire(GuiGraphics g,int x1,int y1,int x2,int y2,int color){
+        int steps=Math.max(1,Math.max(Math.abs(x2-x1),Math.abs(y2-y1)));
+        for(int i=0;i<=steps;i++)fill(g,x1+Math.round((x2-x1)*i/(float)steps),y1+Math.round((y2-y1)*i/(float)steps),1,1,color);
+    }
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my){
-        box(g,0,0,460,294,0xff674858,0xff101722);g.fillGradient(leftPos,topPos,leftPos+460,topPos+23,0xff2f293c,0xff211f2f);g.fill(leftPos,topPos,leftPos+3,topPos+23,StarfallUi.PLUM);
-        label(g,title,12,8,265,0xfff0dce4);label(g,Component.literal(String.format(Locale.ROOT,"%,d XH",menu.power())),328,8,120,0xff8dd4d6);
-        g.fill(leftPos+8,topPos+198,leftPos+452,topPos+199,0xff354051);
-        for(var slot:menu.slots)if(slot.isActive())StarfallUi.well(g,leftPos+slot.x,topPos+slot.y,slot.index<22?0xff765367:0);
-        if(shownKind.equals("lc_parts_fabricator")&&search!=null)StarfallUi.inputBox(g,leftPos+16,topPos+29,196,16,search.isFocused(),StarfallUi.PLUM);
-        if(shownKind.equals("lc_armor_assembler"))assembly(g);else if(shownKind.equals("lc_parts_fabricator"))fabricator(g,mx,my);else if(shownKind.equals("lc_armor_charger"))charger(g);
-        else if(shownKind.equals("lc_research_station"))label(g,ProgressionInventoryTab.text("station_hint"),20,44,420,0xffbbc4d1);
-        else if(shownKind.equals("lc_alloy_forge")){label(g,Component.translatable("lc.forge_crystal_cost"),220,65,222,0xffb8c6d5);label(g,Component.translatable("lc.forge_alloy_cost"),220,100,222,0xffb8c6d5);}
-        label(g,playerInventoryTitle,150,201,160,0xffa7b6ca);
-        if(menu.slots.get(8).isActive())label(g,Component.translatable("lc.watch_slot"),370,207,46,0xffd5adba);
-        if(menu.slots.get(9).isActive())label(g,Component.translatable("lc.output_slot"),415,207,35,0xffd5adba);
-    }
-    private void assembly(GuiGraphics g){
-        var data=menu.preview();var tiers=data.getIntArray("ChassisTiers");int mask=menu.connectedAbilities();label(g,text("drag_hint"),12,29,436,0xff899db5);
-        for(int i=0;i<Lingchuan.ABILITIES.size();i++){
-            if((mask&(1<<i))==0)continue;
-            var component=Lingchuan.MODULES.get(24+i);int part=component.slot(),x=BlackDogWorkstations.optionX(i),y=BlackDogWorkstations.optionY(i);boolean installed=(mask&(1<<i))!=0,available=owned(component.key())>0;
-            wire(g,x+8,y+8,BlackDogWorkstations.PART_X[part]+8,BlackDogWorkstations.PART_Y[part]+8,installed?0xff64bdb2:0xff354252);
-            box(g,x-2,y-2,20,20,installed?0xff67cdbb:available?0xffaa7d91:0xff3a4658,0xff1c2736);g.renderItem(CatalogueContent.stack(component.key(),1),leftPos+x,topPos+y);
-            if(installed)g.fill(leftPos+x+12,topPos+y+13,leftPos+x+17,topPos+y+17,0xff8ce8bd);else if(!available)g.fill(leftPos+x,topPos+y,leftPos+x+16,topPos+y+16,0x88202a39);
+        box(g,0,0,460,294,LINE,INK);
+        fill(g,0,0,460,24,PANEL);fill(g,0,0,3,24,GOLD);
+        label(g,title,12,8,260,WHITE);
+        var charge=power(menu.power());
+        line(g,charge,447-font.width(charge),8,CYAN);
+        bar(g,331,21,116,menu.power(),2000000,CYAN);
+        fill(g,8,197,444,1,LINE);
+        for(var slot:menu.slots)if(slot.isActive())box(g,slot.x,slot.y,16,16,slot.index<23?0xff53616a:LINE,PANEL);
+        if(assembly())assembly(g,mx,my);
+        else if(tuning())tuning(g,mx,my);
+        else if(shownKind.equals("lc_armor_charger"))charger(g);
+        else if(shownKind.equals("lc_research_station"))label(g,ProgressionInventoryTab.text("station_hint"),20,44,420,SUB);
+        else if(shownKind.equals("lc_alloy_forge")){
+            label(g,Component.translatable("lc.forge_crystal_cost"),220,65,222,SUB);
+            label(g,Component.translatable("lc.forge_alloy_cost"),220,100,222,SUB);
         }
+        if(!shownKind.equals("lc_research_station"))label(g,playerInventoryTitle,150,201,160,SUB);
+        if(menu.getSlot(8).isActive())label(g,Component.translatable("lc.watch_slot"),372,207,42,SUB);
+        if(menu.getSlot(9).isActive())label(g,Component.translatable("lc.output_slot"),416,207,36,SUB);
+    }
+    private ItemStack attachment(int index){
+        var item=CatalogueContent.item(Lingchuan.MODULES.get(24+index).key());
+        for(var stack:attachments)if(stack.is(item))return stack;
+        if(menu.watch().isEmpty())for(int i=10;i<22;i++)if(menu.getSlot(i).getItem().is(item))return menu.getSlot(i).getItem();
+        return ItemStack.EMPTY;
+    }
+    private void assembly(GuiGraphics g,int mx,int my){
+        var data=menu.preview();
+        var tiers=data.getIntArray("ChassisTiers");
+        var carried=Lingchuan.module(menu.getCarried());
+        int focus=-1;
         for(int i=0;i<8;i++){
-            int x=BlackDogWorkstations.PART_X[i],y=BlackDogWorkstations.PART_Y[i],bx=x<200?x-4:x-42;var carried=Lingchuan.module(menu.getCarried());boolean target=dragging>=0&&Lingchuan.MODULES.get(24+dragging).slot()==i||carried!=null&&!carried.ability().isEmpty()&&carried.slot()==i;
-            box(g,bx,y-4,62,28,target?0xffe7b36f:0xff4b5268,0xff1c2432);
-            if(menu.slots.get(i).getItem().isEmpty()&&tiers[i]>0)g.renderItem(CatalogueContent.stack(Lingchuan.baseKey(i,tiers[i]),1),leftPos+x,topPos+y);
-            int nameX=x<200?x+20:bx+3;label(g,Component.translatable("lc.short_part."+Lingchuan.PARTS.get(i)),nameX,y,36,0xffc8d3e3);
-            int load=i==2?data.getInt("Load"):BlackDogWorkstations.interfaceLoad(data,i),max=tiers[i]>0?(i==2?BlackDogArmor.budget(tiers[i]):Lingchuan.interfaces(tiers[i])):0;bar(g,bx+3,y+18,56,load,max,0xff69c4ba);
-            if(tiers[i]>0)label(g,Component.literal("I".repeat(tiers[i])),nameX,y+9,32,0xffdfb17e);
+            int y=BlackDogWorkstations.PART_Y[i];
+            if(contains(mx,my,BlackDogWorkstations.PART_X[i]<200?10:288,y-7,162,32))focus=i;
         }
-        BlackDogStationRenderer.preview(g,model,data,leftPos+230,topPos+163,52,modelYaw);
-        int load=data.getInt("Load"),budget=tiers[2]>0?BlackDogArmor.budget(tiers[2]):0;label(g,text("load",load,budget),172,176,120,0xffcbd5e2);bar(g,170,188,120,load,budget,0xffd28da8);
-        label(g,text("staging"),12,207,125,0xff9eafc7);label(g,text("rotation_hint"),12,280,126,0xff7e90aa);
+        if(carried!=null)focus=carried.slot();
+        for(int i=0;i<8;i++){
+            int x=BlackDogWorkstations.PART_X[i],y=BlackDogWorkstations.PART_Y[i];
+            boolean left=x<200;
+            int tier=tiers[i],edge=focus==i?GOLD:tier>0?CYAN:LINE;
+            int pin=switch(i){case 0,1->216;case 2,3,4->242;default->left?205:255;};
+            wire(g,left?166:294,y+8,pin,PINS[i],edge);
+            fill(g,pin-1,PINS[i]-1,3,3,edge);
+            int bx=left?11:289;
+            fill(g,bx,y-7,160,31,focus==i?0xff29353b:PANEL);
+            fill(g,left?bx:bx+158,y-7,2,31,edge);
+            box(g,x-1,y-1,18,18,edge,INK);
+            if(menu.getSlot(i).getItem().isEmpty()&&!mounted.get(i).isEmpty())g.renderItem(mounted.get(i),leftPos+x,topPos+y);
+            int nx=left?40:371;
+            label(g,Component.translatable("lc.part."+Lingchuan.PARTS.get(i)),nx,y-2,51,WHITE);
+            int used=i==2?data.getInt("Load"):BlackDogWorkstations.interfaceLoad(data,i);
+            int cap=tier==0?0:i==2?BlackDogArmor.budget(tier):Lingchuan.interfaces(tier);
+            line(g,tier==0?"-":TIERS[tier]+"  "+used+"/"+cap,nx,y+9,used>cap?RED:tier>0?CYAN:SUB);
+            bar(g,nx,y+19,45,used,cap,CYAN);
+        }
+        for(int i=0;i<Lingchuan.ABILITIES.size();i++){
+            var part=Lingchuan.MODULES.get(24+i);
+            int x=BlackDogWorkstations.optionX(i),y=BlackDogWorkstations.optionY(i);
+            var stack=attachment(i);
+            boolean active=!stack.isEmpty(),hot=contains(mx,my,x-2,y-2,20,20);
+            boolean match=carried!=null&&carried.equals(part);
+            box(g,x-1,y-1,18,18,hot||match?GOLD:active?CYAN:LINE,INK);
+            g.renderItem(active?stack:CatalogueContent.stack(part.key(),1),leftPos+x,topPos+y);
+            if(!active&&!hot&&!match){
+                g.pose().pushPose();g.pose().translate(0,0,200);
+                fill(g,x,y,16,16,count(part.key())>0?0x7810151a:0xc010151a);
+                g.pose().popPose();
+            }
+        }
+        int load=data.getInt("Load"),budget=BlackDogArmor.budget(tiers[2]);
+        BlackDogStationRenderer.assemblyPreview(g,model,data,leftPos+230,topPos+169,65,modelYaw);
+        label(g,text("load",load,budget),181,178,106,load>budget?RED:WHITE);
+        bar(g,181,190,98,load,budget,GOLD);
+        label(g,text("staging"),12,205,131,SUB);
+        label(g,text("rotation_hint"),12,276,126,SUB);
+        line(g,"10k XH",340,278,SUB);line(g,"5k XH",404,278,SUB);
     }
-    private int owned(String key){int count=0;for(int i=10;i<22;i++)if(menu.slots.get(i).getItem().is(CatalogueContent.item(key)))count+=menu.slots.get(i).getItem().getCount();return count+countInventory(key);}
+    private void tuning(GuiGraphics g,int mx,int my){
+        var stack=input();
+        var part=Lingchuan.module(stack);
+        var tracks=BlackDogTuning.tracks(part);
+        fill(g,164,34,1,151,LINE);
+        label(g,text("workpiece"),14,35,137,GOLD);
+        for(int s:new int[]{-1,1})for(int t:new int[]{-1,1}){
+            fill(g,85+s*27-(s==1?9:0),87+t*27,10,1,GOLD);
+            fill(g,85+s*27,87+t*27-(t==1?9:0),1,10,GOLD);
+        }
+        box(g,72,74,26,26,stack.isEmpty()?LINE:GOLD,INK);
+        if(stack.isEmpty())line(g,"+",82,83,SUB);
+        label(g,stack.isEmpty()?text("empty"):stack.getHoverName(),14,129,144,WHITE);
+        if(part!=null){
+            label(g,Component.translatable("lc.part."+Lingchuan.PARTS.get(part.slot())),14,146,83,SUB);
+            line(g,TIERS[part.tier()],119,146,CYAN);
+        }
+        label(g,text("attributes"),179,35,134,GOLD);
+        label(g,text("materials"),12,204,124,GOLD);
+        if(tracks.isEmpty()){
+            label(g,text("accepts"),180,78,259,SUB);
+            for(int i=0;i<8;i++)g.renderItem(CatalogueContent.stack(Lingchuan.baseKey(i,1),1),leftPos+182+i*29,topPos+106);
+            return;
+        }
+        for(int i=0;i<tracks.size();i++){
+            var stat=tracks.get(i);
+            int rank=BlackDogTuning.rank(stack,stat),y=53+i*54;
+            boolean hot=contains(mx,my,179,y,267,45);
+            box(g,179,y,267,45,selected==i?GOLD:hot?CYAN:LINE,hot?0xff253238:PANEL);
+            line(g,stat.label,189,y+7,selected==i?GOLD:WHITE);
+            for(int n=0;n<BlackDogTuning.MAX;n++)fill(g,348+17*n,y+9,14,4,n<rank?CYAN:n==rank&&selected==i?GOLD:LINE);
+            line(g,stat.bonus(rank),189,y+26,SUB);
+            line(g,">",302,y+26,LINE);
+            line(g,rank==BlackDogTuning.MAX?text("max").getString():stat.bonus(rank+1),324,y+26,CYAN);
+        }
+        int rank=BlackDogTuning.rank(stack,tracks.get(selected));
+        if(rank==BlackDogTuning.MAX){label(g,text("max"),180,172,254,CYAN);return;}
+        var cost=BlackDogTuning.cost(part,rank+1);
+        line(g,tracks.get(selected).label+"   "+rank+" > "+(rank+1),180,172,WHITE);
+        line(g,power(cost.power()),445-font.width(power(cost.power())),172,menu.power()>=cost.power()?CYAN:RED);
+        int row=0;
+        for(String key:List.of("laminar_alloy","laminar_crystal","board")){
+            int y=218+22*row++;
+            var material=CatalogueContent.stack(key,1);
+            int have=count(key),need=cost.materials().get(key);
+            g.renderItem(material,leftPos+12,topPos+y);
+            label(g,material.getHoverName(),34,y+4,62,SUB);
+            line(g,Math.min(999,have)+"/"+need,98,y+4,have>=need?CYAN:RED);
+        }
+        if(!menu.getSlot(9).hasItem()){
+            label(g,text("after"),329,211,112,SUB);
+            String balance=power(Math.max(0,menu.power()-cost.power()));
+            line(g,balance,329,228,menu.power()>=cost.power()?WHITE:RED);
+        }
+    }
     private void charger(GuiGraphics g){
-        var data=menu.preview();BlackDogStationRenderer.preview(g,model,data,leftPos+155,topPos+176,68,modelYaw);
-        int tier=data.getInt("CoreTier"),max=BlackDogArmor.capacity(menu.watch()),charge=data.getInt("Energy");label(g,text(menu.watch().isEmpty()?"insert_watch":"charging"),262,53,182,0xffd9beca);
-        label(g,Component.literal(String.format(Locale.ROOT,"%,d / %,d XH",charge,max)),262,85,182,0xff88d5d9);bar(g,262,104,175,charge,max,0xff83d4ce);
-        label(g,Component.translatable("lc.charger_rate"),262,124,180,0xff9babbd);label(g,text("rotation_hint"),262,151,180,0xff8295ae);
+        var data=menu.preview();
+        BlackDogStationRenderer.preview(g,model,data,leftPos+155,topPos+176,68,modelYaw);
+        int max=BlackDogArmor.capacity(menu.watch()),charge=data.getInt("Energy");
+        label(g,text(menu.watch().isEmpty()?"insert_watch":"charging"),262,53,182,WHITE);
+        label(g,Component.literal(String.format(Locale.ROOT,"%,d / %,d XH",charge,max)),262,85,182,CYAN);
+        bar(g,262,104,175,charge,max,CYAN);
+        label(g,Component.translatable("lc.charger_rate"),262,124,180,SUB);
+        label(g,text("rotation_hint"),262,151,180,SUB);
     }
-    private void fabricator(GuiGraphics g,int mx,int my){
-        var products=products();listOffset=Math.clamp(listOffset,0,Math.max(0,products.size()-5));
-        for(int row=0;row<5&&row+listOffset<products.size();row++){
-            int index=products.get(row+listOffset),y=73+row*24;boolean known=menu.researched(index==Lingchuan.MODULES.size()?12:Lingchuan.MODULES.get(index).research());box(g,16,y,196,21,selected==index?0xffce8aa4:0xff303f52,contains(mx,my,16,y,196,21)?0xff29364a:0xff182331);g.renderItem(product(index),leftPos+20,topPos+y+2);label(g,name(index),42,y+6,154,known?0xffdce2ec:0xff718298);
-        }
-        if(selected<0){label(g,text("select_product"),246,82,196,0xff9eadc3);return;}
-        var stack=product(selected);g.pose().pushPose();g.pose().translate(leftPos+247,topPos+36,0);g.pose().scale(2,2,1);g.renderItem(stack,0,0);g.pose().popPose();label(g,name(selected),286,47,158,0xffead3df);
-        int alloy=selected==Lingchuan.MODULES.size()?2:Lingchuan.MODULES.get(selected).alloy(),crystals=selected==Lingchuan.MODULES.size()?0:Lingchuan.MODULES.get(selected).tier(),boards=selected==Lingchuan.MODULES.size()?2:crystals,power=selected==Lingchuan.MODULES.size()?10000:Lingchuan.MODULES.get(selected).power();
-        int y=83;for(var input:List.of(new Object[]{"laminar_alloy",alloy},new Object[]{"laminar_crystal",crystals},new Object[]{"board",boards},new Object[]{"minecraft:redstone",selected==Lingchuan.MODULES.size()?4:0})){
-            String key=(String)input[0];int needed=(Integer)input[1];if(needed==0)continue;g.renderItem(CatalogueContent.stack(key,1),leftPos+246,topPos+y-3);int have=countInventory(key);label(g,Component.literal(have+" / "+needed).append(" ").append(CatalogueContent.stack(key,1).getHoverName()),268,y,175,have>=needed?0xff9ad5be:0xffdd9c96);y+=20;
-        }
-        label(g,Component.literal(String.format(Locale.ROOT,"%,d XH",power)),362,171,84,menu.power()>=power?0xff87ccce:0xffdb968c);
-    }
-    private int countInventory(String key){if(minecraft.player==null)return 0;int n=0;for(int i=0;i<36;i++)if(CatalogueContent.matches(key,minecraft.player.getInventory().getItem(i)))n+=minecraft.player.getInventory().getItem(i).getCount();return n;}
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){}
     @Override public void render(GuiGraphics g,int mx,int my,float partial){
-        mx=(int)(mx/uiScale);my=(int)(my/uiScale);g.pose().pushPose();g.pose().scale(uiScale,uiScale,1);
+        mx=(int)(mx/uiScale);my=(int)(my/uiScale);
+        g.pose().pushPose();g.pose().scale(uiScale,uiScale,1);
         super.render(g,mx,my,partial);renderTooltip(g,mx,my);
-        if(shownKind.equals("lc_armor_assembler"))for(int i=0;i<Lingchuan.ABILITIES.size();i++)if((menu.connectedAbilities()&(1<<i))!=0&&contains(mx,my,BlackDogWorkstations.optionX(i)-2,BlackDogWorkstations.optionY(i)-2,20,20)){
-            var m=Lingchuan.MODULES.get(24+i);var lines=new ArrayList<Component>();lines.add(m.name());lines.add(Component.translatable("lc.module_spec",Component.translatable("lc.part."+Lingchuan.PARTS.get(m.slot())),m.tier(),m.load()));lines.add(text("component_hint",owned(m.key())));g.renderComponentTooltip(font,lines,mx,my);
+        if(assembly()&&menu.getCarried().isEmpty()){
+            for(int i=0;i<8;i++)if(!menu.getSlot(i).hasItem()&&!mounted.get(i).isEmpty()
+                    &&contains(mx,my,BlackDogWorkstations.PART_X[i],BlackDogWorkstations.PART_Y[i],16,16))
+                g.renderTooltip(font,mounted.get(i),mx,my);
+            for(int i=0;i<Lingchuan.ABILITIES.size();i++)if(contains(mx,my,BlackDogWorkstations.optionX(i)-2,BlackDogWorkstations.optionY(i)-2,20,20)){
+                var item=attachment(i);
+                if(!item.isEmpty())g.renderTooltip(font,item,mx,my);
+                else{
+                    var m=Lingchuan.MODULES.get(24+i);
+                    g.renderComponentTooltip(font,List.of(m.name(),Component.translatable("lc.module_spec",Component.translatable("lc.part."+Lingchuan.PARTS.get(m.slot())),m.tier(),m.load()),text("component_hint",count(m.key()))),mx,my);
+                }
+            }
         }
-        if(dragging>=0){int part=Lingchuan.MODULES.get(24+dragging).slot();wire(g,BlackDogWorkstations.PART_X[part]+8,BlackDogWorkstations.PART_Y[part]+8,mx-leftPos,my-topPos,0xffffc789);g.pose().pushPose();g.pose().translate(0,0,400);g.renderItem(product(24+dragging),mx-8,my-8);g.pose().popPose();}
         g.pose().popPose();
     }
     @Override public boolean mouseClicked(double mx,double my,int button){
         mx/=uiScale;my/=uiScale;
-        if(shownKind.equals("lc_armor_assembler")&&button==0&&!menu.getCarried().isEmpty()){
-            var component=Lingchuan.module(menu.getCarried());if(component!=null&&!component.ability().isEmpty()){
-                int part=component.slot(),x=BlackDogWorkstations.PART_X[part],y=BlackDogWorkstations.PART_Y[part];
-                if(contains(mx,my,x<200?x-4:x-42,y-4,62,28)){send(300+Lingchuan.ABILITIES.indexOf(component.ability()));return true;}
+        if(tuning()&&button==0&&menu.getCarried().isEmpty()&&!input().isEmpty()){
+            for(int i=0;i<2;i++)if(contains(mx,my,179,53+i*54,267,45)){selected=i;refresh();return true;}
+        }
+        if(assembly()){
+            var carried=Lingchuan.module(menu.getCarried());
+            for(int i=0;i<Lingchuan.ABILITIES.size();i++){
+                if(!contains(mx,my,BlackDogWorkstations.optionX(i)-2,BlackDogWorkstations.optionY(i)-2,20,20))continue;
+                if(button==1&&menu.getCarried().isEmpty()&&!attachment(i).isEmpty())send(200+i);
+                if(button==0&&attachment(i).isEmpty()&&(menu.getCarried().isEmpty()||Lingchuan.MODULES.get(24+i).equals(carried)))send(300+i);
+                return true;
+            }
+            if(button==0&&carried!=null&&!carried.ability().isEmpty()){
+                int i=carried.slot();
+                if(contains(mx,my,BlackDogWorkstations.PART_X[i]<200?11:368,BlackDogWorkstations.PART_Y[i]-7,81,31)){
+                    send(300+Lingchuan.ABILITIES.indexOf(carried.ability()));return true;
+                }
             }
         }
-        if(shownKind.equals("lc_armor_assembler"))for(int i=0;i<Lingchuan.ABILITIES.size();i++)if((menu.connectedAbilities()&(1<<i))!=0&&contains(mx,my,BlackDogWorkstations.optionX(i)-2,BlackDogWorkstations.optionY(i)-2,20,20)){
-            if(button==1){send(200+i);return true;}if(button==0&&menu.getCarried().isEmpty()){dragging=i;return true;}
-        }
-        if(shownKind.equals("lc_parts_fabricator")&&button==0){var products=products();for(int row=0;row<5&&row+listOffset<products.size();row++)if(contains(mx,my,16,73+row*24,196,21)){selected=products.get(row+listOffset);return true;}}
-        if(button==0&&(shownKind.equals("lc_armor_assembler")&&contains(mx,my,188,46,94,120)||shownKind.equals("lc_armor_charger")&&contains(mx,my,65,35,170,155))){rotating=true;return true;}
+        if(button==0&&menu.getCarried().isEmpty()&&(assembly()&&contains(mx,my,177,30,106,143)
+                ||shownKind.equals("lc_armor_charger")&&contains(mx,my,65,35,170,155))){rotating=true;return true;}
         return super.mouseClicked(mx,my,button);
     }
-    @Override public boolean mouseDragged(double mx,double my,int button,double dx,double dy){if(rotating){modelYaw+=(float)(dx/uiScale)*1.5f;return true;}if(dragging>=0)return true;return super.mouseDragged(mx/uiScale,my/uiScale,button,dx/uiScale,dy/uiScale);}
+    @Override public boolean mouseDragged(double mx,double my,int button,double dx,double dy){
+        if(rotating){modelYaw+=(float)(dx/uiScale)*1.5f;return true;}
+        return super.mouseDragged(mx/uiScale,my/uiScale,button,dx/uiScale,dy/uiScale);
+    }
     @Override public boolean mouseReleased(double mx,double my,int button){
-        mx/=uiScale;my/=uiScale;
-        if(dragging>=0){int part=Lingchuan.MODULES.get(24+dragging).slot(),x=BlackDogWorkstations.PART_X[part],y=BlackDogWorkstations.PART_Y[part];if(contains(mx,my,x<200?x-4:x-42,y-4,62,28))send(300+dragging);dragging=-1;return true;}
-        if(rotating){rotating=false;return true;}return super.mouseReleased(mx,my,button);
+        if(rotating){rotating=false;return true;}
+        return super.mouseReleased(mx/uiScale,my/uiScale,button);
     }
-    @Override public boolean keyPressed(int key,int scan,int mods){
-        if(search!=null&&search.isFocused()&&key!=256&&key!=258){search.keyPressed(key,scan,mods);return true;}
-        return super.keyPressed(key,scan,mods);
+    void reviewConnect(int ability){
+        int part=Lingchuan.MODULES.get(24+ability).slot();
+        for(var slot:menu.slots)if(slot.index>=23&&slot.getItem().is(CatalogueContent.item(Lingchuan.MODULES.get(24+ability).key()))){
+            minecraft.gameMode.handleInventoryMouseClick(menu.containerId,slot.index,0,net.minecraft.world.inventory.ClickType.PICKUP,minecraft.player);break;
+        }
+        mouseClicked((leftPos+BlackDogWorkstations.PART_X[part]+8)*uiScale,(topPos+BlackDogWorkstations.PART_Y[part]+8)*uiScale,0);
     }
-    @Override public boolean mouseScrolled(double mx,double my,double horizontal,double vertical){mx/=uiScale;my/=uiScale;if(shownKind.equals("lc_parts_fabricator")&&contains(mx,my,12,70,212,123)){listOffset=Math.clamp(listOffset-(int)Math.signum(vertical),0,Math.max(0,products().size()-5));return true;}return super.mouseScrolled(mx,my,horizontal,vertical);}
-    void reviewConnect(int ability){int part=Lingchuan.MODULES.get(24+ability).slot();for(var slot:menu.slots)if(slot.index>=22&&slot.getItem().is(CatalogueContent.item(Lingchuan.MODULES.get(24+ability).key()))){minecraft.gameMode.handleInventoryMouseClick(menu.containerId,slot.index,0,net.minecraft.world.inventory.ClickType.PICKUP,minecraft.player);break;}mouseClicked((leftPos+BlackDogWorkstations.PART_X[part]+8)*uiScale,(topPos+BlackDogWorkstations.PART_Y[part]+8)*uiScale,0);}
     void reviewDetach(int ability){mouseClicked((leftPos+BlackDogWorkstations.optionX(ability)+8)*uiScale,(topPos+BlackDogWorkstations.optionY(ability)+8)*uiScale,1);}
-    void reviewProduct(){category=2;selected=24;}
+    void reviewEnhance(){enhance.onPress();}
 }

@@ -106,23 +106,87 @@ public final class LingchuanGameTests {
         h.assertTrue(!Lingchuan.forge(p,be,1)&&p.getInventory().getItem(3).getCount()==1,"Full output rejects before consumption");h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=100)
-    public static void moduleManufactureChecksKnowledgeAndOutput(GameTestHelper h){
-        var p=player(h);var be=station(h,"lc_parts_fabricator");input(p,0,"laminar_alloy",4);input(p,2,"laminar_crystal",2);input(p,3,"board",2);
-        h.assertTrue(!Lingchuan.manufacture(p,be,0)&&p.getInventory().getItem(0).getCount()==4,"An untrained operator cannot manufacture modules");
-        p.getPersistentData().putInt("LingchuanResearch",3);
-        h.assertTrue(Lingchuan.manufacture(p,be,0)&&be.getItem(9).is(CatalogueContent.item("blackdog_head_basic")),"Basic head fabrication succeeds");
-        h.assertTrue(!Lingchuan.manufacture(p,be,1)&&p.getInventory().getItem(0).getCount()==2,"Occupied output preserves subsequent materials");h.succeed();
+    public static void craftingTableBuildsEveryPartAndPreservesTuning(GameTestHelper h){
+        var level=h.getLevel();
+        var recipes=level.getRecipeManager();
+        var products=new ArrayList<>(Lingchuan.MODULES.stream().map(Lingchuan.Module::key).toList());
+        products.add("blackdog_fire_control");
+        for(String key:products){
+            var recipe=recipes.byKey(StarfallBlueprint.id(key)).orElseThrow().value();
+            h.assertTrue(recipe instanceof net.minecraft.world.item.crafting.ShapedRecipe,"Workbench recipe "+key);
+            var grid=new ArrayList<ItemStack>();
+            for(var ingredient:recipe.getIngredients())grid.add(ingredient.isEmpty()?ItemStack.EMPTY:ingredient.getItems()[0].copy());
+            var part=Lingchuan.module(CatalogueContent.stack(key,1));
+            boolean upgrade=part!=null&&part.ability().isEmpty()&&part.tier()>1;
+            if(upgrade){
+                var expected=CatalogueContent.item(Lingchuan.baseKey(part.slot(),part.tier()-1));
+                h.assertTrue(grid.get(4).is(expected),"Previous tier of same part in center: "+key);
+                grid.set(4,BlackDogTuning.upgraded(grid.get(4),BlackDogTuning.tracks(part).getFirst()));
+            }
+            var input=net.minecraft.world.item.crafting.CraftingInput.of(3,3,grid);
+            var match=recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,input,level).orElseThrow();
+            var output=match.value().assemble(input,level.registryAccess());
+            h.assertTrue(output.is(CatalogueContent.item(key))&&output.getCount()==1,"Unambiguous real crafting output: "+key);
+            if(upgrade){
+                h.assertTrue(BlackDogTuning.rank(output,BlackDogTuning.tracks(part).getFirst())==1,"Level carries over: "+key);
+                grid.set(4,ItemStack.EMPTY);
+                h.assertFalse(match.value().matches(net.minecraft.world.item.crafting.CraftingInput.of(3,3,grid),level),"Cannot skip the previous tier");
+            }
+        }
+        h.assertTrue(recipes.byKey(StarfallBlueprint.id("blackdog_core_siege")).isEmpty(),"Siege IV remains a boss trophy");
+        h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=100)
-    public static void swarmModuleCanBeManufacturedConnectedAndRemoved(GameTestHelper h){
-        var p=player(h);var fabricator=station(h,"lc_parts_fabricator");input(p,0,"laminar_alloy",8);input(p,2,"laminar_crystal",3);input(p,3,"board",3);
-        int ability=Lingchuan.ABILITIES.indexOf("swarm"),product=24+ability;
-        h.assertTrue(!Lingchuan.manufacture(p,fabricator,product),"Swarm manufacture requires its research");p.getPersistentData().putInt("LingchuanResearch",65535);
-        h.assertTrue(Lingchuan.manufacture(p,fabricator,product)&&fabricator.getPower()==1_970_000,"Swarm manufacture pays its tier-three recipe");
-        p.getInventory().setItem(4,fabricator.removeItem(9,1));var assembler=station(h,"lc_armor_assembler");var watch=BlackDogArmor.build(parts(3));assembler.setItem(8,watch);
+    public static void enhancementConsumesExactlyOneRankAndRejectsStalePrices(GameTestHelper h){
+        var p=player(h);var be=station(h,"lc_parts_fabricator");input(p,0,"laminar_alloy",4);input(p,2,"laminar_crystal",2);input(p,3,"board",2);
+        p.setPos(be.getBlockPos().getCenter());
+        var menu=new LingchuanMenu(1,p.getInventory(),be);
+        var core=parts(1).get(2);
+        be.setItem(BlackDogTuning.SLOT,core);
+        int action=BlackDogTuning.action(Lingchuan.module(core),0,0);
+        h.assertFalse(menu.clickMenuButton(p,100)||menu.clickMenuButton(p,180),"Old fabricator packets are retired");
+        be.setPower(100);
+        h.assertFalse(menu.clickMenuButton(p,action),"Insufficient energy");
+        be.setPower(10000);
+        input(p,3,"board",0);
+        h.assertFalse(menu.clickMenuButton(p,action),"Insufficient materials");
+        h.assertTrue(be.getPower()==10000 && p.getInventory().getItem(0).getCount()==4,"Failed attempts consume nothing");
+        input(p,3,"board",2);
+        h.assertTrue(menu.clickMenuButton(p,action) && !menu.clickMenuButton(p,action),"One atomic upgrade and no stale repeat");
+        h.assertTrue(be.getPower()==5000 && p.getInventory().getItem(0).getCount()==3,"One tier-one price");
+        var parts=parts(1);parts.set(2,be.getItem(BlackDogTuning.SLOT));
+        h.assertTrue(BlackDogArmor.capacity(BlackDogArmor.build(parts))==110000,"Tuned core adds real storage");
+        h.succeed();
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void tuningRoutesApplyOnlyWhileInstalled(GameTestHelper h){
+        var p=player(h);
+        var optics=BlackDogTuning.upgraded(CatalogueContent.stack("blackdog_component_night",1),BlackDogTuning.Stat.OPTICS);
+        var diving=BlackDogTuning.upgraded(CatalogueContent.stack("blackdog_component_breathing",1),BlackDogTuning.Stat.DIVING);
+        var watch=BlackDogArmor.build(parts(1),List.of(optics,diving));
+        BlackDogArmor.setCharge(watch,100000);
+        p.getInventory().setItem(1,watch);
+        var reach=net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE;
+        var speed=net.minecraft.world.entity.ai.attributes.Attributes.SUBMERGED_MINING_SPEED;
+        double baseReach=p.getAttributeValue(reach),baseSpeed=p.getAttributeValue(speed);
+        h.assertTrue(BlackDogArmor.toggle(p,watch),"Deploy tuned watch");
+        BlackDogArmor.tickPlayer(p);
+        h.assertTrue(Math.abs(p.getAttributeValue(reach)-baseReach-.2)<.0001&&Math.abs(p.getAttributeValue(speed)-baseSpeed-.16)<.0001,"Distinct functional upgrades");
+        BlackDogArmor.recall(p,watch);
+        h.assertTrue(p.getAttributeValue(reach)==baseReach&&p.getAttributeValue(speed)==baseSpeed,"No leftover attributes");
+        h.succeed();
+    }
+    @GameTest(template="empty",timeoutTicks=100)
+    public static void swarmTuningSurvivesConnectionAndRemoval(GameTestHelper h){
+        var p=player(h);
+        int ability=Lingchuan.ABILITIES.indexOf("swarm");
+        var tuned=BlackDogTuning.upgraded(CatalogueContent.stack("blackdog_component_swarm",1),BlackDogTuning.Stat.SWARM);
+        p.getInventory().setItem(4,tuned.copy());var assembler=station(h,"lc_armor_assembler");var watch=BlackDogArmor.build(parts(3));assembler.setItem(8,watch);
         h.assertTrue(BlackDogWorkstations.connect(p,assembler,ability)&&BlackDogArmor.has(watch,"swarm"),"New ability index can be installed into a tier-three shoulder");
         h.assertTrue(BlackDogWorkstations.interfaceLoad(BlackDogWorkstations.preview(assembler),7)==3,"Swarm contributes to displayed shoulder load");
-        h.assertTrue(BlackDogWorkstations.disconnect(p,assembler,ability)&&!BlackDogArmor.has(watch,"swarm")&&assembler.getItem(10).is(CatalogueContent.item("blackdog_component_swarm")),"Swarm detaches and returns its real component to staging");h.succeed();
+        h.assertTrue(BlackDogTuning.bonus(CatalogueEquipment.getData(watch),BlackDogTuning.Stat.SWARM)==2,"Two extra missiles while connected");
+        h.assertTrue(BlackDogWorkstations.disconnect(p,assembler,ability)&&!BlackDogArmor.has(watch,"swarm")&&ItemStack.matches(assembler.getItem(10),tuned),"Swarm detaches with its tuning intact");
+        h.assertTrue(BlackDogTuning.bonus(CatalogueEquipment.getData(watch),BlackDogTuning.Stat.SWARM)==0,"No residual bonus");h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=100)
     public static void eightBayAssemblyPersistsOwnedModules(GameTestHelper h){

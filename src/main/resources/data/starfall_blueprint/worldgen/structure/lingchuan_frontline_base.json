@@ -1,0 +1,6 @@
+{
+  "type": "starfall_blueprint:lingchuan_frontline_base",
+  "biomes": ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:savanna", "minecraft:desert"],
+  "step": "surface_structures",
+  "spawn_overrides": {}
+}

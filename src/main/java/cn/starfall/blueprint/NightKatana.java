@@ -36,7 +36,7 @@ public final class NightKatana extends Item {
     public enum Move {
         SHEATHE("收刀"), DRAW("居合"), FIRST("逆袈裟"), SECOND("横断"), THIRD("落月"),
         DASH("瞬步居合"), FROST("霜封"), BLAZE("烬轮"), BREAK("断岳"), WIND("长风"),
-        CHARGE("蓄势居合"), THUNDER("引雷"), WARD("铁壁"), WAVE("弦月剑气"), DRAIN("回生");
+        CHARGE("蓄势居合"), THUNDER("引雷"), WARD("铁壁"), WAVE("弦月剑气"), DRAIN("回生"), FLURRY("凋火瞬斩");
         public final String title;
         Move(String title) { this.title=title; }
     }
@@ -47,7 +47,8 @@ public final class NightKatana extends Item {
         STORM(4,"storm_tsuba","鸣雷镡"),
         IRON(4,"iron_tsuba","玄铁镡"),
         MOON(5,"moon_knot","弦月绪"),
-        LIFE(5,"life_knot","回生绪");
+        LIFE(5,"life_knot","回生绪"),
+        WITHER(5,"wither_knot","凋火绪");
 
         public final int slot;
         public final String id, label;
@@ -110,7 +111,7 @@ public final class NightKatana extends Item {
         Move element() { return fire ? Move.BLAZE : Move.FROST; }
         Move finisher() { return reach ? Move.WIND : Move.BREAK; }
         Move guardMove() { return guard==Fitting.STORM ? Move.THUNDER : Move.WARD; }
-        Move knotMove() { return knot==Fitting.MOON ? Move.WAVE : Move.DRAIN; }
+        Move knotMove() { return knot==Fitting.WITHER ? Move.FLURRY : knot==Fitting.MOON ? Move.WAVE : Move.DRAIN; }
         public List<Technique> techniques() {
             var lines=new ArrayList<>(List.of(
                     new Technique("右 / 左","收刀 / 居合","收刀后左键拔刀"),
@@ -120,7 +121,7 @@ public final class NightKatana extends Item {
                     new Technique("左左右",finisher().title,reach ? "远距刀风收刀" : "重劈击退收刀")));
             if (saya==Fitting.FOCUS) lines.add(new Technique("长按右","蓄势居合","0.6 秒后松开，1.5 秒满蓄"));
             if (guard!=Fitting.NONE) lines.add(new Technique("右左右",guardMove().title,guard==Fitting.STORM ? "落雷轰击瞄准点" : "震退并获得抗性"));
-            if (knot!=Fitting.NONE) lines.add(new Technique("右右右",knotMove().title,knot==Fitting.MOON ? "16 格贯穿" : "命中敌人回复生命"));
+            if (knot!=Fitting.NONE) lines.add(new Technique("右右右",knotMove().title,knot==Fitting.WITHER ? "18 格瞬移，五连斩点燃并凋零" : knot==Fitting.MOON ? "16 格贯穿" : "命中敌人回复生命"));
             return lines;
         }
         public List<String> chart() { return techniques().stream().map(Technique::description).toList(); }
@@ -146,6 +147,8 @@ public final class NightKatana extends Item {
                 })));
     }
     static final class Chain {
+        private KatanaSkills.Flurry flurry;
+        private long nextFlurry;
         private String keys="";
         private int stage;
         private long last=-100, ready;
@@ -192,6 +195,7 @@ public final class NightKatana extends Item {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         Chain chain=CHAINS.get(p);
         if (chain==null) return;
+        if (chain.flurry!=null && (!armed(p) || p.getMainHandItem()!=chain.weapon || chain.flurry.tick(p))) chain.flurry=null;
         if (chain.wave!=null && chain.wave.tick(p)) chain.wave=null;
         if (chain.charging<0) return;
         long age=p.level().getGameTime()-chain.charging;
@@ -213,13 +217,29 @@ public final class NightKatana extends Item {
         var stack=p.getMainHandItem();
         if (!armed(p)) return;
         long now=p.level().getGameTime();
-        Move move=CHAINS.computeIfAbsent(p,k -> new Chain()).next(stack,right,now);
+        var chain=CHAINS.computeIfAbsent(p,k -> new Chain());
+        if (chain.flurry!=null) return;
+        Move move=chain.next(stack,right,now);
         if (move==null) return;
         perform(p,move,0);
     }
     private static void perform(ServerPlayer p,Move move,int charge) {
         var stack=p.getMainHandItem();
         Build build=Build.read(stack);
+        if (move==Move.FLURRY) {
+            var chain=CHAINS.get(p);
+            long now=p.level().getGameTime();
+            if (now<chain.nextFlurry) {
+                p.displayClientMessage(Component.literal("凋火瞬斩 · 冷却 "+((chain.nextFlurry-now+19)/20)+"s"),true);
+                return;
+            }
+            chain.flurry=KatanaSkills.Flurry.begin(p,KatanaSkills.aimed(p));
+            if (chain.flurry==null) {
+                p.displayClientMessage(Component.literal("凋火瞬斩 · 无有效目标或落点"),true);
+                return;
+            }
+            chain.nextFlurry=now+120;
+        }
         boolean sheathed=move==Move.SHEATHE || move==Move.BREAK || move==Move.WIND;
         var data=CatalogueEquipment.getData(stack);
         data.putBoolean("Drawn",!sheathed);
@@ -236,11 +256,11 @@ public final class NightKatana extends Item {
         p.displayClientMessage(Component.literal("夜巡 / "+move.title+(sheathed ? "  [鞘]" : "  [刃]")),true);
         p.level().playSound(null,p.blockPosition(),sheathed ? net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_IRON.value()
                 : net.minecraft.sounds.SoundEvents.TRIDENT_THROW.value(),p.getSoundSource(),0.65F,1.1F+move.ordinal()*0.06F);
-        if (move!=Move.SHEATHE && move!=Move.THUNDER && move!=Move.WAVE) strike(p,build,move,charge);
+        if (move!=Move.SHEATHE && move!=Move.THUNDER && move!=Move.WAVE && move!=Move.FLURRY) strike(p,build,move,charge);
     }
 
-    private static void strike(ServerPlayer p,Build build,Move move,int charge) {
-        var level=p.serverLevel();
+    static void strike(LivingEntity p,Build build,Move move,int charge) {
+        var level=p.level();
         Vec3 forward=Vec3.directionFromRotation(0,p.getYRot());
         Vec3 start=p.position();
         double dash=0;
@@ -285,7 +305,8 @@ public final class NightKatana extends Item {
         }
         if (dash>0) {
             Vec3 end=start.add(forward.scale(dash));
-            p.connection.teleport(end.x,end.y,end.z,p.getYRot(),p.getXRot());
+            if (p instanceof ServerPlayer player) player.connection.teleport(end.x,end.y,end.z,p.getYRot(),p.getXRot());
+            else p.teleportTo(end.x,end.y,end.z);
         }
     }
 }

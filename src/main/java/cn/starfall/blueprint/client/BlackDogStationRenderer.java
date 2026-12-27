@@ -24,9 +24,23 @@ public final class BlackDogStationRenderer implements BlockEntityRenderer<Indust
     }
     @Override public AABB getRenderBoundingBox(IndustryBlockEntity be){return new AABB(be.getBlockPos()).inflate(2);}
     public static void preview(net.minecraft.client.gui.GuiGraphics g,BlackDogArmorModel model,CompoundTag data,int x,int bottom,float scale,float yaw){
+        preview(g,model,data,x,bottom,scale,yaw,false);
+    }
+    public static void assemblyPreview(net.minecraft.client.gui.GuiGraphics g,BlackDogArmorModel model,CompoundTag data,int x,int bottom,float scale,float yaw){
+        preview(g,model,data,x,bottom,scale,yaw,true);
+    }
+    private static void preview(net.minecraft.client.gui.GuiGraphics g,BlackDogArmorModel model,CompoundTag data,int x,int bottom,float scale,float yaw,boolean silhouette){
         g.flush();com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
         com.mojang.blaze3d.systems.RenderSystem.setShaderLights(new org.joml.Vector3f(.4f,-.7f,-.6f).normalize(),new org.joml.Vector3f(-.5f,-.4f,.7f).normalize());
         g.pose().pushPose();g.pose().translate(x,bottom,180);g.pose().scale(scale,scale,scale);g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(yaw));g.pose().translate(0,-1.5,0);
+        if(silhouette&&java.util.Arrays.stream(data.getIntArray("ChassisTiers")).anyMatch(t->t==0)){
+            var shell=new CompoundTag();
+            shell.putIntArray("ChassisTiers",new int[]{1,1,1,1,1,1,1,1});
+            model.workstation(shell);
+            var texture=StarfallBlueprint.id("textures/models/armor/blackdog_exosuit.png");
+            model.renderToBuffer(g.pose(),g.bufferSource().getBuffer(RenderType.entityTranslucent(texture)),15728880,OverlayTexture.NO_OVERLAY,0x9861d9db);
+            g.flush();
+        }
         model.workstation(data);model.renderToBuffer(g.pose(),g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(StarfallBlueprint.id("textures/models/armor/blackdog_exosuit.png"))),15728880,OverlayTexture.NO_OVERLAY);g.flush();g.pose().popPose();com.mojang.blaze3d.platform.Lighting.setupForFlatItems();com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
     }
 }

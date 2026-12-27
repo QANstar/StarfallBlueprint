@@ -16,7 +16,17 @@ public final class BlackDogMissileLock {
     private static final Map<Player,Lock> LOCKS=new WeakHashMap<>();
     private static final Map<Player,Salvo> SALVOS=new WeakHashMap<>();
     private static final class Lock { ItemStack watch; LivingEntity target; int ticks; Lock(ItemStack w){watch=w;} }
-    private static final class Salvo { ItemStack watch; LivingEntity target; int remaining=SALVO_SIZE,delay; Salvo(ItemStack w,LivingEntity t){watch=w;target=t;} }
+    private static final class Salvo {
+        final ItemStack watch;
+        final LivingEntity target;
+        final int size;
+        int remaining,delay;
+        Salvo(ItemStack w,LivingEntity t){
+            watch=w;target=t;
+            size=remaining=SALVO_SIZE+BlackDogTuning.bonus(CatalogueEquipment.getData(w),BlackDogTuning.Stat.SWARM);
+        }
+    }
+    static int cost(ItemStack watch){return BlackDogTuning.energy(CatalogueEquipment.getData(watch),"swarm",COST);}
     private static boolean ready(Player p,ItemStack w){
         return p.isAlive()&&!p.isSpectator()&&BlackDogArmor.active(p)==w&&BlackDogArmor.complete(p,w)&&BlackDogArmor.has(w,"swarm");
     }
@@ -67,9 +77,9 @@ public final class BlackDogMissileLock {
         var lock=LOCKS.remove(p);
         if(lock!=null)syncMarker(p);
         if(lock==null||lock.ticks<LOCK_TICKS||!ready(p,lock.watch)||!BlackDogArmor.selectedSystem(lock.watch).equals("swarm")||!aimed(p,lock.target,true))return;
-        if(SALVOS.containsKey(p)||!BlackDogArmor.spend(lock.watch,COST)){Lingchuan.fail(p,"lc.power_missing");return;}
+        if(SALVOS.containsKey(p)||!BlackDogArmor.spend(lock.watch,cost(lock.watch))){Lingchuan.fail(p,"lc.power_missing");return;}
         SALVOS.put(p,new Salvo(lock.watch,lock.target));BlackDogArmor.markCombat(p,lock.watch);
-        p.getCooldowns().addCooldown(CatalogueContent.item("blackdog_fire_control"),60);
+        p.getCooldowns().addCooldown(CatalogueContent.item("blackdog_fire_control"),BlackDogTuning.cooldown(lock.watch,60));
     }
     public static void tick(Player p){
         var salvo=SALVOS.get(p);if(salvo==null)return;
@@ -77,7 +87,7 @@ public final class BlackDogMissileLock {
         if(salvo.delay-->0)return;
         var level=(ServerLevel)p.level();var missile=BlackDogWeapons.MISSILE.get().create(level);
         if(missile!=null){
-            int index=SALVO_SIZE-salvo.remaining;Vec3 forward=p.getLookAngle(),right=forward.cross(new Vec3(0,1,0)).normalize();
+            int index=salvo.size-salvo.remaining;Vec3 forward=p.getLookAngle(),right=forward.cross(new Vec3(0,1,0)).normalize();
             if(right.lengthSqr()<.01)right=new Vec3(1,0,0);
             Vec3 direction=forward.scale(.45).add(right.scale(index%2==0?-.65:.65)).add(0,.6+(index%3)*.1,0).normalize();
             missile.setOwner(p);missile.track(salvo.target);missile.setPos(p.getEyePosition().add(right.scale(index%2==0?-.7:.7)).add(0,.35,0));missile.setDeltaMovement(direction.scale(.8));level.addFreshEntity(missile);

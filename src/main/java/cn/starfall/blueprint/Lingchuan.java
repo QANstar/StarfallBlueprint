@@ -8,8 +8,10 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.*;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
-/** Server-authoritative research, manufacture and reversible eight-bay assembly. */
+/** Server-authoritative metallurgy and reversible eight-bay assembly. */
 public final class Lingchuan {
+    static final DeferredHolder<net.minecraft.world.item.crafting.RecipeSerializer<?>,BlackDogUpgradeRecipe.Serializer> UPGRADE=
+            StarfallBlueprint.RECIPES.register("blackdog_upgrade",BlackDogUpgradeRecipe.Serializer::new);
     public static final List<String> STATIONS=List.of("lc_alloy_forge","lc_parts_fabricator","lc_armor_assembler","lc_armor_charger","lc_research_station");
     public static final List<String> PARTS=List.of("head","chest","core","legs","feet","hands","back","shoulders");
     public static final DeferredHolder<MenuType<?>,MenuType<LingchuanMenu>> MENU=StarfallBlueprint.MENUS.register("lingchuan",()->new MenuType<>(LingchuanMenu::new,net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
@@ -36,8 +38,6 @@ public final class Lingchuan {
         new Research("floating_turret",13,3,180000,8,16,3,3));
     public record Module(String key,int slot,int tier,int research,int load,String ability) {
         public Component name(){return Component.translatable("item.starfall_blueprint."+key);}
-        public int alloy(){return tier==1?2:tier==2?4:8;}
-        public int power(){return tier*10000;}
     }
     public static final List<Module> MODULES;
     public static final List<String> ABILITIES=List.of("night","breathing","sprint","jump","flight","shield","heavy","cloak","laser","missile","cannon","turret","swarm");
@@ -54,13 +54,16 @@ public final class Lingchuan {
         list.add(new Module("blackdog_component_swarm",7,3,15,3,"swarm"));
         MODULES=List.copyOf(list);
     }
-    public static String baseKey(int slot,int tier){return slot==2?switch(tier){case 2->"blackdog_core_compressed";case 3->"blackdog_core_reactor";default->"blackdog_core_basic";}:"blackdog_"+PARTS.get(slot)+switch(tier){case 2->"_reinforced";case 3->"_elite";default->"_basic";};}
+    // The siege core is recovered in combat, not a craftable tier.
+    static final Module SIEGE_CORE=new Module("blackdog_core_siege",2,4,3,1,"");
+    public static String baseKey(int slot,int tier){return slot==2?switch(tier){case 2->"blackdog_core_compressed";case 3->"blackdog_core_reactor";case 4->SIEGE_CORE.key();default->"blackdog_core_basic";}:"blackdog_"+PARTS.get(slot)+switch(tier){case 2->"_reinforced";case 3->"_elite";default->"_basic";};}
     public static int interfaces(int tier){return Math.clamp(tier,1,3)*2;}
     public static boolean legacy(String key){return LEGACY.containsKey(key);}
     public static void initialize(){}
     public static boolean isStation(String key){return STATIONS.contains(key);}
     public static boolean isContent(String key){return isStation(key)||key.startsWith("blackdog_")||key.equals("laminar_alloy")||key.equals("laminar_crystal");}
     public static Module module(ItemStack stack){
+        if(stack.is(BlackFinger.CORE.get()))return SIEGE_CORE;
         var found=MODULES.stream().filter(m->stack.is(CatalogueContent.item(m.key()))).findFirst().orElse(null);
         if(found!=null)return found;
         return LEGACY.values().stream().filter(m->stack.is(CatalogueContent.item(m.key()))).findFirst().orElse(null);
@@ -69,7 +72,9 @@ public final class Lingchuan {
     public static boolean component(ItemStack stack){var m=module(stack);return m!=null&&!m.ability().isEmpty()&&!legacy(m.key());}
     public static Item moduleItem(String key,Item.Properties properties){return new Item(properties.stacksTo(1)){
         @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){
-            MODULES.stream().filter(m->m.key().equals(key)).findFirst().ifPresent(m->{
+            if(key.equals(SIEGE_CORE.key()))ItemTooltips.wrapped(lines,Component.translatable("lc.ability.barrage"),net.minecraft.ChatFormatting.GOLD);
+            moduleTooltip(key).ifPresent(m->{
+                BlackDogTuning.tooltip(stack,m,lines);
                 lines.add(Component.translatable("lc.module_spec",Component.translatable("lc.part."+PARTS.get(m.slot())),m.tier(),m.load()).withStyle(net.minecraft.ChatFormatting.AQUA));
                 if(m.ability().isEmpty()){
                     lines.add(Component.translatable(m.slot()==2?"lc.core_budget":"lc.chassis_interfaces",m.slot()==2?BlackDogArmor.budget(m.tier()):interfaces(m.tier())).withStyle(net.minecraft.ChatFormatting.GRAY));
@@ -83,6 +88,9 @@ public final class Lingchuan {
             });
         }
     };}
+    private static Optional<Module> moduleTooltip(String key){
+        return key.equals(SIEGE_CORE.key())?Optional.of(SIEGE_CORE):MODULES.stream().filter(m->m.key().equals(key)).findFirst();
+    }
     public static int knowledge(Player player){return 65535;}
     public static boolean knows(Player player,int node){return node>=0&&node<RESEARCH.size()&&(knowledge(player)&(1<<node))!=0;}
     public static boolean prerequisites(int mask,int index){
@@ -91,6 +99,7 @@ public final class Lingchuan {
         return (n.parent()<0||(mask&(1<<n.parent()))!=0)&&(n.tier()==0||(mask&(1<<n.tier()))!=0);
     }
     public static boolean accepts(String kind,int slot,ItemStack stack){
+        if(kind.equals("lc_parts_fabricator"))return slot==BlackDogTuning.SLOT && (base(stack)||component(stack));
         if(kind.equals("lc_armor_assembler")){
             if(slot==8)return stack.getItem() instanceof BlackDogArmor.Watch&&!BlackDogArmor.deployed(stack);
             if(slot>=10&&slot<22)return component(stack);
@@ -124,16 +133,6 @@ public final class Lingchuan {
             int remaining=e.getValue();for(int i=0;i<36&&remaining>0;i++){var s=player.getInventory().getItem(i);if(CatalogueContent.matches(e.getKey(),s)){int n=Math.min(remaining,s.getCount());s.shrink(n);remaining-=n;}}
         }
         return true;
-    }
-    public static boolean manufacture(Player player,IndustryBlockEntity be,int index){
-        if(!be.kind().equals("lc_parts_fabricator")||index<0||index>=MODULES.size())return false;
-        var m=MODULES.get(index);
-        if(!knows(player,m.research()))return fail(player,"lc.research_locked");
-        return produce(player,be,m.key(),1,m.power(),Map.of("laminar_alloy",m.alloy(),"laminar_crystal",m.tier(),"board",m.tier()));
-    }
-    public static boolean makeFireControl(Player player,IndustryBlockEntity be){
-        if(!knows(player,12))return fail(player,"lc.research_locked");
-        return produce(player,be,"blackdog_fire_control",1,10000,Map.of("laminar_alloy",2,"board",2,"minecraft:redstone",4));
     }
     public static boolean forge(Player player,IndustryBlockEntity be,int recipe){
         if(!be.kind().equals("lc_alloy_forge")||!knows(player,0))return fail(player,"lc.research_locked");

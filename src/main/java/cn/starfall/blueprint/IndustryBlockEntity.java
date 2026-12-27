@@ -23,6 +23,11 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider provider){var tag=new CompoundTag();if(Lingchuan.isStation(kind()))tag.put("BlackDogDisplay",BlackDogWorkstations.preview(this));return tag;}
     @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket(){return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);}
     @Override public void handleUpdateTag(CompoundTag tag,HolderLookup.Provider provider){if(tag.contains("BlackDogDisplay"))blackDogDisplay=tag.getCompound("BlackDogDisplay");}
+    @Override public void onDataPacket(net.minecraft.network.Connection connection,net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket packet,HolderLookup.Provider provider){
+        // The gantry packet contains a display snapshot, not a complete machine save.
+        if(packet.getTag().contains("BlackDogDisplay"))handleUpdateTag(packet.getTag(),provider);
+        else super.onDataPacket(connection,packet,provider);
+    }
     public static final int CRAFTING_SAMPLE=19;
     /** Sample is an owned item, outside all 54 consumable input slots. Empty keeps the last preset. */
     public void selectCraftingSample(){

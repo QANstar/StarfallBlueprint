@@ -235,15 +235,25 @@ public final class StarfallJeiPlugin implements IModPlugin {
                     "主手持已安装该组件的收纳机甲，在贝斯特装配台拆回。保留其他组件；超出容量的货舱与储能须先处理。机体生命按实际规则调整。");
         }
         for (var r : OrbitalMenu.RECIPES) add(displays, "hj_assembly", r.output(), costs(r.inputs()), List.of(Slot.item(Haijia.stack(r.output(), 1), OUTPUT)), r.energy(), 0, "完整织星装配台；材料从玩家背包扣除，电力由装配台提供。");
-        for (var m : Lingchuan.MODULES) add(displays, "lc_parts_fabricator", m.key(), costs(Map.of("laminar_alloy", m.alloy(), "laminar_crystal", m.tier(), "board", m.tier())),
-                List.of(Slot.item(CatalogueContent.stack(m.key(), 1), OUTPUT)), m.power(), 0, "完整部件制造机；材料从玩家背包扣除。");
-        add(displays, "lc_parts_fabricator", "blackdog_fire_control", costs(Map.of("laminar_alloy",2,"board",2,"minecraft:redstone",4)), List.of(Slot.item(CatalogueContent.stack("blackdog_fire_control",1), OUTPUT)),10000,0,"在部件制造机制造。");
+        var parts=new ArrayList<>(Lingchuan.MODULES);
+        parts.add(Lingchuan.module(CatalogueContent.stack("blackdog_core_siege",1)));
+        for (var part:parts) {
+            var raw=CatalogueContent.stack(part.key(),1);
+            var cost=BlackDogTuning.cost(part,1);
+            var inputs=new ArrayList<Slot>();
+            inputs.add(Slot.item(raw,INPUT));
+            inputs.addAll(costs(cost.materials()));
+            var choices=BlackDogTuning.tracks(part);
+            var results=choices.stream().map(stat->BlackDogTuning.upgraded(raw,stat)).toList();
+            add(displays,"lc_parts_fabricator",part.key(),inputs,List.of(Slot.items(results,OUTPUT)),cost.power(),0,
+                    "一级强化示例："+choices.getFirst().label+" / "+choices.getLast().label+"。每次选择一项，独立强化至 5 级，材料取自背包。");
+        }
         add(displays, "lc_alloy_forge", "laminar_crystal", costs(Map.of("common",4,"minecraft:quartz",4,"minecraft:amethyst_shard",2)), List.of(Slot.item(CatalogueContent.stack("laminar_crystal",2), OUTPUT)),10000,0,"完整层相合金炉；材料从玩家背包扣除。");
         add(displays, "lc_alloy_forge", "laminar_alloy", costs(Map.of("laminar_crystal",2,"minecraft:netherite_ingot",1,"steel",4)), List.of(Slot.item(CatalogueContent.stack("laminar_alloy",4), OUTPUT)),40000,0,"完整层相合金炉；材料从玩家背包扣除。");
         List<Slot> bases = new ArrayList<>();
         for (int part = 0; part < 8; part++) {
             final int slot = part;
-            bases.add(Slot.items(Lingchuan.MODULES.stream().filter(m -> m.slot() == slot && m.ability().isEmpty()).map(m -> CatalogueContent.stack(m.key(),1)).toList(), INPUT));
+            bases.add(Slot.items(parts.stream().filter(m -> m.slot() == slot && m.ability().isEmpty()).map(m -> CatalogueContent.stack(m.key(),1)).toList(), INPUT));
         }
         add(displays, "lc_armor_assembler", "blackdog_watch", bases, List.of(Slot.item(CatalogueContent.stack("blackdog_watch",1), OUTPUT)),10000,0,"八部位基底各一件放对应槽位，机体与核心须兼容；可额外放入功能组件（最多12件），满足接口容量及冲突规则。输出腕表保存装配内容；更换部件5000 XH，拆回组件1000 XH。");
     }

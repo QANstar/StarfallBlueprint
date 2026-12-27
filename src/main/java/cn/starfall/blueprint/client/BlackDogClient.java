@@ -93,6 +93,7 @@ public final class BlackDogClient {
                 double yaw=Math.toRadians(player.getYRot());target=new Vec3(-Math.sin(yaw)*forward+Math.cos(yaw)*sideways,(jump?1:0)-(mc.screen==null&&mc.options.keyShift.isDown()?1:0),Math.cos(yaw)*forward+Math.sin(yaw)*sideways);
                 if(target.lengthSqr()>1)target=target.normalize();target=target.scale(.48);
             }
+            target=target.scale(1+BlackDogTuning.bonus(data,BlackDogTuning.Stat.THRUST)*.01);
             player.setDeltaMovement(player.getDeltaMovement().lerp(target,cruise?.09:.18));player.fallDistance=0;
             if(jet==null||jet.isStopped()){jet=new JetSound();mc.getSoundManager().play(jet);}
         }else if(player.isFallFlying()){player.stopFallFlying();player.setPose(Pose.STANDING);}

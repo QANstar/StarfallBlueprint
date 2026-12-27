@@ -1,0 +1,4 @@
+{
+  "structures": [{"structure": "starfall_blueprint:lingchuan_frontline_base", "weight": 1}],
+  "placement": {"type": "minecraft:random_spread", "spacing": 56, "separation": 24, "salt": 32484179}
+}

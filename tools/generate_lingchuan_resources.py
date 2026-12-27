@@ -16,7 +16,7 @@ def image(path, im):
 
 STATIONS = {
     'lc_alloy_forge': ('层相合金熔铸炉', 'Laminar Alloy Forge'),
-    'lc_parts_fabricator': ('装甲部件制造台', 'Armour Parts Fabricator'),
+    'lc_parts_fabricator': ('装甲部件强化台', 'Armour Enhancement Bench'),
     'lc_armor_assembler': ('装甲组合台', 'Armour Assembly Gantry'),
     'lc_armor_charger': ('装甲充电台', 'Armour Charging Dock'),
     'lc_research_station': ('装甲研发台', 'Armour Research Station'),
@@ -353,3 +353,4 @@ print(f'Generated {len(names)} Lingchuan definitions, five eight-part machines, 
 import runpy
 runpy.run_path(str(ROOT/'tools/generate_blackdog_workshop.py'), run_name='__main__')
 runpy.run_path(str(ROOT/'tools/generate_blackdog_swarm_resources.py'), run_name='__main__')
+runpy.run_path(str(ROOT/'tools/generate_blackdog_crafting.py'), run_name='__main__')

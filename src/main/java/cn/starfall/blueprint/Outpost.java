@@ -182,6 +182,11 @@ public final class Outpost extends Block {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Outpost::detonate);
     }
     private static void detonate(ExplosionEvent.Detonate event) {
+        if(SOURCE.get() instanceof BlackDogMissile missile && event.getExplosion().getDirectSourceEntity()==missile
+                && missile.getOwner() instanceof BlackFinger boss){
+            event.getAffectedEntities().removeIf(e->e instanceof BlackDogSoldier || e instanceof BlackDogMissile || e instanceof BlackDogDrone);
+            event.getAffectedBlocks().removeIf(p->!boss.canBreach(p));
+        }
         if (SOURCE.get() != null && event.getExplosion().getDirectSourceEntity() == SOURCE.get())
             event.getAffectedBlocks().removeIf(p -> !allows(event.getLevel(),p));
     }

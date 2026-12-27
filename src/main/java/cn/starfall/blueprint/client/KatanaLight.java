@@ -112,7 +112,7 @@ public final class KatanaLight {
             int rgb=trace.build.fire()?0xff4216:0x199fff;
             rgb=switch(m) {
                 case THUNDER -> 0x705aff; case WAVE -> 0x3fffea; case WARD -> 0xffbd38;
-                case DRAIN -> 0xff194e; case CHARGE -> 0xffcf48; default -> rgb;
+                case FLURRY -> 0xff5024; case DRAIN -> 0xff194e; case CHARGE -> 0xffcf48; default -> rgb;
             };
             double tilt=switch(m) {
                 case FIRST,FROST -> -0.81; case THIRD,BREAK -> 1.46; case DASH,DRAW -> 0.34; default -> -0.09;
@@ -124,9 +124,9 @@ public final class KatanaLight {
             if (m==Move.WIND) center=center.add(axis.scale(t*6));
             if (m==Move.BLAZE || m==Move.FROST) radius*=1.5;
             double fade=Math.min(1,1.65*Math.pow(1-t,1.4));
-            int cuts=m==Move.FROST || m==Move.DASH || m==Move.BREAK || m==Move.CHARGE ? 2:1;
+            int cuts=m==Move.FLURRY ? 5 : m==Move.FROST || m==Move.DASH || m==Move.BREAK || m==Move.CHARGE ? 2:1;
             for (int k=0;k<cuts;k++) {
-                double roll=k==0 ? tilt:-tilt+0.24;
+                double roll=m==Move.FLURRY ? (k-2)*.56 : k==0 ? tilt:-tilt+0.24;
                 Vec3 span=side.scale(Math.cos(roll)).add(up.scale(Math.sin(roll)));
                 Vec3 normal=axis.cross(span);
                 double sweep=m==Move.BLAZE || m==Move.THUNDER || m==Move.WARD ? 2*Math.PI : 2.8;

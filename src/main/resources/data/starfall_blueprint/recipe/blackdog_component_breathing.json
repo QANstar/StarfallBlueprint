@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " C ",
+    "AXA",
+    " B "
+  ],
+  "key": {
+    "A": {
+      "item": "starfall_blueprint:laminar_alloy"
+    },
+    "B": {
+      "item": "starfall_blueprint:control_board"
+    },
+    "C": {
+      "item": "starfall_blueprint:laminar_crystal"
+    },
+    "X": {
+      "item": "minecraft:pufferfish"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:blackdog_component_breathing",
+    "count": 1
+  }
+}

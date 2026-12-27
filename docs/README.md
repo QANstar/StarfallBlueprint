@@ -25,6 +25,6 @@
 
 ## 阵营科技与能力指南（`guides/factions/`）
 - **贝斯特工务**：[贝斯特三机与组件成长](guides/factions/BEST_THREE_MECHS.md) · [贝斯特轻型工程指南](guides/factions/BEST_ENGINEERING.md) · [水神计划技术路线](guides/factions/BEST_WATER_GOD_PLAN.md)
-- **岭川黑狗**：[岭川黑狗战甲指南](guides/factions/LINGCHUAN_BLACKDOG.md) · [追猎蜂群飞弹组件](guides/factions/BLACKDOG_MISSILE_SWARM.md)
+- **岭川黑狗**：[岭川黑狗战甲指南](guides/factions/LINGCHUAN_BLACKDOG.md) · [追猎蜂群飞弹组件](guides/factions/BLACKDOG_MISSILE_SWARM.md) · [黑指与岭川前线基地](guides/factions/BLACK_FINGER.md)
 - **海岬联邦**：[海岬轨道与航空科技](guides/factions/HAIJIA_ORBITAL.md)
 - **白湾自治邦**：[白湾自治邦超能力指南](guides/factions/BAIWAN_ESPER.md)

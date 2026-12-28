@@ -15,7 +15,7 @@ public final class BestMechPowerSystems {
     public static final String FUSION = "best_mech_heavy_fusion_core";
     public static final String FUEL = "best_mech_heavy_fusion_fuel";
     public static final String WIRELESS_STATE = "WirelessCharger";
-    public static final int FUEL_TICKS = 1200, OUTPUT = 16000, HEAT = 8, WEAR_PERIOD = 100;
+    public static final int FUEL_TICKS = 12_000, OUTPUT = 20_000, HEAT = 6, WEAR_PERIOD = 200;
     private boolean wireless;
     private int fuelTicks, workTicks;
     private final java.util.List<BlockPos> wirelessSources = new java.util.ArrayList<>();

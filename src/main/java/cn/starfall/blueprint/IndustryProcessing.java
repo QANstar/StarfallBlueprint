@@ -13,7 +13,7 @@ public final class IndustryProcessing {
     public static void tick(IndustryBlockEntity be){
         if(!Set.of("phase_extractor","press","quarry","crusher","plant_cultivator","refiner","recycler","bio_processor","bio_reactor","autocrafter","auto_furnace","prep").contains(be.kind())&&!SpecialProcessing.supports(be.kind()))return;
         if(!be.overflowOutputs.isEmpty()){
-            if(!be.drainOverflow()){be.status=5;be.setChanged();return;}
+            be.status=be.drainOverflow()?0:5;be.setChanged();return;
         }
         if(!ResonanceBases.canRun(be))return;
         // The former single-block drill already consumed its source; settle that reserved batch once.

@@ -130,4 +130,43 @@ public final class FusionPlantGameTests {
         }
         h.succeed();
     }
+    @GameTest(template="combat_arena")
+    public static void heavyFusionFuelCellBoostsReactorAndSurvivesReload(GameTestHelper h){
+        var level=h.getLevel();var center=h.absolutePos(new BlockPos(6,4,6));var front=Direction.EAST;
+        var control=center.relative(front,4);
+        for(var entry:FusionPlant.layout.entrySet()){
+            var block=FusionPlant.block(entry.getValue()).defaultBlockState();
+            if(entry.getValue()==CONTROL)block=block.setValue(BlockStateProperties.HORIZONTAL_FACING,front);
+            level.setBlockAndUpdate(FusionPlant.world(control,front,entry.getKey()),block);
+        }
+        var be=(FusionController)level.getBlockEntity(control);be.interact(false);
+        for(int i=0;i<61;i++)be.tick();
+        var fuel=level.getCapability(Capabilities.ItemHandler.BLOCK,control,front);
+        var water=level.getCapability(Capabilities.FluidHandler.BLOCK,control,front);
+        h.assertTrue(fuel.insertItem(0,CatalogueContent.stack(BestMechPowerSystems.FUEL,2),false).isEmpty(),"Console accepts heavy fusion fuel cells");
+        water.fill(new FluidStack(Fluids.WATER,64),FluidAction.EXECUTE);
+        be.tick();
+        h.assertTrue(be.getEnergyStored()==FusionController.BOOST_RATE && water.getFluidInTank(0).isEmpty()
+                && fuel.getStackInSlot(0).getCount()==1,"One fuel cell outputs double rate (2,097,152 XH/t) on 64 mB water");
+        var a=center.relative(front.getClockWise(),4);
+        var line=a.south();var root=line.south();
+        var array=GridGameTests.station(h,root,"grid_array");
+        level.setBlockAndUpdate(line,CatalogueContent.BLOCKS.get("super_bus").get().defaultBlockState());
+        IndustryNetworks.tick((IndustryBlockEntity)level.getBlockEntity(line));
+        h.assertTrue(array.energy.getEnergyStored()==FusionController.BOOST_RATE,"Superconducting bus carries full 2,097,152 XH/t boosted fusion output");
+        level.removeBlock(line,false);level.removeBlock(root,false);
+        var nbt=be.saveWithFullMetadata(level.registryAccess());
+        long savedCredit=nbt.getLong("FuelCellCredit");
+        h.assertTrue(savedCredit==FusionController.PER_FUEL_CELL-FusionController.BOOST_RATE,"Long fuel cell credit avoids 32-bit overflow");
+        level.removeBlock(control,false);
+        level.setBlockAndUpdate(control,FusionPlant.block(CONTROL).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,front));
+        var restored=(FusionController)level.getBlockEntity(control);
+        restored.loadWithComponents(nbt,level.registryAccess());
+        restored.water.fill(new FluidStack(Fluids.WATER,64*25),FluidAction.EXECUTE);
+        for(int i=0;i<25;i++)restored.tick();
+        h.assertTrue(restored.fuel.getStackInSlot(0).getCount()==1 && restored.getEnergyStored()==25*FusionController.BOOST_RATE,
+                "Single fuel cell runs far past 25 ticks at double rate without consuming the second cell");
+        level.removeBlock(control,false);
+        h.succeed();
+    }
 }

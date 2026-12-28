@@ -72,17 +72,18 @@ public final class BestMechPowerGameTests {
         h.assertTrue(produced[0] == 0 && power.fusionFuelTicks() == 0, "Ordinary fuel cannot power heavy fusion");
         mech.cargo().setItem(1, CatalogueContent.stack(BestMechPowerSystems.FUEL, 2));
         power.tickFusion(mech, n -> produced[0] += n);
-        h.assertTrue(produced[0] == BestMechPowerSystems.OUTPUT && power.fusionFuelTicks() == 1199
+        int afterOne = BestMechPowerSystems.FUEL_TICKS - 1;
+        h.assertTrue(produced[0] == BestMechPowerSystems.OUTPUT && power.fusionFuelTicks() == afterOne
                 && mech.cargo().getItem(1).getCount() == 1 && mech.heat() == BestMechPowerSystems.HEAT,
                 "One real advanced fuel purchases duration; output adds heat");
         mech.setIsolated(true); power.tickFusion(mech, n -> produced[0] += n);
-        h.assertTrue(power.fusionFuelTicks() == 1199 && power.fusionWorkTicks() == 1, "Isolation preserves paid duration and wear progress");
+        h.assertTrue(power.fusionFuelTicks() == afterOne && power.fusionWorkTicks() == 1, "Isolation preserves paid duration and wear progress");
         state = mech.stateTag(); state.putBoolean("Isolated", false); state.putInt("Energy", mech.capacity()); mech.loadState(state);
         power.tickFusion(mech, n -> produced[0] += n);
-        h.assertTrue(power.fusionFuelTicks() == 1199, "Full battery pauses paid fuel");
+        h.assertTrue(power.fusionFuelTicks() == afterOne, "Full battery pauses paid fuel");
         state.putInt("Energy", 0); state.putInt("Wear", BestMechEntity.MAX_WEAR); mech.loadState(state);
         power.tickFusion(mech, n -> produced[0] += n);
-        h.assertTrue(power.fusionFuelTicks() == 1199, "Wear shutdown preserves paid fuel");
+        h.assertTrue(power.fusionFuelTicks() == afterOne, "Wear shutdown preserves paid fuel");
         h.assertTrue(!BestMechPowerSystems.compatible(BestMechProgression.COMBAT)
                 && !BestMechPowerSystems.compatible(BestMechProgression.ENGINEERING), "Only Guihai accepts fusion");
         mech.discard(); h.succeed();

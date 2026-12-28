@@ -1,6 +1,6 @@
 package cn.starfall.blueprint.client;
 
-import cn.starfall.blueprint.BestEngineering;
+import cn.starfall.blueprint.Fabrication;
 import cn.starfall.blueprint.BestMechAssembly;
 import cn.starfall.blueprint.CatalogueContent;
 import cn.starfall.blueprint.PlayerManual;
@@ -43,12 +43,13 @@ final class ManualArticles {
         articles.add(assembly("best:servicing", "5", "gear", "best_service_kit", 6));
         articles.add(assembly("best:diagnostics", "13", "gear", "best_diagnostic_tool", 14));
         // One article per manufactured item, not one per former research prerequisite.
+        int action=40;
         for (var recipe : BestMechAssembly.RECIPES) {
             String key = recipe.output();
             int module = BestMechAssembly.MODULES.indexOf(key);
             String id = module >= 0 || key.endsWith("_mech") ? recipe.knowledge() : key.substring("best_".length());
             var icon = CatalogueContent.stack(key, 1);
-            var body = description(id).copy();
+            var body = description(id).copy().append(spec(Fabrication.ALL.get(action++)));
             if (module >= 6) body.append("\n\n").append(Component.translatable("manual.starfall_blueprint.best.install_final"));
             else if (module >= 0) body.append("\n\n").append(Component.translatable("manual.starfall_blueprint.best.install",
                     CatalogueContent.stack(module < 3 ? "best_mech" : "best_combat_mech", 1).getHoverName()));
@@ -99,9 +100,10 @@ final class ManualArticles {
     private static Component title(String key) { return Component.translatable("manual.starfall_blueprint.best.title." + key); }
     private static Component description(String key) { return Component.translatable("manual.starfall_blueprint.best.description." + key); }
     private static Article assembly(String id, String key, String type, String output, int action) {
-        return new Article(id, "best", type, title(key), description(key), CatalogueContent.stack(output, 1),
-                List.of(), materials(BestEngineering.cost(action)), false);
+        return new Article(id, "best", type, title(key), description(key).copy().append(spec(Fabrication.ALL.get(action))), CatalogueContent.stack(output, 1),
+                List.of(), materials(Fabrication.ALL.get(action).cost()), false);
     }
+    private static String spec(Fabrication r){return "\n\nT"+r.grade()+" · "+r.seconds()+" s · "+r.watts()+" XH/t · "+r.total()+" XH";}
     private static List<ItemStack> materials(java.util.Map<String, Integer> cost) {
         return cost.entrySet().stream().sorted(java.util.Map.Entry.comparingByKey())
                 .map(entry -> CatalogueContent.stack(entry.getKey(), entry.getValue())).toList();

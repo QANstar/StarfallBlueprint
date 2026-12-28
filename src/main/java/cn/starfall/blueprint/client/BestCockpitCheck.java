@@ -318,16 +318,16 @@ public final class BestCockpitCheck {
             var inventory = mc.player.getInventory();
             var screen = new BestWorkbenchScreen(new BestWorkbenchMenu(0, inventory), inventory, net.minecraft.network.chat.Component.translatable("block.starfall_blueprint.best_workbench"));
             mc.setScreen(screen); screen.selectPage(1);
-            screen.mouseClicked(screen.getGuiLeft()+55,screen.getGuiTop()+130,0);
+            screen.mouseClicked(screen.getGuiLeft()+55,screen.getGuiTop()+136,0);
             phase++; ticks=0;
         } else if (phase == 5 && ++ticks > 20) {
             Screenshot.grab(mc.gameDirectory,"workbench-panel.png",mc.getMainRenderTarget(),msg -> LogUtils.getLogger().info("{}",msg.getString()));
             var screen=(BestWorkbenchScreen)mc.screen;
             if (screen.selectedMechAction()!=55) throw new IllegalStateException("Fusion preview selection failed");
-            screen.mouseClicked(screen.getGuiLeft()+235,screen.getGuiTop()+33,0);
+            screen.mouseClicked(screen.getGuiLeft()+219,screen.getGuiTop()+33,0);
             if (screen.page()!=5) throw new IllegalStateException("Upgrade tab did not open");
             screen.mouseScrolled(screen.getGuiLeft()+45,screen.getGuiTop()+88,0,-1);
-            if (screen.selectedMechAction()!=46) throw new IllegalStateException("Upgrade page scroll failed");
+            if (screen.selectedMechAction()!=47) throw new IllegalStateException("Upgrade page scroll failed");
             phase++; ticks=0;
         } else if (phase == 6 && ++ticks > 15) {
             Screenshot.grab(mc.gameDirectory,"workbench-upgrades.png",mc.getMainRenderTarget(),msg -> {});

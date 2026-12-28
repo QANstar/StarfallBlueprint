@@ -38,7 +38,7 @@ public final class BestMechAssembly {
     private record Plan(BestEngineering.Preview preview,List<ItemStack> inventory) {}
     private static Plan reject(String text,List<BestEngineering.MaterialRequirement> materials){return new Plan(new BestEngineering.Preview(BestEngineering.Status.TARGET,Component.literal(text),materials),List.of());}
     public static BestEngineering.Preview preview(Player p,int action,int knowledge){return plan(p,normalized(action),knowledge).preview();}
-    private static boolean pristine(ItemStack s){
+    static boolean pristine(ItemStack s){
         if(!Progression.usableMaterial(s)||s.getDamageValue()!=0)return false;
         var data=CatalogueEquipment.getData(s);
         return data.getInt("Energy")==0&&data.getInt("BestEnergy")==0&&CatalogueEquipment.energy(s).getEnergyStored()==0&&BestEquipment.wear(s)==0;

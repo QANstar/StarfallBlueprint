@@ -35,6 +35,7 @@ final class FluidWorks {
         return !be.isRemoved()&&(!large(be.kind())||AggregateMachines.ready(be))&&!be.redstoneStopped();
     }
     static BlockPos root(Level l,BlockPos p){
+        if(l.getBlockEntity(p) instanceof Fabricator f && f.root()!=null)return f.root().getBlockPos();
         if(l.getBlockEntity(p) instanceof LargeMachinePartEntity part){
             var owner=part.owner();if(owner!=null)return owner.getBlockPos();
         }

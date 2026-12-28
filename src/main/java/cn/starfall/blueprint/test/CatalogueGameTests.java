@@ -28,6 +28,18 @@ public final class CatalogueGameTests {
     private static net.minecraft.server.level.ServerPlayer player(GameTestHelper h){var p=net.neoforged.neoforge.common.util.FakePlayerFactory.get(h.getLevel(),new com.mojang.authlib.GameProfile(UUID.randomUUID(),"Catalogue"));p.getInventory().clearContent();p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);return p;}
 
     @GameTest(template="empty")
+    public static void bestWorkbenchRequiresShapedGrid(GameTestHelper h){
+        var recipe=new CatalogueCraftingRecipe("BEST-M01");
+        var grid=new ArrayList<ItemStack>();
+        for(String key:List.of("iron","board","iron", "copper","workbench","copper", "iron","board","iron"))
+            grid.add(material(key,1));
+        h.assertTrue(recipe.matches(CraftingInput.of(3,3,grid),h.getLevel()),"FAB-02 accepts its shaped grid");
+        Collections.swap(grid,1,3);
+        h.assertTrue(!recipe.matches(CraftingInput.of(3,3,grid),h.getLevel()),"Same materials in wrong slots must fail");
+        h.succeed();
+    }
+
+    @GameTest(template="empty")
     public static void everyCatalogueWorkbenchRecipeIsExecutable(GameTestHelper h){
         var existing=Set.of("ST-01","ST-02","ST-03","ST-04","ST-05","ST-06","ST-07","ST-08","ST-09","ST-11","ST-12","ST-13","ST-14","MC-C01","MC-M01","PC-M03","PC-M13","EN-T01","SV-M03","CB-01","CB-02","CB-03","CB-05");
         Set<String> expected=new HashSet<>(),verified=new HashSet<>();
@@ -145,7 +157,7 @@ public final class CatalogueGameTests {
     @GameTest(template="empty")
     public static void parallelFurnaceModulesUseRealRecipesAndPersistExperience(GameTestHelper h){
         for(int speed=0;speed<=2;speed++)for(int bulk=0;bulk<=2;bulk++){
-            var be=machine(h,"auto_furnace");be.stock.set(0,new ItemStack(Items.RAW_IRON,new int[]{4,6,8}[bulk]));be.stock.set(13,new ItemStack(Items.COAL));if(speed>0)be.stock.set(16,material("speed_"+speed,1));if(bulk>0)be.stock.set(17,material("bulk_"+bulk,1));be.setPower(320000);int lanes=new int[]{4,6,8}[bulk],ticks=new int[]{200,160,134}[speed];process(be,1);h.assertTrue(be.processTicks==ticks&&be.stock.get(0).isEmpty(),"Module controls actual lanes/time");var saved=be.saveWithoutMetadata(h.getLevel().registryAccess());be.loadWithComponents(saved,h.getLevel().registryAccess());process(be,ticks+1000);long cost=new long[]{40000,44000,50000}[speed]*(bulk==2?110:bulk==1?105:100)/100*lanes;h.assertTrue(count(be,"iron")==lanes&&be.getPower()+be.fuelHeat+be.heatCredit+be.stock.get(13).getCount()*320000L==640000-cost&&be.experience>0,"Furnace exact output/cost/XP, speed="+speed+" bulk="+bulk);}
+            var be=machine(h,"auto_furnace");be.stock.set(0,new ItemStack(Items.RAW_IRON,new int[]{4,6,10}[bulk]));be.stock.set(13,new ItemStack(Items.COAL));if(speed>0)be.stock.set(16,material("speed_"+speed,1));if(bulk>0)be.stock.set(17,material("bulk_"+bulk,1));be.setPower(320000);int lanes=new int[]{4,6,10}[bulk],ticks=new int[]{200,134,91}[speed];process(be,1);h.assertTrue(be.processTicks==ticks&&be.stock.get(0).isEmpty(),"Module controls actual lanes/time");var saved=be.saveWithoutMetadata(h.getLevel().registryAccess());be.loadWithComponents(saved,h.getLevel().registryAccess());process(be,ticks+1000);long cost=new long[]{40000,50000,58000}[speed]*(bulk==2?108:bulk==1?105:100)/100*lanes;h.assertTrue(count(be,"iron")==lanes&&be.getPower()+be.fuelHeat+be.heatCredit+be.stock.get(13).getCount()*320000L==640000-cost&&be.experience>0,"Furnace exact output/cost/XP, speed="+speed+" bulk="+bulk);}
         h.succeed();
     }
     @GameTest(template="empty")

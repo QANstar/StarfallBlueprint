@@ -20,6 +20,8 @@ import net.neoforged.neoforge.registries.*;
 public final class BestEngineering {
     public static final DeferredBlock<BestWorkbenchBlock> WORKBENCH=StarfallBlueprint.BLOCKS.register("best_workbench",()->new BestWorkbenchBlock(BlockBehaviour.Properties.of().noOcclusion().strength(3f).requiresCorrectToolForDrops()));
     public static final DeferredItem<BlockItem> WORKBENCH_ITEM=StarfallBlueprint.ITEMS.registerSimpleBlockItem(WORKBENCH);
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>,net.minecraft.world.level.block.entity.BlockEntityType<Fabricator>> FABRICATOR =
+            StarfallBlueprint.ENTITIES.register("best_workbench", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(Fabricator::new,WORKBENCH.get()).build(null));
     public static final DeferredHolder<MenuType<?>,MenuType<BestWorkbenchMenu>> MENU=StarfallBlueprint.MENUS.register("best_workbench",()->new MenuType<>(BestWorkbenchMenu::new,net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
     private static final String RESEARCH="BestEngineeringResearch";
     private static final String LIGHT_MOBILITY="BestLightMobility";

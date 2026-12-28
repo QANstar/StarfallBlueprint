@@ -797,7 +797,6 @@ def write_assets():
                 'model': f'{MOD}:item/{variant}',
             }]
         save_model(ART / 'models/item' / f'{key}.json', model)
-    save_model(ART / 'models/block/best_workbench.json', workbench_model())
     save_model(ART / 'models/block/mech_maintenance_platform.json', {
         'parent': 'minecraft:block/cube_bottom_top',
         'textures': {

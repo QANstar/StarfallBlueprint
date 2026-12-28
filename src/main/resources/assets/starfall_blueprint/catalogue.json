@@ -26010,7 +26010,7 @@
       "id": "BEST-M01",
       "name": "贝斯特工务装配台合成",
       "station": "workbench",
-      "unlock": "公共工务；钢制机电部件",
+      "unlock": "公共工务；基础控制板",
       "inputs": [
         {
           "item": "workbench",
@@ -26026,7 +26026,7 @@
         },
         {
           "item": "board",
-          "qty": 1
+          "qty": 2
         }
       ],
       "outputs": [
@@ -26039,48 +26039,51 @@
       "seconds": 0,
       "energy": 0,
       "tools": [],
-      "note": "在工作台组装。备好一块陨相原矿即可开始装配涓流工程机。",
+      "note": "预留 2×2×2 空间。确认公共订单后分批提交材料，齐料通电即开始激光打印。",
       "quality": "",
       "inherited": false,
       "balance": false,
       "craft": {
-        "mode": "无序九宫格",
+        "mode": "定形九宫格",
         "tools": [],
-        "note": "每件材料放一格，位置不限。",
+        "note": "按图排列；每个非空格每次消耗1件。",
         "cells": [
           {
-            "item": "workbench",
-            "qty": 1
-          },
-          {
             "item": "iron",
-            "qty": 1
-          },
-          {
-            "item": "iron",
-            "qty": 1
-          },
-          {
-            "item": "iron",
-            "qty": 1
-          },
-          {
-            "item": "iron",
-            "qty": 1
-          },
-          {
-            "item": "copper",
-            "qty": 1
-          },
-          {
-            "item": "copper",
             "qty": 1
           },
           {
             "item": "board",
             "qty": 1
           },
-          null
+          {
+            "item": "iron",
+            "qty": 1
+          },
+          {
+            "item": "copper",
+            "qty": 1
+          },
+          {
+            "item": "workbench",
+            "qty": 1
+          },
+          {
+            "item": "copper",
+            "qty": 1
+          },
+          {
+            "item": "iron",
+            "qty": 1
+          },
+          {
+            "item": "board",
+            "qty": 1
+          },
+          {
+            "item": "iron",
+            "qty": 1
+          }
         ]
       },
       "automatic": true,

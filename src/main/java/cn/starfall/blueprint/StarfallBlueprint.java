@@ -205,6 +205,7 @@ public final class StarfallBlueprint {
         }
     }
     private void capabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BestEngineering.FABRICATOR.get(), Fabricator::port);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MechMaintenancePlatforms.ENTITY.get(), (be, side) -> be.energyPort());
         event.registerEntity(Capabilities.EnergyStorage.ENTITY, BestMechs.TYPE.get(), (mech, context) -> mech.energyPort());
         event.registerEntity(Capabilities.EnergyStorage.ENTITY, BestMechs.COMBAT_TYPE.get(), (mech, context) -> mech.energyPort());

@@ -23,7 +23,7 @@ public final class BestMechVisualCheck {
     private static int phase,ticks;
     private static final boolean UI_CHECK=Boolean.getBoolean("starfall.bestMechUiCheck");
     private static final String[] FILES=UI_CHECK
-            ?new String[]{"workbench-mech-ready.png","workbench-mech-missing.png","workbench-mech-locked.png","workbench-base.png","mech-hud-alerts.png","mech-hud-stops.png"}
+            ?new String[]{"workbench-mech-ready.png","workbench-mech-missing.png","workbench-mech-locked.png","workbench-base.png","mech-hud-alerts.png","mech-hud-stops.png","fab-print.png"}
             :new String[]{"best-mechs-standard.png","best-mechs-equipped.png","best-mechs-items.png","best-mechs-stride.png","best-mechs-flight.png","best-mechs-actions.png","ultimate-modules.png","ultimate-combined.png"};
     private BestMechVisualCheck() {}
 
@@ -54,6 +54,23 @@ public final class BestMechVisualCheck {
         }
     }
     private static Screen uiScreen(int phase){
+        if(phase==7)return new Screen(Component.literal("FAB-02")){
+            @Override public void render(GuiGraphics g,int mx,int my,float delta){
+                background(g,width,height);g.flush();var p=g.pose();p.pushPose();p.translate(width/2,height/2,180);
+                float size=Math.min(width,height)*.34f;p.scale(size,-size,size);
+                p.mulPose(Axis.XP.rotationDegrees(13));p.mulPose(Axis.YP.rotationDegrees(152));p.translate(-1,-1,-1);
+                int light=net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
+                for(int i=0;i<8;i++){
+                    p.pushPose();p.translate(i&1,i>>2,(i>>1)&1);
+                    var state=cn.starfall.blueprint.BestEngineering.WORKBENCH.get().defaultBlockState().setValue(cn.starfall.blueprint.BestWorkbenchBlock.PART,i);
+                    minecraft.getBlockRenderer().renderSingleBlock(state,p,g.bufferSource(),light,OverlayTexture.NO_OVERLAY);p.popPose();
+                }
+                p.translate(1,0,1);p.mulPose(Axis.YP.rotationDegrees(180));
+                var job=cn.starfall.blueprint.Fabrication.ALL.get(18);
+                FabricatorRenderer.draw(p,g.bufferSource(),light,job,3,0,job.total()*.58f,1);
+                g.flush();p.popPose();
+            }
+        };
         return phase<=4?workbench(phase-1):new HudPreview(phase==6);
     }
     private static Screen workbench(int sample){
@@ -67,7 +84,14 @@ public final class BestMechVisualCheck {
             inventory.setItem(7,net.minecraft.world.item.ItemStack.EMPTY);
         }
         var menu=new BestWorkbenchMenu(0,inventory);
-        menu.setData(0,sample==2?2:3);for(int i=1;i<4;i++)menu.setData(i,sample==2?0:1);
+        if(sample==1||sample==2){
+            int action=sample==1?55:18;
+            var plan=cn.starfall.blueprint.Fabrication.ALL.get(action);
+            menu.setData(0,action);menu.setData(1,sample==1?1:3);menu.setData(3,42);
+            int paid=sample==1?0:plan.total()/2;
+            menu.setData(4,paid&65535);menu.setData(5,paid>>>16);menu.setData(6,sample==1?0:plan.watts());
+            int i=7;for(int need:plan.cost().values())menu.setData(i++,sample==1?need/2:need);
+        }
         return new WorkbenchPreview(new BestWorkbenchScreen(menu,inventory,Component.translatable("block.starfall_blueprint.best_workbench")),sample);
     }
     private static void background(GuiGraphics g,int width,int height){
@@ -227,14 +251,14 @@ public final class BestMechVisualCheck {
         WorkbenchPreview(BestWorkbenchScreen preview,int sample){super(Component.literal("装配台视觉样例"));this.preview=preview;this.sample=sample;}
         @Override protected void init(){
             preview.init(minecraft,width,height);
-            preview.selectPage(sample==3?0:1);
+            if(sample==0||sample==3)preview.selectPage(sample==3?0:1);
         }
         @Override public void renderBackground(GuiGraphics g,int mx,int my,float delta){}
         @Override public void render(GuiGraphics g,int mx,int my,float delta){
             background(g,width,height);preview.render(g,-100,-100,delta);
-            String state=switch(sample){case 0->"机甲页 / 材料齐备";case 1->"机甲页 / 材料不足";case 2->"机甲页 / 知识未满足";default->"工务页 / 已学与目标状态";};
+            String state=switch(sample){case 0->"溪流 / 预览";case 1->"归海 / 等待材料";case 2->"涓流 / 打印中";default->"工务 / 钻切器";};
             g.drawString(font,"真实装配台界面 / "+state,16,12,0xffe5f2ed,false);
-            g.drawString(font,"无世界 · 手工样例库存与个人知识 · 未执行学习、制造或维护",16,32,0xffa9c5c6,false);
+            g.drawString(font,"离线界面样例 · 未执行实际制造",16,height-16,0xffa9c5c6,false);
         }
     }
     private static final class HudPreview extends Screen {
@@ -248,7 +272,7 @@ public final class BestMechVisualCheck {
         @Override public void render(GuiGraphics g,int mx,int my,float delta){
             background(g,width,height);
             g.drawString(font,title,16,12,0xffe5f2ed,false);
-            g.drawString(font,"复用实际 HUD · 无世界 / 非驾驶实机 · 以下均为手工样例数值",16,32,0xffa9c5c6,false);
+            g.drawString(font,"复用实际 HUD · 无世界 / 非驾驶实机 · 以下均为手工样例数值",16,height-16,0xffa9c5c6,false);
             if(stops){
                 panel(g,24,96,"A / 电池隔离",100,12000000,320,220,true,false,true,0);
                 panel(g,width/2+8,96,"B / 磨损耗尽",55,12000000,320,2400,false,false,true,0);

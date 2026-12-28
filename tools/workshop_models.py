@@ -342,7 +342,7 @@ class Bench:
 
 
 FURNACES={'auto_furnace','alloy_furnace','auto_blast_furnace','auto_smoker','g01'}
-TABLES={'auto_smith','auto_stonecutter','preparation_bench','best_workbench','autocrafter','recycler'}
+TABLES={'auto_smith','auto_stonecutter','preparation_bench','autocrafter','recycler'}
 TANKS={'auto_brewer','water_tank','rain_collector','dew','pump','g05','refiner','bio_processor'}
 DISPLAYS={'terminal','supply_terminal','fusion_control'}
 RETOUCH={'press','g02','g03','g04','g06','g07','plant_cultivator','s02','supply_crate','blueprint_builder','damper'}

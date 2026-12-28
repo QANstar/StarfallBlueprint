@@ -35,6 +35,7 @@ public final class ClientSetup {
         VaultRenderer.renderers(event);
         event.registerBlockEntityRenderer(cn.starfall.blueprint.WirelessPort.ENTITY.get(),WirelessLabel::new);
         event.registerBlockEntityRenderer(cn.starfall.blueprint.BladeBench.RACK.get(),BladeRackRenderer::new);
+        event.registerBlockEntityRenderer(cn.starfall.blueprint.BestEngineering.FABRICATOR.get(),FabricatorRenderer::new);
         event.registerEntityRenderer(cn.starfall.blueprint.SalvageBot.SENTRY.get(), c -> new SalvageRenderer(c,SalvageRenderer.SENTRY));
         event.registerEntityRenderer(WandererWeapons.WHITE_DEVIL.get(), WhiteDevilRenderer::new);
         event.registerEntityRenderer(cn.starfall.blueprint.ButterflyShrine.BOSS.get(), LingdieRenderer::new);

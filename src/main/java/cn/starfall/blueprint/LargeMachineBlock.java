@@ -68,15 +68,15 @@ public final class LargeMachineBlock extends IndustryBlock {
     }
     public static void validatePlan(List<ConstructionPlan.Cell> cells){
         Map<BlockPos,BlockState> states=new HashMap<>();cells.forEach(c->states.put(c.pos(),c.state()));
-        for(var cell:cells)if(cell.state().getBlock()instanceof LargeMachineBlock){
-            var state=cell.state();var block=(LargeMachineBlock)state.getBlock();BlockPos root=anchor(cell.pos(),state);
-            if(state.getValue(PART)>=parts(block.kind))throw new IllegalArgumentException("大型机器含无效的外壳编号");
-            for(int part=0;part<parts(block.kind);part++){
+        for(var cell:cells)if(cell.state().getBlock()instanceof LargeMachineBlock || cell.state().getBlock() instanceof BestWorkbenchBlock){
+            var state=cell.state();int size=state.getBlock() instanceof LargeMachineBlock block?parts(block.kind):8;BlockPos root=anchor(cell.pos(),state);
+            if(state.getValue(PART)>=size)throw new IllegalArgumentException("大型机器含无效的外壳编号");
+            for(int part=0;part<size;part++){
                 var found=states.get(root.offset(offset(state.getValue(FACING),part)));
-                if(found==null||found.getBlock()!=state.getBlock()||found.getValue(PART)!=part||found.getValue(FACING)!=state.getValue(FACING))throw new IllegalArgumentException(parts(block.kind)==8?"相核凝矿阵需要完整的2×2×2八格结构，请扩大测绘范围":"大型机器需要完整的2×2四格结构，请扩大测绘范围");
+                if(found==null||found.getBlock()!=state.getBlock()||found.getValue(PART)!=part||found.getValue(FACING)!=state.getValue(FACING))throw new IllegalArgumentException(size==8?"大型机器需要完整的2×2×2八格结构，请扩大测绘范围":"大型机器需要完整的2×2四格结构，请扩大测绘范围");
             }
         }
     }
-    public static boolean consumesMaterial(BlockState state){if(state.getBlock()instanceof OrbitalBlock)return state.getValue(OrbitalBlock.PART)==0;return !(state.getBlock()instanceof LargeMachineBlock)||state.getValue(PART)==0;}
+    public static boolean consumesMaterial(BlockState state){if(state.getBlock()instanceof OrbitalBlock)return state.getValue(OrbitalBlock.PART)==0;return !(state.getBlock()instanceof LargeMachineBlock||state.getBlock() instanceof BestWorkbenchBlock)||state.getValue(PART)==0;}
     public static void restoreSnapshot(net.neoforged.neoforge.common.util.BlockSnapshot snapshot){boolean old=DISMANTLING.get();DISMANTLING.set(true);try{snapshot.restore(18);}finally{DISMANTLING.set(old);}}
 }

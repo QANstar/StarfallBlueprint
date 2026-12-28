@@ -1,6 +1,10 @@
 package cn.starfall.blueprint.test;
 
 import cn.starfall.blueprint.BestEngineering;
+import cn.starfall.blueprint.Fabricator;
+import cn.starfall.blueprint.Fabrication;
+import cn.starfall.blueprint.BestWorkbenchBlock;
+import net.minecraft.core.Direction;
 import cn.starfall.blueprint.BestEquipment;
 import cn.starfall.blueprint.BestWorkbenchMenu;
 import cn.starfall.blueprint.CatalogueContent;
@@ -98,10 +102,6 @@ public final class BestEngineeringGameTests {
         inv.setItem(2, CatalogueContent.stack("head", 2));
         inv.setItem(3, CatalogueContent.stack("board", 2));
         for (int i = 4; i < 36; i++) inv.setItem(i, new ItemStack(Items.STONE, 64));
-        var full = snapshot(player);
-        h.assertTrue(menu.stillValid(player) && !menu.clickMenuButton(player, 3), "No space for a cutter");
-        unchanged(h, player, full, "Full inventory rolls back all ingredients");
-        inv.setItem(4, ItemStack.EMPTY);
         var before = snapshot(player);
         h.assertTrue(!menu.clickMenuButton(player, -1) && !menu.clickMenuButton(player, Integer.MAX_VALUE), "Invalid action");
         player.setPos(player.getX() + 20, player.getY(), player.getZ());
@@ -111,9 +111,52 @@ public final class BestEngineeringGameTests {
         h.assertTrue(!menu.stillValid(player) && !menu.clickMenuButton(player, 3), "Removed workbench");
         unchanged(h, player, before, "Rejected requests cannot spend materials");
         h.setBlock(WORKBENCH, BestEngineering.WORKBENCH.get());
-        h.assertTrue(menu.clickMenuButton(player, 3), "Nearby player can assemble without research");
-        h.assertTrue(count(player, "best_cutter") == 1 && count(player, "steel") == 1 && count(player, "conductor") == 1
+        var root=h.absolutePos(WORKBENCH);
+        BestEngineering.WORKBENCH.get().setPlacedBy(h.getLevel(),root,h.getBlockState(WORKBENCH),player,new ItemStack(BestEngineering.WORKBENCH_ITEM.get()));
+        h.assertTrue(!menu.clickMenuButton(player,3),"Old menu cannot address a replacement");
+        var access=ContainerLevelAccess.create(h.getLevel(),root);
+        menu=new BestWorkbenchMenu(2,inv,access);
+        var other=player(h);var peer=new BestWorkbenchMenu(3,other.getInventory(),access);
+        h.assertTrue(menu.clickMenuButton(player,3)&&!peer.clickMenuButton(other,2),"One shared order");
+        unchanged(h,player,before,"Confirming is not depositing");
+        var f=(Fabricator)h.getLevel().getBlockEntity(root);
+        h.assertTrue(menu.clickMenuButton(player,BestWorkbenchMenu.ROW)&&f.status()==Fabricator.LOADING,"Submit one row");
+        h.assertTrue(menu.clickMenuButton(player,BestWorkbenchMenu.ALL)&&f.status()==Fabricator.STARVED,"All delivered, no free work");
+        var port=h.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK,root.east(),Direction.DOWN);
+        h.assertTrue(port!=null&&port.receiveEnergy(40000,true)==32768&&port.receiveEnergy(32768,false)==32768
+                && f.port(Direction.DOWN).receiveEnergy(1,false)==0,"All eight parts share one input budget");
+        h.assertTrue(peer.clickMenuButton(other,BestWorkbenchMenu.PAUSE),"Anyone can pause");f.tick();
+        h.assertTrue(f.paid()==0&&peer.clickMenuButton(other,BestWorkbenchMenu.RESUME),"Pause spends nothing");
+        for(int i=0;i<200;i++)f.tick();
+        h.assertTrue(f.paid()==32768&&f.status()==Fabricator.STARVED,"Partial power paid exactly");
+        var level=h.getLevel();var shell=root.east();var casing=level.getBlockState(shell);var part=level.getBlockEntity(shell);
+        level.removeBlock(shell,false);
+        var drops=net.minecraft.world.level.block.Block.getDrops(casing,level,shell,part);
+        h.assertTrue(level.getBlockState(root).isAir()&&drops.size()==1,"One shell recovers one machine");
+        var stack=drops.getFirst();other.setYRot(0);
+        var hit=new net.minecraft.world.phys.BlockHitResult(root.getCenter(),Direction.UP,root,false);
+        var ctx=new net.minecraft.world.item.context.BlockPlaceContext(other,net.minecraft.world.InteractionHand.MAIN_HAND,stack,hit);
+        h.assertTrue(((net.minecraft.world.item.BlockItem)stack.getItem()).place(ctx).consumesAction(),"Place recovered machine");
+        f=(Fabricator)level.getBlockEntity(root);
+        h.assertTrue(f!=null&&f.paid()==32768&&f.signal()>1,"Restored progress and comparator");
+        f.port(Direction.DOWN).receiveEnergy(7232,false);
+        level.setBlockAndUpdate(shell.above(2),Blocks.REDSTONE_BLOCK.defaultBlockState());f.tick();
+        h.assertTrue(f.status()==Fabricator.SIGNAL&&f.power()==7232,"Shell signal stops work");
+        level.removeBlock(shell.above(2),false);
+        for(int i=0;i<37;i++)f.tick();
+        h.assertTrue(f.status()==Fabricator.DONE&&f.signal()==15&&f.paid()==40000&&f.power()==0&&!f.take(player),"Full inventory leaves product on platform");
+        h.assertTrue(f.take(other)&&!f.take(other),"Another player can collect exactly once");
+        h.assertTrue(count(other, "best_cutter") == 1 && count(player, "steel") == 1 && count(player, "conductor") == 1
                 && count(player, "head") == 1 && count(player, "board") == 1, "One cutter costs exactly 3/2/1/1");
+        for(var plan:Fabrication.ALL.values()){
+            h.assertTrue(f.order(plan)&&!plan.product().isEmpty(),"Registered output "+plan.output());
+            for(var e:plan.cost().entrySet())for(int i=0;i<e.getValue();i++)
+                h.assertTrue(f.deposit(CatalogueContent.stack(e.getKey(),1),-1)==1,"Accept "+e.getKey()+" for "+plan.output());
+            h.assertTrue(f.status()==Fabricator.STARVED&&f.cancel()&&f.status()==Fabricator.RETURN,"Cancel to refund");
+            other.getInventory().clearContent();
+            h.assertTrue(f.take(other)&&f.status()==Fabricator.IDLE,"Shared refund");
+            for(var e:plan.cost().entrySet())h.assertTrue(count(other,e.getKey())==e.getValue(),"Exact refund "+e.getKey());
+        }
         var after = snapshot(player);
         menu.removed(player);
         unchanged(h, player, after, "Menu close retains inventory");

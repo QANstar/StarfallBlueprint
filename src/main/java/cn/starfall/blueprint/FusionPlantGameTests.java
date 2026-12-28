@@ -25,7 +25,7 @@ public final class FusionPlantGameTests {
         var set=access.registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET).get(StarfallBlueprint.id("fusion_test_site"));
         var placement=(net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement)set.placement();
         for(int i=0;i<1024;i++){
-            var chunk=placement.getPotentialStructureChunk(seed,(i%32-16)*80,(i/32-16)*80);
+            var chunk=placement.getPotentialStructureChunk(seed,(i%32-16)*placement.spacing(),(i/32-16)*placement.spacing());
             var ctx=new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(access,gen,gen.getBiomeSource(),random,level.getStructureManager(),seed,chunk,level,site.biomes()::contains);
             var chosen=site.findValidGenerationPoint(ctx);if(chosen.isEmpty())continue;
             var box=chosen.get().getPiecesBuilder().build().calculateBoundingBox();

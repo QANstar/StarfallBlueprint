@@ -50,4 +50,4 @@
 
 ## 新世界试玩位置
 
-Minecraft 1.21.1、NeoForge 21.1.228，标准主世界，种子 `20261202`。服务端按实际结构集的随机间距、可用群系与高度采样确认了一处着陆中心 `(17176, 71, -7080)`。附院位于中心以东 54 格。可在附近从空中观察，也可用 `/locate structure starfall_blueprint:fusion_test_site` 寻找其他场地。
+Minecraft 1.21.1、NeoForge 21.1.228，标准主世界，种子 `20261202`。服务端按实际结构集的随机间距、可用群系与高度采样确认了一处着陆中心 `(2776, 71, -15912)`。附院位于中心以东 54 格。可在附近从空中观察，也可用 `/locate structure starfall_blueprint:fusion_test_site` 寻找其他场地。

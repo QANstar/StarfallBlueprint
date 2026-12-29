@@ -25,13 +25,13 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
     private static final String[] GEAR = {"采集器", "近战", "机枪", "狙击", "激光", "爆破", "轨道炮", "维修仪", "护盾"};
     private static final String[] RACK_LABELS = {
             "攻击", "防御", "维修", "医疗",
-            "散热", "驱动",
+            "能效", "驱动",
             "相位",
             "近战", "机枪", "狙击", "激光", "爆破", "护盾"
     };
     private static final HangarGlyph[] RACK_GLYPHS = {
             ATTACK_DRONE, DEFENSE_DRONE, MAINTENANCE_DRONE, HEALING_DRONE,
-            COOL, DRIVE,
+            EFFICIENCY, DRIVE,
             DRILL,
             BLADE, BURST, SCOPE, BEAM, BLAST, SHIELD
     };
@@ -120,7 +120,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
             rackBtn.selected = menu.rackInstalledCount() > 0;
             button(55,204,48,BAR,"快捷栏",() -> view(BestPilotBar.slot,false)).hint(Component.literal("自定义驾驶快捷栏与装备轮盘"));
             button(134,126,51,SERVICE,"维修",() -> send(BestMechLoadoutMenu.ACTION_QUICK_SERVICE))
-                    .hint(Component.literal("全员下车，停稳在干燥地面后点击\n按需从玩家背包消耗，每次最多：\n普通钢 ×1：结构 +5，磨损 −200\n水桶 ×1：热量 −400，返还空桶\n只带一种也可单独使用"));
+                    .hint(Component.literal("全员下车，停稳在干燥地面后点击\n按需从玩家背包消耗，每次最多：\n普通钢 ×1：结构 +5"));
             var pack=button(189,126,51,PACK,"收纳",() -> view(-1,true));
             pack.active=menu.mech()!=null && menu.mech().getPassengers().isEmpty();
             pack.hint(Component.literal(pack.active?"将机甲收纳为物品":"请先离舱再收纳机甲"));
@@ -262,7 +262,7 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
                 g.drawString(font, lbl, cx - font.width(lbl) / 2, ly, supported ? MUTED : 0xff465a6e, false);
             }
             g.drawString(font,"多模组同步生效",14,160,WHITE,false);
-            g.drawString(font,"无人机×8  散热×4",14,172,MUTED,false);
+            g.drawString(font,"无人机×8  能效×4",14,172,MUTED,false);
             g.drawString(font,"驱动×2  臂武全接入",14,184,MUTED,false);
             return;
         }
@@ -276,10 +276,8 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         g.drawString(font,count,294-font.width(count),22,MUTED,false);
         if (mech==null) return;
         int accent=BestPilotBar.accent(mech);
-        BestPilotBar.gauge(g,10,154,52,mech.wrecked()?"损坏":"机体",mech.hullHealth()/mech.getMaxHealth(),accent);
-        BestPilotBar.gauge(g,70,154,52,"电量",(double)mech.energy()/mech.capacity(),accent);
-        BestPilotBar.gauge(g,10,176,52,"热量",(double)mech.heat()/BestMechEntity.MAX_HEAT,AMBER);
-        BestPilotBar.gauge(g,70,176,52,"磨损",(double)mech.wear()/BestMechEntity.MAX_WEAR,AMBER);
+        BestPilotBar.gauge(g,10,154,112,mech.wrecked()?"损坏":"机体",mech.hullHealth()/mech.getMaxHealth(),accent);
+        BestPilotBar.gauge(g,10,176,112,"电量",(double)mech.energy()/mech.capacity(),accent);
     }
     private void submenu(GuiGraphics g,int mx,int my,float partial) {
         var mech=menu.mech();
@@ -394,14 +392,10 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
         } else if (!menu.rackMode() && menu.getCarried().isEmpty() && hoveredSlot==null && menu.mech()!=null) {
             int rx=mx-leftPos, ry=my-topPos;
             var mech=menu.mech();
-            if (rx>=8 && rx<64 && ry>=152 && ry<174)
+            if (rx>=8 && rx<124 && ry>=152 && ry<174)
                 g.renderTooltip(font,mech.wrecked()?Component.literal("下机后用贝斯特装配台整备，需要普通钢"):Component.literal(String.format(java.util.Locale.ROOT,"机体耐久：%.0f / %.0f",mech.hullHealth(),mech.getMaxHealth())),mx,my);
-            else if (rx>=68 && rx<124 && ry>=152 && ry<174)
+            else if (rx>=8 && rx<124 && ry>=174 && ry<197)
                 g.renderTooltip(font,Component.literal(String.format(java.util.Locale.ROOT,"能量缓存：%,d / %,d XH",mech.energy(),mech.capacity())),mx,my);
-            else if (rx>=8 && rx<64 && ry>=174 && ry<197)
-                g.renderTooltip(font,Component.literal(String.format(java.util.Locale.ROOT,"当前热量：%d / %d",mech.heat(),BestMechEntity.MAX_HEAT)),mx,my);
-            else if (rx>=68 && rx<124 && ry>=174 && ry<197)
-                g.renderTooltip(font,Component.literal(String.format(java.util.Locale.ROOT,"结构磨损：%d / %d",mech.wear(),BestMechEntity.MAX_WEAR)),mx,my);
         }
     }
 }

@@ -214,7 +214,7 @@ public final class BestMechVisualCheck {
                 {"best_mech", "best_canglan_engineering", "best_canglan_mobility", "best_canglan_endurance", "best_mech_drill_arm", "best_mech_drive", "best_engineering_confluence"},
                 {"best_combat_mech", "best_nutao_fire_control", "best_nutao_armor", "best_nutao_sustained", "best_mech_machine_gun", "best_mech_explosive_launcher", "best_combat_confluence"},
                 {"best_universal_mech", "best_zhenyuan_module", "best_tianpu_module", "best_changchuan_module", "best_mech_heavy_fusion_core", "best_mech_wireless_charger", "best_mech_laser"},
-                {"best_mech_maintenance_drone", "best_mech_healing_drone", "best_mech_defense_drone", "best_mech_attack_drone", "best_mech_radiator", "best_workbench", "mech_maintenance_platform"}
+                {"best_mech_maintenance_drone", "best_mech_healing_drone", "best_mech_defense_drone", "best_mech_attack_drone", "best_mech_efficiency_module", "best_workbench", "mech_maintenance_platform"}
         };
 
         ItemPreview() { super(Component.literal("BEST INDUSTRIES / PARTS CATALOGUE")); }
@@ -265,24 +265,24 @@ public final class BestMechVisualCheck {
         private final boolean stops;
         HudPreview(boolean stops){super(Component.literal("机甲 HUD · 样例状态"));this.stops=stops;}
         @Override public void renderBackground(GuiGraphics g,int mx,int my,float delta){}
-        private void panel(GuiGraphics g,int x,int y,String label,float hp,int energy,int heat,int wear,boolean isolated,boolean locked,boolean qualified,int request){
+        private void panel(GuiGraphics g,int x,int y,String label,float hp,int energy,boolean isolated,boolean qualified,int request){
             g.drawString(font,label,x,y-14,0xffb6cfc8,false);
-            BestMechClient.renderPanel(g,x,y,new BestMechClient.Snapshot(hp,100,energy,heat,wear,hp>0,isolated,locked,qualified,request));
+            BestMechClient.renderPanel(g,x,y,new BestMechClient.Snapshot(hp,180,energy,hp>0,isolated,qualified,request));
         }
         @Override public void render(GuiGraphics g,int mx,int my,float delta){
             background(g,width,height);
             g.drawString(font,title,16,12,0xffe5f2ed,false);
             g.drawString(font,"复用实际 HUD · 无世界 / 非驾驶实机 · 以下均为手工样例数值",16,height-16,0xffa9c5c6,false);
             if(stops){
-                panel(g,24,96,"A / 电池隔离",100,12000000,320,220,true,false,true,0);
-                panel(g,width/2+8,96,"B / 磨损耗尽",55,12000000,320,2400,false,false,true,0);
-                panel(g,24,284,"C / 驾驶知识不足",100,12000000,320,220,false,false,false,0);
-                panel(g,width/2+8,284,"D / 移动电量不足",100,399,320,220,false,false,true,0);
+                panel(g,24,96,"A / 电池隔离",100,12000000,true,true,0);
+                panel(g,width/2+8,96,"B / 机体损毁",0,12000000,false,true,0);
+                panel(g,24,284,"C / 驾驶知识不足",100,12000000,false,false,0);
+                panel(g,width/2+8,284,"D / 移动电量不足",100,319,false,true,0);
             }else{
-                panel(g,24,96,"A / 正常通电",100,12000000,320,220,false,false,true,0);
-                panel(g,width/2+8,96,"B / 低电高热 + 机体受损",35,20000,950,1800,false,false,true,0);
-                panel(g,24,284,"C / 已降至600但热锁仍在",60,12000000,600,1800,false,true,true,0);
-                panel(g,width/2+8,284,"D / 请求等待（非成功反馈）",95,12000000,440,220,false,false,true,12);
+                panel(g,24,96,"A / 正常通电",100,12000000,false,true,0);
+                panel(g,width/2+8,96,"B / 低电 + 机体受损",35,20000,false,true,0);
+                panel(g,24,284,"C / 结构受损",60,12000000,false,true,0);
+                panel(g,width/2+8,284,"D / 请求等待（非成功反馈）",95,12000000,false,true,12);
             }
             g.drawString(font,"状态由真实绘制逻辑计算；没有模拟服务器响应或实际钻切。",16,height-28,0xffa9c5c6,false);
         }

@@ -4,6 +4,21 @@ import json
 from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'src/main/resources/assets/starfall_blueprint'
+def rivets(definitions):
+    key='best_industrial_rivet'
+    definitions[key]=dict(id=key,name='工业铆钉',unit='枚',icon='gear',note='工作台：竖排铁锭×3 → 工业铆钉×48；装入溪流货舱',external=False,vanilla=False,mass=1,category='贝斯特机械',subcategory='水神计划',recipes=[],uses=[])
+    write(ART / f'models/item/{key}.json', {'parent':'minecraft:item/generated','textures':{'layer0':f'starfall_blueprint:item/{key}'}})
+    write(ROOT/f'src/main/resources/data/starfall_blueprint/recipe/{key}.json',{'type':'minecraft:crafting_shaped','category':'misc','pattern':['I','I','I'],'key':{'I':{'item':'minecraft:iron_ingot'}},'result':{'id':'starfall_blueprint:'+key,'count':48}})
+    image=Image.new('RGBA',(32,32)); d=ImageDraw.Draw(image)
+    for x,y in [(6,9),(22,6),(14,12)]:
+        d.rectangle((x-2,y,x+3,y+15),'#243543');d.rectangle((x-1,y,x+1,y+14),'#8096a5');d.line((x-1,y,x-1,y+13),'#e1eeee');d.rectangle((x-5,y-3,x+5,y+2),'#243543');d.rectangle((x-4,y-2,x+4,y),'#d7e1dd');d.line((x-4,y+1,x+4,y+1),'#ce8c41')
+    image.save(ART/f'textures/item/{key}.png')
+    for lang,name,hint,stance,sweep in [('zh_cn','工业铆钉','防卫 · 左键铆钉连射（无弹挥钳） / 右键推击','工程锚定 / 火力部署','机械臂横扫'),('en_us','Industrial Rivet','Attack: rivets (claw if empty) / Use: push','Anchor / fire deployment','Arm sweep')]:
+        path=ART/f'lang/{lang}.json'; names=json.loads(path.read_text('utf8'))
+        names['item.starfall_blueprint.'+key]=name; names['rill.guard_hint']=hint
+        names['key.starfall_blueprint.mech_stance']=stance; names['key.starfall_blueprint.mech_sweep']=sweep
+        write(path,names)
+
 NAMES = {
 'best_combat_mech': ('SG-C 激湍战斗机', 'SG-C Jituan Combat Mech'),
 'best_universal_mech': ('SG-X 归海全能机', 'SG-X Guihai Universal Mech'),
@@ -20,7 +35,7 @@ NAMES = {
 'best_combat_confluence': ('武装汇流总成', 'Combat Confluence Assembly'),
 'best_fire_control': ('基础火控器', 'Basic Fire Controller'),
 'best_load_armor': ('承相装甲组件', 'Load-phase Armor Assembly'),
-'best_weapon_radiator': ('武器散热组件', 'Weapon Radiator Assembly'),
+'best_weapon_power_unit': ('武器供能组件', 'Weapon Power Unit'),
 }
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -61,6 +76,7 @@ def main():
                 if r > 140 and g > 95 and b < 100:
                     pixels[x,y] = (*tint,a)
         texture.save(ART/f'textures/entity/{chassis}.png')
+    rivets(definitions)
     write(ART/'best_progression.json', definitions)
     for lang, i in [('zh_cn',0),('en_us',1)]:
         path = ART/f'lang/{lang}.json'

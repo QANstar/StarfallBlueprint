@@ -67,8 +67,8 @@ public final class BestMechCoreGameTests {
     }
     private static void running(BestMechEntity m) {
         var t = m.stateTag(); t.putString(BestMechCores.STATE, BestMechCores.GENERATOR); t.putBoolean("Isolated", false);
-        t.putInt("Energy", 0); t.putInt("Heat", 0); t.putInt("Wear", 0); t.putInt("CoreFuelTicks", 0);
-        t.putInt("CoreWorkTicks", 0); t.putBoolean("ThermalLock", false); t.putFloat("Health", 100); m.loadState(t);
+        t.putInt("Energy", 0); t.putInt("CoreFuelTicks", 0);
+        t.putFloat("Health", 100); m.loadState(t);
     }
 
     @GameTest(template = "empty")
@@ -96,8 +96,8 @@ public final class BestMechCoreGameTests {
                     .mapToInt(ItemStack::getCount).sum() == cost.getValue(), "Exact cost: " + cost.getKey());
             clear(p); service(p, m); var t = m.stateTag(); t.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED);
             t.putString(BestMechModules.STATE, BestMechModules.DRIVE);
-            t.putInt("Energy", 123456); t.putInt("Heat", 678); t.putInt("Wear", 321); t.putInt("WorkTicks", 87);
-            t.putInt("CoreWorkTicks", 999); t.putInt("DrillCooldown", 13); t.putFloat("Health", 42.25f);
+            t.putInt("Energy", 123456);
+            t.putInt("DrillCooldown", 13); t.putFloat("Health", 42.25f);
             t.putLong("ChargeTick", h.getLevel().getGameTime()); t.putInt("ChargeUsed", 123); m.loadState(t);
             m.cargo().setItem(17, new ItemStack(Items.DIAMOND, 7)); m.setCustomName(Component.literal("Core service"));
             p.setItemInHand(InteractionHand.MAIN_HAND, CatalogueContent.stack(BestMechCores.GENERATOR, 1)); var before = m.stateTag(); inv = inventory(p);
@@ -134,19 +134,18 @@ public final class BestMechCoreGameTests {
             // Inactive cargo is intentionally excluded from stateTag; insert fuel after expanding the cargo.
             m.cargo().setItem(27, new ItemStack(Items.COAL, 2)); m.tick();
             int coalTicks = new ItemStack(Items.COAL).getBurnTime(RecipeType.SMELTING);
-            h.assertTrue(m.energy() == 1000 && m.heat() == 2 && m.coreFuelTicks() == coalTicks - 1 && m.cargo().getItem(27).getCount() == 1
-                    && m.stateTag().getInt("CoreWorkTicks") == 1 && m.getPassengers().isEmpty(), "Driverless first tick consumes exactly one active coal and generates 1000/2");
-            m.tick(); h.assertTrue(m.energy() == 2000 && m.heat() == 2 && m.coreFuelTicks() == coalTicks - 2 && m.cargo().getItem(27).getCount() == 1, "Paid fuel decrements one tick after cooling, no second fuel consumed");
-            set(m, "Energy", m.capacity() - 999); int fuel = m.coreFuelTicks(), work = m.stateTag().getInt("CoreWorkTicks"); m.tick();
-            h.assertTrue(m.energy() == m.capacity() - 999 && m.coreFuelTicks() == fuel && m.stateTag().getInt("CoreWorkTicks") == work, "Partial capacity pauses paid fuel without waste");
+            h.assertTrue(m.energy() == 1000 && m.coreFuelTicks() == coalTicks - 1 && m.cargo().getItem(27).getCount() == 1 && m.getPassengers().isEmpty(), "Driverless first tick consumes exactly one active coal and generates 1000/2");
+            m.tick(); h.assertTrue(m.energy() == 2000 && m.coreFuelTicks() == coalTicks - 2 && m.cargo().getItem(27).getCount() == 1, "Paid fuel decrements one tick, no second fuel consumed");
+            set(m, "Energy", m.capacity() - 999); int fuel = m.coreFuelTicks(); m.tick();
+            h.assertTrue(m.energy() == m.capacity() - 999 && m.coreFuelTicks() == fuel, "Partial capacity pauses paid fuel without waste");
             set(m, "CoreFuelTicks", 0); m.tick(); h.assertTrue(m.cargo().getItem(27).getCount() == 1 && m.coreFuelTicks() == 0, "Partial capacity cannot buy new fuel");
             set(m, "Energy", m.capacity() - 1000); m.tick(); h.assertTrue(m.energy() == m.capacity() && m.coreFuelTicks() == coalTicks - 1 && m.cargo().getItem(27).isEmpty(), "Exactly 1000 free accepts one complete operating tick");
             set(m, "Energy", 0); set(m, "ChargeUsed", 0); var port = m.energyPort();
             h.assertTrue(port.receiveEnergy(512, false) == 512, "External budget starts at 512"); fuel = m.coreFuelTicks(); m.tick();
             h.assertTrue(m.energy() == 1512 && m.coreFuelTicks() == fuel - 1 && port.receiveEnergy(512, false) == 0, "Internal generation neither uses nor resets same-tick external budget");
             m.setIsolated(true); fuel = m.coreFuelTicks(); m.tick(); h.assertTrue(m.energy() == 1512 && m.coreFuelTicks() == fuel, "Isolation pauses paid fuel"); m.setIsolated(false);
-            set(m, "Wear", BestMechEntity.MAX_WEAR); m.tick(); h.assertTrue(m.energy() == 1512 && m.coreFuelTicks() == fuel, "Worn core pauses paid fuel");
-            var electric = m.stateTag(); electric.putString(BestMechCores.STATE, "unknown"); electric.putInt("Wear", 0); m.loadState(electric); m.tick();
+
+            var electric = m.stateTag(); electric.putString(BestMechCores.STATE, "unknown"); m.loadState(electric); m.tick();
             h.assertTrue(m.coreKey().isEmpty() && m.energy() == 1512 && m.coreFuelTicks() == fuel, "Unknown core remains electric and cannot spend residual fuel");
             running(m); m.cargo().clearContent(); m.cargo().setItem(8, new ItemStack(Items.STICK, 2));
             int stickTicks = new ItemStack(Items.STICK).getBurnTime(RecipeType.SMELTING); for(int i = 0; i < stickTicks; i++) m.tick();
@@ -156,30 +155,23 @@ public final class BestMechCoreGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void coreStateSurvivesSavePackDeployDeathAndThermalWearBoundaries(GameTestHelper h) {
+    public static void coreStateSurvivesSavePackDeployDeath(GameTestHelper h) {
         var p = player(h); var m = mech(h); boolean drops = h.getLevel().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS);
         h.getLevel().getGameRules().getRule(GameRules.RULE_DOENTITYDROPS).set(true, h.getLevel().getServer());
         try {
             h.assertTrue(m.coreKey().isEmpty() && m.coreFuelTicks() == 0, "Legacy core is electric"); running(m);
             // Core runs before vanilla riding: its output is available to movement in this tick.
-            var t = m.stateTag(); t.putInt("Heat", 999); t.putInt("Energy", 10000); t.putInt("CoreFuelTicks", 4); m.loadState(t);
-            p.moveTo(m.getX() + 3, m.getY(), m.getZ(), 0, 0); h.assertTrue(p.startRiding(m), "Actual operator mounts for thermal boundary");
+            var t = m.stateTag(); t.putInt("Energy", 10000); t.putInt("CoreFuelTicks", 4); m.loadState(t);
+            p.moveTo(m.getX() + 3, m.getY(), m.getZ(), 0, 0); h.assertTrue(p.startRiding(m), "Actual operator mounts for generation boundary");
             p.setPlayerInput(0, 1, false, false); m.setOnGround(true); m.tick();
-            h.assertTrue(m.energy() == 10600 && m.heat() == 1000 && m.thermalLocked() && m.coreFuelTicks() == 3
-                    && m.getDeltaMovement().horizontalDistanceSqr() == 0, "Generation precedes actual movement and movement heat immediately latches and stops");
-            m.tick(); h.assertTrue(m.energy() == 10600 && m.coreFuelTicks() == 3, "Latched following tick cannot generate"); p.stopRiding();
-            t = m.stateTag(); t.putInt("Heat", 402); t.putInt("Energy", 0); t.putInt("CoreFuelTicks", 4);
-            t.putInt("CoreWorkTicks", 999); t.putInt("WorkTicks", 87); t.putInt("Wear", 0); m.loadState(t); m.tick();
-            h.assertTrue(!m.thermalLocked() && m.heat() == 402 && m.energy() == 1000 && m.coreFuelTicks() == 3 && m.wear() == 1
-                    && m.stateTag().getInt("CoreWorkTicks") == 0 && m.stateTag().getInt("WorkTicks") == 87, "Cooling to 400 recovers, then generation adds two heat and separate 999 counter wears once");
-            t = m.stateTag(); t.putInt("Heat", 403); t.putBoolean("ThermalLock", true); m.loadState(t); m.tick();
-            h.assertTrue(m.thermalLocked() && m.heat() == 401 && m.energy() == 1000 && m.coreFuelTicks() == 3, "Latch above 400 pauses output and fuel");
-            t = m.stateTag(); t.putInt("Heat", 999); t.putBoolean("ThermalLock", false); t.putInt("CoreWorkTicks", 999); t.putInt("Wear", 2399);
-            t.putString(BestMechModules.STATE, ""); m.loadState(t); m.tick();
-            h.assertTrue(m.energy() == 2000 && m.wear() == 2400 && m.coreFuelTicks() == 2 && m.getDeltaMovement().horizontalDistanceSqr() == 0, "Last wear tick operates once and stops horizontal motion");
-            int energy = m.energy(); m.tick(); h.assertTrue(m.energy() == energy && m.coreFuelTicks() == 2, "Worn boundary blocks next tick");
+            h.assertTrue(m.energy() == 11000 - m.actionEnergy(m.movementCost()) && m.coreFuelTicks() == 3
+                    && m.getDeltaMovement().horizontalDistanceSqr() > 0, "Generation and actual movement use the same tick");
+            m.tick(); h.assertTrue(m.coreFuelTicks() == 2, "Consecutive ticks consume paid fuel"); p.stopRiding();
+            t = m.stateTag(); t.putInt("Energy", 0); t.putInt("CoreFuelTicks", 4);
+            m.loadState(t); m.tick(); m.tick();
+            h.assertTrue(m.energy()==2000 && m.coreFuelTicks()==2,"Two active ticks spend exactly two fuel ticks");
             service(p, m); t = m.stateTag(); t.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED);
-            t.putString(BestMechModules.STATE, BestMechModules.RADIATOR); t.putInt("CoreWorkTicks", 731); t.putInt("DrillCooldown", 13);
+            t.putString(BestMechModules.STATE, BestMechModules.EFFICIENCY); t.putInt("DrillCooldown", 13);
             t.putFloat("Health", 42.25f); t.putLong("ChargeTick", h.getLevel().getGameTime()); t.putInt("ChargeUsed", 123); m.loadState(t);
             m.setCustomName(Component.literal("Persistent generator")); m.cargo().setItem(17, new ItemStack(Items.COAL, 7)); var before = m.stateTag();
             var saved = new CompoundTag(); m.saveWithoutId(saved); var loaded = BestMechs.TYPE.get().create(h.getLevel()); loaded.load(saved);
@@ -195,12 +187,12 @@ public final class BestMechCoreGameTests {
             var loot = h.getLevel().getEntitiesOfClass(ItemEntity.class, deathBox); var packed = loot.stream().filter(e -> e.getItem().is(CatalogueContent.item("best_mech"))).toList();
             h.assertTrue(packed.size() == 1 && loot.stream().filter(e -> e.getItem().is(Items.COAL)).mapToInt(e -> e.getItem().getCount()).sum() == 7, "Death drops cargo fuel independently and only one packed chassis");
             var dead = BestMechItem.state(packed.getFirst().getItem()); h.assertTrue(BestMechCores.read(dead).equals(BestMechCores.GENERATOR)
-                    && dead.getInt("CoreFuelTicks") == 2 && dead.getInt("CoreWorkTicks") == 731 && dead.getFloat("Health") == 0 && dead.getList("Cargo", 10).isEmpty(), "Dead packed generator retains unusable paid fuel without duplicate cargo");
+                    && dead.getInt("CoreFuelTicks") == 2 && dead.getFloat("Health") == 0 && dead.getList("Cargo", 10).isEmpty(), "Dead packed generator retains unusable paid fuel without duplicate cargo");
             var corpse = BestMechs.TYPE.get().create(h.getLevel()); corpse.loadState(dead); corpse.setIsolated(false); int stored = corpse.energy(); corpse.tick();
             h.assertTrue(corpse.energy() == stored && corpse.coreFuelTicks() == 2 && !BestMechItem.energy(packed.getFirst().getItem()).canReceive(), "Dead entity and packed item cannot use paid fuel or receive energy"); corpse.discard();
-            var malformed = new CompoundTag(); malformed.putString(BestMechCores.STATE, "unknown"); malformed.putInt("CoreFuelTicks", Integer.MAX_VALUE); malformed.putInt("CoreWorkTicks", Integer.MAX_VALUE);
+            var malformed = new CompoundTag(); malformed.putString(BestMechCores.STATE, "unknown"); malformed.putInt("CoreFuelTicks", Integer.MAX_VALUE);
             loaded = BestMechs.TYPE.get().create(h.getLevel()); loaded.loadState(malformed);
-            h.assertTrue(loaded.coreKey().isEmpty() && loaded.coreFuelTicks() == BestMechCores.MAX_FUEL_TICKS && loaded.stateTag().getInt("CoreWorkTicks") == 999, "Malformed counters clamp to safe persistent bounds"); loaded.discard(); loot.forEach(Entity::discard);
+            h.assertTrue(loaded.coreKey().isEmpty() && loaded.coreFuelTicks() == BestMechCores.MAX_FUEL_TICKS, "Malformed fuel values clamp to safe persistent bounds"); loaded.discard(); loot.forEach(Entity::discard);
         } finally { h.getLevel().getGameRules().getRule(GameRules.RULE_DOENTITYDROPS).set(drops, h.getLevel().getServer()); clear(p); if(!m.isRemoved()) m.discard(); }
         h.succeed();
     }

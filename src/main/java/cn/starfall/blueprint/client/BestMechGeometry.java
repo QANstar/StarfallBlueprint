@@ -32,7 +32,7 @@ final class BestMechGeometry {
 
     enum Feature {
         EXTENSION, MOBILITY, ENDURANCE, FIRE_CONTROL, ARMOR, SUSTAINED_FIRE, ZHENYUAN, TIANPU, CHANGCHUAN,
-        SERVO, FLIGHT, REINFORCED, GENERATOR, FUSION, WIRELESS, RADIATOR, DRIVE,
+        SERVO, FLIGHT, REINFORCED, GENERATOR, FUSION, WIRELESS, EFFICIENCY, DRIVE,
         MAINTENANCE_DRONE, HEALING_DRONE, ATTACK_DRONE, DEFENSE_DRONE,
         TOOL_EMPTY, DRILL,
         LASER, MELEE, MACHINE_GUN, SNIPER, EXPLOSIVE, RAILGUN
@@ -43,7 +43,7 @@ final class BestMechGeometry {
         LEFT_ARM, RIGHT_ARM, TOOL, WEAPON, CUTTER, FLASH, WHEEL, NOZZLE, EXHAUST, LEFT_VANE, RIGHT_VANE, HAND_SLIDE, WEAPON_SLIDE, PRESS_RAM, CHARGE_RAIL, RELAY_PORT, RELAY_STAR, RELAY_CORE,
         RAILGUN_PYLON, RAILGUN_TURRET, RAILGUN_FORE, RAILGUN_UPPER, RAILGUN_LOWER, RAILGUN_CORE, RAILGUN_FLASH, RAIL_COIL,
         MISSILE_PYLON, MISSILE_POD, MISSILE_DOOR_TOP, MISSILE_DOOR_BOTTOM, MISSILE_TUBES, MISSILE_LAMP,
-        SNIPER_BARREL, MG_BARREL, MG_HEAT
+        SNIPER_BARREL, MG_BARREL, OUTRIGGER, FIRE_RACK, DEPLOY_LAMP
     }
 
     static final class Shape {
@@ -230,8 +230,6 @@ final class BestMechGeometry {
                 .box(panel, -3.35f, 10.7f, -6.0f, 6.7f, 1.9f, 6.0f)
                 .box(BLACK, -2.4f, 12.1f, -10.8f, 4.8f, 3.4f, 1.8f);
         for (int x : new int[]{-1, 0, 1}) barrel.box(STEEL, x * 1.4f - .48f, 12.9f, -11.4f, .96f, 1.7f, 6.0f);
-        for (int x : new int[]{-1, 1}) barrel.child(null, MG_HEAT, x*1.4f, 12.86f, -11.42f, 0, 0)
-                .box(RED_LAMP, -.34f, 0, 0, .68f, .24f, 5.0f);
         // Redesigned Sniper: full-scale anti-materiel electromagnetic long rifle (~4.7 blocks total, reach 38.9 px).
         var focus = arm.child(SNIPER);
         muzzle(focus, Socket.LONG, AMBER_LAMP, 1.55f);
@@ -324,10 +322,10 @@ final class BestMechGeometry {
                 .box(IVORY, x - 4.8f, y - 5, z + .1f, 9.6f, 2, 5)
                 .box(TEAL, x - 2.6f, y - 2, z + 4.65f, 5.2f, 7.1f, .75f)
                 .box(CYAN_LAMP, x - 1.5f, y - 1, z + 5.25f, 3, 5, .5f);
-        var cooler = frame.child(RADIATOR);
-        cooler.box(GRAPHITE, x - 9.6f, y + .2f, z - .5f, 5.1f, 8, 4.1f)
+        var capacitor = frame.child(EFFICIENCY);
+        capacitor.box(GRAPHITE, x - 9.6f, y + .2f, z - .5f, 5.1f, 8, 4.1f)
                 .box(TEAL, x - 9.4f, y + 1, z + 3.3f, 4.5f, 6, .7f);
-        for (int fin = 0; fin < 4; fin++) cooler.box(STEEL, x - 9.8f, y + 1 + fin * 1.6f, z + 3.5f, 5.4f, .65f, 1.3f);
+        for (int cell = 0; cell < 3; cell++) capacitor.box(MINT_LAMP, x - 8.95f + cell * 1.35f, y + 2, z + 4, .85f, 4, .6f);
         frame.child(DRIVE).box(GRAPHITE, x + 4.6f, y + 1.6f, z - 1.5f, 5.2f, 6.2f, 6.1f)
                 .box(shell, x + 4.4f, y + 1.3f, z - 1.45f, 5.6f, 2, 6.3f)
                 .box(AMBER_LAMP, x + 6.1f, y + 4.8f, z + 4.5f, 2.25f, 1.25f, .6f);

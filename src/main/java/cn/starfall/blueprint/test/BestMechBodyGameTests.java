@@ -94,8 +94,8 @@ public final class BestMechBodyGameTests {
             for(var cost : costs.entrySet()) h.assertTrue(p.getInventory().items.stream().filter(s -> s.is(CatalogueContent.item(cost.getKey())))
                     .mapToInt(ItemStack::getCount).sum() == cost.getValue(), "Exact body cost: " + cost.getKey());
             clear(p); service(p, m); var t = m.stateTag(); t.putString(BestMechModules.STATE, BestMechModules.DRIVE);
-            t.putInt("Heat", 678); t.putInt("Wear", 321);
-            t.putInt("WorkTicks", 87); t.putInt("DrillCooldown", 13); t.putFloat("Health", 42.25f);
+
+            t.putInt("DrillCooldown", 13); t.putFloat("Health", 42.25f);
             t.putLong("ChargeTick", h.getLevel().getGameTime()); t.putInt("ChargeUsed", 123); m.loadState(t);
             m.setCustomName(Component.literal("Used body")); m.cargo().setItem(0, new ItemStack(Items.DIAMOND, 7));
             p.setItemInHand(InteractionHand.MAIN_HAND, CatalogueContent.stack(BestMechBodies.REINFORCED, 1));
@@ -108,7 +108,7 @@ public final class BestMechBodyGameTests {
             p.getPersistentData().putBoolean("BestMechOperation", false); h.assertTrue(!m.installBody(p, InteractionHand.MAIN_HAND), "Unqualified install refused"); p.getPersistentData().putBoolean("BestMechOperation", true);
             h.assertTrue(before.equals(m.stateTag()) && unchanged(p, inv), "Every rejected install preserves exact state and inventory");
             var operational = withoutBody(m); var container = m.cargo();
-            h.assertTrue(m.installBody(p, InteractionHand.MAIN_HAND) && m.getMaxHealth() == 160 && m.getHealth() == 42.25f
+            h.assertTrue(m.installBody(p, InteractionHand.MAIN_HAND) && m.getMaxHealth() == 240 && m.getHealth() == 42.25f
                     && withoutBody(m).equals(operational) && m.cargo() == container && p.getMainHandItem().isEmpty(), "Install increases limits without healing or replacing cargo");
             p.setItemInHand(InteractionHand.MAIN_HAND, CatalogueContent.stack(BestMechBodies.REINFORCED, 1)); before = m.stateTag(); inv = inventory(p);
             h.assertTrue(!m.installBody(p, InteractionHand.MAIN_HAND) && before.equals(m.stateTag()) && unchanged(p, inv), "Duplicate upgrade is atomic");
@@ -119,11 +119,11 @@ public final class BestMechBodyGameTests {
             m.setIsolated(false); rejectRemoval(h, p, m, "Connected downgrade refuses without toggling isolation"); m.setIsolated(true);
             p.getPersistentData().putBoolean("BestMechOperation", false); rejectRemoval(h, p, m, "Unqualified downgrade refuses without changes"); p.getPersistentData().putBoolean("BestMechOperation", true);
             set(m, "Energy", 20_000_001); rejectRemoval(h, p, m, "Energy overflow refuses downgrade without clamp or toggle"); set(m, "Energy", 100_000);
-            m.setHealth(100.25f); rejectRemoval(h, p, m, "Health overflow refuses downgrade without healing or clamp"); m.setHealth(42.25f);
+            m.setHealth(180.25f); rejectRemoval(h, p, m, "Health overflow refuses downgrade without healing or clamp"); m.setHealth(42.25f);
             for(int i = 27; i < 36; i++) { m.cargo().setItem(i, new ItemStack(Items.IRON_INGOT)); rejectRemoval(h, p, m, "Every upper cargo slot blocks downgrade: " + i); m.cargo().setItem(i, ItemStack.EMPTY); }
             for(int i = 1; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.COBBLESTONE, 64)); rejectRemoval(h, p, m, "Full inventory refuses explicit removal without isolation toggle");
             p.getInventory().setItem(35, ItemStack.EMPTY); operational = withoutBody(m);
-            h.assertTrue(m.interact(p, InteractionHand.MAIN_HAND).consumesAction() && m.bodyKey().isEmpty() && m.getMaxHealth() == 100
+            h.assertTrue(m.interact(p, InteractionHand.MAIN_HAND).consumesAction() && m.bodyKey().isEmpty() && m.getMaxHealth() == 180
                     && m.getHealth() == 42.25f && withoutBody(m).equals(operational) && m.cargo() == container
                     && p.getInventory().getItem(35).is(CatalogueContent.item(BestMechBodies.REINFORCED)) && ItemStack.matches(tool, p.getOffhandItem()), "Downgrade returns one kit and preserves all other state");
             rejectRemoval(h, p, m, "Standard body cannot generate another kit");
@@ -230,22 +230,18 @@ public final class BestMechBodyGameTests {
         var p = player(h); var m = mech(h);
         try {
             service(p,m);
-            set(m,"Heat",400);
             m.setHealth(m.getMaxHealth()-5);
             BestMechLoadoutMenu.open(p,m);
             var menu = (BestMechLoadoutMenu)p.containerMenu;
             int button = BestMechLoadoutMenu.ACTION_QUICK_SERVICE;
-            h.assertTrue(!menu.clickMenuButton(p,button) && m.heat()==400 && menu.serviceNotice()!=0,
-                    "missing materials produce feedback without cooling");
+            h.assertTrue(!menu.clickMenuButton(p,button) && menu.serviceNotice()!=0,
+                    "missing materials produce feedback without payment");
             int previous=menu.serviceNotice();
             h.assertTrue(!menu.clickMenuButton(p,button) && previous!=menu.serviceNotice(),"repeat click refreshes feedback");
             p.getInventory().setItem(0,CatalogueContent.stack("steel",1));
-            h.assertTrue(menu.clickMenuButton(p,button) && m.getHealth()==m.getMaxHealth() && m.heat()==400
-                    && p.getInventory().isEmpty() && (menu.serviceNotice()&255)==BestMechEntity.ServiceResult.PART_REPAIR.ordinal()+1,
-                    "steel alone repairs and reports missing coolant");
-            p.getInventory().setItem(0,new ItemStack(Items.WATER_BUCKET));
-            h.assertTrue(menu.clickMenuButton(p,button) && m.heat()==0 && p.getInventory().getItem(0).is(Items.BUCKET),
-                    "water cools and returns an empty bucket");
+            h.assertTrue(menu.clickMenuButton(p,button) && m.getHealth()==m.getMaxHealth()
+                    && p.getInventory().isEmpty() && (menu.serviceNotice()&255)==BestMechEntity.ServiceResult.REPAIRED.ordinal()+1,
+                    "steel alone repairs and reports success");
             h.assertTrue(!menu.clickMenuButton(p,button) && (menu.serviceNotice()&255)==BestMechEntity.ServiceResult.READY.ordinal()+1,
                     "fully serviced machine needs no additional materials");
         } finally { clear(p); m.discard(); }
@@ -288,22 +284,21 @@ public final class BestMechBodyGameTests {
             double standardDistance = 0; var start = m.position();
             for(String body : List.of("", BestMechBodies.REINFORCED)) for(String module : List.of("", BestMechModules.DRIVE)) {
                 p.stopRiding(); var t = m.stateTag(); t.putString(BestMechBodies.STATE, body); t.putString(BestMechModules.STATE, module);
-                t.putInt("Energy", 100_000); t.putInt("Heat", 0); t.putBoolean("Isolated", false); t.putFloat("Health", 42.25f); m.loadState(t);
+                t.putInt("Energy", 100_000); t.putBoolean("Isolated", false); t.putFloat("Health", 42.25f); m.loadState(t);
                 m.moveTo(start.x, start.y, start.z, 0, 0); m.setDeltaMovement(Vec3.ZERO); m.setOnGround(true); p.setShiftKeyDown(false);
                 h.assertTrue(p.startRiding(m), "Actual server player rides each configuration"); p.setPlayerInput(0, 1, false, false); m.tick(); m.positionRider(p);
                 int cost = body.isEmpty() ? module.isEmpty() ? 400 : 600 : module.isEmpty() ? 600 : 900;
-                int heat = module.isEmpty() ? 1 : 2;
                 double speed = body.isEmpty() ? module.isEmpty() ? .22 : .28 : module.isEmpty() ? .18 : .23;
                 double distance = m.getZ() - start.z; if(standardDistance == 0) standardDistance = distance;
                 h.assertTrue(distance > 0 && Math.abs(distance / standardDistance - speed / .22) < .001
-                        && m.energy() == 100_000 - cost && m.heat() == heat && m.getHealth() == 42.25f, "Actual displacement uses body speed, cost, heat and exact damaged health");
+                        && m.energy() == 100_000 - cost && m.getHealth() == 42.25f, "Actual displacement uses body speed, cost and exact damaged health");
                 set(m, "Energy", cost - 1); var stopped = m.position(); m.setOnGround(true); p.setPlayerInput(0, 1, false, false); m.tick();
                 h.assertTrue(m.energy() == cost - 1 && m.position().distanceToSqr(stopped) < .01, "Below-cost command spends nothing");
                 set(m, "Energy", cost); m.setOnGround(true); m.tick();
                 h.assertTrue(m.energy() == 0 && m.getDeltaMovement().horizontalDistanceSqr() == 0, "Last affordable movement clears powered momentum");
             }
             p.stopRiding(); var t = m.stateTag(); t.putInt("Energy", 30_000_001); t.putFloat("Health", 159.25f); m.loadState(t);
-            h.assertTrue(m.energy() == 30_000_000 && m.getHealth() == 159.25f && m.getMaxHealth() == 160 && m.capacity() == 30_000_000, "Reinforced entity loads its increased limits before health");
+            h.assertTrue(m.energy() == 30_000_000 && m.getHealth() == 159.25f && m.getMaxHealth() == 240 && m.capacity() == 30_000_000, "Reinforced entity loads its increased limits before health");
             set(m, "Energy", 29_999_999);
             h.assertTrue(m.energyPort().receiveEnergy(512, false) == 1 && m.energy() == 30_000_000 && m.energyPort().receiveEnergy(1, false) == 0, "Entity receiving honors reinforced capacity");
             var stack = CatalogueContent.stack("best_mech", 1); t.putBoolean("Isolated", false); t.putInt("Energy", 29_999_999); t.putLong("ChargeTick", Long.MIN_VALUE); BestMechItem.setState(stack, t);

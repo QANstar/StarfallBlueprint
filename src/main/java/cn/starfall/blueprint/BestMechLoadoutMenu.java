@@ -46,7 +46,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
     public static final String[] RACK_KEYS = {
             BestMechCombatSystems.ATTACK_DRONE, BestMechCombatSystems.DEFENSE_DRONE,
             BestMechSupport.MAINTENANCE_DRONE, BestMechSupport.HEALING_DRONE,
-            BestMechModules.RADIATOR, BestMechModules.DRIVE,
+            BestMechModules.EFFICIENCY, BestMechModules.DRIVE,
             BestMechArms.DRILL,
             BestMechCombatSystems.MELEE, BestMechCombatSystems.MACHINE_GUN,
             BestMechCombatSystems.SNIPER, BestMechCombatSystems.LASER, BestMechCombatSystems.EXPLOSIVE,
@@ -167,7 +167,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         return switch (rackIdx) {
             case BestMechEntity.RACK_ATTACK_DRONE, BestMechEntity.RACK_DEFENSE_DRONE -> mech.combatCapable();
             case BestMechEntity.RACK_MAINT_DRONE, BestMechEntity.RACK_HEAL_DRONE -> mech.engineeringCapable();
-            case BestMechEntity.RACK_RADIATOR, BestMechEntity.RACK_DRIVE -> true;
+            case BestMechEntity.RACK_EFFICIENCY, BestMechEntity.RACK_DRIVE -> true;
             case BestMechEntity.RACK_DRILL -> true;
             case BestMechEntity.RACK_MELEE, BestMechEntity.RACK_MACHINE_GUN, BestMechEntity.RACK_SHIELD -> true;
             case BestMechEntity.RACK_SNIPER, BestMechEntity.RACK_LASER, BestMechEntity.RACK_EXPLOSIVE -> mech.combatCapable();
@@ -317,6 +317,23 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         return false;
     }
 
+    // A direct click requires the rack page, but a quick move from the overview
+    // can equip matching hardware without exposing any hidden slot to clicks.
+    private boolean quickEquip(ItemStack source) {
+        for (int i = 0; i < BestMechEntity.RACK_SIZE; i++) {
+            if (!canInsertRack(i, source)) continue;
+            Slot target = slots.get(rackStart() + i);
+            ItemStack current = target.getItem();
+            if (!current.isEmpty() && !ItemStack.isSameItemSameComponents(current, source)) continue;
+            int count = Math.min(source.getCount(), target.getMaxStackSize(source) - current.getCount());
+            if (count <= 0) continue;
+            target.setByPlayer(source.copyWithCount(current.getCount() + count));
+            source.shrink(count);
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         if (!stillValid(player) || index < 0 || index >= slots.size()) return ItemStack.EMPTY;
@@ -334,15 +351,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
         } else if (index >= rackStart) {
             if (!moveItemStackTo(stack, invStart, invEnd, true)) return ItemStack.EMPTY;
         } else if (rackMode) {
-            boolean moved = false;
-            for (int i = 0; i < BestMechEntity.RACK_SIZE; i++) {
-                if (canInsertRack(i, stack)) {
-                    int before = stack.getCount();
-                    slots.get(rackStart + i).safeInsert(stack);
-                    if (stack.getCount() != before) { moved = true; break; }
-                }
-            }
-            if (!moved) return ItemStack.EMPTY;
+            if (!quickEquip(stack)) return ItemStack.EMPTY;
         } else {
             // Try matching active chassis/upgrade slot first, then the unified rack, otherwise move into cargo.
             boolean moved = false;
@@ -354,15 +363,7 @@ public final class BestMechLoadoutMenu extends AbstractContainerMenu {
                         if (stack.getCount() != before) { moved = true; break; }
                     }
                 }
-                if (!moved) {
-                    for (int i = 0; i < BestMechEntity.RACK_SIZE; i++) {
-                        if (canInsertRack(i, stack)) {
-                            int before = stack.getCount();
-                            slots.get(rackStart + i).safeInsert(stack);
-                            if (stack.getCount() != before) { moved = true; break; }
-                        }
-                    }
-                }
+                if (!moved) moved = quickEquip(stack);
             }
             if (!moved && (stack.getItem() instanceof BestMechItem || !moveItemStackTo(stack, cargoStart, invStart, false))) {
                 return ItemStack.EMPTY;

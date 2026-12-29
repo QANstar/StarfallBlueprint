@@ -53,9 +53,4 @@ public final class BestMechSounds {
             default -> play(mech, SoundEvents.GUARDIAN_ATTACK, 0.45f, 1.65f);
         }
     }
-
-    public static void overheat(BestMechEntity mech) {
-        play(mech, SoundEvents.FIRE_EXTINGUISH, 0.75f, 0.85f);
-        play(mech, SoundEvents.NOTE_BLOCK_PLING.value(), 0.60f, 0.55f);
-    }
 }

@@ -223,16 +223,16 @@ public final class BestMechGameTests {
             h.assertTrue(m.interact(p, InteractionHand.MAIN_HAND).consumesAction() && p.getVehicle() == m
                     && !m.interact(other, InteractionHand.MAIN_HAND).consumesAction(), "Empty hand mounts exactly one qualified controlling passenger");
             var anchor = m.getType().getDimensions().attachments().get(EntityAttachment.PASSENGER, 0, 0);
-            h.assertTrue(Math.abs(anchor.y - 3.38) < 1E-5 && m.getMaxHealth() == 100
+            h.assertTrue(Math.abs(anchor.y - 3.38) < 1E-5 && m.getMaxHealth() == 180
                     && Math.abs(m.getBbWidth() - 4.4) < 1E-5 && Math.abs(m.getBbHeight() - 5.65) < 1E-5
-                    && Math.abs(m.getAttributeValue(Attributes.STEP_HEIGHT) - 1.25) < 1E-5, "Industrial size, health, step ceiling and explicit seat anchor match the registered entity");
+                    && Math.abs(m.getAttributeValue(Attributes.STEP_HEIGHT) - 2.1) < 1E-5, "Industrial size, health, step ceiling and explicit seat anchor match the registered entity");
             m.positionRider(p); double initialSeat = p.getY() - m.getY();
             var start = m.position(); tickRider(m, p, 0, 1);
-            h.assertTrue(m.getZ() > start.z && m.energy() == 99_600 && m.heat() == 1 && Math.abs(p.getY() - m.getY() - initialSeat) < 1E-5,
+            h.assertTrue(m.getZ() > start.z && m.energy() == 99_680 && Math.abs(p.getY() - m.getY() - initialSeat) < 1E-5,
                     "Actual vanilla riding tick reads server player input, moves through collision, spends 400 and keeps the rider on its seat");
             double speedBeforeStop = m.getDeltaMovement().horizontalDistance();
             tickRider(m, p, 0, 0); int energy = m.energy();
-            h.assertTrue(m.getDeltaMovement().horizontalDistance() < speedBeforeStop && m.energy() == energy && m.heat() == 0, "Idle decelerates smoothly without cruise drain and passively cools");
+            h.assertTrue(m.getDeltaMovement().horizontalDistance() < speedBeforeStop && m.energy() == energy, "Idle decelerates smoothly without cruise drain");
             for(int i = 0; i < 4; i++) tickRider(m, p, 0, 0);
             var stopped = m.position();
             h.assertTrue(m.getDeltaMovement().horizontalDistanceSqr() == 0 && m.energy() == energy, "Idle comes to a complete stop on a real floor");
@@ -284,8 +284,8 @@ public final class BestMechGameTests {
     public static void packDeployAndServerSavePreserveExactUsedStateWithoutDuplication(GameTestHelper h) {
         floor(h); var p = player(h, true); var m = mech(h, 54321);
         try {
-            var t = m.stateTag(); t.putInt("Heat", 678); t.putInt("Wear", 321); t.putInt("WorkTicks", 87); t.putInt("DrillCooldown", 13);
-            t.putFloat("Health", 42.25f); t.putBoolean("ThermalLock", true); t.putBoolean("Isolated", true);
+            var t = m.stateTag(); t.putInt("DrillCooldown", 13);
+            t.putFloat("Health", 42.25f); t.putBoolean("Isolated", true);
             t.putLong("ChargeTick", h.getLevel().getGameTime()); t.putInt("ChargeUsed", 456);
             m.loadState(t); m.setCustomName(Component.literal("Used chassis")); m.tick(); m.tick(); var before = m.stateTag();
             var saved = new CompoundTag(); m.saveWithoutId(saved); var loaded = BestMechs.TYPE.get().create(h.getLevel()); loaded.load(saved);
@@ -294,7 +294,7 @@ public final class BestMechGameTests {
             h.assertTrue(!m.pack(p) && !m.isRemoved() && m.stateTag().equals(before), "Full inventory rejects packing without discard or state changes");
             p.getInventory().setItem(0, ItemStack.EMPTY);
             h.assertTrue(m.pack(p) && m.isRemoved() && count(p, "best_mech") == 1 && !m.pack(p), "Packing creates exactly one inventory item and discards only once");
-            var packed = p.getMainHandItem(); h.assertTrue(BestMechItem.state(packed).equals(before), "The physical packed item retains energy, thermal lock, wear, work, cooldown, health, name and charge budget");
+            var packed = p.getMainHandItem(); h.assertTrue(BestMechItem.state(packed).equals(before), "The physical packed item retains energy, cooldown, health, name and charge budget");
             h.setBlock(new BlockPos(6, 2, 6), Blocks.STONE); var itemBefore = packed.copy();
             h.assertTrue(!deploy(h, p, new BlockPos(6, 0, 6)).consumesAction() && ItemStack.matches(itemBefore, packed), "Deployment collision failure leaves the entire item/state intact");
             h.setBlock(new BlockPos(6, 2, 6), Blocks.AIR);
@@ -369,13 +369,14 @@ public final class BestMechGameTests {
         boolean blockDrops = h.getLevel().getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS);
         h.getLevel().getGameRules().getRule(GameRules.RULE_DOBLOCKDROPS).set(true, h.getLevel().getServer());
         try {
-            p.startRiding(m); var held = new ItemStack(Items.DIAMOND, 7); p.setItemInHand(InteractionHand.MAIN_HAND, held);
+            p.startRiding(m); m.selectGear(p, 1, 9);
+            var held = new ItemStack(Items.DIAMOND, 7); p.setItemInHand(InteractionHand.MAIN_HAND, held);
             // The eye ray is derived solely from the real server player. No packet target or arbitrary position is provided.
             var eyeBase = h.absolutePos(new BlockPos(5, 2, 3)); p.moveTo(eyeBase.getX() + .5, eyeBase.getY(), eyeBase.getZ() + .5, 0, 0);
             BlockPos target = BlockPos.containing(p.getEyePosition().add(0, 0, 2));
             h.getLevel().setBlockAndUpdate(target, Blocks.STONE.defaultBlockState()); var beforeHeld = held.copy();
-            h.assertTrue(m.drill(p) && h.getLevel().getBlockState(target).isAir() && m.energy() == 996000 && m.heat() == 20 && m.wear() == 1
-                    && p.getMainHandItem() == held && ItemStack.matches(beforeHeld, held), "A real iron-tier vanilla break spends 4000/20/1 and restores the exact held object");
+            h.assertTrue(m.drill(p) && h.getLevel().getBlockState(target).isAir() && m.energy() == 996800
+                    && p.getMainHandItem() == held && ItemStack.matches(beforeHeld, held), "A real iron-tier vanilla break spends 3200 XH and restores the exact held object");
             h.assertTrue(m.cargo().countItem(Items.COBBLESTONE) == 1,
                     "Vanilla survival destruction stores ordinary iron-pickaxe cobblestone drops in cargo");
             h.getLevel().setBlockAndUpdate(target, Blocks.STONE.defaultBlockState()); int energy = m.energy();
@@ -412,7 +413,7 @@ public final class BestMechGameTests {
         BlockPos local = new BlockPos(3, 1, 3), pos = h.absolutePos(local);
         h.setBlock(local, BestEngineering.WORKBENCH.get());
         p.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5, 0, 0);
-        var tag = m.stateTag(); tag.putInt("Wear", 500); tag.putInt("Heat", 700); tag.putBoolean("Isolated", true); tag.putFloat("Health", 50); m.loadState(tag); m.setOnGround(true);
+        var tag = m.stateTag(); tag.putFloat("Health", 50); m.loadState(tag); m.setIsolated(true); m.setOnGround(true);
         var menu = new BestWorkbenchMenu(1, p.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(h.getLevel(), pos));
         p.containerMenu = menu;
         var field = net.minecraft.server.players.PlayerList.class.getDeclaredField("playersByUUID"); field.setAccessible(true);
@@ -420,29 +421,24 @@ public final class BestMechGameTests {
         Consumer<PlayerInteractEvent.EntityInteract> protection = event -> { if(event.getEntity() == p && event.getTarget() == m) event.setCanceled(true); };
         online.put(p.getUUID(), p);
         try {
-            p.getInventory().setItem(1, CatalogueContent.stack("steel", 2)); p.getInventory().setItem(2, new ItemStack(Items.WATER_BUCKET));
+            p.getInventory().setItem(1, CatalogueContent.stack("steel", 2));
             var before = inventory(p); var state = m.stateTag();
             NeoForge.EVENT_BUS.addListener(protection);
             try { h.assertTrue(!menu.clickMenuButton(p, 29) && unchanged(p, before) && m.stateTag().equals(state), "Cancelled entity protection preserves inventory and mech"); }
             finally { NeoForge.EVENT_BUS.unregister(protection); }
-            h.assertTrue(menu.clickMenuButton(p, 29) && m.isolated() && m.wear() == 300 && m.heat() == 300 && m.getHealth() == 55
-                    && count(p, "steel") == 1 && p.getInventory().countItem(Items.BUCKET) == 1
-                    && p.getInventory().countItem(Items.WATER_BUCKET) == 0, "One click performs both paid operations and returns the bucket");
+            h.assertTrue(menu.clickMenuButton(p, 29) && m.isolated() && m.getHealth() == 55
+                    && count(p, "steel") == 1, "One repair consumes one steel");
             m.loadState(tag); m.setOnGround(true); p.getInventory().clearContent(); p.getInventory().setItem(1, CatalogueContent.stack("steel", 1));
-            h.assertTrue(menu.clickMenuButton(p, 29) && m.wear() == 300 && m.heat() == 700 && count(p, "steel") == 0,
-                    "Missing water still permits the paid repair");
-            m.loadState(tag); m.setOnGround(true); p.getInventory().clearContent(); p.getInventory().setItem(1, new ItemStack(Items.WATER_BUCKET));
-            h.assertTrue(menu.clickMenuButton(p, 29) && m.wear() == 500 && m.heat() == 300
-                    && p.getInventory().countItem(Items.BUCKET) == 1 && p.getInventory().countItem(Items.WATER_BUCKET) == 0,
-                    "Missing steel still permits the paid cooling");
+            h.assertTrue(menu.clickMenuButton(p, 29) && count(p, "steel") == 0,
+                    "One steel permits the paid repair");
             m.loadState(tag); m.setOnGround(true);
             for(int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
-            p.getInventory().setItem(1, CatalogueContent.stack("steel", 2)); p.getInventory().setItem(2, new ItemStack(Items.WATER_BUCKET, 2));
-            h.assertTrue(menu.clickMenuButton(p, 29) && m.wear() == 300 && m.heat() == 700
+            p.getInventory().setItem(1, CatalogueContent.stack("steel", 2)); p.getInventory().setItem(2, new ItemStack(Items.DIRT, 2));
+            h.assertTrue(menu.clickMenuButton(p, 29)
                     && p.getInventory().getItem(1).getCount() == 1 && p.getInventory().getItem(2).getCount() == 2,
-                    "A full inventory prevents unreturnable bucket cooling but allows repair");
+                    "A full inventory allows repair without touching other slots");
             m.loadState(tag); m.setOnGround(true); p.getInventory().clearContent(); before = inventory(p); state = m.stateTag();
-            h.assertTrue(!menu.clickMenuButton(p, 29) && unchanged(p, before) && m.stateTag().equals(state), "Missing both materials never changes state");
+            h.assertTrue(!menu.clickMenuButton(p, 29) && unchanged(p, before) && m.stateTag().equals(state), "Missing steel never changes state");
             var other = mech(h, 1000);
             try { h.assertTrue(!menu.clickMenuButton(p, 29) && unchanged(p, before) && m.stateTag().equals(state), "Multiple nearby targets are never selected implicitly"); }
             finally { other.discard(); }
@@ -450,7 +446,6 @@ public final class BestMechGameTests {
             connected.putString(BestMechCores.STATE, BestMechCores.GENERATOR); connected.putInt("CoreFuelTicks", 80);
             m.loadState(connected); m.setOnGround(true); m.setDeltaMovement(.02, 0, 0);
             p.getInventory().clearContent(); p.getInventory().setItem(1, CatalogueContent.stack("steel", 1));
-            p.getInventory().setItem(2, new ItemStack(Items.WATER_BUCKET));
             int energy = m.energy(), fuel = m.coreFuelTicks(); Vec3 velocity = m.getDeltaMovement();
             Consumer<PlayerInteractEvent.EntityInteract> moveDuringEvent = event -> {
                 if(event.getEntity() == p && event.getTarget() == m) m.setDeltaMovement(.2, 0, 0);
@@ -469,11 +464,11 @@ public final class BestMechGameTests {
             try {
                 h.assertTrue(menu.clickMenuButton(p, 29) && !nested[0], "Connected service succeeds once while recursive requests are rejected");
             } finally { NeoForge.EVENT_BUS.unregister(recursive); }
-            h.assertTrue(!m.isolated() && m.wear() == 300 && m.heat() == 300 && m.getHealth() == 55
+            h.assertTrue(!m.isolated() && m.getHealth() == 55
                     && m.energy() == energy && m.coreFuelTicks() == fuel && m.getDeltaMovement().equals(velocity),
                     "Connected service preserves isolation, energy, fuel and stationary velocity");
-            h.assertTrue(p.getInventory().countItem(Items.BUCKET) == 1 && count(p, "steel") == 0,
-                    "Recursive requests do not spend or return items twice");
+            h.assertTrue(count(p, "steel") == 0,
+                    "A recursive request cannot consume more steel");
             m.loadState(connected); m.setOnGround(true); m.setDeltaMovement(.02, 0, 0);
             p.getInventory().clearContent(); before = inventory(p); state = m.stateTag(); velocity = m.getDeltaMovement();
             h.assertTrue(!menu.clickMenuButton(p, 29) && unchanged(p, before) && m.stateTag().equals(state)
@@ -496,8 +491,8 @@ public final class BestMechGameTests {
         BlockPos local = new BlockPos(3, 1, 3), pos = h.absolutePos(local);
         h.setBlock(local, BestEngineering.WORKBENCH.get());
         p.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5, 0, 0);
-        var tag = m.stateTag(); tag.putInt("Wear", 500); tag.putInt("Heat", 700); tag.putBoolean("Isolated", true); tag.putFloat("Health", 50); m.loadState(tag);
-        p.getInventory().setItem(1, CatalogueContent.stack("steel", 2)); p.getInventory().setItem(2, new ItemStack(Items.WATER_BUCKET));
+        var tag = m.stateTag(); tag.putBoolean("Isolated", true); tag.putFloat("Health", 50); m.loadState(tag);
+        p.getInventory().setItem(1, CatalogueContent.stack("steel", 2));
         var menu = new BestWorkbenchMenu(1, p.getInventory(), net.minecraft.world.inventory.ContainerLevelAccess.create(h.getLevel(), pos));
         var before = inventory(p); var state = m.stateTag(); p.containerMenu = menu;
         try {
@@ -511,24 +506,20 @@ public final class BestMechGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void thermalHysteresisWornRedeploymentRepairAndDeathCannotHealOrDuplicate(GameTestHelper h) {
+    public static void damagedRedeploymentRepairAndDeathCannotHealOrDuplicate(GameTestHelper h) {
         floor(h); var p = player(h, true); var m = mech(h, 50000);
         boolean drops = h.getLevel().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS);
         h.getLevel().getGameRules().getRule(GameRules.RULE_DOENTITYDROPS).set(true, h.getLevel().getServer());
         try {
-            var t = m.stateTag(); t.putInt("Heat", 403); t.putBoolean("ThermalLock", true); m.loadState(t);
-            h.assertTrue(!m.ready(400), "Thermal hysteresis remains locked above 400 even below maximum heat");
-            m.tick(); h.assertTrue(m.heat() == 400 && m.ready(400), "Passive cooling recovers the thermal latch exactly at 400");
             m.tick();
-            t = m.stateTag(); t.putInt("Wear", BestMechEntity.MAX_WEAR); t.putFloat("Health", 35.5f); t.putBoolean("Isolated", true); m.loadState(t);
-            h.assertTrue(!m.ready(0) && m.pack(p), "A live worn-out chassis can be packed without becoming ready");
-            h.assertTrue(deploy(h, p, new BlockPos(6, 0, 6)).consumesAction(), "A live worn-out chassis remains redeployable for field repair");
-            m = deployed(h); h.assertTrue(m.wear() == 2400 && m.getHealth() == 35.5f && !m.ready(0), "Redeployment cannot reset wear or grant free health");
+            var t = m.stateTag(); t.putFloat("Health", 35.5f); t.putBoolean("Isolated", true); m.loadState(t);
+            h.assertTrue(!m.ready(0) && m.pack(p), "A live damaged chassis can be packed without becoming ready");
+            h.assertTrue(deploy(h, p, new BlockPos(6, 0, 6)).consumesAction(), "A live damaged chassis remains redeployable for field repair");
+            m = deployed(h); h.assertTrue(m.getHealth() == 35.5f && !m.ready(0), "Redeployment cannot grant free health");
+            m.setIsolated(true);
             p.setShiftKeyDown(true); p.setItemInHand(InteractionHand.MAIN_HAND, CatalogueContent.stack("steel", 2));
             m.interact(p, InteractionHand.MAIN_HAND);
-            h.assertTrue(m.wear() == 2200 && m.getHealth() == 40.5f && p.getMainHandItem().getCount() == 1 && m.isolated(), "One actual catalogue steel repairs exactly 200 wear and five health while isolated");
-            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET)); m.interact(p, InteractionHand.MAIN_HAND);
-            h.assertTrue(m.heat() == 0 && p.getMainHandItem().is(Items.BUCKET) && m.isolated(), "Cooling uses one water bucket and atomically returns its container");
+            h.assertTrue(m.getHealth() == 40.5f && p.getMainHandItem().getCount() == 1 && m.isolated(), "One actual catalogue steel repairs exactly five health while isolated");
             var deathBox = m.getBoundingBox().inflate(3); m.setHealth(0); m.die(h.getLevel().damageSources().generic()); m.die(h.getLevel().damageSources().generic());
             var damaged = h.getLevel().getEntitiesOfClass(ItemEntity.class, deathBox).stream().filter(e -> e.getItem().is(CatalogueContent.item("best_mech"))).toList();
             h.assertTrue(damaged.size() == 1 && BestMechItem.state(damaged.getFirst().getItem()).getFloat("Health") == 0, "Destruction drops at most one packed chassis retaining zero health");
@@ -543,7 +534,7 @@ public final class BestMechGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void sustainedWalkingNeverThermalLocksWhileSprintAndWorkHeatUp(GameTestHelper h) {
+    public static void sustainedWalkingAndSprintBilling(GameTestHelper h) {
         for(int x = 0; x < 12; x++) for(int z = 0; z < 48; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
         var p = player(h, true); var m = mech(h, 5_000_000);
         try {
@@ -555,8 +546,7 @@ public final class BestMechGameTests {
                 }
                 tickRider(m, p, 0, 1);
             }
-            h.assertTrue(!m.thermalLocked() && m.heat() <= 5, "Sustained regular walking never accumulates heat toward thermal lock: heat=" + m.heat());
-            int heatBeforeSprint = m.heat();
+            int beforeSprint = m.energy();
             for(int i = 0; i < 20; i++) {
                 if(i % 10 == 0) {
                     var resetPos = h.absolutePos(new BlockPos(5, 1, 3));
@@ -565,7 +555,7 @@ public final class BestMechGameTests {
                 m.setPilotInput(p, BestMechEntity.INPUT_SPRINT);
                 tickRider(m, p, 0, 1);
             }
-            h.assertTrue(m.heat() > heatBeforeSprint + 10 && m.boosting(), "Sprinting raises heat meaningfully and sets boosting state");
+            h.assertTrue(beforeSprint - m.energy() == 20 * m.actionEnergy(m.movementCost()*3/2) && m.boosting(), "Sprint bills every moving tick");
         } finally { clear(p); m.discard(); }
         h.succeed();
     }
@@ -676,10 +666,22 @@ public final class BestMechGameTests {
                     "Sneak empty-hand right click opens the unified mech terminal");
             var menu = (BestMechLoadoutMenu) p.containerMenu;
             h.assertTrue(menu.hardwareEditable(), "Hardware slots are editable directly in the unified mech terminal");
-            p.getInventory().setItem(0, CatalogueContent.stack(BestMechModules.RADIATOR, 1));
+            p.getInventory().setItem(0, CatalogueContent.stack(BestMechModules.EFFICIENCY, 1));
             menu.quickMoveStack(p, BestMechLoadoutMenu.HARDWARE_SLOTS + menu.cargoSlots() + 27);
-            h.assertTrue(m.radiatorCount() == 1 && p.getInventory().getItem(0).isEmpty(),
-                    "Shift-clicking radiator in terminal installs it into unified rack slot");
+            h.assertTrue(m.efficiencyCount() == 1 && p.getInventory().getItem(0).isEmpty(),
+                    "Shift-clicking efficiency module in terminal installs it into unified rack slot");
+            p.getInventory().setItem(0, CatalogueContent.stack(BestMechModules.EFFICIENCY, 4));
+            int hotbar = menu.rackStart() - 9;
+            menu.quickMoveStack(p, hotbar);
+            h.assertTrue(m.efficiencyCount() == 4 && count(p, BestMechModules.EFFICIENCY) == 1,
+                    "Quick equip caps at four and leaves the excess with the pilot");
+            menu.clickMenuButton(p, BestMechLoadoutMenu.ACTION_TOGGLE_RACK);
+            h.assertTrue(menu.quickMoveStack(p, hotbar).isEmpty() && m.efficiencyCount() == 4,
+                    "Rack rejects a fifth module");
+            menu.quickMoveStack(p, menu.rackStart() + BestMechEntity.RACK_EFFICIENCY);
+            h.assertTrue(m.efficiencyCount() == 0 && count(p, BestMechModules.EFFICIENCY) == 5,
+                    "Unequipping returns each module once");
+            menu.clickMenuButton(p, BestMechLoadoutMenu.ACTION_TOGGLE_RACK);
             m.cargo().setItem(0, new ItemStack(Items.COBBLESTONE, 16));
             h.assertTrue(menu.clickMenuButton(p, BestMechLoadoutMenu.ACTION_TRANSFER_CARGO)
                     && m.cargo().getItem(0).isEmpty() && p.getInventory().countItem(Items.COBBLESTONE) == 16,

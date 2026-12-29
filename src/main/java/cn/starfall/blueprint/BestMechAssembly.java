@@ -19,16 +19,16 @@ public final class BestMechAssembly {
         new Recipe(MODULES.get(2),"沧澜·长时作业",KNOWLEDGE.get(2),cost("best_service_kit",2,"s01",2,"conductor",8,"sheath",8)),
         new Recipe(MODULES.get(3),"怒涛·协同火控",KNOWLEDGE.get(3),cost("best_fire_control",2,"sensor",4,"board",4,"conductor",4)),
         new Recipe(MODULES.get(4),"怒涛·结构防护",KNOWLEDGE.get(4),cost("best_load_armor",2,"load",8,"steel_fix",8,"sheath",4)),
-        new Recipe(MODULES.get(5),"怒涛·持续输出",KNOWLEDGE.get(5),cost("best_weapon_radiator",2,"s01",2,"conductor",8,"sheath",8)),
+        new Recipe(MODULES.get(5),"怒涛·持续输出",KNOWLEDGE.get(5),cost("best_weapon_power_unit",2,"s01",2,"conductor",8,"sheath",8)),
         new Recipe(MODULES.get(6),"镇渊最终组件",KNOWLEDGE.get(6),cost(MODULES.get(0),1,MODULES.get(2),1,"best_engineering_confluence",1,"load",16,"board",4,"sheath",8)),
         new Recipe(MODULES.get(7),"天瀑最终组件",KNOWLEDGE.get(7),cost(MODULES.get(3),1,MODULES.get(5),1,"best_combat_confluence",1,"load",8,"sensor",8,"board",4,"sheath",8)),
         new Recipe(MODULES.get(8),"长川最终组件",KNOWLEDGE.get(8),cost(MODULES.get(1),1,MODULES.get(4),1,"best_service_kit",2,"s01",2,"conductor",16,"sensor",4,"board",4,"sheath",8)),
         new Recipe("best_fire_control","基础火控器","combat_operation",cost("board",2,"sensor",2,"conductor",4)),
         new Recipe("best_load_armor","承相装甲组件","combat_operation",cost("steel",8,"load",4,"steel_fix",4)),
-        new Recipe("best_weapon_radiator","武器散热组件","combat_operation",cost("steel",4,"conductor",4,"sheath",4)),
+        new Recipe("best_weapon_power_unit","武器供能组件","combat_operation",cost("steel",4,"conductor",4,"sheath",4)),
         new Recipe("best_engineering_confluence","工程汇流总成","mech_operation",cost("best_cutter",2,"best_service_kit",1,"best_diagnostic_tool",1,"load",8,"board",4,"steel_fix",8)),
-        new Recipe("best_combat_confluence","武装汇流总成","combat_operation",cost("best_fire_control",2,"best_load_armor",1,"best_weapon_radiator",1,"load",8,"sensor",4,"board",4)),
-        new Recipe("best_combat_mech","激湍战斗机","combat_operation",cost("steel",64,"load",32,"conductor",16,"board",12,"steel_fix",32,"minecraft:iron_block",16,"best_fire_control",1,"best_load_armor",1,"best_weapon_radiator",1)),
+        new Recipe("best_combat_confluence","武装汇流总成","combat_operation",cost("best_fire_control",2,"best_load_armor",1,"best_weapon_power_unit",1,"load",8,"sensor",4,"board",4)),
+        new Recipe("best_combat_mech","激湍战斗机","combat_operation",cost("steel",64,"load",32,"conductor",16,"board",12,"steel_fix",32,"minecraft:iron_block",16,"best_fire_control",1,"best_load_armor",1,"best_weapon_power_unit",1)),
         new Recipe("best_universal_mech","归海全能机","confluence",cost("best_engineering_confluence",1,"best_combat_confluence",1,"steel",64,"load",48,"conductor",32,"sensor",16,"board",24,"steel_fix",48,"sheath",32)));
     public static boolean handles(int action){return (action>=40&&action<40+RECIPES.size())||(action>=100&&action<109)||(action>=120&&action<129);}
     private static int normalized(int a){return a;}

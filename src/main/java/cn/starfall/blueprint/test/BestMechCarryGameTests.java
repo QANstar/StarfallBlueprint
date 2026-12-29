@@ -174,7 +174,7 @@ public final class BestMechCarryGameTests {
         var center = BlockPos.containing(p.getEyePosition()).south(3);
         for (int i=0;i<5;i++) h.getLevel().setBlockAndUpdate(center.south(i),Blocks.COAL_ORE.defaultBlockState());
         h.getLevel().setBlockAndUpdate(center.east(),Blocks.IRON_ORE.defaultBlockState());
-        h.assertTrue(m.work(p) && m.wear()==5 && m.cargo().countItem(Items.COAL)==5,"Ore chain billed and collected");
+        h.assertTrue(m.work(p) && m.cargo().countItem(Items.COAL)==5,"Ore chain billed and collected");
         h.assertTrue(h.getLevel().getBlockState(center.east()).is(Blocks.IRON_ORE),"Different ore outside chain preserved");
         p.stopRiding(); m.discard(); h.succeed();
     }
@@ -211,7 +211,7 @@ public final class BestMechCarryGameTests {
                 boolean removed=x>=-size/2 && x<=(size-1)/2 && y>=-(length-1)/2 && y<=length/2;
                 h.assertTrue(h.getLevel().getBlockState(center.offset(x,y,0)).isAir()==removed,"Dig footprint "+size+" at "+x+","+y);
             }
-            h.assertTrue(m.wear()==size*length && energy-m.energy()==size*length*BestMechEntity.actionEnergy(m.workCost()),"Only successful blocks billed");
+            h.assertTrue(energy-m.energy()==size*length*m.actionEnergy(m.workCost()),"Only successful blocks billed");
             h.assertTrue(m.cargo().countItem(net.minecraft.world.item.Items.COBBLESTONE)==size*length,"Whole rectangle collected");
         }
         p.stopRiding(); m.discard(); h.succeed();
@@ -576,7 +576,7 @@ public final class BestMechCarryGameTests {
         m.hurt(m.damageSources().generic(), 5000);
         h.assertTrue(m.wrecked() && m.isAlive() && m.hullHealth() == 0 && m.canAccessLoadout(f.pilot), "Lethal damage leaves terminal accessible");
         h.assertTrue(!m.ready(0) && !m.toggleFlight(f.pilot) && !m.repairFromMaintenancePlatform()
-                && !m.repairFromBeam(10, 0, 0, 0), "Disabled hull cannot operate or accept field repairs");
+                && !m.repairFromBeam(10, 0), "Disabled hull cannot operate or accept field repairs");
         f.pilot.stopRiding();
         h.assertTrue(f.pilot.startRiding(m, true), "Disabled cockpit remains accessible");
         f.pilot.stopRiding();

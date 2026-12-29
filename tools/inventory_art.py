@@ -453,9 +453,6 @@ def hardware(k):
         shape(wood,1,5,14,13,cut=2)
         line(wood[0],1,8,14,8)
         for x in (3,11):shape(iron,x,7,x+1,10)
-    elif key=='mech_radiator':
-        for x in range(2,15,3):shape(iron,x,3,x+1,12)
-        for y in (5,10):line(copper[2],1,y,14,y)
     elif key=='mech_generator_core' or key=='mech_heavy_fusion_core':
         m=flame if 'generator' in key else cyan
         shape(steel,3,3,12,12)
@@ -619,17 +616,11 @@ def mecha(k):
             for i in range(3):line(steel[1],9+i,4+i,13+i,1+i)
         if 'laser' in k:
             shape(red,8,4,11,7,6,11,4,8);line(rose[4],8,6,14,0)
-    elif k.endswith(('radiator','wheels','reinforced_body','load_armor')):
+    elif k.endswith(('wheels','reinforced_body','load_armor')):
         if k.endswith('wheels'):
             m=gold
             shape(coal,1,6,5,2,10,2,14,6,14,10,10,14,5,14,1,10);shape(iron,4,5,11,11,cut=2);gem(m,7,8,2)
             for x in (3,6,9,12):line(steel[3],x,3,x+1,4)
-        elif k.endswith('radiator'):
-            shape(steel,2,3,13,13,cut=2)
-            for x in (3,6,9,12):shape(iron,x,4,x,12)
-            line((red if 'weapon' in k else cyan)[3],3,10,12,10)
-            if 'weapon' in k:shape(red,2,1,13,3)
-            else:shape(coal,3,3,12,12,cut=2);sign(cyan,'fan')
         else:
             shape(iron,1,3,7,5,14,3,13,10,8,14,2,10);shape(steel,3,5,7,7,12,5,11,9,8,12,4,9);gem(gold if 'load' in k else cyan,7,8,2)
     else:raise ValueError(k)
@@ -684,7 +675,7 @@ def sprite(k, atlas):
     entity = inventory_entities.sprite(k, atlas)
     if entity is not None:
         return entity
-    if k in KATANA_PARTS:
+    if k in KATANA_PARTS or k in ('best_mech_efficiency_module', 'best_weapon_power_unit'):
         return Image.open(ITEM / (k+'.png')).convert('RGBA')
     image=blank()
     draw=ImageDraw.Draw(image)

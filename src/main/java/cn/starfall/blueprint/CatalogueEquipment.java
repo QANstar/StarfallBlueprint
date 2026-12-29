@@ -32,9 +32,9 @@ public final class CatalogueEquipment {
         if(key.equals("best_universal_mech"))return new BestMechItem(p,"universal");
         if(key.startsWith("best_canglan_")||key.startsWith("best_nutao_")||Set.of("best_zhenyuan_module","best_tianpu_module","best_changchuan_module").contains(key))return new Item(p.stacksTo(1));
         if(key.equals("best_mech"))return new BestMechItem(p);
-        if(key.equals("best_mech_radiator")||key.equals("best_mech_drive"))return new Item(p.stacksTo(key.equals("best_mech_radiator")?4:2)){
+        if(key.equals("best_mech_efficiency_module")||key.equals("best_mech_drive"))return new Item(p.stacksTo(key.equals("best_mech_efficiency_module")?4:2)){
             @Override public void appendHoverText(ItemStack s,TooltipContext c,List<Component> lines,TooltipFlag f){
-                lines.add(Component.literal(key.equals("best_mech_radiator")?"机甲散热模块 · 最多叠装 4 个":"机甲驱动模块 · 最多叠装 2 个").withStyle(net.minecraft.ChatFormatting.AQUA));
+                lines.add(Component.literal(key.equals("best_mech_efficiency_module")?"行动与武器耗电 −6% · 最多叠装 4 个":"机甲驱动模块 · 最多叠装 2 个").withStyle(net.minecraft.ChatFormatting.AQUA));
                 if(ItemTooltips.shiftDown())ItemTooltips.wrapped(lines,Component.translatable("tooltip.starfall_blueprint."+key),net.minecraft.ChatFormatting.GRAY);
                 else ItemTooltips.hintShift(lines);
             }

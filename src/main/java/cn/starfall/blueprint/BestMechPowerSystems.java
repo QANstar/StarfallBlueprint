@@ -15,9 +15,9 @@ public final class BestMechPowerSystems {
     public static final String FUSION = "best_mech_heavy_fusion_core";
     public static final String FUEL = "best_mech_heavy_fusion_fuel";
     public static final String WIRELESS_STATE = "WirelessCharger";
-    public static final int FUEL_TICKS = 12_000, OUTPUT = 20_000, HEAT = 6, WEAR_PERIOD = 200;
+    public static final int FUEL_TICKS = 12_000, OUTPUT = 20_000;
     private boolean wireless;
-    private int fuelTicks, workTicks;
+    private int fuelTicks;
     private final java.util.List<BlockPos> wirelessSources = new java.util.ArrayList<>();
     private long nextWirelessScan = Long.MIN_VALUE;
 
@@ -30,18 +30,16 @@ public final class BestMechPowerSystems {
     public boolean installWireless() { if (wireless) return false; wireless = true; return true; }
     public boolean removeWireless() { if (!wireless) return false; wireless = false; return true; }
     public int fusionFuelTicks() { return fuelTicks; }
-    public int fusionWorkTicks() { return workTicks; }
     public boolean fusionCanRemove() { return fuelTicks == 0; }
-    public void clearFuel() { fuelTicks = 0; workTicks = 0; }
+    public void clearFuel() { fuelTicks = 0; }
     public void save(CompoundTag tag) {
         tag.putBoolean(WIRELESS_STATE, wireless);
-        tag.putInt("FusionFuelTicks", fuelTicks); tag.putInt("FusionWorkTicks", workTicks);
+        tag.putInt("FusionFuelTicks", fuelTicks);
     }
     public void load(CompoundTag tag) {
         wirelessSources.clear(); nextWirelessScan = Long.MIN_VALUE;
         wireless = tag.getBoolean(WIRELESS_STATE);
         fuelTicks = Math.clamp(tag.getInt("FusionFuelTicks"), 0, FUEL_TICKS);
-        workTicks = Math.clamp(tag.getInt("FusionWorkTicks"), 0, WEAR_PERIOD - 1);
     }
     public static boolean compatible(String platform) { return BestMechProgression.UNIVERSAL.equals(platform); }
 
@@ -57,9 +55,6 @@ public final class BestMechPowerSystems {
         }
         if (fuelTicks == 0) return;
         addEnergy.accept(OUTPUT); fuelTicks--;
-        int wear = ++workTicks >= WEAR_PERIOD ? 1 : 0;
-        if (wear != 0) workTicks = 0;
-        mech.spendSystems(0, HEAT, wear);
     }
 
     /** Existing receiving port enforces the shared external charging budget; wireless caps at 10,000 XH/tick. */

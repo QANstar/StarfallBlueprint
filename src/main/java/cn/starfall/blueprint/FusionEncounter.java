@@ -83,7 +83,7 @@ public final class FusionEncounter extends SavedData {
         drop(level, wreck, CatalogueContent.stack("load", 12), false);
         drop(level, wreck, CatalogueContent.stack("conductor", 8), false);
         drop(level, wreck, CatalogueContent.stack("steel_fix", 8), false);
-        drop(level, wreck, CatalogueContent.stack("best_mech_radiator", 1), false);
+        drop(level, wreck, CatalogueContent.stack("best_mech_efficiency_module", 1), false);
         drop(level, wreck, CatalogueContent.stack("best_mech_drive", 1), false);
     }
     private static void drop(ServerLevel level, net.minecraft.world.phys.Vec3 position, ItemStack stack, boolean glow) {

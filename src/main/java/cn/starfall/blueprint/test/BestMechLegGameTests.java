@@ -91,9 +91,9 @@ public final class BestMechLegGameTests {
                     .mapToInt(ItemStack::getCount).sum() == cost.getValue(), "Exact assembly cost: " + cost.getKey());
             clear(p); service(p, m); var t = m.stateTag(); t.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED);
             t.putString(BestMechModules.STATE, BestMechModules.DRIVE);
-            t.putString(BestMechCores.STATE, BestMechCores.GENERATOR); t.putInt("CoreFuelTicks", 131); t.putInt("CoreWorkTicks", 731);
-            t.putInt("Energy", 123456); t.putInt("Heat", 678); t.putInt("Wear", 321); t.putInt("WorkTicks", 87);
-            t.putInt("DrillCooldown", 13); t.putFloat("Health", 42.25f); t.putBoolean("ThermalLock", true);
+            t.putString(BestMechCores.STATE, BestMechCores.GENERATOR); t.putInt("CoreFuelTicks", 131);
+            t.putInt("Energy", 123456);
+            t.putInt("DrillCooldown", 13); t.putFloat("Health", 42.25f);
             t.putLong("ChargeTick", h.getLevel().getGameTime()); t.putInt("ChargeUsed", 123); m.loadState(t);
             m.cargo().setItem(17, new ItemStack(Items.DIAMOND, 7)); m.setCustomName(Component.literal("Wheel service"));
             p.setItemInHand(InteractionHand.MAIN_HAND, CatalogueContent.stack(BestMechLegs.CRUISE, 1)); var before = m.stateTag(); inv = inventory(p);
@@ -143,9 +143,9 @@ public final class BestMechLegGameTests {
             h.assertTrue(m.removeLegs(p) && Math.abs(step.getValue() - 1.40) < 1e-6 && step.hasModifier(other), "Removal preserves unrelated modifier");
             step.removeModifier(other); clear(p); service(p, m); t = m.stateTag(); t.putString(BestMechLegs.STATE, BestMechLegs.CRUISE);
             t.putString(BestMechBodies.STATE, BestMechBodies.REINFORCED); t.putString(BestMechCores.STATE, BestMechCores.GENERATOR);
-            t.putString(BestMechModules.STATE, BestMechModules.RADIATOR);
-            t.putInt("Energy", 123456); t.putInt("Heat", 678); t.putInt("Wear", 321); t.putInt("WorkTicks", 87);
-            t.putInt("CoreFuelTicks", 131); t.putInt("CoreWorkTicks", 731); t.putInt("DrillCooldown", 13); t.putFloat("Health", 42.25f);
+            t.putString(BestMechModules.STATE, BestMechModules.EFFICIENCY);
+            t.putInt("Energy", 123456);
+            t.putInt("CoreFuelTicks", 131); t.putInt("DrillCooldown", 13); t.putFloat("Health", 42.25f);
             t.putLong("ChargeTick", h.getLevel().getGameTime()); t.putInt("ChargeUsed", 123); m.loadState(t);
             m.setCustomName(Component.literal("Persistent wheels")); m.cargo().setItem(17, new ItemStack(Items.DIAMOND, 7)); var before = m.stateTag();
             var saved = new CompoundTag(); m.saveWithoutId(saved); var loaded = BestMechs.TYPE.get().create(h.getLevel()); loaded.load(saved);
@@ -174,17 +174,16 @@ public final class BestMechLegGameTests {
             var start = m.position(); double baseline = 0;
             for(String body : List.of("", BestMechBodies.REINFORCED)) for(String module : List.of("", BestMechModules.DRIVE)) for(String legs : List.of("", BestMechLegs.CRUISE)) {
                 p.stopRiding(); var t = m.stateTag(); t.putString(BestMechBodies.STATE, body); t.putString(BestMechModules.STATE, module); t.putString(BestMechLegs.STATE, legs);
-                t.putInt("Energy", 100000); t.putInt("Heat", 0); t.putInt("Wear", 0); t.putInt("WorkTicks", 99); t.putBoolean("Isolated", false); t.putFloat("Health", 42.25f); m.loadState(t);
+                t.putInt("Energy", 100000); t.putBoolean("Isolated", false); t.putFloat("Health", 42.25f); m.loadState(t);
                 m.moveTo(start.x, start.y, start.z, 0, 0); m.setDeltaMovement(Vec3.ZERO); m.setOnGround(true); p.setShiftKeyDown(false);
                 h.assertTrue(p.startRiding(m), "Actual server operator mounts each configuration"); p.setPlayerInput(0, 1, false, false); m.tick(); m.positionRider(p);
                 int cost = body.isEmpty() ? module.isEmpty() ? 400 : 600 : module.isEmpty() ? 600 : 900;
-                int heat = module.isEmpty() ? 1 : 2;
                 double speed = body.isEmpty() ? module.isEmpty() ? .22 : .28 : module.isEmpty() ? .18 : .23;
-                if(!legs.isEmpty()) { cost = cost * 3 / 4; heat = Math.max(1, heat - 1); speed *= 1.25; }
+                if(!legs.isEmpty()) { cost = cost * 3 / 4; speed *= 1.25; }
                 double distance = m.getZ() - start.z; if(baseline == 0) baseline = distance;
                 h.assertTrue(distance > 0 && Math.abs(distance / baseline - speed / .22) < .001 && Math.abs(m.movementSpeed() - speed) < 1e-6
-                        && m.energy() == 100000 - cost && m.heat() == heat && m.wear() == 1 && m.stateTag().getInt("WorkTicks") == 0
-                        && m.getHealth() == 42.25f && m.coolingRate() == BestMechModules.coolingRate(module), "Real flat riding uses exact speed/cost/heat with unchanged wear, cooling and damaged health");
+                        && m.energy() == 100000 - cost
+                        && m.getHealth() == 42.25f, "Real flat riding uses exact speed/cost with unchanged damaged health");
                 set(m, "Energy", cost - 1); var stopped = m.position(); m.setOnGround(true); m.tick();
                 h.assertTrue(m.energy() == cost - 1 && Math.abs(m.getZ() - stopped.z) < 1e-6, "Below dynamic cost cannot move or spend");
                 set(m, "Energy", cost); m.setOnGround(true); m.tick();
@@ -195,16 +194,16 @@ public final class BestMechLegGameTests {
             h.assertTrue(m.energy() == 599 && Math.abs(m.getZ() - stopped.z) < 1e-6, "599 cannot bypass 675 wheel cost");
             p.stopRiding();
             for(int x = 2; x <= 8; x++) for(int y = 1; y <= 5; y++) h.setBlock(new BlockPos(x, y, 6), Blocks.STONE);
-            var t = m.stateTag(); t.putInt("Energy", 100000); t.putInt("Heat", 0); m.loadState(t);
+            var t = m.stateTag(); t.putInt("Energy", 100000); m.loadState(t);
             var wall = h.absolutePos(new BlockPos(5, 1, 6)); m.moveTo(wall.getX() + .5, wall.getY(), wall.getZ() - m.getBbWidth() / 2.0, 0, 0);
             m.setDeltaMovement(Vec3.ZERO); m.setOnGround(true); h.assertTrue(p.startRiding(m), "Operator mounts at real wall"); p.setPlayerInput(0, 1, false, false); stopped = m.position(); m.tick();
-            h.assertTrue(m.energy() == 100000 && m.heat() == 0 && Math.abs(m.getZ() - stopped.z) < 1e-6, "Vanilla wall collision charges no movement energy or heat"); p.stopRiding();
+            h.assertTrue(m.energy() == 100000 && Math.abs(m.getZ() - stopped.z) < 1e-6, "Vanilla wall collision charges no movement energy"); p.stopRiding();
             for(int x = 2; x <= 8; x++) for(int y = 2; y <= 5; y++) h.setBlock(new BlockPos(x, y, 6), Blocks.AIR);
             for(String legs : List.of("", BestMechLegs.CRUISE)) {
                 t = m.stateTag(); t.putString(BestMechLegs.STATE, legs); m.loadState(t);
                 m.moveTo(start.x, start.y, start.z, 0, 0); m.setDeltaMovement(Vec3.ZERO); m.setOnGround(true);
                 m.move(MoverType.SELF, new Vec3(0, -.01, 4));
-                h.assertTrue(m.getY() > start.y + .99 && m.getZ() > wall.getZ(), "Both walking legs (1.25) and servo legs (1.75) pass a single-block step");
+                h.assertTrue(m.getY() > start.y + .99 && m.getZ() > wall.getZ(), "Both walking legs and servo legs pass a single-block step");
             }
             for(int x = 2; x <= 8; x++) h.setBlock(new BlockPos(x, 1, 6), Blocks.STONE_SLAB);
             m.moveTo(start.x, start.y, start.z, 0, 0); m.setDeltaMovement(Vec3.ZERO); m.setOnGround(true); m.move(MoverType.SELF, new Vec3(0, -.01, 4));

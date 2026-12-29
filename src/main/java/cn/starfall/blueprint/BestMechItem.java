@@ -97,7 +97,7 @@ public final class BestMechItem extends Item {
         }
 
         ListTag rack = new ListTag();
-        putSlot(rack, BestMechEntity.RACK_RADIATOR, CatalogueContent.stack(BestMechModules.RADIATOR, 4), registries);
+        putSlot(rack, BestMechEntity.RACK_EFFICIENCY, CatalogueContent.stack(BestMechModules.EFFICIENCY, 4), registries);
         putSlot(rack, BestMechEntity.RACK_DRIVE, CatalogueContent.stack(BestMechModules.DRIVE, 2), registries);
         if(!combat) {
             putSlot(rack, BestMechEntity.RACK_MAINT_DRONE, CatalogueContent.stack(BestMechSupport.MAINTENANCE_DRONE, BestMechDrones.LIMIT), registries);
@@ -271,8 +271,8 @@ public final class BestMechItem extends Item {
         float maxHealth = BestMechProgression.maxHealth(platformType, tag);
         float hp = tag.contains("Health") ? tag.getFloat("Health") : maxHealth;
         if (hp <= 0) lines.add(BestMechEntity.repairHint().copy().withStyle(net.minecraft.ChatFormatting.RED));
-        lines.add(Component.literal(String.format(java.util.Locale.ROOT, "结构 %.0f/%.0f · 热 %d · 磨损 %d",
-                hp, maxHealth, tag.getInt("Heat"), tag.getInt("Wear"))).withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(Component.literal(String.format(java.util.Locale.ROOT, "结构 %.0f/%.0f",
+                hp, maxHealth)).withStyle(net.minecraft.ChatFormatting.GRAY));
         if (BestMechProgression.ENGINEERING.equals(platformType))
             lines.add(BestMechBodies.installed(BestMechBodies.read(tag)).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
         lines.add(BestMechCores.installed(BestMechCores.read(tag)).copy().withStyle(net.minecraft.ChatFormatting.GRAY));

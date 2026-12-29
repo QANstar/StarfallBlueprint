@@ -37,6 +37,10 @@ public final class BestMechClient {
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_I,"key.categories.starfall_blueprint");
     static final KeyMapping CYCLE = new KeyMapping("key.starfall_blueprint.mech_cycle", MECH_PILOT,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, "key.categories.starfall_blueprint");
+    private static final KeyMapping STANCE = new KeyMapping("key.starfall_blueprint.mech_stance",MECH_PILOT,
+            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_H,"key.categories.starfall_blueprint");
+    private static final KeyMapping SWEEP = new KeyMapping("key.starfall_blueprint.mech_sweep",MECH_PILOT,
+            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_G,"key.categories.starfall_blueprint");
     private static final KeyMapping LINGCHUAN_SUPPORT = new KeyMapping("key.starfall_blueprint.mech_lingchuan_support",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_UNKNOWN,"key.categories.starfall_blueprint");
     private static final KeyMapping FLIGHT = new KeyMapping("key.starfall_blueprint.mech_flight", MECH_PILOT,
@@ -57,7 +61,7 @@ public final class BestMechClient {
     public static void keys(RegisterKeyMappingsEvent event) {
         event.register(FIRE_MODE); event.register(GUIDANCE); event.register(PAYLOAD);
         event.register(FLIGHT); event.register(DESCEND); event.register(LOADOUT);
-        event.register(CYCLE); event.register(LINGCHUAN_SUPPORT);
+        event.register(STANCE); event.register(SWEEP); event.register(CYCLE); event.register(LINGCHUAN_SUPPORT);
     }
     public static void layers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(StarfallBlueprint.ID,"mech_status"),(graphics,delta)->{
@@ -243,6 +247,8 @@ public final class BestMechClient {
         }
         tappedAttack = tappedUse = false;
 
+        toggleClicks(STANCE,1,mech,mc);
+        toggleClicks(SWEEP,13,mech,mc);
         toggleClicks(FLIGHT, 9, mech, mc);
         toggleClicks(FIRE_MODE, 12, mech, mc);
         toggleClicks(GUIDANCE, 10, mech, mc);
@@ -260,16 +266,16 @@ public final class BestMechClient {
 
     private static final int TEXT = 0xffe6efeb, MUTED = 0xff9aafb5;
     private static final int NORMAL = 0xff75d9c0, WARNING = 0xffefb45f;
-    private static final int DANGER = 0xfff16f70, ISOLATED = 0xffb0a0ed, WORN = 0xffd88b61;
+    private static final int DANGER = 0xfff16f70, ISOLATED = 0xffb0a0ed;
     private static final String PANEL_KEY = "hud.starfall_blueprint.mech.panel.";
 
     /** Immutable synchronized inputs. requestTicks is only the local request throttle, never drill cooldown. */
-    static record Snapshot(float health, float maxHealth, int energy, int heat, int wear,
-                           boolean alive, boolean isolated, boolean thermalLocked, boolean qualified,
+    static record Snapshot(float health, float maxHealth, int energy,
+                           boolean alive, boolean isolated, boolean qualified,
                            int requestTicks, int movementCost, int workCost, int capacity, boolean supportDeployed) {
-        Snapshot(float health, float maxHealth, int energy, int heat, int wear,
-                 boolean alive, boolean isolated, boolean thermalLocked, boolean qualified, int requestTicks) {
-            this(health, maxHealth, energy, heat, wear, alive, isolated, thermalLocked, qualified, requestTicks, 400, 3200, BestMechEntity.CAPACITY, false);
+        Snapshot(float health, float maxHealth, int energy,
+                 boolean alive, boolean isolated, boolean qualified, int requestTicks) {
+            this(health, maxHealth, energy, alive, isolated, qualified, requestTicks, 320, 3200, BestMechEntity.CAPACITY, false);
         }
     }
 
@@ -292,8 +298,8 @@ public final class BestMechClient {
             return;
         }
         if (!(mc.player.getVehicle() instanceof BestMechEntity mech)) return;
-        Snapshot sample = new Snapshot(mech.hullHealth(), mech.getMaxHealth(), mech.energy(), mech.heat(), mech.wear(),
-                mech.isAlive(), mech.isolated(), mech.thermalLocked(), mech.operatorQualified(), mech.drillCooldown(), BestMechEntity.actionEnergy(mech.movementCost()), BestMechEntity.actionEnergy(mech.engineeringCapable() ? mech.workCost() : 12000), mech.capacity(), mech.supportDeployed());
+        Snapshot sample = new Snapshot(mech.hullHealth(), mech.getMaxHealth(), mech.energy(),
+                mech.isAlive(), mech.isolated(), mech.operatorQualified(), mech.drillCooldown(), mech.actionEnergy(mech.movementCost()), mech.actionEnergy(mech.engineeringCapable() ? mech.workCost() : 12000), mech.capacity(), mech.supportDeployed());
         BestPilotBar.draw(graphics, mech);
         var alert = status(sample);
         if (!alert.key().equals("ready")) drawFit(graphics, label(alert.key()), 9, 71, 130, alert.color());
@@ -323,7 +329,7 @@ public final class BestMechClient {
         drawFit(g, Component.translatable("rill.name"), 27, 9, 76, 0xffeef9fa);
         String badge = Component.translatable(low ? "rill.low" : mech.smeltProgress() > 0 ? "rill.furnace" : "rill.ready").getString();
         g.drawString(mc.font, badge, 136 - mc.font.width(badge), 9, low ? 0xffff8477 : mech.smeltProgress() > 0 ? amber : color, false);
-        BestPilotBar.gauge(g, 11, 24, 56, Component.translatable("rill.hull").getString(), mech.getHealth() / mech.getMaxHealth(), mech.getHealth() < mech.getMaxHealth() * 0.3f ? 0xffff8477 : color);
+        BestPilotBar.gauge(g, 11, 24, 56, Component.translatable("rill.hull").getString(), mech.wrecked()?0:mech.getHealth() / mech.getMaxHealth(), mech.getHealth() < mech.getMaxHealth() * 0.3f ? 0xffff8477 : color);
         BestPilotBar.gauge(g, 78, 24, 56, Component.translatable("rill.power").getString(), (double) energy / capacity, low ? 0xffff8477 : energy < capacity / 8 ? amber : color);
         g.drawString(mc.font, "Y " + mech.getBlockY(), 11, 44, 0xffb3c9d8, false);
         drawFit(g, Component.translatable("rill.cargo", mech.cargoUsed()), 75, 44, 60,
@@ -607,7 +613,6 @@ public final class BestMechClient {
 
     private static void renderTelemetry(GuiGraphics g, Minecraft mc, BestMechEntity m) {
         int x=g.guiWidth()/2, y=g.guiHeight()/2;
-        if (m.thermalLocked()) g.drawString(mc.font,"冷却至 400 后恢复",9,82,0xffff935e);
         if (m.railgunCharging()) return;
         String activeKey = m.railgunOut() ? cn.starfall.blueprint.BestMechCombatSystems.RAILGUN : m.visualWeaponKey();
         if (m.shieldSelected()) return;
@@ -618,7 +623,8 @@ public final class BestMechClient {
             boolean upgraded = m.hasUpgrade(cn.starfall.blueprint.BestMechProgression.TIANPU);
             cost = upgraded ? (laser && alt ? 200 : 500) : laser ? (alt ? 2400 : 10000) : activeKey.equals(cn.starfall.blueprint.BestMechCombatSystems.MELEE) ? 1500 : 2000;
         }
-        if (!mc.player.isCreative() && m.energy()<cost) g.drawCenteredString(mc.font,"缺少 "+(cost-m.energy())+" FE",x,y+32,0xffff955b);
+        cost = m.actionEnergy(cost);
+        if (!mc.player.isCreative() && m.energy()<cost) g.drawCenteredString(mc.font,"缺少 "+(cost-m.energy())+" XH",x,y+32,0xffff955b);
         if (m.repairBeamOut()) {
             g.fill(x-6,y-1,x+7,y+2,0xff6dffc0); g.fill(x-1,y-6,x+2,y+7,0xff6dffc0);
             g.drawCenteredString(mc.font,"钢材 ×"+m.syncedAmmo(),x,y+15,0xff92fbd4);
@@ -627,17 +633,17 @@ public final class BestMechClient {
             if (inspected != null) {
                 int left=g.guiWidth()-118;
                 float[] values=inspected instanceof BestMechEntity target
-                        ? new float[]{target.hullHealth()/target.getMaxHealth(),target.wear()/(float)BestMechEntity.MAX_WEAR,
-                            target.heat()/(float)BestMechEntity.MAX_HEAT,target.energy()/(float)target.capacity()}
+                        ? new float[]{target.hullHealth()/target.getMaxHealth(),
+                            target.energy()/(float)target.capacity()}
                         : new float[]{inspected.getHealth()/inspected.getMaxHealth()};
                 int statusY=24+values.length*12;
                 g.fill(left-4,7,left+112,statusY+13,0xc00b2029);
                 drawFit(g,inspected.getName(),left,11,108,0xff80ffdb);
                 boolean needs=cn.starfall.blueprint.BestMechSupport.needsService(inspected);
                 g.drawString(mc.font,!needs?"状态完好":m.repairBeaming()?"正在维修":"按住左键维修",left,statusY,0xff80ffdb);
-                String[] labels={values.length==1?"生命":"结构","磨损","热量","能量"};
+                String[] labels={values.length==1?"生命":"结构","能量"};
                 for (int i=0;i<values.length;i++) {
-                    int row=24+i*12, color=i==0?0xff60ffc1:i==3?0xff74cfff:0xffffaf58;
+                    int row=24+i*12, color=i==0?0xff60ffc1:0xff74cfff;
                     g.drawString(mc.font,labels[i],left,row,color);
                     g.fill(left+24,row+2,left+76,row+6,0xff314957);
                     g.fill(left+24,row+2,left+24+Math.round(52*values[i]),row+6,color);
@@ -814,7 +820,7 @@ public final class BestMechClient {
             BestHangarTerminal.frame(graphics,font,x,y,panelWidth,234,"CTRL");
             HangarGlyph.GUIDE.draw(graphics,x+7,y+2,false);
             drawFit(graphics, title, x + 28, y + 6, panelWidth - 85, TEXT);
-            KeyMapping[] keys = {CYCLE, FLIGHT, DESCEND, LOADOUT, FIRE_MODE, GUIDANCE, PAYLOAD, LINGCHUAN_SUPPORT};
+            KeyMapping[] keys = {STANCE, SWEEP, CYCLE, FLIGHT, DESCEND, LOADOUT, FIRE_MODE, GUIDANCE, PAYLOAD, LINGCHUAN_SUPPORT};
             for (int i = 0; i < keys.length; i++) {
                 KeyMapping key = keys[i];
                 if ((i & 1) == 0) graphics.fill(x+4,y+20+i*14,x+panelWidth-4,y+33+i*14,BestHangarTerminal.PANEL);
@@ -835,14 +841,10 @@ public final class BestMechClient {
     private static PanelStatus status(Snapshot sample) {
         if(!sample.alive() || sample.health() <= 0) return new PanelStatus("destroyed", DANGER);
         if(sample.isolated()) return new PanelStatus("isolated", ISOLATED);
-        if(sample.thermalLocked() || sample.heat() >= BestMechEntity.MAX_HEAT) return new PanelStatus("thermal_locked", DANGER);
-        if(sample.wear() >= BestMechEntity.MAX_WEAR) return new PanelStatus("worn_out", WORN);
         if(!sample.qualified()) return new PanelStatus("unqualified", ISOLATED);
         if(sample.energy() < sample.movementCost()) return new PanelStatus("no_power", DANGER);
         if(sample.energy() < sample.workCost()) return new PanelStatus("work_power", WARNING);
-        if(sample.heat() >= 800) return new PanelStatus("hot", WARNING);
         if(sample.energy() < sample.capacity() / 10) return new PanelStatus("low_power", WARNING);
-        if(sample.wear() >= 2160) return new PanelStatus("worn", WARNING);
         return new PanelStatus("ready", NORMAL);
     }
 

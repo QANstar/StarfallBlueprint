@@ -38,7 +38,7 @@ public final class BestMechThreePlatformGameTests {
         h.assertTrue(!m.fireWeapon(p)&&m.energy()==1_000_000,"unarmed rider cannot shoot or spend energy");
         h.assertTrue(m.qualifiedFor(p),"combat operation is available under open progression"); m.selectGear(p,2,16);
         boolean fired=m.fireWeapon(p);h.assertTrue(fired&&enemy.getHealth()<before,"actual hostile target must take damage; fired="+fired+" eye="+p.getEyePosition()+" look="+p.getLookAngle()+" target="+enemy.getBoundingBox()+" hit="+h.getLevel().clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(),p.getEyePosition().add(p.getLookAngle().scale(40)),net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p)).getLocation());
-        h.assertTrue(m.energy()==992_000&&m.heat()==50&&m.wear()==1,"shot pays exact energy heat and wear");
+        h.assertTrue(m.energy()==992_000,"laser pays exact energy");
         float hit=enemy.getHealth();h.assertTrue(!m.fireWeapon(p)&&m.energy()==992_000&&enemy.getHealth()==hit,"cooldown rejects second shot without payment");
         p.stopRiding();resetWeapon(m);h.assertTrue(!m.fireWeapon(p),"unmounted operator cannot fire");
         m.setIsolated(true);m.setOnGround(true);m.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
@@ -96,11 +96,11 @@ public final class BestMechThreePlatformGameTests {
     public static void zhenyuanWorksWithoutParkingAndPersistsCollectionMode(GameTestHelper h) {
         var p=pilot(h);knowledge(p,"confluence");var m=vehicle(h,BestMechs.UNIVERSAL_TYPE.get(),p);
         m.rack().setItem(BestMechEntity.RACK_DRILL, CatalogueContent.stack(BestMechArms.DRILL, 1));
-        int cost=m.workCost(), heat=m.workHeat(), cooldown=m.workCooldown();
+        int cost=m.workCost(), cooldown=m.workCooldown();
         h.assertTrue(!m.toggleCollectionMode(p),"collection selection requires Zhenyuan");
         var tag=m.stateTag();tag.putInt("UpgradeMask",BestMechProgression.ZHENYUAN);tag.putBoolean("SupportDeployed",true);tag.remove("SilkCollection");m.loadState(tag);
         h.assertTrue(!m.supportDeployed() && !m.toggleSupport(p),"old support state cannot immobilize Zhenyuan");
-        h.assertTrue(m.workCost()==cost*3/4 && m.workHeat()==heat*3/4 && m.workCooldown()==cooldown*3/4,"efficiency always applies without parking");
+        h.assertTrue(m.workCost()==cost*3/4 && m.workCooldown()==cooldown*3/4,"efficiency always applies without parking");
         h.assertTrue(!m.silkCollection(),"old saves default to Fortune III");
         var enchants=h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         var fortune=enchants.getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.FORTUNE);
@@ -112,9 +112,9 @@ public final class BestMechThreePlatformGameTests {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(observer);
         try {
             var block=new net.minecraft.core.BlockPos(4,2,5);h.setBlock(block,net.minecraft.world.level.block.Blocks.COAL_ORE);
-            int energy=m.energy(), beforeHeat=m.heat();m.setDeltaMovement(.2,0,0);
+            int energy=m.energy();m.setDeltaMovement(.2,0,0);
             m.selectGear(p,1,Integer.numberOfTrailingZeros(BestPilotLayout.bit(m.workArmKey()))); h.assertTrue(m.work(p) && h.getBlockState(block).isAir(),"moving unparked mech mines ore");
-            h.assertTrue(m.energy()==energy-m.workCost()*4/5 && m.heat()==beforeHeat+m.workHeat(),"work pays discounted energy and heat");
+            h.assertTrue(m.energy()==energy-m.workCost()*4/5,"work pays discounted energy");
             h.assertTrue(observed[2]==1 && observed[0]==3 && observed[1]==0,"actual Fortune III tool reaches block drops");
             h.assertTrue(m.toggleCollectionMode(p) && m.silkCollection(),"pilot selects Silk Touch");
             var saved=new CompoundTag();m.addAdditionalSaveData(saved);
@@ -138,14 +138,14 @@ public final class BestMechThreePlatformGameTests {
         h.assertTrue(combat.combatCapable()&&!combat.engineeringCapable(),"combat capabilities");
         var universal=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());universal.loadState(new CompoundTag());
         h.assertTrue(universal.combatCapable()&&universal.engineeringCapable(),"base universal retains both functions");
-        var tag=universal.stateTag();float health=universal.getHealth();tag.putInt("UpgradeMask",448);tag.putInt("Energy",10000);tag.putInt("Wear",100);
+        var tag=universal.stateTag();float health=universal.getHealth();tag.putInt("UpgradeMask",448);tag.putInt("Energy",10000);
         universal.loadState(tag);
-        h.assertTrue(universal.upgradeMask()==448 && universal.getHealth()==health && universal.energy()==10000 && universal.wear()==100,"all finals coexist without healing");
-        h.assertTrue(universal.capacity()==160_000_000 && universal.coolingRate()>combat.coolingRate(),"final endurance is effective");
-        var id=java.util.UUID.randomUUID();var source=java.util.UUID.randomUUID();tag=universal.stateTag();tag.putUUID("MechId",id);tag.putUUID("EngineeringSource",source);tag.putUUID("CombatSource",id);tag.putString(BestMechCores.STATE,"");tag.putInt("CoreFuelTicks",178);tag.putInt("CoreWorkTicks",53);universal.loadState(tag);
+        h.assertTrue(universal.upgradeMask()==448 && universal.getHealth()==health && universal.energy()==10000,"all finals coexist without healing");
+        h.assertTrue(universal.capacity()==160_000_000 && universal.capacity()>combat.capacity(),"final endurance is effective");
+        var id=java.util.UUID.randomUUID();var source=java.util.UUID.randomUUID();tag=universal.stateTag();tag.putUUID("MechId",id);tag.putUUID("EngineeringSource",source);tag.putUUID("CombatSource",id);tag.putString(BestMechCores.STATE,"");tag.putInt("CoreFuelTicks",178);universal.loadState(tag);
         var roundtrip=universal.stateTag();
         h.assertTrue(roundtrip.getUUID("MechId").equals(id)&&roundtrip.getUUID("EngineeringSource").equals(source)&&roundtrip.getUUID("CombatSource").equals(id),"fusion identity provenance survives runtime");
-        h.assertTrue(roundtrip.getInt("CoreFuelTicks")==178&&roundtrip.getInt("CoreWorkTicks")==53&&universal.coreKey().isEmpty(),"paid fuel survives without installed generator");
+        h.assertTrue(roundtrip.getInt("CoreFuelTicks")==178&&universal.coreKey().isEmpty(),"paid fuel survives without installed generator");
         tag.putInt("UpgradeMask",511);combat.loadState(tag);
         h.assertTrue(combat.upgradeMask()==56,"platform rejects foreign component bits");h.succeed();
     }

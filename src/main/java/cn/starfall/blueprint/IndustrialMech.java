@@ -32,6 +32,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
@@ -48,7 +49,7 @@ import net.neoforged.neoforge.common.Tags;
 public final class IndustrialMech extends PathfinderMob {
     public static final int MODE_MINE = 0, MODE_SCAN = 1, MODE_DEFEND = 2;
     public static final int ARM_DRILL = 0, ARM_PHASE = 1;
-    public static final int HAND_NONE = 0, HAND_RIGHT = 1, HAND_LEFT = 2, HAND_BOTH = 3;
+    public static final int HAND_NONE = 0, HAND_RIGHT = 1, HAND_LEFT = 2, HAND_BOTH = 3, HAND_RIVET = 4;
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ARM_TYPE = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DRILLING = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.BOOLEAN);
@@ -87,6 +88,19 @@ public final class IndustrialMech extends PathfinderMob {
     };
 
     private int reserve, smeltTicks, pilotInput, lastInputTick = Integer.MIN_VALUE;
+    public static final String RIVET="best_industrial_rivet";
+    private static final EntityDataAccessor<Boolean> WRECK = SynchedEntityData.defineId(IndustrialMech.class, EntityDataSerializers.BOOLEAN);
+    public boolean wrecked() { return entityData.get(WRECK); }
+    @Override public void setHealth(float hp) {
+        if (!level().isClientSide && (hp<=0 || wrecked())) {
+            entityData.set(WRECK,true);
+            pilotInput=0;
+            setDeltaMovement(Vec3.ZERO);
+            super.setHealth(1);
+            return;
+        }
+        super.setHealth(hp);
+    }
     private int actionCooldown, sonarCooldown, shockCooldown, jumpCooldown, stepTicks, digSoundTicks;
     private BlockPos digPos;
     private float digProgress;
@@ -108,8 +122,22 @@ public final class IndustrialMech extends PathfinderMob {
         setHealth(getMaxHealth());
     }
 
+    private final BestMechCockpit.Impacts impacts = new BestMechCockpit.Impacts();
+
+    boolean sharePilotHit(DamageSource source, float amount) {
+        if (impacts.duplicate(level().getGameTime(), source, true)) return false;
+        super.hurt(source, amount * .90f);
+        return true;
+    }
+
+    @Override public boolean hurt(DamageSource source, float amount) {
+        if (getControllingPassenger() != null && impacts.duplicate(level().getGameTime(), source, false)) return false;
+        return super.hurt(source, amount * .90f);
+    }
+
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
+        data.define(WRECK,false);
         data.define(MODE, MODE_MINE);
         data.define(ARM_TYPE, ARM_DRILL);
         data.define(DRILLING, false);
@@ -276,7 +304,8 @@ public final class IndustrialMech extends PathfinderMob {
         tag.putInt("Mode", mode());
         tag.putBoolean("AutoSmelt", autoSmeltOn());
         tag.putBoolean("PlaceBlockMode", placeBlockMode());
-        tag.putFloat("Health", getHealth());
+        tag.putFloat("Health", wrecked()?0:getHealth());
+        tag.putInt("RivetDelay",actionCooldown);
         tag.put("Arm", optics.getItem(0).saveOptional(registryAccess()));
         tag.put("Book", optics.getItem(1).saveOptional(registryAccess()));
         ListTag cargo = new ListTag();
@@ -309,7 +338,9 @@ public final class IndustrialMech extends PathfinderMob {
         entityData.set(MODE, Math.clamp(tag.getInt("Mode"), MODE_MINE, MODE_DEFEND));
         entityData.set(AUTO_SMELT, tag.getBoolean("AutoSmelt"));
         entityData.set(PLACE_BLOCK_MODE, tag.getBoolean("PlaceBlockMode"));
-        if (tag.contains("Health")) setHealth(Math.clamp(tag.getFloat("Health"), 1f, getMaxHealth()));
+        entityData.set(WRECK,false);
+        if (tag.contains("Health")) setHealth(Math.clamp(tag.getFloat("Health"), 0f, getMaxHealth()));
+        actionCooldown=Math.clamp(tag.getInt("RivetDelay"),0,11);
         hold.clearContent();
         ListTag cargo = tag.getList("Hold", 10);
         for (int i = 0; i < cargo.size(); i++) {
@@ -453,7 +484,7 @@ public final class IndustrialMech extends PathfinderMob {
     @Override protected float getRiddenSpeed(Player p) { return 0.27f; }
 
     @Override protected void tickRidden(Player p, Vec3 input) {
-        if (level().isClientSide) return;
+        if (level().isClientSide || wrecked()) return;
         setYRot(p.getYRot());
         yBodyRot = yHeadRot = getYRot();
         setJumping(false);
@@ -461,7 +492,7 @@ public final class IndustrialMech extends PathfinderMob {
 
     @Override public void travel(Vec3 input) {
         if (level().isClientSide) { super.travel(Vec3.ZERO); return; }
-        Player pilot = getControllingPassenger();
+        Player pilot = wrecked() ? null : getControllingPassenger();
         boolean creative = pilot != null && pilot.isCreative();
         int bits = activeInput(pilot);
         boolean jumpHeld = (bits & BestMechEntity.INPUT_JUMP) != 0;
@@ -523,7 +554,7 @@ public final class IndustrialMech extends PathfinderMob {
     @Override public void tick() {
         super.tick();
         if (level().isClientSide) return;
-        if (!isAlive()) { resetDig(); return; }
+        if (!isAlive() || wrecked()) { resetDig(); sonar=null; return; }
         if (actionCooldown > 0) actionCooldown--;
         if (sonarCooldown > 0) sonarCooldown--;
         if (sonar != null && (!(getControllingPassenger() instanceof ServerPlayer pilot) || sonar.step(pilot))) sonar = null;
@@ -675,7 +706,7 @@ public final class IndustrialMech extends PathfinderMob {
     }
 
     private void tickPilotAssist() {
-        Player pilot = getControllingPassenger();
+        Player pilot = wrecked() ? null : getControllingPassenger();
         if (pilot == null) { prevRight = false; resetDig(); return; }
         boolean creative = pilot.isCreative();
         // Underwater cockpit air supply & gentle passive loot magnet
@@ -719,21 +750,22 @@ public final class IndustrialMech extends PathfinderMob {
             }
             HarvestMenu.open(p, this);
         } else if (stack.is(Items.IRON_INGOT) && getHealth() < getMaxHealth()) {
-            heal(15f);
+            if (wrecked()) { entityData.set(WRECK,false); setHealth(15f); }
+            else heal(15f);
             if (!p.isCreative()) stack.shrink(1);
             level().playSound(null, blockPosition(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 0.9f, 1.1f);
             if (level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.4, getZ(), 8, 0.6, 0.5, 0.6, 0.05);
             }
             p.displayClientMessage(Component.translatable("rill.repaired", Math.round(getHealth()), Math.round(getMaxHealth())), true);
-        } else if (!p.startRiding(this)) {
+        } else if (wrecked() || !p.startRiding(this)) {
             return InteractionResult.FAIL;
         }
         return InteractionResult.CONSUME;
     }
 
     public void input(ServerPlayer p, int bits) {
-        if (getControllingPassenger() != p || !isAlive() || !p.isAlive() || p.isSpectator()) return;
+        if (wrecked() || getControllingPassenger() != p || !isAlive() || !p.isAlive() || p.isSpectator()) return;
         pilotInput = bits;
         lastInputTick = tickCount;
     }
@@ -742,7 +774,10 @@ public final class IndustrialMech extends PathfinderMob {
         if (!p.mayBuild()) return;
         switch (mode()) {
             case MODE_SCAN -> triggerSonar(p);
-            case MODE_DEFEND -> clawStrike(p);
+            case MODE_DEFEND -> {
+                if (!p.isCreative() && hold.countItem(CatalogueContent.item(RIVET))==0) clawStrike(p);
+                else fireRivet(p);
+            }
         }
     }
 
@@ -812,7 +847,7 @@ public final class IndustrialMech extends PathfinderMob {
     private IndustrialSonar sonar;
     public boolean triggerSonar(Player player) {
         if (level().isClientSide || !(player instanceof ServerPlayer p) || getControllingPassenger() != p) return false;
-        if (sonarCooldown > 0) return false;
+        if (wrecked() || sonarCooldown > 0) return false;
         if (!p.isCreative() && energy() < SCAN_COST) {
             p.displayClientMessage(Component.translatable("message.starfall_blueprint.light_low_power"), true);
             return false;
@@ -856,6 +891,28 @@ public final class IndustrialMech extends PathfinderMob {
             }
         }
         return count;
+    }
+
+    private void fireRivet(ServerPlayer p) {
+        if (actionCooldown>0 || !level().mayInteract(p,blockPosition()) || (!p.isCreative() && energy()<WORK_COST)) return;
+        if (!p.isCreative()) {
+            if (hold.removeItemType(CatalogueContent.item(RIVET),1).isEmpty()) return;
+            setEnergy(energy()-WORK_COST);
+        }
+        actionCooldown=6;
+        triggerSwing(HAND_RIVET,5);
+        Vec3 eye=p.getEyePosition(), end=eye.add(p.getLookAngle().scale(32));
+        end=level().clip(new ClipContext(eye,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getLocation();
+        var hit=net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(level(),this,eye,end,
+                new net.minecraft.world.phys.AABB(eye,end).inflate(.5),e->e instanceof LivingEntity && e!=p && e!=this && e.isAlive() && !e.isSpectator(),0f);
+        if (hit!=null) {
+            var target=hit.getEntity(); end=hit.getLocation();
+            if (!(target instanceof Player) && !(target instanceof TamableAnimal) && !p.isAlliedTo(target)
+                    && !(target instanceof IndustrialMech) && !(target instanceof BestMechEntity) && level().mayInteract(p,target.blockPosition()))
+                target.hurt(damageSources().playerAttack(p),6f);
+        }
+        level().playSound(null,blockPosition(),SoundEvents.CROSSBOW_SHOOT,SoundSource.PLAYERS,.75f,1.5f);
+        BlackDogWeapons.beam(p.serverLevel(),eye,end,1);
     }
 
     /** Mode 3 Left-Click: Heavy hydraulic claw sweep for reliable early-game cave self-defense. */

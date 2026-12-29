@@ -61,12 +61,12 @@ public final class BestMechs {
     }
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(INDUSTRIAL.get(), net.minecraft.world.entity.Mob.createMobAttributes()
-                .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 60)
-                .add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 8)
+                .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, BestMechProgression.RILL_HP)
+                .add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 0)
                 .add(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE, 0.75)
-                .add(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT, 1.25).build());
-        event.put(COMBAT_TYPE.get(), BestMechEntity.attributes().add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,200).build());
-        event.put(UNIVERSAL_TYPE.get(), BestMechEntity.attributes().add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,500).build());
+                .add(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT, 1.6).build());
+        event.put(COMBAT_TYPE.get(), BestMechEntity.attributes().add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,BestMechProgression.COMBAT_HP).build());
+        event.put(UNIVERSAL_TYPE.get(), BestMechEntity.attributes().add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,BestMechProgression.UNIVERSAL_HP).add(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT,2.6).add(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE,1).build());
         event.put(TYPE.get(), BestMechEntity.attributes().build());
     }
     private BestMechs() {}

@@ -9633,7 +9633,7 @@
       "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "purpose": {
         "summary": "提高三机步行、越障和飞行续航",
-        "benefit": "独立Legs槽普通实物，stack1无耐久电量；速度×1.25、实际移动能耗×3/4、移动热−1，跨步高度从1.25提高至1.75，飞行耗能随移动车组效率提升而降低。",
+        "benefit": "独立Legs槽普通实物，stack1无耐久电量；速度×1.25、实际移动能耗×3/4，跨步高度增加 1 格（涓流与激湍 2.1→3.1，归海 2.6→3.6），飞行耗能随移动车组效率提升而降低。",
         "operation": "第七行走页动作25钢12承相6导相4钢固定件8护套4人工产1，沿用本人三级轻载诊断驾驶，无新学习或公共配方。隔离空载存活停稳落地非流体，潜行主手装空槽耗1；诊断主手＋原版矿车副手潜行拆回，矿车保留，36格主背包须空格，失败不切隔离。保留全部资源、货物、名字及Core已付燃料；Legs随NBT收纳部署死亡保存，缺失或未知按原步行不自动附加伺服腿组。",
         "targets": []
       },
@@ -9714,8 +9714,8 @@
       "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "purpose": {
         "summary": "从货舱固体燃料为工程机甲内部发电",
-        "benefit": "独立Core槽普通实物，stack1无耐久电量；涓流每刻1000XH、沧澜每刻2000XH，均热2、消耗1燃料刻，每1000发电刻磨损1；无骑手也运行。外部实体512／收纳5000XH每刻限流不变。",
-        "operation": "第六核心页动作24钢16承相8导相8控制板4护套8钢固定件8人工产1，需本人三级轻载诊断驾驶，无新知识／公共配方。隔离空载存活停稳落地非流体时潜行主手装空槽，不能热换；诊断主手＋熔炉副手潜行拆回，不耗熔炉，36格主背包须空格且CoreFuelTicks为0，失败不改状态不切隔离。仅货舱有效9／18／27格、原版熔炉burnTime>0且无余物燃料；煤木炭木材可用，熔岩桶和容器余物拒绝。仅可运行且燃料刻0时取1件，隔离／余量低于本机输出（涓流1000／沧澜2000）／热锁／磨尽／死亡暂停，不取燃料不扣已付刻。冷却→发电→移动；Core、CoreFuelTicks、独立CoreWorkTicks随NBT收纳部署死亡收纳物保留。",
+        "benefit": "独立Core槽普通实物，stack1无耐久电量；涓流每刻1000XH、沧澜每刻2000XH，消耗1燃料刻；无骑手也运行。外部实体512／收纳5000XH每刻限流不变。",
+        "operation": "第六核心页动作24钢16承相8导相8控制板4护套8钢固定件8人工产1，需本人三级轻载诊断驾驶，无新知识／公共配方。隔离空载存活停稳落地非流体时潜行主手装空槽，不能热换；诊断主手＋熔炉副手潜行拆回，不耗熔炉，36格主背包须空格且CoreFuelTicks为0，失败不改状态不切隔离。仅货舱有效9／18／27格、原版熔炉burnTime>0且无余物燃料；煤木炭木材可用，熔岩桶和容器余物拒绝。仅可运行且燃料刻0时取1件，隔离／余量低于本机输出（涓流1000／沧澜2000）／死亡暂停，不取燃料不扣已付刻。发电→移动；Core、CoreFuelTicks随NBT收纳部署死亡收纳物保留。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABEklEQVR4nGNgoBAwwhgqqkb/SdF45/Y5sF5GmObbtw4yXL71hGgDgnyiwYawwARAmg8cuYSiqHLyZIb23FwMzccPn4WzWWCM9vb5KIo2XTjGELF3HkOlcxKDn4EVaWHwnJuL4cL5nQwd756C+Suckxgkv37DGgZMMIFPHz8wpBQWwTWDQIWQNMPOQ2fBLgGJ65nbMfDziYHVYrhATEzp/1cpKbBmxw2bwGLudsZgA0Dgy8YzDL8vnGTQYOZhePz4FsOrV/dQXQACtWkZDAaG7mDFIICu2V3HhAEdMKELgBSBFMMMwacZb0J6zs3FwGpgDtaMHoBEJyTL8FSG4ytnk5+Q2nNzMcRAgKiERCygODNRDACzA5DfUtACPQAAAABJRU5ErkJggg=="
@@ -9994,7 +9994,7 @@
       "mech_actions": {
         "learn": 17,
         "assemble": 18,
-        "radiator": 19,
+        "efficiency": 19,
         "drive": 20,
         "drill_arm": 21,
         "reinforced_body": 23,
@@ -10119,22 +10119,18 @@
       "item_type": "packed_entity",
       "entity_id": "starfall_blueprint:best_engineering_mech",
       "entity_dimensions": {
-        "width": 1.8,
-        "height": 3.2,
-        "rider_seat_height": 2.2
+        "width": 4.4,
+        "height": 5.65,
+        "rider_seat_height": 3.38
       },
       "entity_texture": "starfall_blueprint:textures/entity/best_engineering_mech.png",
       "packed_state": {
         "preserves": [
           "health",
           "energy",
-          "heat",
-          "wear",
           "isolated",
-          "work_ticks",
           "custom_name",
           "drill_cooldown",
-          "thermal_lock",
           "charge_budget",
           "UtilityModule",
           "Rack",
@@ -10142,17 +10138,15 @@
           "Cargo",
           "Core",
           "CoreFuelTicks",
-          "CoreWorkTicks",
           "Legs"
         ],
         "initially_empty": true,
         "occupied_pack_rejected": true,
-        "isolation_required": true,
+        "isolation_required": false,
         "stationary_grounded_required": true,
         "full_inventory_rejected": true,
-        "destroyed_health_cannot_deploy": true,
-        "worn_out_can_deploy": true,
-        "deploy_support_and_clearance": "3x3",
+        "destroyed_health_cannot_deploy": false,
+        "deploy_support_and_clearance": "chassis_bounds",
         "packed_isolation_toggle": "main_hand_packed_item_normal_air_use_offhand_diagnostic_tool"
       },
       "energy_storage": {
@@ -10167,12 +10161,6 @@
         "same_tick_transfer_budget": true,
         "automatic_rider_inventory_supply": false
       },
-      "thermal": {
-        "overheat": 1000,
-        "resume": 400,
-        "cooling_per_tick": 2
-      },
-      "max_wear": 2400,
       "driver_knowledge": {
         "minimum_research_level": 3,
         "requires": [
@@ -10183,11 +10171,14 @@
         ]
       },
       "utility_slot": {
-        "max_installed": 1,
-        "mutually_exclusive": true,
-        "storage_key": "UtilityModule",
+        "limits": {
+          "efficiency": 4,
+          "drive": 2
+        },
+        "mutually_exclusive": false,
+        "storage_key": "Rack",
         "allowed_items": [
-          "best_mech_radiator",
+          "best_mech_efficiency_module",
           "best_mech_drive"
         ],
         "default": "none",
@@ -10213,42 +10204,21 @@
           "grounded",
           "nonfluid"
         ],
-        "install": {
-          "activation": "crouch_main_hand_module_use_on_actual_mech",
-          "consumes": 1,
-          "hot_swap": false,
-          "require_empty_slot": true,
-          "failure_changes_nothing": true
-        },
-        "remove": {
-          "activation": "crouch_main_hand_diagnostic_offhand_steel_fix_use_on_actual_mech",
-          "consumes_fastener": false,
-          "returns_installed_module": 1,
-          "require_main_inventory_space": true,
-          "failure_changes_nothing": true
-        },
-        "plain_crouch_diagnostic": "toggle_isolation",
         "preserves": [
           "Energy",
-          "Heat",
-          "Wear",
           "Health",
-          "WorkTicks",
           "DrillCooldown",
-          "ThermalLock",
           "charge_budget",
           "all_other_state"
         ]
       },
       "operation": {
         "controls": "vanilla_ground_wasd",
-        "flight": false,
-        "jump": false,
+        "flight": true,
+        "jump": true,
         "movement_speed": 0.22,
         "charges_only_actual_ground_movement": true,
         "energy_per_commanded_movement_tick": 400,
-        "heat_per_commanded_movement_tick": 4,
-        "wear_per_work_ticks": 100,
         "unmanned_consumption": false,
         "idle_consumption": false
       },
@@ -10256,21 +10226,13 @@
         "diagnostics": "noncrouching_diagnostic_tool_read_only",
         "isolation": "crouching_diagnostic_tool",
         "requires_isolation_and_no_passengers": [
-          "repair",
-          "cooling"
+          "repair"
         ],
         "charging_requires_connected_and_no_passengers": true,
         "repair": {
           "material": "steel",
           "count": 1,
-          "wear_restored": 200,
           "health_restored": 5
-        },
-        "cooling": {
-          "material": "water_bucket",
-          "count": 1,
-          "heat_reduction": 400,
-          "returns": "bucket"
         }
       },
       "engineering_arm_slot": {
@@ -10345,32 +10307,28 @@
           },
           "inventory_slots": 36,
           "require_empty_main_inventory_slot": true,
-          "reject_energy_above": 20000000,
-          "reject_health_above": 100,
           "require_empty_cargo_slots": [
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26
           ],
-          "discards_excess": false,
+          "discards_excess": true,
           "failure_changes_nothing": true,
-          "failure_falls_through_to_isolation": false
+          "failure_falls_through_to_isolation": false,
+          "clamp_health_to": 180,
+          "clamp_energy_to": 20000000
         },
         "preserves": [
           "exact_health",
           "energy",
-          "heat",
-          "wear",
           "isolated",
-          "work_ticks",
           "drill_cooldown",
-          "thermal_lock",
           "charge_budget",
           "custom_name",
           "UtilityModule",
@@ -10382,32 +10340,28 @@
       "body_profiles": {
         "standard": {
           "capacity": 20000000,
-          "max_health": 100,
-          "cargo_slots": 9,
+          "max_health": 180,
+          "cargo_slots": 18,
           "movement_speed": 0.22,
           "drive_speed": 0.28,
           "movement_energy": 400,
-          "drive_movement_energy": 600,
-          "movement_heat": 4,
-          "drive_movement_heat": 6
+          "drive_movement_energy": 600
         },
         "reinforced": {
           "capacity": 30000000,
-          "max_health": 160,
-          "cargo_slots": 18,
-          "movement_speed": 0.18,
-          "drive_speed": 0.23,
-          "movement_energy": 600,
-          "drive_movement_energy": 900,
-          "movement_heat": 6,
-          "drive_movement_heat": 8
+          "max_health": 240,
+          "cargo_slots": 27,
+          "movement_speed": 0.22,
+          "drive_speed": 0.28,
+          "movement_energy": 400,
+          "drive_movement_energy": 600
         }
       },
       "cargo": {
         "storage_key": "Cargo",
         "initially_empty": true,
-        "standard_slots": 9,
-        "reinforced_slots": 18,
+        "standard_slots": 18,
+        "reinforced_slots": 27,
         "actual_inventory": true,
         "menu": "starfall_blueprint:best_mech_cargo",
         "open": {
@@ -10480,7 +10434,7 @@
           "best_mech"
         ]
       },
-      "max_health": 100,
+      "max_health": 180,
       "core_slot": {
         "storage_key": "Core",
         "max_installed": 1,
@@ -10539,13 +10493,8 @@
         "preserves": [
           "exact_health",
           "energy",
-          "heat",
-          "wear",
           "isolated",
-          "work_ticks",
-          "CoreWorkTicks",
           "drill_cooldown",
-          "thermal_lock",
           "charge_budget",
           "UtilityModule",
           "Body",
@@ -10557,10 +10506,9 @@
       "solid_fuel_generation": {
         "core_item": "best_mech_generator_core",
         "fuel_storage_key": "CoreFuelTicks",
-        "work_storage_key": "CoreWorkTicks",
         "fuel_source": "active_cargo_only",
-        "standard_cargo_slots": 9,
-        "reinforced_cargo_slots": 18,
+        "standard_cargo_slots": 18,
+        "reinforced_cargo_slots": 27,
         "fuel_rule": "vanilla_furnace_burn_time_positive_and_no_crafting_remainder",
         "rejects": [
           "lava_bucket",
@@ -10568,31 +10516,23 @@
         ],
         "consume_one_only_when_runnable_and_fuel_zero": true,
         "energy_per_operating_tick": 1000,
-        "heat_per_operating_tick": 2,
         "fuel_ticks_per_operating_tick": 1,
-        "wear_per_operating_ticks": 1000,
         "internal_generation": true,
         "bypass_external_receiver_budget": true,
         "requires_rider": false,
         "requires": [
           "alive",
           "connected",
-          "not_thermal_locked",
-          "not_worn_out",
           "capacity_room_at_least_1000"
         ],
         "pause_on": [
           "isolated",
           "capacity_room_below_1000",
-          "thermal_lock",
-          "worn_out",
           "dead"
         ],
         "pause_consumes_fuel": false,
         "pause_decrements_fuel_ticks": false,
-        "pause_increments_work_ticks": false,
         "phase_order": [
-          "existing_cooling",
           "core_generation",
           "movement"
         ],
@@ -10666,12 +10606,8 @@
         "preserves": [
           "exact_health",
           "energy",
-          "heat",
-          "wear",
           "isolated",
-          "work_ticks",
           "drill_cooldown",
-          "thermal_lock",
           "charge_budget",
           "custom_name",
           "Body",
@@ -10679,7 +10615,6 @@
           "UtilityModule",
           "Core",
           "CoreFuelTicks",
-          "CoreWorkTicks",
           "Cargo",
           "all_other_state"
         ]
@@ -10688,36 +10623,29 @@
         "speed_multiplier": 1.25,
         "movement_energy_numerator": 3,
         "movement_energy_denominator": 4,
-        "movement_heat_reduction": 1,
-        "walking_step_height": 1.0,
-        "wheels_step_height": 0.6,
+        "walking_step_height": 2.1,
+        "wheels_step_height": 3.1,
         "preserves_unrelated_step_modifiers": true,
         "half_block_passes": true,
-        "full_block_blocked": true,
+        "full_block_blocked": false,
         "charges_only_actual_ground_movement": true,
-        "wear_per_work_ticks": 100,
-        "changes_cooling": false,
         "changes_arm_work": false,
         "changes_other_resources": false,
-        "flight": false,
-        "jump": false,
+        "flight": true,
+        "jump": true,
         "automatic_pickup": false,
         "profiles": {
           "standard": {
             "base_speed": 0.275,
             "drive_speed": 0.35,
             "base_energy": 300,
-            "drive_energy": 450,
-            "base_heat": 3,
-            "drive_heat": 5
+            "drive_energy": 450
           },
           "reinforced": {
             "base_speed": 0.225,
             "drive_speed": 0.2875,
             "base_energy": 450,
-            "drive_energy": 675,
-            "base_heat": 5,
-            "drive_heat": 7
+            "drive_energy": 675
           }
         }
       },
@@ -10730,11 +10658,12 @@
       "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "purpose": {
         "summary": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
-        "benefit": "本人三级与独立轻载、诊断、机甲驾驶后人工装配；20MXH空电出厂，无公共配方，收纳保存生命、电热和磨损。标准100生命／9货格；独立Body强化为30MXH／160生命／18货格，未知或缺失Body按标准。独立Legs轮组提升巡航运输效率，空／缺失／未知维持步行。",
-        "operation": "WASD基础速度0.22，仅实际地面移动400XH／刻、热4、每100工作刻磨损1。单个互斥UtilityModule槽：散热模组自然冷4／刻；强化驱动速度0.28、实际移动600XH／刻热6、冷2。模组随NBT收纳部署死亡掉落保留；隔离空载停稳落地非流体时潜行主手模组安装，诊断器主手＋钢固定件副手潜行拆回且不耗固定件，需主背包空间；无固定件潜行诊断仍切换隔离。在终端采集槽安装相位采集器，按方块自动选择镐、铲或斧。工程扩展或归海可设置最大9×9范围；归海安装镇渊后可进行下界合金级采掘。空手骑乘／Shift下车；隔离空载静止落地、空手潜行收纳且须背包空格。隔离空载钢修／水冷；接通空载s01补512XH／刻。收纳物主手、副手诊断器对空气右键接通，再潜行对基地储能方块按住右键补能≤5000XH／刻。强化机体基础／驱动速度0.18／0.23，移动600／900XH、热6／8；不改变臂作业与磨损、热阈值及冷却。潜行主手普通箱子打开真实9／18格货舱，需本人驾驶全知识、距离≤8、机甲隔离空载存活停稳落地非流体，箱子不耗；禁止收纳机甲嵌套，无自动拾取。收纳保存部署保留货物；死亡遵实体掉落规则单独掉货并清空死亡收纳物货舱，防困货与复制。轮组标准基础／驱动速度0.275／0.35、移动300／450XH热3／5；强化基础／驱动0.225／0.2875、450／675XH热5／7；跨步1.0降0.6保留外部修饰，冷却作业磨损不变。完整装拆与保留状态见巡航轮组条目。",
+        "benefit": "本人三级与独立轻载、诊断、机甲驾驶后人工装配；20MXH空电出厂，无公共配方，收纳保存生命和电量。标准180生命／18货格；独立Body强化为30MXH／240生命／27货格，未知或缺失Body按标准。独立Legs轮组提升巡航运输效率，空／缺失／未知维持步行。",
+        "operation": "WASD驾驶，按E打开终端配置能效模组、驱动与采集器。工程扩展或归海可设置最大9×9范围。停稳下车后用普通钢维修。收纳前留出背包空间，不允许机甲嵌套。",
         "targets": []
       },
-      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABnklEQVR4nGNkwAHExJT+I/NfvbrHiE0dIy7Nuw7vYtix9wRcrK+hDqshjLg0NzVPQRE3szLBaggLjKGiagR28qePH1BshoHVc5egqLtz+xzCIBVVo////3/+f+nm9f8gFxgbe/xPPvoHBYPEQHIgNSAMM4gFxLh96yDD5HnbwIbx8QswPH58i4Ehz4fh/pt/DIoiTGBxkBhI7sCRS2D+ui1LGYJ8ov+DbY9MKPtvXH7sP8wlk+au/C8k7wa2GUSDbAaJwWwGqQXpAbFZoH75b2rNwHCagYHh8q0nDA1NcxkuPdgJ8d+ybQzro7zAzPb2+WBa7eUGhtNH94DDgREW8iDngcC7XyJgzf4VxxkM/MwYLmw6xfDu9EGGj3f3M7g7GoA1wgIbFCNMsIBMKSwC0yBFegruYE3ImhvqkuGBzs8nBmczIUeVnrkd2AaQISBNyDYfP3wWLAdSg5GQxNCSLbJ3hNjewMVBzkYGIC+wwDjYku67V+cY3+FJ2uB0ABMASZ46dgbMfnj9BopN+OThBsCSKi6ASx6engllX1zyALP/BC6qmmwBAAAAAElFTkSuQmCC"
+      "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABnklEQVR4nGNkwAHExJT+I/NfvbrHiE0dIy7Nuw7vYtix9wRcrK+hDqshjLg0NzVPQRE3szLBaggLjKGiagR28qePH1BshoHVc5egqLtz+xzCIBVVo////3/+f+nm9f8gFxgbe/xPPvoHBYPEQHIgNSAMM4gFxLh96yDD5HnbwIbx8QswPH58i4Ehz4fh/pt/DIoiTGBxkBhI7sCRS2D+ui1LGYJ8ov+DbY9MKPtvXH7sP8wlk+au/C8k7wa2GUSDbAaJwWwGqQXpAbFZoH75b2rNwHCagYHh8q0nDA1NcxkuPdgJ8d+ybQzro7zAzPb2+WBa7eUGhtNH94DDgREW8iDngcC7XyJgzf4VxxkM/MwYLmw6xfDu9EGGj3f3M7g7GoA1wgIbFCNMsIBMKSwC0yBFegruYE3ImhvqkuGBzs8nBmczIUeVnrkd2AaQISBNyDYfP3wWLAdSg5GQxNCSLbJ3hNjewMVBzkYGIC+wwDjYku67V+cY3+FJ2uB0ABMASZ46dgbMfnj9BopN+OThBsCSKi6ASx6engllX1zyALP/BC6qmmwBAAAAAElFTkSuQmCC",
+      "armor_reduction": 0.15
     },
     "best_mech_reinforced_body": {
       "id": "best_mech_reinforced_body",
@@ -10809,7 +10738,7 @@
       "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "purpose": {
         "summary": "扩展工程机甲容量、结构上限与真实货舱",
-        "benefit": "独立Body槽普通实物，stack1无耐久；强化30MXH、160生命、18格，基础／驱动速度0.18／0.23，移动600／900XH与热6／8；磨损2400、热1000／400、冷2／散热4及相位采集器不变。",
+        "benefit": "强化机体提高容量、生命上限和货舱空间。",
         "operation": "本人三级、轻载、诊断、驾驶；机甲页动作23钢24承相12导相8钢固定件16护套8人工产1。潜行主手安装隔离空载存活停稳落地非流体标准机甲；不治疗，保留精确生命电量与所有状态及模组相位采集器货物。诊断主手＋铁块副手潜行拆回，不耗铁块，36格主背包须空格；电量>20M或生命>100或货格9..17非空整笔拒绝，绝不丢弃超量。",
         "targets": []
       },
@@ -10880,16 +10809,16 @@
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABuklEQVR4nN3VzSsEYRwH8JnfiVJKbQonL+G4pOQ2B7UHyb/gpJwcFBe1R0pyUkpxciNJLg5zs2pjjlZebkibEoqDdvR76pmeeTxv88yM4nt5tmeb+XznmZlnHOe/pL3fC22OgyzwyvNXaFsCssIPTk8cmxKQBY6Zbf6I5pOUgCzxjuCQjI3dLadwfhvmVqAiufKH4iTBMcFQt1EJyAs3LQF54TS6EpAnjile3JFRVgJ+A6cRlYAk+NTYOEFtcEx9uMflX1FQ4U2FvtAbGIxwGltctGOCCicnG/Wcxstr7L80OL9jgg5fXV8mc/vHe7FRhInwt1JJuWO6Jjib+blFMt6UF6I5XAkZ7tcuHdkD/HTlu2CDY2qPS8or7y2vaHH8DTb40cz7jxI8vrazocVjBWiCMz+GyXAavkQSPFbgs37tikqocMzEZgtBbXBMbILeBhq8HTqcTVIco9yIcCVscH7HlOEY6WtIc789osXZEuyOiVHhRgX4EjKcrlZrW5cxjjH6GnZOV41wFjXBMUYrIHooRTj7JpkG+AnVSVgsC1xYQBeKZoFjtAeqbkla3KiAqkha3Dq6VflT+QZQzV24Y146vQAAAABJRU5ErkJggg=="
     },
-    "best_mech_radiator": {
-      "id": "best_mech_radiator",
-      "name": "散热模组",
+    "best_mech_efficiency_module": {
+      "id": "best_mech_efficiency_module",
+      "name": "能效模组",
       "unit": "件",
       "icon": "tool",
       "note": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
       "external": false,
       "mass": null,
-      "english": "Mech Radiator Module",
-      "registry_id": "starfall_blueprint:best_mech_radiator",
+      "english": "Mech Efficiency Module",
+      "registry_id": "starfall_blueprint:best_mech_efficiency_module",
       "implementation": "图册资源与装配规格；运行时及验收以程序仓库记录为准",
       "manual_assembly": {
         "station": "best_workbench",
@@ -10922,45 +10851,31 @@
         "output_count": 1
       },
       "real_item": true,
-      "max_stack_size": 1,
+      "max_stack_size": 4,
       "max_durability": 0,
       "item_type": "ordinary",
       "attribute_modifiers": [],
       "utility_module": {
-        "slot": "utility",
-        "mutually_exclusive": true,
-        "max_installed": 1,
-        "target": "best_mech",
-        "storage_key": "UtilityModule",
-        "movement_speed": 0.22,
-        "energy_per_actual_ground_movement_tick": 400,
-        "heat_per_actual_ground_movement_tick": 4,
-        "passive_cooling_per_tick": 4,
-        "changes_capacity": false,
-        "changes_health": false,
-        "changes_wear_limit": false,
+        "slot": "efficiency",
+        "mutually_exclusive": false,
+        "max_installed": 4,
+        "storage_key": "Rack",
+        "action_discount_percent": 6,
+        "max_discount_percent": 24,
         "body_profiles": {
           "standard": {
             "movement_speed": 0.22,
-            "energy_per_actual_ground_movement_tick": 400,
-            "heat_per_actual_ground_movement_tick": 4,
-            "passive_cooling_per_tick": 4
+            "energy_per_actual_ground_movement_tick": 400
           },
           "reinforced": {
             "movement_speed": 0.18,
-            "energy_per_actual_ground_movement_tick": 600,
-            "heat_per_actual_ground_movement_tick": 6,
-            "passive_cooling_per_tick": 4
-          },
-          "heavy": {
-            "movement_speed": 0.26,
-            "energy_per_actual_ground_movement_tick": 1600,
-            "heat_per_actual_ground_movement_tick": 10,
-            "passive_cooling_per_tick": 6
+            "energy_per_actual_ground_movement_tick": 600
           }
         },
         "compatible_platforms": [
-          "best_mech"
+          "best_mech",
+          "best_combat_mech",
+          "best_universal_mech"
         ]
       },
       "catalogue": true,
@@ -10969,11 +10884,11 @@
       "recipes": [],
       "uses": [],
       "primary_recipe": "",
-      "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
+      "acquisition": "通过贝斯特精密装配台的公共订单制造。",
       "purpose": {
-        "summary": "提高工程机甲自然散热",
-        "benefit": "真实不可堆叠普通物品，无电量或耐久，单个互斥UtilityModule槽。涓流自然散热4／刻，沧澜6／刻；保持各机体基础移动参数。",
-        "operation": "本人三级与轻载、诊断、机甲驾驶；动作19钢6、导相4、护套4、钢固定件4人工制造。主手模组潜行右键隔离、空载、存活、停稳落地且非流体的机甲安装；先拆后换。主手诊断器＋副手钢固定件潜行右键拆回，不耗固定件；主背包无空间整笔拒绝，保留全部机体状态。",
+        "summary": "降低行动与武器电耗",
+        "benefit": "每件节电6%，最多4件合计24%。充电、发电和转移能量不打折。",
+        "operation": "在贝斯特精密装配台制造，通过机甲终端装入能效槽。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAlUlEQVR4nGNgGGjAiMwRE1P6T4ymV6/uwfWxIGvm4xdgSCksAvPn9PfhZDMwKP1HNoQBpFlF1ej///+fwTQxbJhrmZCdFpXYTBIbwwByANPQN4AROQrtT6wgStNBiwiGTx8/gNMDC7LEt+I5DKeP7gGzTa1dcLKp7wUGJG/w84mB+R8/vcLJhjkfxQCYIcTYipKMKQUAcRtejlqwDv0AAAAASUVORK5CYII="
@@ -11024,45 +10939,29 @@
         "output_count": 1
       },
       "real_item": true,
-      "max_stack_size": 1,
+      "max_stack_size": 2,
       "max_durability": 0,
       "item_type": "ordinary",
       "attribute_modifiers": [],
       "utility_module": {
-        "slot": "utility",
-        "mutually_exclusive": true,
-        "max_installed": 1,
-        "target": "best_mech",
-        "storage_key": "UtilityModule",
-        "movement_speed": 0.28,
-        "energy_per_actual_ground_movement_tick": 600,
-        "heat_per_actual_ground_movement_tick": 6,
-        "passive_cooling_per_tick": 2,
-        "changes_capacity": false,
-        "changes_health": false,
-        "changes_wear_limit": false,
+        "slot": "drive",
+        "mutually_exclusive": false,
+        "max_installed": 2,
+        "storage_key": "Rack",
         "body_profiles": {
           "standard": {
             "movement_speed": 0.28,
-            "energy_per_actual_ground_movement_tick": 600,
-            "heat_per_actual_ground_movement_tick": 6,
-            "passive_cooling_per_tick": 2
+            "energy_per_actual_ground_movement_tick": 600
           },
           "reinforced": {
             "movement_speed": 0.23,
-            "energy_per_actual_ground_movement_tick": 900,
-            "heat_per_actual_ground_movement_tick": 8,
-            "passive_cooling_per_tick": 2
-          },
-          "heavy": {
-            "movement_speed": 0.34,
-            "energy_per_actual_ground_movement_tick": 2400,
-            "heat_per_actual_ground_movement_tick": 14,
-            "passive_cooling_per_tick": 4
+            "energy_per_actual_ground_movement_tick": 900
           }
         },
         "compatible_platforms": [
-          "best_mech"
+          "best_mech",
+          "best_combat_mech",
+          "best_universal_mech"
         ]
       },
       "catalogue": true,
@@ -11071,11 +10970,11 @@
       "recipes": [],
       "uses": [],
       "primary_recipe": "",
-      "acquisition": "水神计划三机：涓流工程机、激湍战斗机、归海全能机；使用实物组件强化，合成与配装按现行工务装配台办理。",
+      "acquisition": "通过贝斯特精密装配台的公共订单制造。",
       "purpose": {
-        "summary": "提高工程机甲地面移动速度",
-        "benefit": "真实不可堆叠普通物品，无电量或耐久，互斥UtilityModule槽。涓流标准／强化驱动速度0.28／0.23，散热2；沧澜驱动速度0.34、移动2400XH／刻热14、散热4。容量、生命及磨损上限不变，轮组另按×1.25速度。",
-        "operation": "本人三级与轻载、诊断、机甲驾驶；动作20钢8、承相4、导相4、控制板2、钢固定件4人工制造，无公共配方。安装须隔离空载、存活、停稳落地且非流体，潜行主手模组右键实际机甲；主手诊断器＋副手钢固定件潜行拆回，固定件不耗且需主背包空间，失败状态不变。",
+        "summary": "强化驱动模组",
+        "benefit": "三机共享实物配装；按机体与已装组件结算供能、能效和移动能力。",
+        "operation": "在工务装配台人工制造，按机体条件及对应组件规则使用。详细操作见水神计划与机甲谱系。",
         "targets": []
       },
       "artwork": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABR0lEQVR4nGNgoBAwYhMUEpD5j0383YcnGOoZsWlurKthOHniHIYB23ZtwzCEEZvm5SvWYXWukoIChiGM2DS/ev8GqwFigiJYDWEAaZ7cN+O/lZnbfxVVo////3/+f+nm9f8W/GpgGoZBciA1MWFp/+HhJIRF86S5K8Ga/4c5gWkQH4SxGcIEMgQ5wC7fesKwrKiW4fjKeAaGJGeG4+4yYD4ItLfPh6s7eeYsmGZC92eamT9Y85HibQwM8/YyHLn6k8GTQwBuCDpgQheYdWojg2X4QoZ9b36DNYPo7T8+MET1NeM24CTUOTBnghSDNBHSDAKMsIAUFhJnEBURBkehqbULWPL++g0MioEBcMWnj+4BR+XrN28Z3r57CY5KRuSoRDYEG0DXDBJjgUlCBcBxKyYigtUAdM0oBqAbgg2ga4aHATogJTcCAFnv2wPNsZGSAAAAAElFTkSuQmCC"
@@ -27107,7 +27006,7 @@
     "best_mech",
     "best_mech_reinforced_body",
     "best_mech_drill_arm",
-    "best_mech_radiator",
+    "best_mech_efficiency_module",
     "best_mech_drive",
     "best_frame",
     "best_cutter",

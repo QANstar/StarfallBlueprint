@@ -176,7 +176,6 @@ public final class BestMechCombatSystems {
     boolean sustainLaser(Player p) {
         if (!mech.weaponOut() || !LASER.equals(weapon())) return false;
         boolean tianpu = mech.hasUpgrade(BestMechProgression.TIANPU);
-        boolean sustained = mech.hasUpgrade(BestMechProgression.SUSTAINED_FIRE);
         boolean creative = p.isCreative();
         int beamCost = creative ? 0 : tianpu ? 200 : 2400;
         if (cooldown > 0 || !active(p, beamCost)) return false;
@@ -206,7 +205,7 @@ public final class BestMechCombatSystems {
 
         mech.setLaserBeam(true, impact);
         if (laserInterval == 0) {
-            if (!creative) mech.spendSystems(beamCost, tianpu ? 0 : sustained ? 5 : 9, 0);
+            if (!creative) mech.spend(beamCost);
             laserInterval = 3;
             if (target != null && damageAllowed(p, target, true)) {
                 target.invulnerableTime = 0;
@@ -305,7 +304,7 @@ public final class BestMechCombatSystems {
             Vec3 origin = muzzlePosition(p, MELEE);
             Vec3 look = p.getLookAngle().normalize();
             double reach = tianpu ? 15.0 : 13.0;
-            if (!creative) mech.spendSystems(cleaveCost, tianpu ? 0 : 18, tianpu ? 0 : 1);
+            if (!creative) mech.spend(cleaveCost);
             cooldown = tianpu ? 20 : 28;
             for (var e : mech.level().getEntitiesOfClass(LivingEntity.class, mech.getBoundingBox().inflate(reach), e -> e != mech && e != p && e.isAlive())) {
                 Vec3 toTarget = e.getBoundingBox().getCenter().subtract(p.getEyePosition());
@@ -327,7 +326,12 @@ public final class BestMechCombatSystems {
                 : EXPLOSIVE.equals(w) ? missileReach()
                 : laser ? laserReach()
                 : rangedReach();
-        Vec3 end = eye.add(p.getLookAngle().scale(range));
+        Vec3 aimDirection=p.getLookAngle();
+        if (BestMechProgression.COMBAT.equals(mech.platformType()) && (MACHINE_GUN.equals(w) || SNIPER.equals(w))) {
+            double spread=(MACHINE_GUN.equals(w)?.012:.003)*(aimed?.45:1)*(mech.fireDeployed()?.4:1);
+            aimDirection=aimDirection.offsetRandom(mech.getRandom(),(float)spread).normalize();
+        }
+        Vec3 end = eye.add(aimDirection.scale(range));
         var block = mech.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
 
@@ -335,7 +339,7 @@ public final class BestMechCombatSystems {
             String ammo = selectedAmmo();
             if (!creative && !tianpu && !hasAmmo(ammo)) { mech.notifyPilot(p, Component.literal("货舱缺少").append(missiles.round().item().getDescription())); return false; }
             if (!(p instanceof net.minecraft.server.level.ServerPlayer server)) return false;
-            var targets = cruiseTargets(p);
+            var targets = cruiseTargets(p).stream().filter(t->mech.locked(t.getId())).toList();
             Salvo shot = new Salvo(server, missiles, sightTarget(p,eye,end), targets.stream().limit(6).toList(), altFire);
             if (!launchTube(shot, 0)) return false;
             if (altFire) { salvo = shot; nextTube = 1; delay = 2; }
@@ -346,7 +350,7 @@ public final class BestMechCombatSystems {
         LivingEntity target = null;
         double nearest = eye.distanceToSqr(end);
         Vec3 impact = end;
-        double hitPad = MELEE.equals(w) ? 0.55 : 0.1;
+        double hitPad = MELEE.equals(w) ? 0.55 : BestMechProgression.COMBAT.equals(mech.platformType())?.18:.1;
         // Ordinary allies still obstruct fire. Only an outward shot through an allied shield is exempt.
         for (var e : mech.level().getEntitiesOfClass(LivingEntity.class, new AABB(eye, end).inflate(MELEE.equals(w) ? 0.85 : .3), e -> e != mech && e != p && e.isAlive())) {
             if (!MELEE.equals(w) && ShieldFire.passes(e,p,eye,end)) continue;
@@ -371,13 +375,15 @@ public final class BestMechCombatSystems {
         if (!creative && !tianpu && !hasAmmo(ammunition(w))) { mech.notifyPilot(p, Component.literal("货舱缺少对应弹药")); return false; }
         if (!creative && !tianpu) consume(ammunition(w));
         boolean overdriveMg = MACHINE_GUN.equals(w) && altFire;
-        int heat = tianpu ? 0 : MELEE.equals(w) ? 10 : overdriveMg ? 42 : laser && !sustained ? 50 : 30;
-        if (!creative) mech.spendSystems(cost, heat, tianpu ? 0 : 1);
         cooldown = laser ? (tianpu ? 8 : sustained ? 10 : 14)
                 : overdriveMg ? (tianpu ? 2 : 3)
                 : MACHINE_GUN.equals(w) ? (tianpu ? 4 : 5)
                 : SNIPER.equals(w) ? (tianpu ? 28 : 38)
                 : (tianpu ? 14 : 18);
+        if(mech.fireDeployed() && (MACHINE_GUN.equals(w) || SNIPER.equals(w))) {
+            cadenceRemainder+=cooldown*4; cooldown=cadenceRemainder/5; cadenceRemainder%=5;
+        }
+        if (!creative) mech.spend(cost);
         if (target != null && damageAllowed(p, target, true)) {
             float dmg = switch (w) {
                 case MELEE -> tianpu ? 24f : 18f;
@@ -422,7 +428,7 @@ public final class BestMechCombatSystems {
         Vec3 end = block.getLocation();
         Vec3 look = end.subtract(muzzle).normalize();
         if (look.dot(p.getLookAngle()) <= 0) return false;
-        if (!p.isCreative()) mech.spendSystems(cost, overcharge ? 60 : 25, 0);
+        if (!p.isCreative()) mech.spend(cost);
         cooldown = overcharge ? 72 : 38;
         mech.railDelay(cooldown);
         if (mech.level() instanceof ServerLevel world) world.sendParticles(ParticleTypes.CLOUD,
@@ -531,6 +537,7 @@ public final class BestMechCombatSystems {
         if(!(mech.level() instanceof ServerLevel level)) return;
         BlackDogWeapons.beam(level, from, to, 2);
     }
+    private int cadenceRemainder;
     private record Salvo(net.minecraft.server.level.ServerPlayer pilot, BestMissileMode mode,
                          Vec3 aim, List<LivingEntity> targets, boolean multiple) {}
     private Salvo salvo;
@@ -549,11 +556,11 @@ public final class BestMechCombatSystems {
         LivingEntity lock = shot.targets().isEmpty() ? null : shot.targets().get(tube % shot.targets().size());
         if (lock != null && !damageAllowed(pilot, lock, true)) lock = null;
         Vec3 delta = shot.aim().subtract(start);
-        Vec3 spread = delta.cross(new Vec3(0,1,0)).normalize().scale(shot.multiple() ? BestMechRig.tubeX(tube) * .36 : 0);
+        Vec3 spread = delta.cross(new Vec3(0,1,0)).normalize().scale(shot.multiple() ? BestMechRig.tubeX(tube) * .36 * (mech.fireDeployed()?.4:1) : 0);
         if (!BestMechMissiles.launch(pilot, mech, start, delta, shot.aim().add(spread), missileReach(), 0,
                 upgraded, friendlyFire, terrainDamage, mech.hasUpgrade(BestMechProgression.FIRE_CONTROL), lock)) return false;
         if (!free && !upgraded) consume(ammo);
-        if (!free) mech.spendSystems(cost, upgraded ? 0 : !shot.multiple() ? 35 : tube == 0 ? 10 : 9, upgraded || tube > 0 ? 0 : 1);
+        if (!free) mech.spend(cost);
         mech.firedTubes(mech.firedTubes() | (1 << tube));
         return true;
     }
@@ -587,7 +594,7 @@ public final class BestMechCombatSystems {
             Vec3 vantage = mech.position().add(dir.scale(Math.min(Math.max(2.5, dist - 2.6), 9.5))).add(side).add(0, Math.max(2.2, target.getBbHeight() + 1.1), 0);
             var drone = BestMechDrones.dispatch(mech, BestMechDrones.Kind.ATTACK, vantage, 28);
             Vec3 fireOrigin = drone != null ? drone.position() : checkOrigin;
-            mech.spendSystems(3000,8,0);
+            mech.spend(3000);
             droneCooldown=Math.ceilDiv(30, BestMechDrones.count(mech, BestMechDrones.Kind.ATTACK));
             target.hurt(mech.damageSources().playerAttack(p),4);
             beam(fireOrigin, target.getEyePosition());
@@ -600,7 +607,7 @@ public final class BestMechCombatSystems {
             if(!(provider.getControllingPassenger() instanceof Player p) || !BestMechDrones.installed(provider, BestMechDrones.Kind.DEFENSE) || !system.active(p,2500) || !BestMechSupport.isFriendly(provider,mech) || !system.hostile(p,enemy) || !system.visible(provider.getEyePosition(),mech.getEyePosition())) continue;
             int layers = BestMechDrones.count(provider, BestMechDrones.Kind.DEFENSE);
             for (int i = 0; i < layers && provider.ready(2500); i++) {
-                provider.spendSystems(2500,5,0);
+                provider.spend(2500);
                 amount *= .75f;
             }
             Vec3 toward = enemy.getEyePosition().subtract(mech.position());

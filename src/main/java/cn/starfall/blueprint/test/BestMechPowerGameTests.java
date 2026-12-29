@@ -15,18 +15,17 @@ public final class BestMechPowerGameTests {
         var power = new BestMechPowerSystems();
         h.assertTrue(power.installWireless() && !power.installWireless(), "Exactly one independent wireless slot");
         var tag = new CompoundTag(); power.save(tag);
-        tag.putInt("FusionFuelTicks", 731); tag.putInt("FusionWorkTicks", 99);
+        tag.putInt("FusionFuelTicks", 731);
         power.load(tag);
         h.assertTrue(!power.fusionCanRemove(), "Paid fusion fuel prohibits removal");
         h.assertTrue(power.removeWireless() && !power.removeWireless(), "Wireless returns exactly once");
         var saved = new CompoundTag(); power.save(saved);
         var restored = new BestMechPowerSystems(); restored.load(saved);
-        h.assertTrue(restored.fusionFuelTicks() == 731 && restored.fusionWorkTicks() == 99
-                && !restored.wirelessInstalled(), "Removing independent slot retains paid fuel and wear progress");
-        tag.putInt("FusionFuelTicks", Integer.MAX_VALUE); tag.putInt("FusionWorkTicks", Integer.MAX_VALUE);
+        h.assertTrue(restored.fusionFuelTicks() == 731
+                && !restored.wirelessInstalled(), "Removing independent slot retains paid fuel");
+        tag.putInt("FusionFuelTicks", Integer.MAX_VALUE);
         restored.load(tag);
-        h.assertTrue(restored.fusionFuelTicks() == BestMechPowerSystems.FUEL_TICKS
-                && restored.fusionWorkTicks() == BestMechPowerSystems.WEAR_PERIOD - 1, "Malformed fuel bounded");
+        h.assertTrue(restored.fusionFuelTicks() == BestMechPowerSystems.FUEL_TICKS, "Malformed fuel bounded");
         h.succeed();
     }
     @GameTest(template = "empty")
@@ -64,8 +63,8 @@ public final class BestMechPowerGameTests {
         var mech = BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
         var power = new BestMechPowerSystems();
         var state = mech.stateTag(); state.putString(BestMechCores.STATE, BestMechCores.FUSION);
-        state.putInt("Energy", 0); state.putInt("Heat", 0); state.putInt("Wear", 0);
-        state.putBoolean("Isolated", false); state.putBoolean("ThermalLock", false); mech.loadState(state);
+        state.putInt("Energy", 0);
+        state.putBoolean("Isolated", false); mech.loadState(state);
         int[] produced = {0};
         mech.cargo().setItem(0, new ItemStack(Items.COAL, 2));
         power.tickFusion(mech, n -> produced[0] += n);
@@ -74,16 +73,16 @@ public final class BestMechPowerGameTests {
         power.tickFusion(mech, n -> produced[0] += n);
         int afterOne = BestMechPowerSystems.FUEL_TICKS - 1;
         h.assertTrue(produced[0] == BestMechPowerSystems.OUTPUT && power.fusionFuelTicks() == afterOne
-                && mech.cargo().getItem(1).getCount() == 1 && mech.heat() == BestMechPowerSystems.HEAT,
-                "One real advanced fuel purchases duration; output adds heat");
+                && mech.cargo().getItem(1).getCount() == 1,
+                "One real advanced fuel purchases duration; output consumes one tick");
         mech.setIsolated(true); power.tickFusion(mech, n -> produced[0] += n);
-        h.assertTrue(power.fusionFuelTicks() == afterOne && power.fusionWorkTicks() == 1, "Isolation preserves paid duration and wear progress");
+        h.assertTrue(power.fusionFuelTicks() == afterOne, "Isolation preserves paid duration");
         state = mech.stateTag(); state.putBoolean("Isolated", false); state.putInt("Energy", mech.capacity()); mech.loadState(state);
         power.tickFusion(mech, n -> produced[0] += n);
         h.assertTrue(power.fusionFuelTicks() == afterOne, "Full battery pauses paid fuel");
-        state.putInt("Energy", 0); state.putInt("Wear", BestMechEntity.MAX_WEAR); mech.loadState(state);
+        state.putInt("Energy", 0); mech.loadState(state);
         power.tickFusion(mech, n -> produced[0] += n);
-        h.assertTrue(power.fusionFuelTicks() == afterOne, "Wear shutdown preserves paid fuel");
+        h.assertTrue(power.fusionFuelTicks() == afterOne-1, "Restoring capacity resumes paid fuel");
         h.assertTrue(!BestMechPowerSystems.compatible(BestMechProgression.COMBAT)
                 && !BestMechPowerSystems.compatible(BestMechProgression.ENGINEERING), "Only Guihai accepts fusion");
         mech.discard(); h.succeed();

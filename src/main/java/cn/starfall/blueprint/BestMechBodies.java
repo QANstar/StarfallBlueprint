@@ -16,7 +16,7 @@ public final class BestMechBodies {
     public static int bonusCapacity(String key) { return REINFORCED.equals(key) ? BONUS_CAPACITY : 0; }
     public static float bonusHealth(String key) { return REINFORCED.equals(key) ? BONUS_HEALTH : 0f; }
     public static int capacity(String key) { return 20_000_000 + bonusCapacity(key); }
-    public static float maxHealth(String key) { return 100f + bonusHealth(key); }
+    public static float maxHealth(String key) { return BestMechProgression.ENGINEERING_HP + bonusHealth(key); }
     public static final int COMPACT_CARGO = 18, BASE_CARGO = 27, REINFORCED_CARGO = 36, EXPANDED_CARGO = 45;
     public static int cargoSlots(String key) { return REINFORCED.equals(key) ? BASE_CARGO : COMPACT_CARGO; }
     public static int cargoSlots(String type, int upgradeMask, String bodyKey) {

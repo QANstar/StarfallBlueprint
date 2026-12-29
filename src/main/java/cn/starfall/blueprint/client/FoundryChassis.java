@@ -101,6 +101,15 @@ final class FoundryChassis {
                 .box(v.armor,-5.9f*v.width,-6*v.height,-6*v.width,11.8f*v.width,1.25f*v.height,2*v.width);
         for(int side:new int[]{-1,1}) {
             armor(nodes, v, side);
+            if(v==Variant.ENGINEERING) {
+                frame.child(null,OUTRIGGER,side*10,9,4,0,0)
+                        .box(STEEL,-1.5f,0,-1.5f,3,13,3).box(YELLOW,-2,6,-2,4,4,4)
+                        .box(GRAPHITE,-4,12,-4,8,3,8);
+            } else if(v==Variant.COMBAT) {
+                Shape rack=hull.child(null,FIRE_RACK,side*9,-12,8,0,0);
+                rack.box(GRAPHITE,-2,-8,-1,4,15,4).box(BLUE,-2.5f,-8,-2,5,5,6);
+                rack.child(null,DEPLOY_LAMP,0,-7,-2.5f,0,0).box(AMBER_LAMP,-2,0,-.5f,4,2,1);
+            }
             Shape hip=nodes.get(side<0?"port_thigh":"star_thigh");
             hip.box(STEEL,side*3.6f*v.width-.55f,2*v.height,-2.5f*v.width,1.1f,4*v.height,1.1f);
             Shape foot=nodes.get(side<0?"port_foot":"star_foot");

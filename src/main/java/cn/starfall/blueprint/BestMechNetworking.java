@@ -73,6 +73,7 @@ public final class BestMechNetworking {
                     mech.selectGear(context.player(), selection / 32, selection % 32);
                 } else if (payload.action == 0) mech.work(context.player());
                 else if (payload.action == 1) mech.toggleSupport(context.player());
+                else if (payload.action == 13) mech.sweep(context.player());
                 else if (payload.action == 2) mech.fireWeapon(context.player());
                 else if (payload.action == 7) BestMechLifting.toggle(mech, context.player());
                 else if (payload.action == 9) mech.toggleFlight(context.player());

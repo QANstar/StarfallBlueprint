@@ -10,7 +10,7 @@ public record Fabrication(int action, String output, int grade, Map<String,Integ
     static {
         var plans = new LinkedHashMap<Integer,Fabrication>();
         String[] basics = {"best_industrial_mech","best_cutter","best_service_kit","best_stride_module",
-                "best_diagnostic_tool","best_mech","best_mech_radiator","best_mech_drive","best_mech_drill_arm",
+                "best_diagnostic_tool","best_mech","best_mech_efficiency_module","best_mech_drive","best_mech_drill_arm",
                 "best_mech_reinforced_body","best_mech_generator_core","best_mech_cruise_wheels"};
         int i=0;
         for (int id : new int[]{2,3,6,9,14,18,19,20,21,23,24,25}) {

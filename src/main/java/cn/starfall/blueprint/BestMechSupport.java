@@ -98,7 +98,7 @@ public final class BestMechSupport {
     private static void runSupportPulse(ServerLevel level, BestMechEntity mech, double radius,
                                         boolean medical, boolean allowSelf, boolean allowAllyMech, boolean isDrone) {
         var targets = level.getEntitiesOfClass(LivingEntity.class, mech.getBoundingBox().inflate(radius),
-                target -> target.isAlive() && target.getHealth() < target.getMaxHealth()
+                target -> target.isAlive() && !(target instanceof BestMechEntity hull && hull.wrecked()) && target.getHealth() < target.getMaxHealth()
                         && mech.distanceToSqr(target) <= radius * radius && isFriendly(mech, target)
                         && (medical ? !(target instanceof BestMechEntity)
                             : target == mech ? allowSelf : (target instanceof BestMechEntity && allowAllyMech))
@@ -113,9 +113,6 @@ public final class BestMechSupport {
             int cost = isMech ? 4000 : 3000;
             if (!mech.consumeSupportEnergy(cost)) return;
             target.heal(isDrone ? 4 : 2);
-            if (target instanceof BestMechEntity repairedMech) {
-                repairedMech.repairFromBeam(0, isDrone ? 80 : 40, isDrone ? 80 : 40, 0);
-            }
             if (isDrone) {
                 boolean ownTarget = target == mech || target == mech.getControllingPassenger();
                 net.minecraft.world.phys.Vec3 hoverPos;
@@ -144,7 +141,7 @@ public final class BestMechSupport {
 
     public static boolean needsService(LivingEntity target) {
         return target.getHealth() < target.getMaxHealth() || target instanceof BestMechEntity m
-                && (m.wear() > 0 || m.heat() > 0 || m.energy() < m.capacity());
+                && m.energy() < m.capacity();
     }
     private static boolean eligible(BestMechEntity source, Player pilot, LivingEntity target) {
         return target != source && target != pilot && target.isAlive() && !target.isSpectator()
@@ -187,12 +184,12 @@ public final class BestMechSupport {
 
         boolean boosted = BestMechDrones.count(mech, BestMechDrones.Kind.MAINTENANCE) > 0;
         if (selfMode) {
-            if (mech.getHealth() >= mech.getMaxHealth() && mech.wear() == 0 && mech.heat() == 0) return false;
+            if (mech.getHealth() >= mech.getMaxHealth()) return false;
             mech.trackRepair(mech.getId());
             mech.setRepairBeam(true, mech.position().add(0, mech.getBbHeight() * 0.55, 0));
             if (mech.tickCount % 5 == 0) {
-                if (!creative) mech.spendSystems(pulseCost, 0, 0);
-                mech.repairFromBeam(boosted ? 5f : 3f, boosted ? 55 : 35, boosted ? 75 : 50, 0);
+                if (!creative) mech.spend(pulseCost);
+                mech.repairFromBeam(boosted ? 5f : 3f, 0);
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER, mech.getX(), mech.getY() + 0.65, mech.getZ(), 2, .7, .25, .7, 0);
                 level.sendParticles(ParticleTypes.ELECTRIC_SPARK, mech.getX(), mech.getY() + 0.75, mech.getZ(), 4, .65, .25, .65, .05);
                 level.playSound(null, mech.blockPosition(), net.minecraft.sounds.SoundEvents.GRINDSTONE_USE,
@@ -239,13 +236,11 @@ public final class BestMechSupport {
                 boolean hasSteel = allyMech.getHealth() < allyMech.getMaxHealth() && findSupply(mech, "steel") >= 0;
                 int energyShare = (!creative && mech.energy() > mech.capacity() / 5 && allyMech.energy() < allyMech.capacity())
                         ? Math.min(20_000, allyMech.capacity() - allyMech.energy()) : (creative && allyMech.energy() < allyMech.capacity() ? 20_000 : 0);
-                if (!creative) energyShare = Math.min(energyShare, mech.energy() - BestMechEntity.actionEnergy(pulseCost));
-                boolean cooling = allyMech.heat() > 0;
+                if (!creative) energyShare = Math.min(energyShare, mech.energy() - mech.actionEnergy(pulseCost));
                 float hpGain = (boosted ? 6f : 4f) * (hasSteel ? 1.5f : 1f);
-                applied = allyMech.repairFromBeam(hpGain, boosted ? 65 : 45, boosted ? 80 : 60, energyShare);
+                applied = allyMech.repairFromBeam(hpGain, energyShare);
                 if (applied && !creative) {
                     mech.spendRepairPulse(pulseCost, energyShare);
-                    if (cooling) level.sendParticles(ParticleTypes.CLOUD, hitPos.x, hitPos.y, hitPos.z, 3, .22, .24, .22, .035);
                     if (hasSteel) level.sendParticles(ParticleTypes.FLAME, hitPos.x, hitPos.y, hitPos.z, 3, .12, .12, .12, .025);
                     if (hasSteel && ++mech.steelPulses >= 6) {
                         mech.steelPulses = 0;
@@ -256,7 +251,7 @@ public final class BestMechSupport {
             } else if (bestTarget.getHealth() < bestTarget.getMaxHealth()) {
                 bestTarget.heal(boosted ? 3f : 2f);
                 applied = true;
-                if (!creative) mech.spendSystems(pulseCost, 2, 0);
+                if (!creative) mech.spend(pulseCost);
             }
             if (applied) {
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER, hitPos.x, hitPos.y, hitPos.z, 4, .45, .45, .45, 0);
@@ -276,7 +271,7 @@ public final class BestMechSupport {
         if (pilot.isAlive() && !pilot.isSpectator() && mech.distanceToSqr(pilot) <= CHANGCHUAN_RADIUS * CHANGCHUAN_RADIUS
                 && mech.hasLineOfSight(pilot) && !targets.contains(pilot)) targets.add(pilot);
         if (targets.isEmpty() || !mech.ready(CHANGCHUAN_COST)) return;
-        mech.spendSystems(CHANGCHUAN_COST, 0, 0);
+        mech.spend(CHANGCHUAN_COST);
         for (LivingEntity target : targets) {
             target.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, CHANGCHUAN_DURATION, 0));
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, CHANGCHUAN_DURATION, 0));

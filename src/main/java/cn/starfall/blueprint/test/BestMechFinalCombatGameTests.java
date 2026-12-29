@@ -39,7 +39,6 @@ public final class BestMechFinalCombatGameTests {
         String[] weapons={BestMechCombatSystems.MELEE,BestMechCombatSystems.MACHINE_GUN,BestMechCombatSystems.SNIPER,BestMechCombatSystems.LASER,BestMechCombatSystems.EXPLOSIVE};
         int[] costs={500,500,500,500,500};
         int[] cooldowns={14,4,28,8,24};
-        int[] heat={0,0,0,0,0};
         var p=pilot(h);
         for(int i=0;i<weapons.length;i++) {
             var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
@@ -49,7 +48,7 @@ public final class BestMechFinalCombatGameTests {
             p.moveTo(mech.getX(),mech.getY()+2,mech.getZ(),0,0); p.startRiding(mech,true); mech.positionRider(p); p.setYRot(0); p.setXRot(0);
             String ammo=BestMechCombatSystems.ammunition(weapons[i]);
             h.assertTrue(mech.combatSystems().fire(p),"Final weapon fires: "+weapons[i]);
-            h.assertTrue(mech.energy()==100000-costs[i]*4/5 && mech.heat()==heat[i] && mech.wear()==0,"Only energy is charged: "+weapons[i]);
+            h.assertTrue(mech.energy()==100000-costs[i]*4/5,"Only energy is charged: "+weapons[i]);
             h.assertTrue(mech.combatSystems().cooldown()==cooldowns[i],"Final cooldown: "+weapons[i]);
             if(!ammo.isEmpty()) h.assertTrue(mech.cargo().getItem(0).isEmpty(),"Final weapon needs no ammunition: "+weapons[i]);
             h.assertTrue(!mech.combatSystems().fire(p),"Cooldown prevents another shot: "+weapons[i]);

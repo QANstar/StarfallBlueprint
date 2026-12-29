@@ -72,7 +72,7 @@ public final class MechMaintenancePlatformBlockEntity extends BlockEntity implem
         if(targets.size()!=1) return;
         BestMechEntity mech=targets.getFirst();
         if(!mech.maintenanceAuthorized(owner)) return;
-        int repairReserve=be.steel>0 && (mech.wear()>0 || mech.getHealth()<mech.getMaxHealth())?1000:0;
+        int repairReserve=be.steel>0 && mech.getHealth()<mech.getMaxHealth()?1000:0;
         int offered=be.extractWirelessEnergy(Math.min(OUTPUT,Math.max(0,be.energy-repairReserve)),true);
         int accepted=mech.receiveMaintenanceEnergy(offered,true);
         if(accepted>0) { int spent=be.extractWirelessEnergy(accepted,false); mech.receiveMaintenanceEnergy(spent,false); }

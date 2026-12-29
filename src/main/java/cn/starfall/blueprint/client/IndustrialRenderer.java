@@ -116,6 +116,8 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
         part(leftArm, "l_shoulder", YELLOW, -3.0f, -2.4f, -2.8f, 3.8f, 4.4f, 5.6f);
         part(leftArm, "l_joint", STEEL, -2.4f, 1.4f, -1.5f, 2.2f, 3.5f, 3.0f);
         part(leftArm, "l_forearm", GRAPHITE, -3.0f, 3.2f, -6.8f, 3.4f, 3.4f, 7.6f);
+        part(leftArm, "rivet_barrel", GRAPHITE, -2.1f, 4.1f, -12.6f, 1.6f, 1.4f, 6.2f);
+        part(leftArm, "rivet_collar", YELLOW, -2.25f, 4f, -12.1f, 1.9f, 1.6f, 1.3f);
         part(leftArm, "l_claw_top", SILVER, -2.5f, 2.6f, -11.4f, 2.4f, 1.2f, 4.8f);
         part(leftArm, "l_claw_bot", STEEL, -2.5f, 5.8f, -11.0f, 2.4f, 1.2f, 4.4f);
         part(leftArm, "sonar_pod", NAVY, -3.8f, 2.4f, -5.8f, 1.2f, 2.8f, 3.8f);
@@ -221,7 +223,10 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
             int swing = m.swingTick();
             int hand = m.swingHand();
             if (swing > 0) {
-                if (hand == IndustrialMech.HAND_LEFT) {
+                if (hand == IndustrialMech.HAND_RIVET) {
+                    leftArm.xRot=aim;
+                    leftArm.z=1.7f*swing/5f;
+                } else if (hand == IndustrialMech.HAND_LEFT) {
                     float p = 1.0f - Mth.clamp(swing / 10.0f, 0f, 1f);
                     float strike = Mth.sin(p * Mth.PI);
                     leftArm.xRot = Mth.lerp(strike, leftArm.xRot, -1.12f + aim);
@@ -349,6 +354,8 @@ public final class IndustrialRenderer extends MobRenderer<IndustrialMech, Indust
                     new Piece(leftArm.getChild("l_shoulder"), YELLOW.color, false),
                     new Piece(leftArm.getChild("l_joint"), STEEL.color, false),
                     new Piece(leftArm.getChild("l_forearm"), GRAPHITE.color, false),
+                    new Piece(leftArm.getChild("rivet_barrel"), GRAPHITE.color, false),
+                    new Piece(leftArm.getChild("rivet_collar"), YELLOW.color, false),
                     new Piece(leftArm.getChild("l_claw_top"), SILVER.color, false),
                     new Piece(leftArm.getChild("l_claw_bot"), STEEL.color, false),
                     new Piece(leftArm.getChild("sonar_pod"), NAVY.color, false),

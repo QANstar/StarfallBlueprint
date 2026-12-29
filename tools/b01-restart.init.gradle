@@ -1,0 +1,21 @@
+// Opt-in only: runGameTestServer twice with the same fresh -Pb01World=name.
+allprojects { p -> p.plugins.withId('net.neoforged.moddev') {
+    p.afterEvaluate {
+        def world = p.findProperty('b01World')
+        def phase = p.findProperty('b01Phase')
+        assert world ==~ /[a-zA-Z0-9_-]+/
+        assert phase in ['write','read']
+        p.sourceSets.main.java.srcDir('tools/b01-test')
+        p.tasks.named('processResources') {
+            from('src/main/resources/data/starfall_blueprint/structure/empty.nbt') {
+                into 'data/starfall_blueprint_b01/structure'
+            }
+        }
+        p.tasks.named('jar') { exclude '**/BestRestartTest*.class', 'data/starfall_blueprint_b01/**' }
+        p.neoForge.runs.gameTestServer {
+            gameDirectory = p.file("build/b01-tests/${world}")
+            systemProperty 'neoforge.enabledGameTestNamespaces','starfall_blueprint_b01'
+            systemProperty 'starfall.b01Phase',phase
+        }
+    }
+} }

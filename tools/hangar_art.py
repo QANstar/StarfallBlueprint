@@ -256,12 +256,12 @@ def bake(symbols):
     for glyph,key in {
         'DRILL':'mech_drill_arm', 'BLADE':'mech_melee_weapon', 'BURST':'mech_machine_gun',
         'BEAM':'mech_laser', 'BLAST':'mech_explosive_launcher', 'BODY':'mech_reinforced_body',
-        'CORE':'mech_generator_core', 'RADIO':'mech_wireless_charger', 'COOL':'mech_radiator',
+        'CORE':'mech_generator_core', 'RADIO':'mech_wireless_charger', 'EFFICIENCY':'mech_efficiency_module',
         'DRIVE':'mech_drive', 'FRAME':'frame', 'BUS':'engineering_confluence', 'COMBAT_BUS':'combat_confluence',
         'EXTENSION':'canglan_engineering', 'MOBILITY':'canglan_mobility', 'ENDURANCE':'canglan_endurance',
         'CONTROL':'nutao_fire_control', 'ARMOR':'nutao_armor', 'SUSTAIN':'nutao_sustained',
         'ABYSS':'zhenyuan_module', 'SKY':'tianpu_module', 'RIVER':'changchuan_module',
-        'TARGET':'fire_control', 'PLATE':'load_armor', 'RADIATOR':'weapon_radiator',
+        'TARGET':'fire_control', 'PLATE':'load_armor', 'POWER_UNIT':'weapon_power_unit',
     }.items():
         with Image.open(ROOT/f'item/best_{key}.png') as art:
             sprites[glyph] = art.convert('RGBA').resize((32,32),Image.Resampling.NEAREST)

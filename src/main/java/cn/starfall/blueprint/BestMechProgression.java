@@ -18,10 +18,18 @@ public final class BestMechProgression {
                 : (has(tag,ENDURANCE) ? 60_000_000 : 20_000_000);
         return base + BestMechBodies.bonusCapacity(BestMechBodies.read(tag));
     }
+    public static final int RILL_HP=100, ENGINEERING_HP=180, COMBAT_HP=320, UNIVERSAL_HP=600;
+    public static float damageFactor(String type,int upgrades) {
+        return switch (type) {
+            case COMBAT -> (upgrades & ARMOR)!=0 ? .65f : .80f;
+            case UNIVERSAL -> (upgrades & ZHENYUAN)!=0 ? .65f : .75f;
+            default -> .85f;
+        };
+    }
     public static float maxHealth(String type,CompoundTag tag) {
-        float base = UNIVERSAL.equals(type) ? (has(tag,ZHENYUAN) ? 650 : 500)
-                : COMBAT.equals(type) ? (has(tag,ARMOR) ? 350 : 200)
-                : 100;
+        float base = UNIVERSAL.equals(type) ? (has(tag,ZHENYUAN) ? 800 : UNIVERSAL_HP)
+                : COMBAT.equals(type) ? (has(tag,ARMOR) ? 480 : COMBAT_HP)
+                : ENGINEERING_HP;
         return base + BestMechBodies.bonusHealth(BestMechBodies.read(tag));
     }
     public static String itemKey(String type) { return COMBAT.equals(type)?"best_combat_mech":UNIVERSAL.equals(type)?"best_universal_mech":"best_mech"; }

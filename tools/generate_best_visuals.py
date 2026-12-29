@@ -405,15 +405,20 @@ def core(style):
     return s.image
 
 
-def radiator(weaponized=False):
+def power_module(weaponized=False):
     dark, body, glow = RED if weaponized else CYAN
     s = Sprite()
     s.poly(STEEL[0], (3, 10), (8, 5), (24, 5), (29, 10), (29, 22), (23, 27), (8, 27), (3, 22))
     s.poly(dark, (4, 10), (8, 6), (23, 6), (27, 9), (23, 11), (8, 11), edge=None)
     s.line(glow, (6, 9), (9, 7), (23, 7))
-    for x in (6, 10, 14, 18, 22, 26):
-        s.line(BLACK, (x, 12), (x, 20), (x - 2, 23), width=2)
-        s.line(STEEL[2], (x + 1, 12), (x + 1, 21), (x - 1, 24))
+    if weaponized:
+        s.poly(glow, (16, 10), (22, 10), (18, 15), (23, 15), (11, 25), (14, 18), (9, 18))
+        for x in (7, 25):
+            s.line(YELLOW[2], (x, 13), (x, 20), width=2)
+    else:
+        for x in (7, 14, 21):
+            s.poly(body, (x, 13), (x+4, 13), (x+4, 22), (x, 22))
+            s.line(glow, (x+1, 15), (x+1, 20))
     s.line(body, (8, 25), (19, 25), (25, 22))
     return s.image
 
@@ -705,14 +710,14 @@ def render_items():
         'best_combat_confluence': coupler(combat=True),
         'best_fire_control': pack('fire_control'),
         'best_load_armor': armor(load_phase=True),
-        'best_weapon_radiator': radiator(weaponized=True),
+        'best_weapon_power_unit': power_module(weaponized=True),
         'best_frame': assist_frame(),
         'best_cutter': cutter(),
         'best_service_kit': pack('service'),
         'best_stride_module': pistons(stride=True),
         'best_diagnostic_tool': pack('diagnostic'),
         'best_mech_drill_arm': phase_collector(),
-        'best_mech_radiator': radiator(),
+        'best_mech_efficiency_module': power_module(),
         'best_mech_drive': pistons(),
         'best_mech_reinforced_body': armor(),
         'best_mech_cruise_wheels': wheels(),

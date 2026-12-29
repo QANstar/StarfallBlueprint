@@ -33,7 +33,7 @@ public final class BestMechFinalSupportGameTests {
         var neutral = EntityType.COW.create(h.getLevel()); neutral.moveTo(mech.getX()+2, mech.getY(), mech.getZ()+1, 0, 0); h.getLevel().addFreshEntity(neutral);
         h.assertTrue(BestMechSupport.isChangchuanEnabled(mech), "legacy default is enabled");
         mech.tickCount = 40; BestMechSupport.tick(mech);
-        h.assertTrue(mech.cargo().isEmpty() && mech.energy()==17600 && mech.heat()==0 && mech.wear()==0 && pet.hasEffect(MobEffects.DAMAGE_BOOST)
+        h.assertTrue(mech.cargo().isEmpty() && mech.energy()==17600 && pet.hasEffect(MobEffects.DAMAGE_BOOST)
                 && pet.hasEffect(MobEffects.MOVEMENT_SPEED) && pet.hasEffect(MobEffects.REGENERATION)
                 && pet.hasEffect(MobEffects.DAMAGE_RESISTANCE) && pet.hasEffect(MobEffects.DIG_SPEED)
                 && pet.getEffect(MobEffects.REGENERATION).getDuration()==BestMechSupport.CHANGCHUAN_DURATION

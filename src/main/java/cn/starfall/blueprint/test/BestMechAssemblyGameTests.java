@@ -26,7 +26,7 @@ public final class BestMechAssemblyGameTests {
         p.connection=new ServerGamePacketListenerImpl(h.getLevel().getServer(),connection,p,CommonListenerCookie.createInitial(profile,false)){@Override public void send(net.minecraft.network.protocol.Packet<?> packet){}};
         p.setGameMode(GameType.SURVIVAL);p.getPersistentData().putBoolean("BestMechOperation",true);p.getInventory().selected=0;return p;
     }
-    private static ItemStack packed(String id,int energy,float health,int mask){var s=CatalogueContent.stack(id,1);var t=new CompoundTag();t.putBoolean("Isolated",true);t.putInt("Energy",energy);t.putFloat("Health",health);t.putInt("Wear",90);t.putInt("UpgradeMask",mask);t.putUUID("MechId",UUID.randomUUID());BestMechItem.setState(s,t);return s;}
+    private static ItemStack packed(String id,int energy,float health,int mask){var s=CatalogueContent.stack(id,1);var t=new CompoundTag();t.putBoolean("Isolated",true);t.putInt("Energy",energy);t.putFloat("Health",health);t.putInt("UpgradeMask",mask);t.putUUID("MechId",UUID.randomUUID());BestMechItem.setState(s,t);return s;}
     private static void grant(ServerPlayer p,String...keys){var t=p.getPersistentData().getCompound("BestModuleKnowledge").copy();for(String k:keys)t.putBoolean(k,true);p.getPersistentData().put("BestModuleKnowledge",t);}
     private static void materials(ServerPlayer p,int recipe){for(var c:BestMechAssembly.RECIPES.get(recipe).cost().entrySet())p.getInventory().add(CatalogueContent.stack(c.getKey(),c.getValue()));}
     private static int count(ServerPlayer p,String key){return p.getInventory().items.stream().filter(s->CatalogueContent.matches(key,s)).mapToInt(ItemStack::getCount).sum();}
@@ -96,7 +96,7 @@ public final class BestMechAssemblyGameTests {
         h.assertTrue(ItemStack.matches(engineering,inv.getItem(0)) && ItemStack.matches(combat,inv.getItem(1)), "Existing mechs keep their identity and equipment");
         var out = inv.items.stream().filter(s->CatalogueContent.matches("best_universal_mech",s)).findFirst().orElseThrow();
         var state = BestMechItem.state(out);
-        h.assertTrue(state.getInt("Energy")==0 && state.getInt("Wear")==0 && state.getInt("UpgradeMask")==0, "Fresh chassis inherits no state");
+        h.assertTrue(state.getInt("Energy")==0 && state.getInt("UpgradeMask")==0, "Fresh chassis inherits no state");
         h.succeed();
     }
 
@@ -121,23 +121,23 @@ public final class BestMechAssemblyGameTests {
         for(int i=6;i<9;i++)p.getInventory().add(CatalogueContent.stack(BestMechAssembly.MODULES.get(i),1));
         for(int i=6;i<9;i++)h.assertTrue(BestMechAssembly.perform(p,100+i),"Each final component installs separately");
         var t=BestMechItem.state(p.getInventory().getItem(0));
-        h.assertTrue(t.getInt("UpgradeMask")==448 && t.getInt("Energy")==1000 && t.getFloat("Health")==250 && t.getInt("Wear")==90,"Installing all finals preserves damage, energy and wear");
+        h.assertTrue(t.getInt("UpgradeMask")==448 && t.getInt("Energy")==1000 && t.getFloat("Health")==250,"Installing all finals preserves damage and energy");
         h.assertTrue(!BestMechAssembly.perform(p,106),"Duplicate install fails");
         for(int i=8;i>=6;i--)h.assertTrue(BestMechAssembly.perform(p,120+i),"Each component can be removed independently");
-        t=BestMechItem.state(p.getInventory().getItem(0));h.assertTrue(t.getInt("UpgradeMask")==0 && t.getInt("Energy")==1000 && t.getFloat("Health")<=250 && t.getInt("Wear")==90,"Removal cannot heal or reset resources");
+        t=BestMechItem.state(p.getInventory().getItem(0));h.assertTrue(t.getInt("UpgradeMask")==0 && t.getInt("Energy")==1000 && t.getFloat("Health")<=250,"Removal cannot heal or reset resources");
         for(int i=6;i<9;i++)h.assertTrue(count(p,BestMechAssembly.MODULES.get(i))==1,"Each physical component is returned once");
         h.succeed();
     }
 
     @GameTest(template="empty",timeoutTicks=100)
     public static void full_health_armor_removal_and_reinstall_never_heals(GameTestHelper h){
-        var p=player(h);grant(p,"combat_armor");p.getInventory().setItem(0,packed("best_combat_mech",0,350,16));
+        var p=player(h);grant(p,"combat_armor");p.getInventory().setItem(0,packed("best_combat_mech",0,480,16));
         h.assertTrue(BestMechAssembly.perform(p,124),"Full health armor may be removed");
-        h.assertTrue(BestMechItem.state(p.getInventory().getItem(0)).getFloat("Health")==200,"Health scales down with reduced maximum");
+        h.assertTrue(BestMechItem.state(p.getInventory().getItem(0)).getFloat("Health")==320,"Health scales down with reduced maximum");
         h.assertTrue(BestMechAssembly.perform(p,104),"Returned armor can be reinstalled");
-        h.assertTrue(BestMechItem.state(p.getInventory().getItem(0)).getFloat("Health")==200,"Installing armor never heals absolute health");
+        h.assertTrue(BestMechItem.state(p.getInventory().getItem(0)).getFloat("Health")==320,"Installing armor never heals absolute health");
         h.assertTrue(BestMechAssembly.perform(p,124),"Second removal succeeds");
-        h.assertTrue(BestMechItem.state(p.getInventory().getItem(0)).getFloat("Health")<=200,"Repeated cycle cannot heal");h.succeed();
+        h.assertTrue(BestMechItem.state(p.getInventory().getItem(0)).getFloat("Health")<=320,"Repeated cycle cannot heal");h.succeed();
     }
 
 }

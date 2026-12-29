@@ -209,15 +209,29 @@
     "recipes": [],
     "uses": []
   },
-  "best_weapon_radiator": {
-    "id": "best_weapon_radiator",
-    "name": "武器散热组件",
+  "best_weapon_power_unit": {
+    "id": "best_weapon_power_unit",
+    "name": "武器供能组件",
     "unit": "件",
     "icon": "gear",
     "note": "水神计划三机与实物组件；工务装配台制造",
     "external": false,
     "vanilla": false,
     "mass": 100,
+    "category": "贝斯特机械",
+    "subcategory": "水神计划",
+    "recipes": [],
+    "uses": []
+  },
+  "best_industrial_rivet": {
+    "id": "best_industrial_rivet",
+    "name": "工业铆钉",
+    "unit": "枚",
+    "icon": "gear",
+    "note": "工作台：竖排铁锭×3 → 工业铆钉×48；装入溪流货舱",
+    "external": false,
+    "vanilla": false,
+    "mass": 1,
     "category": "贝斯特机械",
     "subcategory": "水神计划",
     "recipes": [],

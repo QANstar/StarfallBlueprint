@@ -142,7 +142,7 @@ public final class BestMechCreativeGameTests {
                     }
                     h.assertTrue(mech.platformType().equals(type) && mech.upgradeMask() == mask
                             && mech.energy() == mech.capacity() && mech.getHealth() == mech.getMaxHealth()
-                            && mech.radiatorCount() == 4 && mech.driveCount() == 2, type + " deployed entity retains type, upgrades, maxed rack and full balances");
+                            && mech.efficiencyCount() == 4 && mech.driveCount() == 2, type + " deployed entity retains type, upgrades, maxed rack and full balances");
                     if (!type.equals(BestMechProgression.COMBAT)) {
                         h.assertTrue(mech.droneCountOf(BestMechDrones.Kind.MAINTENANCE) == BestMechDrones.LIMIT
                                 && mech.droneCountOf(BestMechDrones.Kind.HEALING) == BestMechDrones.LIMIT

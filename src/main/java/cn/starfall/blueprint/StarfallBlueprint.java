@@ -116,6 +116,7 @@ public final class StarfallBlueprint {
         .icon(()->new ItemStack(CatalogueContent.item("best_industrial_mech"))).displayItems((p,o)->{
             o.accept(BestEngineering.WORKBENCH_ITEM.get());
             o.accept(FurnaceWarden.EGG.get());
+            BestLegion.EGGS.forEach(egg -> o.accept(egg.get()));
             FusionPlant.items.values().forEach(i->o.accept(i.get()));
             o.accept(MechMaintenancePlatforms.ITEM.get());
             var mechs=java.util.List.of("best_industrial_mech","best_mech","best_combat_mech","best_universal_mech");
@@ -163,6 +164,7 @@ public final class StarfallBlueprint {
         CatalogueContent.initialize(); CatalogueEquipment.initialize(); RopeSystem.initialize();Blueprints.initialize();AggregateMachines.initialize();BestEngineering.initialize();Lingchuan.initialize();
         MechMaintenancePlatforms.initialize();
         FurnaceWarden.register(bus);
+        BestLegion.register(bus);
         BlackFinger.register(bus);
         bus.addListener(FusionController::register);
         NeoForge.EVENT_BUS.addListener(FusionController::changed);

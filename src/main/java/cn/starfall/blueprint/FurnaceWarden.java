@@ -29,7 +29,7 @@ public final class FurnaceWarden extends Monster {
                     .clientTrackingRange(8).fireImmune().build(StarfallBlueprint.id("furnace_turret").toString()));
     final FurnaceBattle battle = new FurnaceBattle(this);
     public static final DeferredItem<DeferredSpawnEggItem> EGG = StarfallBlueprint.ITEMS.registerItem("furnace_warden_spawn_egg",
-            properties -> new DeferredSpawnEggItem(TYPE, 0x36434a, 0xff9d38, properties));
+            properties -> new DeferredSpawnEggItem(TYPE, 0xFFFFFF, 0xFFFFFF, properties));
 
     public FurnaceWarden(EntityType<? extends FurnaceWarden> type, Level level) {
         super(type, level);

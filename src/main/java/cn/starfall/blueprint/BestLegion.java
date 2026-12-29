@@ -1,21 +1,30 @@
 package cn.starfall.blueprint;
 
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
@@ -23,6 +32,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
@@ -31,8 +41,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Ten new Rogue Mechanical Legion units (models & summon eggs ready ahead of B05–B07 combat AI).
- * Entities currently run calm patrol/hover/look animations for visual inspection without natural world spawns.
+ * Ten new Rogue Mechanical Legion units (models, summon eggs & baseline hostile aggro/chase AI ahead of B05–B07 kits).
  */
 public final class BestLegion extends Monster {
     public enum Kind {
@@ -159,23 +168,130 @@ public final class BestLegion extends Monster {
     @Override
     protected void registerGoals() {
         if (kind().flying) {
-            goalSelector.addGoal(0, new WaterAvoidingRandomFlyingGoal(this, 1.0));
+            goalSelector.addGoal(1, new FlyingChaseAttackGoal(this, 1.15));
+            goalSelector.addGoal(2, new WaterAvoidingRandomFlyingGoal(this, 1.0));
         } else {
             goalSelector.addGoal(0, new FloatGoal(this));
-            goalSelector.addGoal(1, new WaterAvoidingRandomStrollGoal(this, 0.72));
+            goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15, true));
+            goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 0.72));
         }
-        goalSelector.addGoal(2, new LookAtPlayerGoal(this, Player.class, 16.0f));
-        goalSelector.addGoal(3, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 16.0f));
+        goalSelector.addGoal(4, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this, BestLegion.class, FurnaceWarden.class)
+                .setAlertOthers(BestLegion.class));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
+                target -> CombatTargets.allowed(this, target)));
+    }
+
+    @Override
+    public boolean isAlliedTo(Entity entity) {
+        return entity instanceof BestLegion
+                || entity instanceof FurnaceWarden
+                || entity instanceof FurnaceTurret
+                || entity instanceof FurnaceRepairDrone
+                || super.isAlliedTo(entity);
+    }
+
+    @Override
+    protected AABB getAttackBoundingBox() {
+        AABB base = super.getAttackBoundingBox();
+        double extra = switch (kind()) {
+            case DELUGE -> 0.85;
+            case BASTION, BORER, SIEGE_CARRIER -> 0.40;
+            default -> 0.15;
+        };
+        return base.inflate(extra, 0.25, extra);
+    }
+
+    /** Direct aerial pursuit & strike goal so flying legion units engage players cleanly without stalling in midair. */
+    private static final class FlyingChaseAttackGoal extends Goal {
+        private final BestLegion mob;
+        private final double speed;
+        private int attackCooldown;
+
+        FlyingChaseAttackGoal(BestLegion mob, double speed) {
+            this.mob = mob;
+            this.speed = speed;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity target = mob.getTarget();
+            return target != null && target.isAlive() && CombatTargets.allowed(mob, target);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public void start() {
+            attackCooldown = 0;
+        }
+
+        @Override
+        public void stop() {
+            mob.getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = mob.getTarget();
+            if (target == null) return;
+            mob.getLookControl().setLookAt(target, 30.0f, 30.0f);
+            double tx = target.getX();
+            double ty = target.getY() + target.getBbHeight() * 0.65;
+            double tz = target.getZ();
+            mob.getMoveControl().setWantedPosition(tx, ty, tz, speed);
+            if (attackCooldown > 0) {
+                attackCooldown--;
+            }
+            if (attackCooldown <= 0 && mob.getAttackBoundingBox().inflate(0.55).intersects(target.getBoundingBox())) {
+                attackCooldown = 20;
+                mob.swing(InteractionHand.MAIN_HAND);
+                mob.doHurtTarget(target);
+            }
+        }
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (level().isClientSide && isAlive() && deathTime == 0) {
+            Kind k = kind();
+            if (k == Kind.SLAG_THROWER && tickCount % 14 == 0) {
+                level().addParticle(ParticleTypes.SMOKE,
+                        getX() + (random.nextDouble() - 0.5) * 0.5, getY() + 1.55, getZ() + (random.nextDouble() - 0.5) * 0.5,
+                        0, 0.03, 0);
+            } else if (k == Kind.THUNDER_MINE && tickCount % 16 == 0) {
+                level().addParticle(ParticleTypes.ELECTRIC_SPARK,
+                        getX() + (random.nextDouble() - 0.5) * 0.45, getY() + 0.55, getZ() + (random.nextDouble() - 0.5) * 0.45,
+                        0, 0.02, 0);
+            } else if ((k == Kind.BORER || k == Kind.DELUGE) && tickCount % 12 == 0) {
+                double h = k == Kind.DELUGE ? 4.3 : 1.75;
+                level().addParticle(ParticleTypes.SMOKE,
+                        getX() + (random.nextDouble() - 0.5) * 0.8, getY() + h, getZ() + (random.nextDouble() - 0.5) * 0.8,
+                        0, 0.035, 0);
+            }
+        }
     }
 
     @Override
     public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
-        return !kind.flying && super.causeFallDamage(fallDistance, multiplier, source);
+        return !kind().flying && super.causeFallDamage(fallDistance, multiplier, source);
     }
 
     @Override
     protected void checkFallDamage(double y, boolean onGround, BlockState state, BlockPos pos) {
-        if (!kind.flying) {
+        if (!kind().flying) {
             super.checkFallDamage(y, onGround, state, pos);
         }
     }

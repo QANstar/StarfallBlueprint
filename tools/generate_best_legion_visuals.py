@@ -1,4 +1,5 @@
-"""Generate textures, articulated JSON rigs, 3D preview sheets, and summon icons for the 10 Best hostile legion units.
+"""Generate high-detail textures, articulated JSON rigs, 3D preview sheets, and crisp 32x32 summon icons
+for the 10 Best Rogue Mechanical Legion units.
 
 Zero external dependencies (pure Python stdlib + per-pixel Z-buffered 3D rasterizer + PNG encoder).
 
@@ -30,7 +31,7 @@ def clamp(v: int) -> int:
 
 
 # ---------------------------------------------------------------------------
-# 0. Pure-Python RGBA Canvas & PNG Encoder (zero external deps)
+# 0. Pure-Python RGBA Canvas & PNG Encoder
 # ---------------------------------------------------------------------------
 
 class Canvas:
@@ -147,27 +148,6 @@ class Canvas:
                 out.put(x, y, self.get(sx, sy))
         return out
 
-    def resize_box(self, nw: int, nh: int) -> "Canvas":
-        """Area-averaging downsample with premultiplied alpha for crisp miniature sprites."""
-        out = Canvas(nw, nh)
-        sx_step = self.w / nw
-        sy_step = self.h / nh
-        for y in range(nh):
-            y0 = int(y * sy_step); y1 = max(y0 + 1, int(math.ceil((y + 1) * sy_step)))
-            y1 = min(self.h, y1)
-            for x in range(nw):
-                x0 = int(x * sx_step); x1 = max(x0 + 1, int(math.ceil((x + 1) * sx_step)))
-                x1 = min(self.w, x1)
-                ar = ag = ab = aa = cnt = 0
-                for py in range(y0, y1):
-                    for px in range(x0, x1):
-                        r, g, b, a = self.get(px, py)
-                        ar += r * a; ag += g * a; ab += b * a; aa += a; cnt += 1
-                if aa > 0 and cnt > 0:
-                    avg_a = aa // cnt
-                    out.put(x, y, (clamp(ar // aa), clamp(ag // aa), clamp(ab // aa), avg_a))
-        return out
-
     def save_png(self, path: Path) -> None:
         raw = bytearray()
         stride = self.w * 4
@@ -186,7 +166,6 @@ class Canvas:
         path.write_bytes(png)
 
 
-# Compact 3x5 bitmap font for preview labels
 FONT_3X5 = {
     "A": ("010","101","111","101","101"), "B": ("110","101","110","101","110"),
     "C": ("011","100","100","100","011"), "D": ("110","101","101","101","110"),
@@ -226,78 +205,90 @@ def draw_text(canvas: Canvas, x: int, y: int, text: str, col: tuple[int, int, in
 
 # ---------------------------------------------------------------------------
 # 1. Unified "失控机械军团" 128x256 8-stripe entity texture + emissive glow
-#    0: Weathered dark slate-grey heavy armor
-#    1: Worn bare old iron / machined steel (hydraulics/saws/drills/barrels)
-#    2: Deep charcoal frame & exposed cables
-#    3: Oxidized rust-red armor plate
-#    4: Weathered dark-orange warning armor + hazard band
-#    5: Molten red-orange core / slag tank [EMISSIVE]
-#    6: Dark armored visor / ribbed treads
-#    7: Crimson red scanner optic / beacon [EMISSIVE]
+#    Sharper bevels, industrial rivets, weathered steel grain, rust-red warpaint,
+#    black-amber hazard stripes, and high-luminance crimson/molten emissives.
 # ---------------------------------------------------------------------------
 
 def build_legion_textures() -> tuple[Canvas, Canvas]:
-    rng = random.Random(4096)
+    rng = random.Random(8192)
     base = Canvas(128, 256, (0, 0, 0, 255))
     glow = Canvas(128, 256, (0, 0, 0, 0))
 
     stripes = [
-        (64, 70, 76),     # 0: dark slate grey armor
-        (146, 152, 156),  # 1: worn old iron / bare steel
-        (36, 39, 44),     # 2: deep charcoal frame / hydraulics housing
-        (134, 54, 46),    # 3: rust-red weathered armor
-        (194, 104, 38),   # 4: weathered dark-orange industrial accent
-        (248, 114, 34),   # 5: molten red-orange energy core / slag [EMISSIVE]
-        (28, 32, 38),     # 6: dark armored glass / tread ribs
-        (246, 46, 42),    # 7: crimson scanner eye / warning beacon [EMISSIVE]
+        (60, 67, 75),     # 0: heavy slate-gunmetal armor
+        (162, 170, 178),  # 1: brushed cold steel / bare hydraulics / blades
+        (30, 34, 40),     # 2: deep oiled frame & cooling louvers
+        (144, 52, 42),    # 3: weathered rust-crimson war armor
+        (214, 114, 34),   # 4: industrial hazard amber-orange armor
+        (252, 128, 30),   # 5: molten furnace core / slag [EMISSIVE]
+        (22, 26, 32),     # 6: armored visor glass & tread rubber
+        (252, 42, 38),    # 7: crimson scanner eye / laser optic [EMISSIVE]
     ]
 
     for idx, (r, g, b) in enumerate(stripes):
         y0 = idx * 32
         for ly in range(32):
             for x in range(128):
-                n = rng.randint(-6, 6)
+                n = rng.randint(-5, 5)
                 if idx in (0, 1, 3, 4):
                     tx, ty = x % 16, ly % 16
+                    # Crisp beveled panel seam + corner bolts
                     if tx == 0 or ty == 0:
-                        n += 14
+                        n += 18
                     elif tx == 15 or ty == 15:
-                        n -= 22
+                        n -= 26
                     elif tx in (2, 13) and ty in (2, 13):
-                        n += 24 if (tx == 2 and ty == 2) else -18
-                    if (x + ly * 2) % 37 == 0 and tx not in (0, 15):
-                        n += 16
-                    if idx == 3 and (x * 3 + ly) % 29 == 0:
-                        n -= 14
-                    if idx == 4 and 20 <= ly <= 29:
-                        if ((x + ly) // 4) % 2 == 0:
-                            base.put(x, y0 + ly, (clamp(44 + n // 2), clamp(44 + n // 2), clamp(48 + n // 2), 255))
-                            continue
+                        n += 28 if (tx == 2 and ty == 2) else -22
+                    # Subtle directional steel grain
                     if idx == 1:
-                        n += 8 if ly % 4 == 1 else (-6 if ly % 4 == 3 else 0)
+                        n += 11 if ly % 4 == 1 else (-8 if ly % 4 == 3 else 0)
+                        if (x + ly) % 19 == 0 and tx not in (0, 15):
+                            n += 12
+                    elif idx == 0:
+                        # Faint armor weathering & weld streak
+                        if (x * 5 + ly * 3) % 41 == 0:
+                            n -= 12
+                        elif (x + ly * 2) % 31 == 0 and tx not in (0, 15):
+                            n += 14
+                    elif idx == 3:
+                        # Oxidized rust mottling
+                        if (x * 3 + ly * 2) % 23 == 0:
+                            n -= 18
+                        elif (x + ly * 4) % 37 == 0:
+                            n += 14
+                    elif idx == 4:
+                        # Sharp industrial diagonal hazard chevrons along lower half
+                        if 18 <= ly <= 30:
+                            if ((x + ly) // 4) % 2 == 0:
+                                base.put(x, y0 + ly, (clamp(36 + n // 2), clamp(38 + n // 2), clamp(44 + n // 2), 255))
+                                continue
                     base.put(x, y0 + ly, (clamp(r + n), clamp(g + n), clamp(b + n), 255))
                 elif idx == 2:
-                    rib = -8 if (ly % 4 == 0 or x % 8 == 0) else 5
+                    # Ribbed chassis & ventilation grill
+                    rib = -10 if (ly % 4 == 0 or x % 8 == 0) else (7 if ly % 4 == 2 else 2)
                     base.put(x, y0 + ly, (clamp(r + n // 2 + rib), clamp(g + n // 2 + rib), clamp(b + n // 2 + rib), 255))
                 elif idx == 6:
+                    # Dark tinted optical visor / deep tread ribs
                     diag = (x + ly) % 16
-                    s = 14 if diag in (0, 1, 2) else (-10 if ly % 4 == 0 else 0)
+                    s = 18 if diag in (0, 1) else (-10 if ly % 4 == 0 else 0)
                     base.put(x, y0 + ly, (clamp(r + n // 2 + s), clamp(g + n // 2 + s), clamp(b + n // 2 + s), 255))
                 elif idx == 5:
-                    band = 24 if (ly % 6 in (2, 3)) else (-18 if ly % 6 == 0 else 4)
-                    col = (clamp(r + band + n // 2), clamp(g + int(band * 1.4) + n // 2), clamp(b + max(0, band) + n // 3), 255)
+                    # Incandescent molten orange-gold plasma core
+                    band = 28 if (ly % 6 in (2, 3)) else (-16 if ly % 6 == 0 else 6)
+                    col = (clamp(r + band), clamp(g + int(band * 1.55) + n // 2), clamp(b + max(0, band * 2) + n // 3), 255)
                     base.put(x, y0 + ly, col)
                     glow.put(x, y0 + ly, col)
                 elif idx == 7:
-                    band = 20 if (ly % 8 in (3, 4)) else -10
-                    col = (clamp(r + band), clamp(g + (26 if band > 0 else -8)), clamp(b + (18 if band > 0 else -6)), 255)
+                    # Crisp bright crimson sensor core
+                    band = 24 if (ly % 8 in (3, 4)) else -12
+                    col = (clamp(r + band), clamp(g + (42 if band > 0 else -10)), clamp(b + (32 if band > 0 else -8)), 255)
                     base.put(x, y0 + ly, col)
                     glow.put(x, y0 + ly, col)
 
-    # Subtle weathered battle scuffs & weld seams on dark grey & rust armor stripes
-    for y_off, sc_hi, sc_lo in ((0, (96, 104, 112, 255), (42, 46, 52, 255)),
-                                 (96, (168, 86, 74, 255), (92, 34, 28, 255))):
-        for sx, sy, dx, dy in ((18, 5, 4, 2), (52, 19, 5, 2), (86, 8, 3, 2), (110, 22, 4, 1)):
+    # Battle scratches & panel numbering scuffs on gunmetal & rust-red plates
+    for y_off, sc_hi, sc_lo in ((0, (108, 118, 128, 255), (36, 40, 46, 255)),
+                                 (96, (186, 94, 78, 255), (96, 30, 24, 255))):
+        for sx, sy, dx, dy in ((14, 6, 5, 2), (48, 20, 6, 2), (82, 8, 4, 2), (110, 21, 5, 1)):
             base.line(sx, y_off + sy, sx + dx, y_off + sy + dy, sc_hi)
             base.line(sx, y_off + sy + 1, sx + dx, y_off + sy + dy + 1, sc_lo)
 
@@ -305,7 +296,7 @@ def build_legion_textures() -> tuple[Canvas, Canvas]:
 
 
 # ---------------------------------------------------------------------------
-# 2. Articulated Rig Definitions (10 New Hostile Best Units)
+# 2. High-Detail Articulated Rig Definitions (10 Rogue Mechanical Legion Units)
 # ---------------------------------------------------------------------------
 
 S_ARMOR = 0
@@ -328,341 +319,393 @@ def joint(name: str, parent: str, pivot: list[float], rot: list[float], boxes: l
     }
 
 
-def rig_saw_spider() -> list[dict]:
-    """锯蛛 best_saw_spider: 0.90 x 0.65 (scale 1.0)."""
-    parts = []
-    parts.append(joint("body", "root", [0, 16.95, 0], [0, 0, 0], [
-        [S_FRAME, -4.5, -2.0, -5.0, 9.0, 3.8, 10.0],
-        [S_ARMOR, -5.2, -3.2, -4.2, 10.4, 2.2, 8.2],
-        [S_RUST,  -4.0, -3.8, -3.0, 8.0, 1.2, 6.4],
-        [S_ORNG,  -4.8, -2.4, -5.4, 9.6, 1.2, 1.4],
-        [S_IRON,  -5.4, -0.8, -2.5, 10.8, 1.0, 5.0],
-    ]))
-    parts.append(joint("head", "body", [0, -1.6, -5.0], [6, 0, 0], [
-        [S_ARMOR, -3.2, -1.6, -2.0, 6.4, 2.8, 2.4],
-        [S_DARK,  -2.6, -1.0, -2.3, 5.2, 1.4, 0.8],
-        [S_EYE,   -2.1, -0.7, -2.5, 4.2, 0.7, 0.5],
-        [S_EYE,   -0.5, -1.3, -2.4, 1.0, 0.5, 0.5],
-        [S_IRON,  -2.4,  0.8, -2.4, 1.0, 0.8, 1.6],
-        [S_IRON,   1.4,  0.8, -2.4, 1.0, 0.8, 1.6],
-    ]))
-    parts.append(joint("core", "body", [0, -0.8, 4.8], [-12, 0, 0], [
-        [S_FRAME, -3.4, -2.2, 0.0, 6.8, 4.2, 5.0],
-        [S_RUST,  -3.8, -2.8, 0.5, 7.6, 1.6, 4.2],
-        [S_CORE,  -2.6, -1.4, 1.2, 5.2, 2.6, 4.0],
-        [S_IRON,  -3.2, -1.8, 2.4, 6.4, 0.6, 0.7],
-        [S_IRON,  -3.2, -0.2, 3.8, 6.4, 0.6, 0.7],
-        [S_EYE,   -0.8, -2.4, 4.6, 1.6, 0.8, 0.6],
-    ]))
+def add_biped_legs(parts: list[dict], hip_x: float, hip_y: float,
+                   thigh_h: float, shin_h: float, foot_h: float,
+                   w: float, reverse: bool = False,
+                   knee_accent: int = S_ORNG, claw_toes: bool = False) -> None:
+    """Reusable multi-joint biped leg builder (thigh -> shin -> foot) with clean knee/ankle articulation."""
+    t_ang = -16.0 if reverse else -6.0
+    s_ang = 32.0 if reverse else 10.0
+    f_ang = -(t_ang + s_ang)
+    hw = w * 0.5
     for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"arm_{tag}", "body", [side * 4.4, -0.6, -4.6], [0, side * -12, 0], [
-            [S_FRAME, -1.0, -1.0, -4.0, 2.0, 2.0, 4.6],
-            [S_IRON,  -0.5, -0.5, -5.2, 1.0, 1.0, 5.4],
-            [S_RUST,  -1.4, -2.1, -5.6, 2.8, 1.4, 3.4],
-            [S_ORNG,  -1.2, -2.3, -4.8, 2.4, 0.5, 2.0],
+        parts.append(joint(f"thigh_{tag}", "body", [side * hip_x, hip_y, 0.0], [t_ang, 0, side * (3 if reverse else 0)], [
+            [S_FRAME, -hw * 0.78, -1.0, -hw * 0.78, w * 0.78, thigh_h + 1.0, w * 0.78],
+            [S_ARMOR, -hw,        0.2,  -hw * 1.08, w,        thigh_h * 0.78, w * 1.04],
+            [S_RUST,  -hw * 0.82, 0.8,  -hw * 1.24, w * 0.82, thigh_h * 0.54, 1.2],
+            [S_IRON,  side * hw * 0.72 - 0.5, 0.8, -0.8, 1.0, thigh_h * 0.72, 1.8],
         ]))
-        parts.append(joint(f"saw_{tag}", f"arm_{tag}", [0, 0.0, -5.6], [0, 0, 0], [
-            [S_IRON,  -0.35, -2.6, -2.6, 0.7, 5.2, 5.2],
-            [S_IRON,  -0.25, -3.2, -1.1, 0.5, 6.4, 2.2],
-            [S_IRON,  -0.25, -1.1, -3.2, 0.5, 2.2, 6.4],
-            [S_FRAME, -0.6,  -0.9, -0.9, 1.2, 1.8, 1.8],
-            [S_CORE,  -0.7,  -0.4, -0.4, 1.4, 0.8, 0.8],
+        parts.append(joint(f"shin_{tag}", f"thigh_{tag}", [0.0, thigh_h - 0.4, -0.4 if reverse else 0.2], [s_ang, 0, 0], [
+            [S_FRAME, -hw * 0.72, -1.0, -hw * 0.72, w * 0.72, shin_h + 0.8, w * 0.72],
+            [knee_accent, -hw * 0.90, -1.2, -hw * 1.15, w * 0.90, 2.2, 1.6],
+            [S_ARMOR, -hw * 0.96, 1.2,  -hw * 1.04, w * 0.96, shin_h - 1.8, w * 1.02],
+            [S_RUST,  -hw * 0.76, 2.0,  -hw * 1.20, w * 0.76, shin_h * 0.48, 1.2],
+            [S_IRON,  -hw * 0.48, 1.0,   hw * 0.60, w * 0.48, shin_h * 0.72, 1.4],
         ]))
-    leg_cfg = [("fl", -1, -2.8, -26), ("fr", 1, -2.8, 26), ("bl", -1, 2.8, 24), ("br", 1, 2.8, -24)]
+        foot_boxes = [
+            [S_FRAME, -hw * 1.06, -0.6, -hw * 1.10, w * 1.06, foot_h + 0.4, w * 1.28],
+            [S_ARMOR, -hw * 1.20,  0.2, -hw * 1.50, w * 1.20, foot_h - 0.2, w * 1.85],
+            [S_RUST,  -hw * 0.80,  0.4,  hw * 0.85, w * 0.80, foot_h - 0.4, 2.2],
+        ]
+        if claw_toes:
+            foot_boxes.extend([
+                [S_IRON, -hw * 1.16, 0.4, -hw * 2.15, w * 0.42, foot_h - 0.4, 2.6],
+                [S_IRON,  hw * 0.32, 0.4, -hw * 2.15, w * 0.42, foot_h - 0.4, 2.6],
+            ])
+        else:
+            foot_boxes.append([S_IRON, -hw * 1.00, 0.4, -hw * 1.80, w * 1.00, foot_h - 0.4, 1.8])
+        parts.append(joint(f"foot_{tag}", f"shin_{tag}", [0.0, shin_h - 0.4, 0.4 if reverse else -0.2], [f_ang, 0, 0], foot_boxes))
+
+
+def rig_saw_spider() -> list[dict]:
+    """锯蛛 best_saw_spider: 6-legged predatory twin-saw cutter arachnid (scale 1.0)."""
+    parts = []
+    parts.append(joint("body", "root", [0, 16.84, 0], [4, 0, 0], [
+        [S_FRAME, -4.4, -1.8, -5.4, 8.8, 3.4, 10.6],
+        [S_ARMOR, -5.2, -3.2, -4.4, 10.4, 2.0, 8.6],
+        [S_RUST,  -3.8, -4.0, -3.2, 7.6, 1.4, 6.4],
+        [S_ORNG,  -4.8, -2.6, -5.6, 9.6, 1.1, 1.6],
+        [S_IRON,  -5.5, -0.6, -3.0, 11.0, 0.9, 6.0],
+    ]))
+    parts.append(joint("head", "body", [0, -1.4, -5.4], [8, 0, 0], [
+        [S_ARMOR, -3.4, -1.8, -2.6, 6.8, 3.0, 3.0],
+        [S_RUST,  -2.8, -2.3, -2.2, 5.6, 0.9, 2.4],
+        [S_DARK,  -2.8, -1.0, -2.9, 5.6, 1.5, 0.8],
+        [S_EYE,   -2.4, -0.7, -3.1, 1.6, 0.8, 0.5],
+        [S_EYE,    0.8, -0.7, -3.1, 1.6, 0.8, 0.5],
+        [S_EYE,   -0.5, -1.2, -3.1, 1.0, 0.6, 0.5],
+        [S_IRON,  -2.4,  0.8, -3.2, 1.0, 0.8, 2.0],
+        [S_IRON,   1.4,  0.8, -3.2, 1.0, 0.8, 2.0],
+    ]))
+    parts.append(joint("core", "body", [0, -1.0, 4.8], [-14, 0, 0], [
+        [S_FRAME, -3.4, -2.4, 0.0, 6.8, 4.4, 5.6],
+        [S_RUST,  -3.9, -3.0, 0.4, 7.8, 1.8, 4.8],
+        [S_CORE,  -2.6, -1.4, 1.2, 5.2, 2.8, 4.6],
+        [S_IRON,  -3.2, -1.8, 2.2, 6.4, 0.6, 0.8],
+        [S_IRON,  -3.2,  0.0, 4.0, 6.4, 0.6, 0.8],
+        [S_EYE,   -0.8, -2.6, 5.2, 1.6, 0.9, 0.7],
+    ]))
+    # Oversized forward twin buzzsaws with notched teeth & bright metallic sheen
+    for side, tag in ((-1, "l"), (1, "r")):
+        parts.append(joint(f"arm_{tag}", "body", [side * 4.8, -0.6, -4.8], [4, side * -14, 0], [
+            [S_FRAME, -1.1, -1.1, -4.8, 2.2, 2.2, 5.4],
+            [S_IRON,  -0.6, -0.6, -6.4, 1.2, 1.2, 6.6],
+            [S_RUST,  -1.6, -2.4, -7.2, 3.2, 1.5, 4.4],
+            [S_ORNG,  -1.4, -2.6, -6.4, 2.8, 0.6, 2.6],
+        ]))
+        parts.append(joint(f"saw_{tag}", f"arm_{tag}", [0, 0.0, -6.8], [0, 0, 0], [
+            [S_IRON,  -0.35, -3.2, -3.2, 0.7, 6.4, 6.4],
+            [S_IRON,  -0.25, -4.0, -1.2, 0.5, 8.0, 2.4],
+            [S_IRON,  -0.25, -1.2, -4.0, 0.5, 2.4, 8.0],
+            [S_IRON,  -0.25, -3.5, -2.6, 0.5, 7.0, 5.2],
+            [S_FRAME, -0.65, -1.1, -1.1, 1.3, 2.2, 2.2],
+            [S_CORE,  -0.75, -0.5, -0.5, 1.5, 1.0, 1.0],
+        ]))
+    # 6 articulated arachnid legs (front, middle, rear pairs)
+    leg_cfg = [
+        ("fl", -1, -3.4, -30), ("fr", 1, -3.4, 30),
+        ("ml", -1,  0.0,   0), ("mr", 1,  0.0,  0),
+        ("bl", -1,  3.4,  28), ("br", 1,  3.4, -28),
+    ]
     for tag, side, zoff, yrot in leg_cfg:
-        parts.append(joint(f"leg_{tag}", "body", [side * 4.6, 0.2, zoff], [0, yrot, side * -28], [
-            [S_FRAME, 0.0 if side > 0 else -4.6, -1.0, -1.0, 4.6, 2.0, 2.0],
-            [S_ARMOR, 0.6 if side > 0 else -4.4, -1.4, -1.2, 3.8, 1.4, 2.4],
-            [S_IRON,  1.0 if side > 0 else -3.8,  0.4, -0.5, 2.8, 0.7, 1.0],
+        parts.append(joint(f"leg_{tag}", "body", [side * 4.6, 0.2, zoff], [0, yrot, side * -32], [
+            [S_FRAME, 0.0 if side > 0 else -5.0, -0.9, -0.9, 5.0, 1.8, 1.8],
+            [S_ARMOR, 0.6 if side > 0 else -4.6, -1.4, -1.1, 4.0, 1.4, 2.2],
+            [S_IRON,  1.2 if side > 0 else -4.2,  0.4, -0.5, 3.0, 0.6, 1.0],
         ]))
-        parts.append(joint(f"shin_{tag}", f"leg_{tag}", [side * 4.4, 0.0, 0], [0, 0, side * 44], [
-            [S_IRON,  -0.7, 0.0, -0.7, 1.4, 8.6, 1.4],
-            [S_RUST,  -1.1, 1.2, -1.1, 2.2, 3.6, 2.2],
-            [S_FRAME, -0.9, 7.2, -1.2, 1.8, 1.6, 2.4],
+        parts.append(joint(f"shin_{tag}", f"leg_{tag}", [side * 4.8, 0.0, 0], [0, 0, side * 48], [
+            [S_IRON,  -0.65, 0.0, -0.65, 1.3, 9.2, 1.3],
+            [S_RUST,  -1.10, 1.0, -1.10, 2.2, 3.8, 2.2],
+            [S_FRAME, -0.85, 7.6, -1.10, 1.7, 1.6, 2.2],
         ]))
     return parts
 
 
 def rig_thunder_mine() -> list[dict]:
-    """鸣雷 best_thunder_mine: 0.80 x 0.80 (scale 1.0)."""
+    """鸣雷 best_thunder_mine: armored dual-wheel rolling blast core with open roll-cage (scale 1.0)."""
     parts = []
-    parts.append(joint("body", "root", [0, 18.0, 0], [0, 0, 0], [
-        [S_FRAME, -4.4, -4.4, -4.4, 8.8, 8.8, 8.8],
-        [S_ARMOR, -4.0, -5.2, -3.8, 8.0, 10.4, 7.6],
-        [S_ARMOR, -4.0, -3.8, -5.2, 8.0, 7.6, 10.4],
-        [S_RUST,  -4.2, -4.8, -2.6, 8.4, 2.4, 5.2],
-        [S_ORNG,  -4.5, -1.2, -5.4, 9.0, 2.4, 10.8],
-        [S_CORE,  -2.6, -2.6, -5.5, 5.2, 5.2, 0.6],
-        [S_FRAME, -2.8, -0.5, -5.7, 5.6, 1.0, 0.5],
-        [S_FRAME, -0.5, -2.8, -5.7, 1.0, 5.6, 0.5],
-        [S_CORE,  -2.2, -2.2,  5.0, 4.4, 4.4, 0.6],
-        [S_IRON,  -5.6, -1.2, -1.2, 11.2, 2.4, 2.4],
+    parts.append(joint("body", "root", [0, 17.5, 0], [0, 0, 0], [
+        # Central exposed incandescent blast core inside heavy steel roll-cage
+        [S_CORE,  -3.8, -3.8, -3.8, 7.6, 7.6, 7.6],
+        [S_FRAME, -4.4, -4.6, -4.6, 8.8, 1.4, 9.2],
+        [S_FRAME, -4.4,  3.2, -4.6, 8.8, 1.4, 9.2],
+        [S_FRAME, -4.4, -4.4, -4.6, 1.4, 8.8, 1.4],
+        [S_FRAME,  3.0, -4.4, -4.6, 1.4, 8.8, 1.4],
+        [S_FRAME, -4.4, -4.4,  3.2, 1.4, 8.8, 1.4],
+        [S_FRAME,  3.0, -4.4,  3.2, 1.4, 8.8, 1.4],
+        [S_ARMOR, -4.2, -5.2, -2.6, 8.4, 1.6, 5.2],
+        [S_RUST,  -4.0, -2.4, -5.2, 8.0, 4.8, 1.0],
+        [S_CORE,  -2.6, -2.2, -5.4, 5.2, 4.4, 0.5],
+        [S_FRAME, -2.8, -0.45, -5.65, 5.6, 0.9, 0.45],
+        [S_FRAME, -0.45, -2.4, -5.65, 0.9, 4.8, 0.45],
+        [S_ORNG,  -4.6, -1.0, -4.8, 9.2, 2.0, 9.6],
+        [S_IRON,  -6.2, -1.4, -1.4, 12.4, 2.8, 2.8],
     ]))
     parts.append(joint("beacon", "body", [0, -5.2, 0], [0, 0, 0], [
-        [S_FRAME, -2.2, -1.2, -2.2, 4.4, 1.4, 4.4],
+        [S_FRAME, -2.4, -1.2, -2.4, 4.8, 1.4, 4.8],
         [S_IRON,  -1.8, -2.2, -1.8, 3.6, 1.2, 3.6],
-        [S_EYE,   -1.3, -3.4, -1.3, 2.6, 2.0, 2.6],
-        [S_IRON,  -2.4, -4.8,  1.2, 0.6, 4.2, 0.6],
-        [S_IRON,   1.8, -4.8,  1.2, 0.6, 4.2, 0.6],
-        [S_EYE,   -2.5, -5.4,  1.1, 0.8, 0.8, 0.8],
-        [S_EYE,    1.7, -5.4,  1.1, 0.8, 0.8, 0.8],
+        [S_EYE,   -1.4, -3.6, -1.4, 2.8, 2.2, 2.8],
+        [S_IRON,  -2.6, -5.6,  1.2, 0.6, 5.0, 0.6],
+        [S_IRON,   2.0, -5.6,  1.2, 0.6, 5.0, 0.6],
+        [S_EYE,   -2.8, -6.2,  1.0, 1.0, 0.9, 1.0],
+        [S_EYE,    1.8, -6.2,  1.0, 1.0, 0.9, 1.0],
     ]))
+    # Heavy octagonal cleated blast wheels (radius 6.5 -> bottom at 24.0)
     for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"wheel_{tag}", "body", [side * 5.6, 0, 0], [0, 0, 0], [
-            [S_DARK,  -1.4, -5.4, -4.2, 2.8, 10.8, 8.4],
-            [S_DARK,  -1.4, -4.2, -5.4, 2.8, 8.4, 10.8],
-            [S_DARK,  -1.2, -6.0, -2.2, 2.4, 12.0, 4.4],
-            [S_DARK,  -1.2, -2.2, -6.0, 2.4, 4.4, 12.0],
-            [S_ARMOR, -1.6, -3.2, -3.2, 3.2, 6.4, 6.4],
-            [S_IRON,  -1.8, -1.6, -1.6, 3.6, 3.2, 3.2],
-            [S_ORNG,  -1.9, -0.7, -3.4, 3.8, 1.4, 6.8],
+        parts.append(joint(f"wheel_{tag}", "body", [side * 5.8, 0, 0], [0, 0, 0], [
+            [S_DARK,  -1.3, -5.8, -4.2, 2.6, 11.6, 8.4],
+            [S_DARK,  -1.3, -4.2, -5.8, 2.6, 8.4, 11.6],
+            [S_DARK,  -1.1, -6.5, -2.0, 2.2, 13.0, 4.0],
+            [S_DARK,  -1.1, -2.0, -6.5, 2.2, 4.0, 13.0],
+            [S_ARMOR, -1.5, -3.4, -3.4, 3.0, 6.8, 6.8],
+            [S_ORNG,  -1.7, -0.8, -4.0, 3.4, 1.6, 8.0],
+            [S_ORNG,  -1.7, -4.0, -0.8, 3.4, 8.0, 1.6],
+            [S_IRON,  -1.9, -1.8, -1.8, 3.8, 3.6, 3.6],
+            [S_RUST,  -2.0, -0.9, -0.9, 4.0, 1.8, 1.8],
         ]))
-    for zside, ztag in ((-1, "f"), (1, "b")):
-        for xside, xtag in ((-1, "l"), (1, "r")):
-            parts.append(joint(f"strut_{ztag}{xtag}", "body", [xside * 3.6, 1.8, zside * 4.2], [zside * -28, 0, xside * 12], [
-                [S_IRON, -0.7, -0.6, -0.7, 1.4, 3.6, 1.4],
-                [S_RUST, -1.1,  2.2, -1.1, 2.2, 1.1, 2.2],
-            ]))
+    parts.append(joint("skid", "body", [0, 2.2, 4.4], [-18, 0, 0], [
+        [S_IRON, -2.2, -0.6, 0.0, 1.0, 1.2, 4.6],
+        [S_IRON,  1.2, -0.6, 0.0, 1.0, 1.2, 4.6],
+        [S_RUST, -2.6, -0.2, 3.6, 5.2, 1.6, 1.6],
+    ]))
     return parts
 
 
 def rig_recon_wing() -> list[dict]:
-    """巡翼 best_recon_wing: 0.95 x 0.65 (scale 1.0)."""
+    """巡翼 best_recon_wing: swept-wing stealth recon drone with tilting ducted VTOL pods & 3-axis optic ball."""
     parts = []
-    parts.append(joint("body", "root", [0, 15.5, 0], [0, 0, 0], [
-        [S_ARMOR, -3.2, -2.0, -6.2, 6.4, 3.6, 12.4],
-        [S_RUST,  -2.4, -2.8, -5.0, 4.8, 1.4, 9.6],
-        [S_ARMOR, -2.2, -1.4, -8.8, 4.4, 2.4, 3.0],
-        [S_ORNG,  -2.6, -2.1, -6.8, 5.2, 0.8, 2.0],
-        [S_FRAME, -2.6, -1.2,  5.6, 5.2, 2.6, 3.2],
-        [S_IRON,  -2.4, -0.8,  8.2, 1.8, 1.8, 1.6],
-        [S_IRON,   0.6, -0.8,  8.2, 1.8, 1.8, 1.6],
-        [S_CORE,  -2.1, -0.5,  9.4, 1.2, 1.2, 0.8],
-        [S_CORE,   0.9, -0.5,  9.4, 1.2, 1.2, 0.8],
-        [S_FRAME, -0.5, -5.8,  2.0, 1.0, 3.6, 4.2],
-        [S_IRON,  -0.3, -7.2,  4.4, 0.6, 2.8, 0.6],
-        [S_EYE,   -0.5, -7.6,  4.2, 1.0, 0.8, 1.0],
+    parts.append(joint("body", "root", [0, 15.0, 0], [0, 0, 0], [
+        [S_ARMOR, -3.0, -1.8, -6.6, 6.0, 3.2, 13.2],
+        [S_RUST,  -2.2, -2.6, -5.2, 4.4, 1.4, 10.2],
+        [S_ARMOR, -2.0, -1.2, -9.8, 4.0, 2.2, 3.8],
+        [S_DARK,  -1.6, -0.8, -10.1, 3.2, 1.0, 0.8],
+        [S_EYE,   -1.2, -0.6, -10.3, 2.4, 0.6, 0.5],
+        [S_ORNG,  -2.4, -2.0, -7.2, 4.8, 0.8, 2.2],
+        [S_FRAME, -2.6, -1.2,  5.8, 5.2, 2.6, 3.4],
+        [S_IRON,  -2.4, -0.8,  8.6, 1.8, 1.8, 1.8],
+        [S_IRON,   0.6, -0.8,  8.6, 1.8, 1.8, 1.8],
+        [S_CORE,  -2.1, -0.5,  9.8, 1.2, 1.2, 0.9],
+        [S_CORE,   0.9, -0.5,  9.8, 1.2, 1.2, 0.9],
+        # Twin V-angled vertical stabilizers
+        [S_ARMOR, -3.2, -5.2,  3.2, 0.9, 4.0, 4.4],
+        [S_ARMOR,  2.3, -5.2,  3.2, 0.9, 4.0, 4.4],
+        [S_EYE,   -3.3, -5.6,  6.8, 1.1, 0.8, 0.9],
+        [S_EYE,    2.2, -5.6,  6.8, 1.1, 0.8, 0.9],
     ]))
     for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"wing_{tag}", "body", [side * 3.0, -1.0, -1.2], [0, side * 18, side * 10], [
-            [S_FRAME, 0 if side > 0 else -3.0, -0.8, -2.0, 3.0, 1.4, 4.6],
-            [S_ARMOR, 0 if side > 0 else -9.8, -0.6, -1.6, 9.8, 1.0, 5.2],
-            [S_RUST,  (2.4 if side > 0 else -7.6), -0.9, -0.6, 5.2, 0.6, 3.6],
-            [S_ORNG,  (6.2 if side > 0 else -8.4), -0.8, -1.2, 2.2, 1.2, 4.4],
-            [S_IRON,  (1.2 if side > 0 else -5.2),  0.4, -0.8, 4.0, 0.6, 1.0],
+        parts.append(joint(f"wing_{tag}", "body", [side * 2.8, -0.8, -1.4], [0, side * 24, side * 8], [
+            [S_FRAME, 0 if side > 0 else -3.2, -0.7, -2.2, 3.2, 1.4, 5.0],
+            [S_ARMOR, 0 if side > 0 else -11.4, -0.6, -1.8, 11.4, 1.0, 5.4],
+            [S_RUST,  (2.4 if side > 0 else -8.8), -0.9, -0.8, 6.4, 0.6, 3.6],
+            [S_ORNG,  (7.4 if side > 0 else -9.8), -0.8, -1.4, 2.4, 1.2, 4.6],
+            [S_IRON,  (1.2 if side > 0 else -6.4),  0.4, -0.8, 5.2, 0.6, 1.0],
         ]))
-        parts.append(joint(f"tip_{tag}", f"wing_{tag}", [side * 9.6, -0.2, 0.4], [0, 0, side * -32], [
-            [S_ARMOR, -0.6, -2.4, -2.2, 1.2, 4.6, 4.8],
-            [S_EYE,   -0.7, -1.2, -2.4, 1.4, 0.8, 1.6],
+        parts.append(joint(f"tip_{tag}", f"wing_{tag}", [side * 11.2, -0.2, 0.6], [0, 0, side * -34], [
+            [S_ARMOR, -0.6, -2.8, -2.2, 1.2, 5.0, 4.8],
+            [S_EYE,   -0.7, -1.4, -2.5, 1.4, 0.9, 1.8],
         ]))
-    parts.append(joint("head", "body", [0, 2.2, -3.2], [0, 0, 0], [
+        # Tilting under-wing VTOL ducted fan pod
+        parts.append(joint(f"thruster_{tag}", f"wing_{tag}", [side * 5.2, 1.2, 0.4], [0, 0, 0], [
+            [S_FRAME, -1.6, -1.2, -1.8, 3.2, 2.4, 3.6],
+            [S_IRON,  -1.8, -0.8, -1.4, 3.6, 1.6, 2.8],
+            [S_CORE,  -1.1,  0.8, -1.1, 2.2, 0.7, 2.2],
+        ]))
+    parts.append(joint("head", "body", [0, 2.0, -3.4], [0, 0, 0], [
         [S_IRON,  -1.0, -0.8, -1.0, 2.0, 1.2, 2.0],
-        [S_FRAME, -2.4,  0.2, -2.4, 4.8, 3.4, 4.8],
-        [S_DARK,  -1.8,  0.8, -2.8, 3.6, 2.2, 0.8],
-        [S_EYE,   -1.2,  1.2, -3.1, 2.4, 1.4, 0.6],
-        [S_ORNG,   1.8,  1.2, -2.7, 0.9, 0.9, 1.6],
+        [S_FRAME, -2.6,  0.2, -2.6, 5.2, 3.6, 5.2],
+        [S_ARMOR, -2.8,  0.6, -2.0, 5.6, 2.6, 4.0],
+        [S_DARK,  -2.0,  0.9, -3.0, 4.0, 2.2, 0.9],
+        [S_EYE,   -1.3,  1.3, -3.3, 2.6, 1.4, 0.6],
+        [S_ORNG,   1.8,  1.3, -2.8, 1.0, 1.0, 1.8],
     ]))
     return parts
 
 
 def rig_rivet_guard() -> list[dict]:
-    """铆骑 best_rivet_guard: 0.95 x 1.95 (scale 1.0)."""
+    """铆骑 best_rivet_guard: articulated military automaton with long rivet carbine & forearm buckler."""
     parts = []
-    parts.append(joint("body", "root", [0, 11.5, 0], [0, 0, 0], [
-        [S_FRAME, -4.0, -1.5, -2.8, 8.0, 3.4, 5.6],
-        [S_ARMOR, -4.6, -1.0, -3.4, 9.2, 2.2, 6.8],
-        [S_IRON,  -1.6,  0.8, -3.6, 3.2, 2.2, 2.0],
+    parts.append(joint("body", "root", [0, 11.4, 0], [0, 0, 0], [
+        [S_FRAME, -3.8, -1.6, -2.6, 7.6, 3.2, 5.2],
+        [S_ARMOR, -4.4, -1.0, -3.2, 8.8, 2.2, 6.4],
+        [S_RUST,  -1.6,  0.8, -3.5, 3.2, 2.2, 1.8],
     ]))
-    parts.append(joint("torso", "body", [0, -1.5, 0], [0, 0, 0], [
-        [S_FRAME, -4.8, -9.5, -3.2, 9.6, 9.5, 6.4],
-        [S_ARMOR, -5.6, -9.8, -4.0, 11.2, 6.8, 8.0],
-        [S_RUST,  -4.4, -9.0, -4.6, 8.8, 4.2, 1.4],
-        [S_ORNG,  -3.6, -8.2, -4.9, 7.2, 1.2, 0.6],
-        [S_CORE,  -1.4, -6.2, -4.8, 2.8, 1.2, 0.6],
-        [S_FRAME, -4.2, -9.4,  3.6, 8.4, 8.4, 3.6],
-        [S_RUST,  -3.6, -8.8,  6.4, 7.2, 4.6, 1.4],
-        [S_IRON,  -3.4, -3.6,  6.2, 2.2, 2.6, 1.4],
-        [S_IRON,   1.2, -3.6,  6.2, 2.2, 2.6, 1.4],
+    parts.append(joint("torso", "body", [0, -1.6, 0], [3, 0, 0], [
+        [S_FRAME, -4.6, -9.8, -3.0, 9.2, 9.8, 6.0],
+        [S_ARMOR, -5.6, -10.2, -4.0, 11.2, 7.0, 7.8],
+        [S_RUST,  -4.4, -9.4, -4.6, 8.8, 4.4, 1.4],
+        [S_ORNG,  -3.8, -8.4, -4.9, 7.6, 1.2, 0.6],
+        [S_CORE,  -1.5, -6.2, -4.8, 3.0, 1.3, 0.6],
+        # Rear compact battery pack + twin cables
+        [S_FRAME, -4.0, -9.4,  3.6, 8.0, 8.2, 3.6],
+        [S_RUST,  -3.4, -8.8,  6.4, 6.8, 4.4, 1.4],
+        [S_IRON,  -3.2, -3.8,  6.0, 2.0, 2.8, 1.4],
+        [S_IRON,   1.2, -3.8,  6.0, 2.0, 2.8, 1.4],
+        [S_CORE,  -1.0, -7.2,  7.5, 2.0, 2.4, 0.5],
     ]))
-    parts.append(joint("head", "torso", [0, -10.0, -0.4], [0, 0, 0], [
-        [S_ARMOR, -3.6, -6.2, -3.8, 7.2, 6.0, 7.4],
-        [S_RUST,  -4.0, -6.8, -4.4, 8.0, 1.8, 8.4],
-        [S_DARK,  -3.2, -4.4, -4.3, 6.4, 2.2, 1.0],
-        [S_EYE,   -2.8, -3.8, -4.6, 5.6, 1.0, 0.6],
-        [S_IRON,  -4.2, -5.0, -1.0, 0.8, 2.4, 2.4],
-        [S_IRON,   3.4, -9.4,  1.2, 0.7, 5.6, 0.7],
-        [S_EYE,    3.3, -9.8,  1.1, 0.9, 0.6, 0.9],
+    parts.append(joint("head", "torso", [0, -10.4, -0.4], [-3, 0, 0], [
+        [S_ARMOR, -3.4, -5.8, -3.6, 6.8, 5.6, 7.2],
+        [S_RUST,  -3.9, -6.5, -4.3, 7.8, 1.7, 8.2],
+        [S_DARK,  -3.1, -4.2, -4.1, 6.2, 2.0, 1.0],
+        [S_EYE,   -2.7, -3.6, -4.4, 5.4, 0.9, 0.6],
+        [S_IRON,  -4.0, -4.8, -1.0, 0.8, 2.4, 2.4],
+        [S_IRON,   3.2, -9.8,  1.2, 0.7, 6.2, 0.7],
+        [S_EYE,    3.1, -10.2, 1.1, 0.9, 0.7, 0.9],
     ]))
-    parts.append(joint("arm_r", "torso", [6.8, -8.2, 0], [-20, 0, -6], [
-        [S_RUST,  -2.2, -2.2, -2.8, 4.8, 4.6, 5.6],
-        [S_ORNG,  -1.8, -2.4, -2.4, 4.0, 0.8, 4.8],
-        [S_FRAME, -1.4,  2.0, -1.4, 2.8, 5.4, 2.8],
-        [S_ARMOR, -2.0,  5.6, -8.4, 4.4, 4.2, 11.0],
-        [S_RUST,  -1.6,  4.8, -7.4, 3.6, 1.2, 8.0],
-        [S_IRON,  -1.0,  6.4, -16.2, 2.0, 2.0, 8.2],
-        [S_FRAME, -1.5,  5.9, -16.8, 3.0, 3.0, 1.8],
-        [S_CORE,  -1.2,  7.0, -12.4, 2.4, 0.8, 3.0],
-        [S_ORNG,  -2.8,  8.6, -6.0, 5.8, 3.8, 3.8],
+    parts.append(joint("arm_r", "torso", [6.8, -8.4, 0], [-22, 0, -5], [
+        [S_RUST,  -2.2, -2.4, -2.8, 4.8, 4.6, 5.6],
+        [S_ORNG,  -1.8, -2.6, -2.4, 4.0, 0.8, 4.8],
+        [S_FRAME, -1.4,  2.0, -1.4, 2.8, 5.2, 2.8],
+        [S_ARMOR, -1.8,  5.6, -3.2, 3.8, 3.8, 5.6],
     ]))
-    parts.append(joint("arm_l", "torso", [-6.6, -8.2, 0], [-14, 0, 0], [
+    # Dedicated recoil gun joint for firing animation
+    parts.append(joint("gun_r", "arm_r", [0.2, 7.4, -3.2], [0, 0, 0], [
+        [S_ARMOR, -2.0, -2.0, -6.2, 4.2, 4.0, 9.6],
+        [S_RUST,  -1.6, -2.8, -5.2, 3.4, 1.2, 7.4],
+        [S_IRON,  -1.0, -1.1, -16.0, 2.0, 2.0, 10.2],
+        [S_FRAME, -1.5, -1.6, -16.8, 3.0, 3.0, 2.0],
+        [S_CORE,  -1.2, -0.5, -11.4, 2.4, 0.9, 3.6],
+        [S_ORNG,  -2.6,  1.2, -3.8, 5.4, 3.6, 3.6],
+    ]))
+    parts.append(joint("arm_l", "torso", [-6.6, -8.4, 0], [-16, 8, 4], [
         [S_ARMOR, -2.6, -2.2, -2.6, 4.8, 4.2, 5.2],
         [S_FRAME, -1.4,  1.8, -1.4, 2.8, 5.2, 2.8],
-        [S_ARMOR, -2.4,  5.8, -4.6, 3.6, 3.8, 6.8],
-        [S_IRON,  -2.8,  5.0, -9.2, 1.2, 5.2, 6.2],
-        [S_ORNG,  -3.0,  6.4, -8.6, 0.6, 2.4, 4.6],
-        [S_IRON,  -1.6,  8.4, -9.4, 1.4, 1.4, 5.2],
+        [S_ARMOR, -2.4,  5.8, -4.8, 3.6, 3.8, 7.0],
+        [S_RUST,  -3.2,  4.4, -9.8, 1.4, 6.2, 7.2],
+        [S_ORNG,  -3.4,  6.2, -9.0, 0.6, 2.4, 5.4],
+        [S_IRON,  -1.6,  8.4, -9.6, 1.4, 1.4, 5.0],
     ]))
-    for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"leg_{tag}", "body", [side * 2.8, 0.5, 0], [0, 0, 0], [
-            [S_FRAME, -1.6, 0.0, -1.6, 3.2, 5.4, 3.2],
-            [S_ARMOR, -2.0, 0.6, -2.2, 4.0, 4.2, 4.2],
-            [S_IRON,  -1.2, 4.4, -2.4, 2.4, 2.2, 2.2],
-            [S_ARMOR, -2.2, 5.4, -2.2, 4.4, 5.4, 4.8],
-            [S_RUST,  -1.8, 6.2, -2.6, 3.6, 3.2, 1.0],
-            [S_FRAME, -2.4, 9.8, -3.8, 4.8, 2.2, 6.8],
-        ]))
+    add_biped_legs(parts, hip_x=3.0, hip_y=0.6, thigh_h=5.2, shin_h=5.6, foot_h=2.0, w=3.8, reverse=False)
     return parts
 
 
 def rig_slag_thrower() -> list[dict]:
-    """熔渣 best_slag_thrower: 1.15 x 2.05 (scale 1.0)."""
+    """熔渣 best_slag_thrower: heavy hazmat slag-projector trooper with dual glowing back tanks."""
     parts = []
-    parts.append(joint("body", "root", [0, 12.0, 0], [0, 0, 0], [
-        [S_FRAME, -5.0, -2.0, -3.6, 10.0, 4.0, 7.2],
-        [S_ARMOR, -5.6, -1.6, -4.2, 11.2, 3.2, 8.4],
-        [S_ORNG,  -4.6, -1.0, -4.5, 9.2, 1.4, 0.8],
+    parts.append(joint("body", "root", [0, 11.4, 0], [0, 0, 0], [
+        [S_FRAME, -4.8, -1.8, -3.4, 9.6, 3.8, 6.8],
+        [S_ARMOR, -5.4, -1.4, -4.0, 10.8, 3.0, 8.0],
+        [S_ORNG,  -4.4, -0.8, -4.3, 8.8, 1.3, 0.8],
     ]))
     parts.append(joint("torso", "body", [0, -1.8, 0], [6, 0, 0], [
         [S_FRAME, -5.8, -11.0, -4.0, 11.6, 11.0, 8.0],
-        [S_ARMOR, -6.6, -11.2, -5.0, 13.2, 8.6, 9.4],
-        [S_RUST,  -5.4, -10.6, -5.8, 10.8, 5.6, 1.6],
-        [S_ORNG,  -6.8, -11.8, -4.4, 13.6, 2.0, 8.4],
+        [S_ARMOR, -6.8, -11.4, -5.0, 13.6, 8.8, 9.6],
+        [S_RUST,  -5.4, -10.8, -5.8, 10.8, 5.8, 1.6],
+        [S_ORNG,  -7.0, -12.0, -4.6, 14.0, 2.0, 8.6],
         [S_IRON,  -3.2, -5.0, -5.8, 6.4, 3.2, 1.4],
-        [S_CORE,  -1.6, -4.2, -6.0, 3.2, 1.4, 0.5],
+        [S_CORE,  -1.8, -4.2, -6.1, 3.6, 1.5, 0.5],
     ]))
-    parts.append(joint("head", "torso", [0, -11.4, -1.4], [-4, 0, 0], [
-        [S_ARMOR, -4.2, -5.8, -4.2, 8.4, 5.8, 8.2],
-        [S_RUST,  -4.6, -6.4, -4.8, 9.2, 1.8, 9.0],
-        [S_DARK,  -3.4, -4.2, -4.7, 6.8, 2.4, 1.0],
-        [S_EYE,   -2.8, -3.5, -5.0, 2.2, 1.0, 0.6],
-        [S_EYE,    0.6, -3.5, -5.0, 2.2, 1.0, 0.6],
-        [S_IRON,  -2.4, -1.6, -5.0, 4.8, 1.4, 1.2],
+    parts.append(joint("head", "torso", [0, -11.4, -1.4], [-5, 0, 0], [
+        [S_ARMOR, -4.0, -5.8, -4.0, 8.0, 5.8, 8.0],
+        [S_RUST,  -4.5, -6.5, -4.6, 9.0, 1.8, 8.8],
+        [S_DARK,  -3.3, -4.2, -4.5, 6.6, 2.4, 1.0],
+        [S_EYE,   -2.7, -3.5, -4.8, 2.1, 1.0, 0.6],
+        [S_EYE,    0.6, -3.5, -4.8, 2.1, 1.0, 0.6],
+        [S_IRON,  -2.4, -1.6, -5.0, 4.8, 1.6, 1.4],
+        [S_ORNG,  -3.2, -1.2, -4.4, 1.2, 1.4, 1.4],
+        [S_ORNG,   2.0, -1.2, -4.4, 1.2, 1.4, 1.4],
     ]))
-    parts.append(joint("tanks", "torso", [0, -6.4, 4.8], [0, 0, 0], [
-        [S_FRAME, -6.2, -5.2, -0.4, 12.4, 10.4, 2.4],
-        [S_CORE,  -5.8, -6.2,  1.2, 4.8, 11.4, 4.8],
-        [S_IRON,  -6.2, -6.8,  0.8, 5.6, 1.6, 5.6],
-        [S_IRON,  -6.2,  4.4,  0.8, 5.6, 1.6, 5.6],
-        [S_FRAME, -6.1, -2.4,  0.9, 5.4, 1.0, 5.4],
-        [S_FRAME, -6.1,  1.2,  0.9, 5.4, 1.0, 5.4],
-        [S_CORE,   1.0, -6.2,  1.2, 4.8, 11.4, 4.8],
-        [S_IRON,   0.6, -6.8,  0.8, 5.6, 1.6, 5.6],
-        [S_IRON,   0.6,  4.4,  0.8, 5.6, 1.6, 5.6],
-        [S_FRAME,  0.7, -2.4,  0.9, 5.4, 1.0, 5.4],
-        [S_FRAME,  0.7,  1.2,  0.9, 5.4, 1.0, 5.4],
-        [S_ORNG,  -4.2, -8.2,  2.6, 8.4, 1.6, 1.8],
+    parts.append(joint("tanks", "torso", [0, -6.2, 4.8], [0, 0, 0], [
+        [S_FRAME, -6.4, -5.4, -0.4, 12.8, 10.8, 2.4],
+        [S_CORE,  -5.8, -6.6,  1.2, 4.8, 12.0, 4.8],
+        [S_IRON,  -6.2, -7.2,  0.8, 5.6, 1.6, 5.6],
+        [S_IRON,  -6.2,  4.8,  0.8, 5.6, 1.6, 5.6],
+        [S_FRAME, -6.1, -2.6,  0.9, 5.4, 1.0, 5.4],
+        [S_FRAME, -6.1,  1.4,  0.9, 5.4, 1.0, 5.4],
+        [S_CORE,   1.0, -6.6,  1.2, 4.8, 12.0, 4.8],
+        [S_IRON,   0.6, -7.2,  0.8, 5.6, 1.6, 5.6],
+        [S_IRON,   0.6,  4.8,  0.8, 5.6, 1.6, 5.6],
+        [S_FRAME,  0.7, -2.6,  0.9, 5.4, 1.0, 5.4],
+        [S_FRAME,  0.7,  1.4,  0.9, 5.4, 1.0, 5.4],
+        [S_ORNG,  -4.4, -8.8,  2.6, 8.8, 1.6, 1.8],
     ]))
-    parts.append(joint("arm_r", "torso", [7.8, -9.2, 0], [-16, 0, 0], [
+    parts.append(joint("arm_r", "torso", [7.8, -9.2, 0], [-18, 0, -4], [
         [S_RUST,  -2.6, -2.6, -3.4, 5.8, 5.6, 6.8],
         [S_ORNG,  -2.2, -2.8, -3.0, 5.0, 0.9, 6.0],
-        [S_FRAME, -1.8,  2.4, -1.8, 3.6, 5.6, 3.6],
-        [S_ARMOR, -2.4,  6.4, -9.2, 5.0, 4.6, 12.0],
-        [S_IRON,  -1.8,  7.0, -15.4, 3.6, 3.4, 6.6],
-        [S_FRAME, -2.2,  6.6, -16.8, 4.4, 4.2, 2.0],
-        [S_CORE,  -1.4,  7.4, -17.1, 2.8, 2.6, 0.8],
-        [S_ORNG,  -1.2, 10.8, -13.0, 2.4, 1.4, 8.0],
-        [S_CORE,  -0.6, 11.0, -15.6, 1.2, 1.0, 1.6],
+        [S_FRAME, -1.8,  2.4, -1.8, 3.6, 5.4, 3.6],
+        [S_ARMOR, -2.4,  6.2, -9.6, 5.0, 4.8, 12.4],
+        [S_IRON,  -1.8,  6.8, -17.0, 3.6, 3.6, 7.8],
+        [S_FRAME, -2.4,  6.2, -18.4, 4.8, 4.6, 2.2],
+        [S_CORE,  -1.6,  7.0, -18.8, 3.2, 3.0, 0.8],
+        [S_ORNG,  -1.2, 10.8, -14.2, 2.4, 1.5, 9.2],
+        [S_CORE,  -0.7, 11.0, -17.4, 1.4, 1.2, 2.0],
     ]))
-    parts.append(joint("arm_l", "torso", [-7.8, -9.2, 0], [-18, 0, 0], [
+    parts.append(joint("arm_l", "torso", [-7.8, -9.2, 0], [-20, 12, 4], [
         [S_ARMOR, -3.2, -2.6, -3.4, 5.8, 5.4, 6.8],
-        [S_FRAME, -1.8,  2.4, -1.8, 3.6, 5.6, 3.6],
-        [S_ARMOR, -2.4,  6.4, -4.8, 4.4, 4.4, 7.0],
-        [S_RUST,  -3.4,  5.0, -7.8, 1.6, 7.6, 7.8],
-        [S_ORNG,  -3.6,  7.6, -7.2, 0.6, 1.8, 6.4],
+        [S_FRAME, -1.8,  2.4, -1.8, 3.6, 5.4, 3.6],
+        [S_ARMOR, -2.4,  6.2, -4.8, 4.4, 4.4, 7.2],
+        [S_RUST,  -3.6,  4.4, -8.4, 1.8, 8.2, 8.4],
+        [S_ORNG,  -3.8,  7.4, -7.8, 0.6, 2.0, 6.8],
     ]))
-    for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"leg_{tag}", "body", [side * 3.4, 0.4, 0], [0, 0, 0], [
-            [S_FRAME, -2.0, 0.0, -2.0, 4.0, 5.2, 4.0],
-            [S_ARMOR, -2.5, 0.4, -2.6, 5.0, 4.4, 5.2],
-            [S_ARMOR, -2.8, 4.8, -3.0, 5.6, 5.4, 5.8],
-            [S_RUST,  -2.2, 5.4, -3.5, 4.4, 3.8, 1.2],
-            [S_FRAME, -3.0, 9.2, -4.4, 6.0, 2.4, 7.8],
-        ]))
+    add_biped_legs(parts, hip_x=3.4, hip_y=0.6, thigh_h=5.2, shin_h=5.6, foot_h=2.0, w=4.6, reverse=False)
     return parts
 
 
 def rig_skylancer() -> list[dict]:
-    """猎空 best_skylancer: 1.20 x 2.15 (scale 1.0)."""
+    """猎空 best_skylancer: reverse-jointed bipedal AA walker with twin recoiling flak barrels & radar."""
     parts = []
-    parts.append(joint("body", "root", [0, 10.0, 0], [0, 0, 0], [
+    parts.append(joint("body", "root", [0, 10.55, 0], [0, 0, 0], [
         [S_FRAME, -5.6, -1.6, -4.2, 11.2, 3.4, 8.4],
         [S_ARMOR, -6.2, -2.2, -4.8, 12.4, 2.2, 9.6],
         [S_IRON,  -4.2, -3.2, -4.2, 8.4, 1.4, 8.4],
     ]))
     parts.append(joint("turret", "body", [0, -3.2, 0], [0, 0, 0], [
-        [S_ARMOR, -5.6, -7.8, -5.4, 11.2, 7.8, 11.4],
-        [S_RUST,  -4.8, -8.4, -4.8, 9.6, 1.8, 9.6],
+        [S_ARMOR, -5.6, -7.8, -5.4, 11.2, 7.8, 11.6],
+        [S_RUST,  -4.8, -8.6, -4.8, 9.6, 1.8, 9.6],
         [S_ORNG,  -5.8, -4.4, -5.8, 11.6, 1.4, 2.4],
         [S_DARK,  -3.2, -6.6, -6.0, 6.4, 2.8, 1.2],
         [S_EYE,   -2.6, -5.8, -6.3, 5.2, 1.2, 0.6],
-        [S_FRAME, -4.4, -6.8,  5.6, 8.8, 6.2, 3.2],
-        [S_CORE,  -2.4, -5.2,  8.4, 4.8, 2.4, 0.8],
+        [S_FRAME, -4.4, -6.8,  5.6, 8.8, 6.2, 3.4],
+        [S_CORE,  -2.4, -5.2,  8.6, 4.8, 2.4, 0.8],
     ]))
     parts.append(joint("guns", "turret", [0, -5.0, -3.4], [-22, 0, 0], [
-        [S_FRAME, -7.2, -2.0, -3.0, 14.4, 4.0, 5.2],
-        [S_ARMOR, -8.8, -2.4, -5.2, 3.4, 4.4, 8.6],
-        [S_ARMOR,  5.4, -2.4, -5.2, 3.4, 4.4, 8.6],
-        [S_IRON,  -8.0, -1.2, -18.2, 1.8, 1.8, 13.6],
-        [S_IRON,   6.2, -1.2, -18.2, 1.8, 1.8, 13.6],
-        [S_FRAME, -8.4, -1.6, -12.6, 2.6, 2.6, 3.8],
-        [S_FRAME,  5.8, -1.6, -12.6, 2.6, 2.6, 3.8],
-        [S_ORNG,  -8.5, -1.7, -19.2, 2.8, 2.8, 1.6],
-        [S_ORNG,   5.7, -1.7, -19.2, 2.8, 2.8, 1.6],
+        [S_FRAME, -7.4, -2.0, -3.0, 14.8, 4.0, 5.2],
+        [S_ARMOR, -9.0, -2.4, -5.4, 3.6, 4.6, 8.8],
+        [S_ARMOR,  5.4, -2.4, -5.4, 3.6, 4.6, 8.8],
     ]))
-    parts.append(joint("pod", "turret", [-7.2, -8.4, 0.8], [-16, 0, 0], [
-        [S_RUST,  -2.8, -3.4, -4.4, 5.6, 6.4, 9.2],
-        [S_FRAME, -2.4, -2.8, -4.8, 4.8, 5.2, 1.0],
-        [S_EYE,   -1.8, -2.2, -5.2, 1.4, 1.4, 0.9],
-        [S_EYE,    0.4, -2.2, -5.2, 1.4, 1.4, 0.9],
+    # Independent left/right flak barrels for alternating recoil
+    for side, tag in ((-1, "l"), (1, "r")):
+        bx = -7.2 if side < 0 else 7.2
+        parts.append(joint(f"barrel_{tag}", "guns", [bx, -0.3, -5.2], [0, 0, 0], [
+            [S_IRON,  -0.9, -0.9, -15.6, 1.8, 1.8, 15.8],
+            [S_FRAME, -1.4, -1.4, -9.6,  2.8, 2.8, 4.2],
+            [S_ORNG,  -1.5, -1.5, -16.6, 3.0, 3.0, 1.8],
+            [S_CORE,  -0.6, -0.6, -16.9, 1.2, 1.2, 0.5],
+        ]))
+    parts.append(joint("pod", "turret", [-7.2, -8.6, 0.8], [-18, 0, 0], [
+        [S_RUST,  -2.8, -3.6, -4.4, 5.6, 6.6, 9.2],
+        [S_FRAME, -2.4, -3.0, -4.8, 4.8, 5.4, 1.0],
+        [S_EYE,   -1.8, -2.4, -5.2, 1.4, 1.4, 0.9],
+        [S_EYE,    0.4, -2.4, -5.2, 1.4, 1.4, 0.9],
         [S_EYE,   -1.8,  0.2, -5.2, 1.4, 1.4, 0.9],
         [S_EYE,    0.4,  0.2, -5.2, 1.4, 1.4, 0.9],
         [S_ORNG,  -3.1, -1.0, -3.0, 0.6, 2.0, 6.2],
     ]))
     parts.append(joint("radar", "turret", [1.6, -8.8, 2.2], [0, 0, 0], [
         [S_IRON,  -1.0, -3.2, -1.0, 2.0, 3.4, 2.0],
-        [S_FRAME, -5.8, -6.2, -0.8, 11.6, 3.2, 1.6],
-        [S_IRON,  -5.4, -5.8, -1.2, 10.8, 0.8, 0.8],
-        [S_IRON,  -5.4, -4.2, -1.2, 10.8, 0.8, 0.8],
-        [S_ORNG,  -6.2, -6.6, -1.2, 1.2, 4.0, 2.4],
-        [S_ORNG,   5.0, -6.6, -1.2, 1.2, 4.0, 2.4],
-        [S_EYE,   -0.6, -7.0, -0.6, 1.2, 1.0, 1.2],
+        [S_FRAME, -6.2, -6.4, -0.8, 12.4, 3.4, 1.6],
+        [S_IRON,  -5.8, -6.0, -1.2, 11.6, 0.8, 0.8],
+        [S_IRON,  -5.8, -4.4, -1.2, 11.6, 0.8, 0.8],
+        [S_ORNG,  -6.6, -6.8, -1.2, 1.2, 4.2, 2.4],
+        [S_ORNG,   5.4, -6.8, -1.2, 1.2, 4.2, 2.4],
+        [S_EYE,   -0.6, -7.2, -0.6, 1.2, 1.0, 1.2],
     ]))
-    for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"leg_{tag}", "body", [side * 4.8, 0.6, 0], [0, 0, 0], [
-            [S_FRAME, -1.6,  0.0, -1.8, 3.2, 5.4, 3.6],
-            [S_ARMOR, -2.2,  0.4, -2.4, 4.4, 4.4, 4.6],
-            [S_IRON,  -1.4,  4.4,  0.4, 2.8, 2.6, 2.6],
-            [S_ARMOR, -2.2,  5.8, -1.6, 4.4, 5.8, 4.4],
-            [S_RUST,  -1.8,  6.4, -2.1, 3.6, 3.8, 1.0],
-            [S_FRAME, -2.8, 11.0, -5.2, 5.6, 2.4, 9.6],
-            [S_ORNG,  -2.4, 10.8, -5.6, 4.8, 1.2, 2.2],
-        ]))
+    add_biped_legs(parts, hip_x=4.8, hip_y=0.6, thigh_h=5.8, shin_h=6.4, foot_h=2.0, w=4.0, reverse=True, claw_toes=True)
     return parts
 
 
 def rig_bastion() -> list[dict]:
-    """铁壁 best_bastion: 1.75 x 2.55 (scale 1.15)."""
+    """铁壁 best_bastion: heavy siege tower-shield juggernaut with hydraulic ram arm & twin rear pistons."""
     parts = []
-    parts.append(joint("body", "root", [0, 10.5, 0], [0, 0, 0], [
+    parts.append(joint("body", "root", [0, 10.01, 0], [0, 0, 0], [
         [S_FRAME, -6.2, -2.0, -4.4, 12.4, 4.2, 8.8],
         [S_ARMOR, -7.0, -1.8, -5.0, 14.0, 3.2, 9.6],
         [S_RUST,  -3.0,  0.6, -5.4, 6.0, 3.0, 2.2],
     ]))
     parts.append(joint("torso", "body", [0, -2.0, 0], [4, 0, 0], [
-        [S_FRAME, -7.4, -13.0, -5.2, 14.8, 13.0, 10.4],
-        [S_ARMOR, -8.4, -13.6, -6.2, 16.8, 10.4, 11.4],
+        [S_FRAME, -7.4, -13.2, -5.2, 14.8, 13.2, 10.4],
+        [S_ARMOR, -8.4, -13.8, -6.2, 16.8, 10.6, 11.4],
         [S_RUST,  -7.2, -13.2, -6.8, 14.4, 6.2, 1.6],
-        [S_ORNG,  -8.6, -14.2, -5.4, 17.2, 1.8, 9.6],
+        [S_ORNG,  -8.6, -14.4, -5.4, 17.2, 1.8, 9.6],
         [S_FRAME, -6.4, -12.0,  5.2, 12.8, 11.0, 2.8],
         [S_CORE,  -3.6, -9.8,   6.8, 7.2, 6.8, 2.2],
         [S_IRON,  -5.8, -11.2,  7.0, 1.6, 9.6, 1.6],
@@ -670,310 +713,324 @@ def rig_bastion() -> list[dict]:
         [S_IRON,  -2.6, -10.8,  8.4, 5.2, 1.2, 1.2],
         [S_ORNG,  -5.6, -4.4,   7.4, 11.2, 1.6, 1.8],
     ]))
-    parts.append(joint("head", "torso", [0, -13.6, -1.6], [0, 0, 0], [
+    parts.append(joint("head", "torso", [0, -13.8, -1.6], [0, 0, 0], [
         [S_ARMOR, -4.6, -5.8, -4.6, 9.2, 5.8, 9.2],
         [S_RUST,  -5.2, -6.6, -5.2, 10.4, 2.0, 10.2],
         [S_DARK,  -3.8, -4.0, -5.1, 7.6, 2.2, 1.0],
         [S_EYE,   -3.2, -3.4, -5.4, 6.4, 1.0, 0.6],
     ]))
-    parts.append(joint("arm_l", "torso", [-9.6, -10.6, -1.2], [-10, 16, 0], [
+    # Left arm holds heavy composite tower shield angled on the left flank so torso, visor & hammer stay clear
+    parts.append(joint("arm_l", "torso", [-10.2, -10.6, -0.4], [-8, -14, 8], [
         [S_RUST,  -3.8, -3.4, -4.2, 6.6, 6.8, 8.4],
         [S_ORNG,  -3.4, -3.8, -3.6, 5.8, 1.0, 7.2],
         [S_FRAME, -2.2,  2.8, -2.2, 4.4, 6.8, 4.4],
-        [S_IRON,  -2.6,  8.2, -5.4, 5.2, 4.2, 6.4],
+        [S_IRON,  -2.6,  8.2, -5.2, 5.2, 4.2, 6.2],
     ]))
-    parts.append(joint("shield", "arm_l", [7.6, 6.8, -9.2], [0, -16, 0], [
-        [S_FRAME, -9.6, -14.6, -1.4, 19.2, 28.4, 2.4],
-        [S_ARMOR, -10.2, -15.2, -2.4, 20.4, 29.0, 1.8],
-        [S_RUST,  -8.8, -13.8, -3.0, 17.6, 8.6, 1.2],
-        [S_RUST,  -8.8,   4.4, -3.0, 17.6, 8.8, 1.2],
-        [S_ORNG,  -9.8,  -3.2, -3.2, 19.6, 4.6, 1.0],
-        [S_DARK,  -4.6, -10.8, -3.4, 9.2, 2.2, 0.8],
-        [S_EYE,   -3.4, -10.1, -3.6, 6.8, 0.8, 0.6],
-        [S_IRON,  -10.8, -12.0, -2.6, 1.4, 24.0, 2.4],
-        [S_IRON,    9.4, -12.0, -2.6, 1.4, 24.0, 2.4],
-        [S_IRON,   -8.6,  13.2, -3.0, 4.4, 2.4, 2.2],
-        [S_IRON,    4.2,  13.2, -3.0, 4.4, 2.4, 2.2],
+    parts.append(joint("shield", "arm_l", [-3.4, 5.6, -4.6], [0, 32, 0], [
+        [S_FRAME, -7.8, -11.6, -1.4, 15.6, 25.0, 2.4],
+        [S_ARMOR, -8.4, -12.2, -2.4, 16.8, 25.6, 1.8],
+        [S_RUST,  -7.2, -11.0, -3.0, 14.4, 7.4, 1.2],
+        [S_RUST,  -7.2,   4.0, -3.0, 14.4, 7.8, 1.2],
+        [S_ORNG,  -8.0,  -2.6, -3.2, 16.0, 4.0, 1.0],
+        [S_DARK,  -3.8,  -8.8, -3.4, 7.6, 2.2, 0.8],
+        [S_EYE,   -3.0,  -8.1, -3.6, 6.0, 0.9, 0.6],
+        [S_IRON,  -9.0,  -9.8, -2.6, 1.4, 21.0, 2.4],
+        [S_IRON,   7.6,  -9.8, -2.6, 1.4, 21.0, 2.4],
+        [S_IRON,  -7.0,  12.6, -3.0, 3.8, 2.2, 2.4],
+        [S_IRON,   3.2,  12.6, -3.0, 3.8, 2.2, 2.4],
     ]))
-    parts.append(joint("arm_r", "torso", [9.6, -10.6, 0], [-14, 0, 0], [
+    # Right arm: heavy hydraulic piledriver ram / siege puncher projecting forward
+    parts.append(joint("arm_r", "torso", [9.8, -10.6, 0], [-18, 0, -4], [
         [S_ARMOR, -2.8, -3.4, -4.2, 6.6, 6.8, 8.4],
         [S_RUST,  -2.4, -3.8, -3.6, 5.8, 1.2, 7.2],
-        [S_FRAME, -2.2,  2.8, -2.2, 4.4, 7.2, 4.4],
-        [S_ARMOR, -2.8,  8.6, -4.4, 5.6, 5.4, 7.4],
-        [S_IRON,  -2.0, 10.0, -8.2, 4.0, 3.2, 4.4],
-        [S_ORNG,  -2.4,  9.2, -5.0, 4.8, 1.2, 5.6],
+        [S_FRAME, -2.2,  2.8, -2.2, 4.4, 7.0, 4.4],
+        [S_ARMOR, -2.8,  8.4, -5.6, 5.8, 5.4, 8.8],
+        [S_ORNG,  -3.0,  8.0, -5.2, 6.2, 1.4, 7.6],
     ]))
-    parts.append(joint("pistons", "torso", [0, -6.5, 7.6], [0, 0, 0], [
-        [S_IRON, -4.6, -3.2, -0.6, 1.2, 6.4, 1.2],
-        [S_IRON,  3.4, -3.2, -0.6, 1.2, 6.4, 1.2],
+    parts.append(joint("hammer", "arm_r", [0.1, 11.0, -5.8], [0, 0, 0], [
+        [S_IRON,  -2.2, -2.2, -7.8, 4.4, 4.4, 8.2],
+        [S_FRAME, -3.0, -3.0, -9.2, 6.0, 6.0, 2.6],
+        [S_IRON,  -2.6, -2.6, -10.2, 5.2, 5.2, 1.4],
+        [S_CORE,  -1.4, -1.4, -6.2, 2.8, 2.8, 4.0],
     ]))
-    for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"leg_{tag}", "body", [side * 4.4, 0.5, 0], [0, 0, 0], [
-            [S_FRAME, -2.4,  0.0, -2.4, 4.8, 5.8, 4.8],
-            [S_ARMOR, -3.2,  0.4, -3.2, 6.4, 5.0, 6.4],
-            [S_ARMOR, -3.4,  5.2, -3.6, 6.8, 6.2, 7.2],
-            [S_RUST,  -2.8,  5.8, -4.2, 5.6, 4.2, 1.4],
-            [S_IRON,  -1.8,  4.4,  2.4, 3.6, 5.4, 2.0],
-            [S_FRAME, -3.8, 10.2, -5.4, 7.6, 2.8, 9.6],
-        ]))
+    # Independent alternating left/right rear hydraulic pistons
+    parts.append(joint("piston_l", "torso", [-4.0, -6.5, 7.6], [0, 0, 0], [
+        [S_IRON, -0.7, -3.4, -0.7, 1.4, 6.8, 1.4],
+    ]))
+    parts.append(joint("piston_r", "torso", [4.0, -6.5, 7.6], [0, 0, 0], [
+        [S_IRON, -0.7, -3.4, -0.7, 1.4, 6.8, 1.4],
+    ]))
+    add_biped_legs(parts, hip_x=4.4, hip_y=0.6, thigh_h=5.6, shin_h=6.2, foot_h=2.4, w=5.8, reverse=False)
     return parts
 
 
 def rig_borer() -> list[dict]:
-    """凿岩 best_borer: 1.85 x 2.65 (scale 1.18)."""
+    """凿岩 best_borer: hunched bull-like breach-driller with reverse-joint legs & helical dual drills."""
     parts = []
-    parts.append(joint("body", "root", [0, 10.5, 1.0], [0, 0, 0], [
+    parts.append(joint("body", "root", [0, 10.10, 1.0], [0, 0, 0], [
         [S_FRAME, -6.4, -2.0, -4.4, 12.8, 4.2, 8.8],
         [S_ARMOR, -7.0, -1.6, -5.0, 14.0, 3.0, 9.6],
     ]))
-    parts.append(joint("torso", "body", [0, -2.0, 0], [14, 0, 0], [
+    parts.append(joint("torso", "body", [0, -2.0, 0], [16, 0, 0], [
         [S_FRAME, -7.2, -12.6, -5.0, 14.4, 12.6, 10.4],
         [S_ARMOR, -8.4, -13.2, -6.4, 16.8, 10.0, 12.0],
-        [S_ORNG,  -7.6, -13.8, -6.8, 15.2, 3.4, 10.4],
-        [S_RUST,  -6.4, -9.8,  -7.2, 12.8, 6.2, 2.0],
-        [S_IRON,  -4.6, -5.2,  -7.6, 9.2, 2.8, 1.6],
-        [S_CORE,  -2.2, -4.6,  -7.8, 4.4, 1.4, 0.6],
-        [S_ARMOR, -7.6, -12.2,  4.8, 5.6, 8.6, 5.4],
-        [S_ARMOR,  2.0, -12.2,  4.8, 5.6, 8.6, 5.4],
-        [S_IRON,  -6.8, -10.8,  9.6, 4.0, 4.4, 2.2],
-        [S_IRON,   2.8, -10.8,  9.6, 4.0, 4.4, 2.2],
-        [S_CORE,  -6.2, -10.2, 11.4, 2.8, 3.2, 0.9],
-        [S_CORE,   3.4, -10.2, 11.4, 2.8, 3.2, 0.9],
+        [S_ORNG,  -7.8, -14.0, -7.0, 15.6, 3.4, 10.6],
+        [S_RUST,  -6.4, -9.8,  -7.4, 12.8, 6.2, 2.2],
+        [S_IRON,  -4.6, -5.2,  -7.8, 9.2, 2.8, 1.6],
+        [S_CORE,  -2.4, -4.6,  -8.0, 4.8, 1.5, 0.6],
+        # Twin angled rear turbo-thruster pods
+        [S_ARMOR, -7.8, -12.6,  4.8, 5.8, 9.0, 5.8],
+        [S_ARMOR,  2.0, -12.6,  4.8, 5.8, 9.0, 5.8],
+        [S_IRON,  -7.0, -11.0,  10.0, 4.2, 4.6, 2.4],
+        [S_IRON,   2.8, -11.0,  10.0, 4.2, 4.6, 2.4],
+        [S_CORE,  -6.4, -10.4, 12.0, 3.0, 3.4, 1.0],
+        [S_CORE,   3.4, -10.4, 12.0, 3.0, 3.4, 1.0],
     ]))
-    parts.append(joint("head", "torso", [0, -11.4, -6.2], [-12, 0, 0], [
+    parts.append(joint("head", "torso", [0, -11.4, -6.4], [-14, 0, 0], [
         [S_ARMOR, -4.4, -4.4, -3.4, 8.8, 5.2, 5.6],
         [S_DARK,  -3.6, -3.2, -3.8, 7.2, 2.2, 0.9],
         [S_EYE,   -3.0, -2.6, -4.1, 6.0, 1.0, 0.6],
         [S_RUST,  -4.8, -5.2, -3.8, 9.6, 1.6, 6.0],
     ]))
     for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"arm_{tag}", "torso", [side * 9.8, -9.4, -1.0], [-22, 0, side * 4], [
+        parts.append(joint(f"arm_{tag}", "torso", [side * 9.8, -9.4, -1.0], [-24, 0, side * 5], [
             [S_RUST,  -3.6, -3.6, -4.4, 7.2, 7.0, 8.8],
             [S_ORNG,  -3.2, -4.0, -3.8, 6.4, 1.0, 7.6],
             [S_FRAME, -2.4,  2.6, -2.4, 4.8, 6.0, 4.8],
-            [S_ARMOR, -3.4,  6.4, -7.8, 6.8, 6.4, 10.6],
-            [S_ORNG,  -3.8,  5.8, -8.2, 7.6, 2.2, 8.8],
-            [S_IRON,  -3.6,  8.8, -6.0, 7.2, 1.4, 6.4],
+            [S_ARMOR, -3.4,  6.4, -8.0, 6.8, 6.4, 10.8],
+            [S_ORNG,  -3.8,  5.8, -8.4, 7.6, 2.2, 9.0],
+            [S_IRON,  -3.6,  8.8, -6.2, 7.2, 1.4, 6.4],
         ]))
-        parts.append(joint(f"drill_{tag}", f"arm_{tag}", [0, 9.6, -8.2], [0, 0, 0], [
-            [S_IRON,  -3.0, -3.0, -3.2, 6.0, 6.0, 3.6],
-            [S_RUST,  -3.3, -1.0, -2.8, 6.6, 2.0, 2.2],
-            [S_IRON,  -2.3, -2.3, -6.4, 4.6, 4.6, 3.6],
-            [S_ORNG,  -1.0, -2.6, -5.8, 2.0, 5.2, 2.2],
-            [S_IRON,  -1.6, -1.6, -9.4, 3.2, 3.2, 3.4],
-            [S_IRON,  -0.9, -0.9, -12.0, 1.8, 1.8, 2.8],
-            [S_CORE,  -0.5, -0.5, -12.8, 1.0, 1.0, 1.0],
+        # Multi-stage helical fluted siege drill with glowing molten tip
+        parts.append(joint(f"drill_{tag}", f"arm_{tag}", [0, 9.6, -8.4], [0, 0, 0], [
+            [S_IRON,  -3.2, -3.2, -3.4, 6.4, 6.4, 3.8],
+            [S_RUST,  -3.6, -1.0, -3.0, 7.2, 2.0, 2.4],
+            [S_IRON,  -2.4, -2.4, -6.8, 4.8, 4.8, 3.8],
+            [S_ORNG,  -1.0, -2.8, -6.2, 2.0, 5.6, 2.4],
+            [S_IRON,  -1.7, -1.7, -10.2, 3.4, 3.4, 3.8],
+            [S_RUST,  -2.0, -0.7, -9.4, 4.0, 1.4, 2.2],
+            [S_IRON,  -1.0, -1.0, -13.0, 2.0, 2.0, 3.2],
+            [S_CORE,  -0.6, -0.6, -14.2, 1.2, 1.2, 1.4],
         ]))
-    for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"leg_{tag}", "body", [side * 4.6, 0.5, 0], [0, 0, 0], [
-            [S_FRAME, -2.4,  0.0, -2.4, 4.8, 5.8, 4.8],
-            [S_ARMOR, -3.2,  0.4, -3.0, 6.4, 4.8, 6.0],
-            [S_ARMOR, -3.4,  5.0, -3.2, 6.8, 6.4, 7.0],
-            [S_RUST,  -2.8,  5.6, -3.8, 5.6, 4.0, 1.4],
-            [S_FRAME, -3.8, 10.2, -5.6, 7.6, 2.8, 10.2],
-            [S_IRON,  -3.2, 11.2, -6.6, 2.2, 1.6, 1.6],
-            [S_IRON,   1.0, 11.2, -6.6, 2.2, 1.6, 1.6],
-        ]))
+    add_biped_legs(parts, hip_x=4.6, hip_y=0.6, thigh_h=5.8, shin_h=6.4, foot_h=2.4, w=5.8, reverse=True, claw_toes=True)
     return parts
 
 
 def rig_siege_carrier() -> list[dict]:
-    """山轰 best_siege_carrier: 2.10 x 1.85 (scale 1.15)."""
+    """山轰 best_siege_carrier: heavy armored tracked self-propelled howitzer with recoiling cannon & spades."""
     parts = []
     parts.append(joint("body", "root", [0, 17.5, 0], [0, 0, 0], [
-        [S_FRAME, -8.8, -3.4, -12.4, 17.6, 6.2, 24.8],
-        [S_ARMOR, -9.4, -4.4, -13.2, 18.8, 3.8, 25.6],
-        [S_RUST,  -8.2, -4.0, -15.0, 16.4, 3.4, 3.2],
-        [S_ORNG,  -7.4, -4.4, -15.4, 14.8, 1.0, 1.2],
-        [S_DARK,  -3.2, -3.4, -15.6, 6.4, 1.6, 0.8],
-        [S_EYE,   -2.4, -3.0, -15.9, 4.8, 0.8, 0.5],
-        [S_IRON,  -7.2, -5.2, -7.2, 14.4, 1.2, 14.4],
-        [S_FRAME,  9.2, -4.0, -5.0, 3.0, 4.0, 10.4],
-        [S_ORNG,   9.8, -3.4, -4.0, 1.8, 1.6, 2.4],
-        [S_ORNG,   9.8, -3.4, -0.8, 1.8, 1.6, 2.4],
-        [S_ORNG,   9.8, -3.4,  2.4, 1.8, 1.6, 2.4],
-        [S_CORE,  -5.6, -2.6, 12.2, 11.2, 2.2, 0.8],
-        [S_IRON,  -6.2, -3.0, 12.8, 12.4, 0.7, 0.6],
-        [S_IRON,  -6.2, -1.4, 12.8, 12.4, 0.7, 0.6],
+        [S_FRAME, -9.0, -3.4, -13.6, 18.0, 6.2, 27.2],
+        [S_ARMOR, -9.6, -4.4, -14.4, 19.2, 3.8, 28.0],
+        [S_RUST,  -8.4, -4.0, -16.4, 16.8, 3.4, 3.4],
+        [S_ORNG,  -7.6, -4.4, -16.8, 15.2, 1.0, 1.4],
+        [S_DARK,  -3.4, -3.4, -17.0, 6.8, 1.6, 0.8],
+        [S_EYE,   -2.6, -3.0, -17.3, 5.2, 0.8, 0.5],
+        [S_IRON,  -7.4, -5.2, -7.4, 14.8, 1.2, 14.8],
+        [S_FRAME,  9.4, -4.0, -5.2, 3.0, 4.0, 11.2],
+        [S_ORNG,  10.0, -3.4, -4.2, 1.8, 1.6, 2.4],
+        [S_ORNG,  10.0, -3.4, -0.8, 1.8, 1.6, 2.4],
+        [S_ORNG,  10.0, -3.4,  2.6, 1.8, 1.6, 2.4],
+        [S_CORE,  -5.8, -2.6, 13.4, 11.6, 2.2, 0.8],
+        [S_IRON,  -6.4, -3.0, 14.0, 12.8, 0.7, 0.6],
+        [S_IRON,  -6.4, -1.4, 14.0, 12.8, 0.7, 0.6],
     ]))
     for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"track_{tag}", "body", [side * 11.2, 1.5, 0], [0, 0, 0], [
-            [S_DARK,  -2.8, -2.4, -14.0, 5.6, 7.4, 28.0],
-            [S_ARMOR, -3.2, -3.2, -13.6, 6.4, 3.2, 27.2],
-            [S_RUST,  -3.4, -2.4, -10.8, 6.8, 1.8, 21.6],
-            [S_IRON,  -3.0,  1.2, -11.4, 6.0, 3.2, 3.2],
-            [S_IRON,  -3.0,  1.2,  -4.2, 6.0, 3.2, 3.2],
-            [S_IRON,  -3.0,  1.2,   3.0, 6.0, 3.2, 3.2],
-            [S_IRON,  -3.0,  1.2,  10.2, 6.0, 3.2, 3.2],
+        parts.append(joint(f"track_{tag}", "body", [side * 11.4, 1.5, 0], [0, 0, 0], [
+            [S_DARK,  -2.8, -2.4, -15.4, 5.6, 7.4, 30.8],
+            [S_ARMOR, -3.2, -3.2, -15.0, 6.4, 3.2, 30.0],
+            [S_RUST,  -3.5, -2.4, -12.0, 7.0, 1.8, 24.0],
+            # 5 distinct road wheels
+            [S_IRON,  -3.0,  1.2, -13.2, 6.0, 3.2, 3.2],
+            [S_IRON,  -3.0,  1.2,  -7.4, 6.0, 3.2, 3.2],
+            [S_IRON,  -3.0,  1.2,  -1.6, 6.0, 3.2, 3.2],
+            [S_IRON,  -3.0,  1.2,   4.2, 6.0, 3.2, 3.2],
+            [S_IRON,  -3.0,  1.2,  10.0, 6.0, 3.2, 3.2],
         ]))
     for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"spade_{tag}", "body", [side * 6.4, 0.6, 12.4], [28, 0, 0], [
-            [S_IRON, -1.2, -1.2, 0.0, 2.4, 2.4, 6.6],
-            [S_RUST, -2.8, -0.4, 5.4, 5.6, 5.6, 1.8],
-            [S_ORNG, -2.4,  3.8, 5.2, 4.8, 1.2, 2.2],
+        parts.append(joint(f"spade_{tag}", "body", [side * 6.6, 0.6, 13.6], [28, 0, 0], [
+            [S_IRON, -1.2, -1.2, 0.0, 2.4, 2.4, 7.0],
+            [S_RUST, -3.0, -0.4, 5.8, 6.0, 5.8, 1.8],
+            [S_ORNG, -2.6,  4.0, 5.6, 5.2, 1.2, 2.2],
         ]))
     parts.append(joint("turret", "body", [0, -5.2, 0.4], [0, 0, 0], [
-        [S_FRAME, -6.8, -6.2, -6.4, 13.6, 6.2, 13.6],
-        [S_ARMOR, -7.8, -7.4, -7.2, 15.6, 6.8, 14.8],
-        [S_RUST,  -8.4, -8.2, -6.0, 2.0, 7.6, 12.8],
-        [S_RUST,   6.4, -8.2, -6.0, 2.0, 7.6, 12.8],
-        [S_ORNG,  -6.4, -7.8,  5.6, 12.8, 2.0, 3.6],
-        [S_EYE,    4.4, -9.2, -4.8, 2.4, 2.0, 2.8],
-        [S_IRON,  -5.6, -12.6, 4.8, 0.7, 5.6, 0.7],
+        [S_FRAME, -7.0, -6.4, -6.6, 14.0, 6.4, 14.2],
+        [S_ARMOR, -8.0, -7.6, -7.4, 16.0, 7.0, 15.6],
+        [S_RUST,  -8.6, -8.4, -6.2, 2.0, 7.8, 13.4],
+        [S_RUST,   6.6, -8.4, -6.2, 2.0, 7.8, 13.4],
+        [S_ORNG,  -6.6, -8.0,  6.0, 13.2, 2.0, 3.8],
+        [S_EYE,    4.6, -9.4, -5.0, 2.4, 2.0, 2.8],
+        [S_IRON,  -5.8, -13.4, 5.2, 0.7, 6.4, 0.7],
+        [S_EYE,   -6.0, -14.0, 5.0, 1.1, 0.9, 1.1],
     ]))
-    parts.append(joint("barrel", "turret", [0, -5.0, -3.6], [-32, 0, 0], [
-        [S_ARMOR, -3.6, -3.4, -6.8, 7.2, 6.6, 11.4],
-        [S_IRON,  -2.4, -2.4, -22.6, 4.8, 4.8, 16.8],
-        [S_RUST,  -3.0, -3.0, -13.4, 6.0, 6.0, 5.4],
-        [S_IRON,  -3.4,  1.6, -14.8, 1.8, 1.8, 9.8],
-        [S_IRON,   1.6,  1.6, -14.8, 1.8, 1.8, 9.8],
-        [S_FRAME, -3.2, -3.2, -25.2, 6.4, 6.4, 3.2],
-        [S_ORNG,  -3.4, -3.4, -23.8, 6.8, 1.4, 1.4],
-        [S_CORE,  -1.8, -1.8, -25.4, 3.6, 3.6, 0.6],
+    parts.append(joint("barrel", "turret", [0, -5.2, -3.6], [-32, 0, 0], [
+        [S_ARMOR, -3.8, -3.6, -7.2, 7.6, 6.8, 12.0],
+        [S_IRON,  -3.6,  1.6, -16.0, 1.8, 1.8, 11.0],
+        [S_IRON,   1.8,  1.6, -16.0, 1.8, 1.8, 11.0],
+    ]))
+    # Sliding recoil tube for authentic artillery recoil kick
+    parts.append(joint("recoil_tube", "barrel", [0, 0.0, -6.8], [0, 0, 0], [
+        [S_IRON,  -2.5, -2.5, -18.8, 5.0, 5.0, 19.4],
+        [S_RUST,  -3.2, -3.2, -8.6,  6.4, 6.4, 6.2],
+        [S_FRAME, -3.4, -3.4, -21.6, 6.8, 6.8, 3.4],
+        [S_ORNG,  -3.6, -3.6, -20.0, 7.2, 1.4, 1.6],
+        [S_CORE,  -2.0, -2.0, -21.8, 4.0, 4.0, 0.6],
     ]))
     return parts
 
 
 def rig_deluge() -> list[dict]:
-    """决堤 best_deluge: 3.40 x 5.80 (scale 1.75)."""
+    """决堤 best_deluge: towering 6-block war-mech commander with broad fortress shoulders, 6-barrel minigun,
+    twin-rail railgun, rotating command radar, and articulated reverse-jointed titan legs (scale 1.75)."""
     parts = []
-    parts.append(joint("body", "root", [0, -1.31, 0], [0, 0, 0], [
-        [S_FRAME, -6.8, -3.0, -4.4, 13.6, 5.6, 8.8],
-        [S_ARMOR, -7.6, -2.4, -5.2, 15.2, 3.8, 10.4],
-        [S_RUST,  -3.2,  0.4, -5.8, 6.4, 4.2, 3.0],
-        [S_ORNG,  -2.4,  1.4, -6.1, 4.8, 1.0, 0.8],
-        [S_IRON,  -7.8, -0.6, -1.6, 15.6, 2.4, 3.2],
+    parts.append(joint("body", "root", [0, -1.33, 0], [0, 0, 0], [
+        [S_FRAME, -7.2, -3.2, -4.6, 14.4, 5.8, 9.2],
+        [S_ARMOR, -8.2, -2.4, -5.4, 16.4, 3.8, 10.8],
+        [S_RUST,  -3.6,  0.4, -6.0, 7.2, 4.4, 3.2],
+        [S_ORNG,  -2.6,  1.4, -6.3, 5.2, 1.1, 0.8],
+        [S_IRON,  -8.4, -0.6, -1.8, 16.8, 2.6, 3.6],
     ]))
-    parts.append(joint("hull", "body", [0, -3.0, 0], [0, 0, 0], [
-        [S_FRAME, -8.2, -13.6, -5.2, 16.4, 13.6, 10.6],
-        [S_ARMOR, -9.2, -13.8, -5.8, 18.4, 9.6, 11.4],
-        [S_ARMOR, -6.4, -4.8,  -4.6, 12.8, 4.8, 9.2],
-        [S_IRON,  -7.2, -5.6,  -5.0, 2.0, 4.8, 2.0],
-        [S_IRON,   5.2, -5.6,  -5.0, 2.0, 4.8, 2.0],
-        [S_ORNG,  -8.4, -14.4, -5.4, 16.8, 1.4, 9.8],
-        [S_FRAME, -7.2, -12.8,  5.2, 14.4, 11.8, 3.8],
-        [S_RUST,  -6.6, -12.0,  8.4, 5.2, 8.4, 1.6],
-        [S_RUST,   1.4, -12.0,  8.4, 5.2, 8.4, 1.6],
-        [S_CORE,  -5.6, -10.8,  9.6, 3.2, 6.0, 0.7],
-        [S_CORE,   2.4, -10.8,  9.6, 3.2, 6.0, 0.7],
+    parts.append(joint("hull", "body", [0, -3.2, 0], [0, 0, 0], [
+        [S_FRAME, -9.2, -14.4, -5.6, 18.4, 14.4, 11.4],
+        [S_ARMOR, -10.4, -14.6, -6.2, 20.8, 10.2, 12.2],
+        [S_ARMOR, -6.8, -5.0,  -4.8, 13.6, 5.0, 9.6],
+        [S_IRON,  -7.8, -5.8,  -5.2, 2.2, 5.0, 2.2],
+        [S_IRON,   5.6, -5.8,  -5.2, 2.2, 5.0, 2.2],
+        [S_ORNG,  -9.6, -15.2, -5.8, 19.2, 1.6, 10.6],
+        # Heavy rear twin-reactor thruster housing
+        [S_FRAME, -8.0, -13.4,  5.6, 16.0, 12.4, 4.4],
+        [S_RUST,  -7.2, -12.6,  9.2, 5.8, 9.0, 1.8],
+        [S_RUST,   1.4, -12.6,  9.2, 5.8, 9.0, 1.8],
+        [S_CORE,  -6.2, -11.4, 10.6, 3.8, 6.6, 0.8],
+        [S_CORE,   2.4, -11.4, 10.6, 3.8, 6.6, 0.8],
     ]))
-    parts.append(joint("core", "hull", [0, -8.8, -6.0], [0, 0, 45], [
-        [S_FRAME, -3.2, -3.2, -0.8, 6.4, 6.4, 1.6],
-        [S_IRON,  -2.6, -2.6, -1.2, 5.2, 5.2, 1.0],
-        [S_CORE,  -2.0, -2.0, -1.6, 4.0, 4.0, 1.0],
-        [S_EYE,   -1.0, -1.0, -1.9, 2.0, 2.0, 0.6],
+    parts.append(joint("core", "hull", [0, -9.2, -6.4], [0, 0, 45], [
+        [S_FRAME, -3.5, -3.5, -0.9, 7.0, 7.0, 1.8],
+        [S_IRON,  -2.9, -2.9, -1.3, 5.8, 5.8, 1.1],
+        [S_CORE,  -2.2, -2.2, -1.7, 4.4, 4.4, 1.1],
+        [S_EYE,   -1.1, -1.1, -2.0, 2.2, 2.2, 0.7],
     ]))
     for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"armor_chest_{tag}", "hull", [side * 5.8, -9.0, -6.2], [8, side * -12, 0], [
-            [S_RUST, -3.2, -4.0, -1.2, 6.4, 8.0, 2.2],
-            [S_ORNG, -2.6, -3.2, -1.6, 5.2, 1.6, 0.8],
-            [S_IRON, -2.8,  2.2, -1.5, 5.6, 1.2, 0.8],
+        parts.append(joint(f"armor_chest_{tag}", "hull", [side * 6.4, -9.4, -6.6], [8, side * -14, 0], [
+            [S_RUST, -3.6, -4.4, -1.3, 7.2, 8.8, 2.4],
+            [S_ORNG, -3.0, -3.4, -1.7, 6.0, 1.8, 0.9],
+            [S_IRON, -3.2,  2.4, -1.6, 6.4, 1.3, 0.9],
         ]))
-    parts.append(joint("head", "hull", [0, -14.2, -1.4], [0, 0, 0], [
-        [S_ARMOR, -4.6, -4.8, -4.4, 9.2, 4.8, 8.6],
-        [S_RUST,  -5.2, -5.6, -5.0, 10.4, 1.8, 9.6],
-        [S_DARK,  -4.0, -3.4, -4.8, 8.0, 2.0, 1.0],
-        [S_EYE,   -3.6, -2.8, -5.1, 7.2, 0.9, 0.6],
-        [S_IRON,  -5.4, -7.8,  0.4, 0.8, 4.4, 1.2],
-        [S_IRON,   4.6, -7.8,  0.4, 0.8, 4.4, 1.2],
-        [S_EYE,   -0.8, -6.2, -4.6, 1.6, 0.8, 0.8],
+    parts.append(joint("head", "hull", [0, -14.8, -1.6], [0, 0, 0], [
+        [S_ARMOR, -4.8, -5.0, -4.6, 9.6, 5.0, 9.0],
+        [S_RUST,  -5.4, -5.8, -5.2, 10.8, 1.8, 10.0],
+        [S_DARK,  -4.2, -3.6, -5.0, 8.4, 2.2, 1.0],
+        [S_EYE,   -3.8, -3.0, -5.3, 7.6, 1.0, 0.6],
+        [S_IRON,  -5.6, -8.4,  0.4, 0.9, 5.0, 1.3],
+        [S_IRON,   4.7, -8.4,  0.4, 0.9, 5.0, 1.3],
+        [S_EYE,   -0.9, -6.4, -4.8, 1.8, 0.9, 0.9],
     ]))
-    parts.append(joint("command_array", "hull", [0, -14.0, 6.4], [-10, 0, 0], [
-        [S_FRAME, -5.2, -4.4, -1.4, 10.4, 5.4, 3.2],
-        [S_ARMOR, -4.6, -5.0, -1.0, 9.2, 2.2, 2.6],
-        [S_IRON,  -5.8, -11.4, -0.6, 1.4, 10.0, 1.8],
-        [S_IRON,   4.4, -11.4, -0.6, 1.4, 10.0, 1.8],
-        [S_ORNG,  -6.2, -10.0, -1.0, 2.2, 2.2, 2.6],
-        [S_ORNG,   4.0, -10.0, -1.0, 2.2, 2.2, 2.6],
-        [S_ARMOR, -2.6, -9.2,  0.2, 5.2, 4.4, 1.2],
-        [S_EYE,   -1.4, -8.2, -0.4, 2.8, 2.4, 0.8],
-        [S_IRON,  -0.4, -14.2, 0.4, 0.8, 5.4, 0.8],
-        [S_EYE,   -0.7, -14.8, 0.1, 1.4, 1.0, 1.4],
+    parts.append(joint("command_array", "hull", [0, -14.6, 6.8], [-8, 0, 0], [
+        [S_FRAME, -5.6, -4.6, -1.6, 11.2, 5.8, 3.6],
+        [S_ARMOR, -5.0, -5.2, -1.2, 10.0, 2.4, 2.8],
+        [S_IRON,  -6.2, -11.8, -0.6, 1.5, 10.4, 2.0],
+        [S_IRON,   4.7, -11.8, -0.6, 1.5, 10.4, 2.0],
+        [S_ORNG,  -6.6, -10.4, -1.0, 2.4, 2.4, 2.8],
+        [S_ORNG,   4.2, -10.4, -1.0, 2.4, 2.4, 2.8],
+        [S_IRON,  -0.4, -14.8, 0.4, 0.8, 6.0, 0.8],
+        [S_EYE,   -0.8, -15.4, 0.0, 1.6, 1.1, 1.6],
+    ]))
+    # Rotating tactical command radar on top of back tower
+    parts.append(joint("cmd_radar", "command_array", [0, -9.2, 0.2], [0, 0, 0], [
+        [S_ARMOR, -3.4, -2.2, -0.6, 6.8, 4.4, 1.2],
+        [S_IRON,  -3.8, -1.8, -1.0, 7.6, 0.9, 0.8],
+        [S_EYE,   -1.4, -1.0, -1.0, 2.8, 2.0, 0.8],
     ]))
     for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"pod_{tag}", "hull", [side * 9.6, -14.6, 1.0], [-10, 0, side * 6], [
-            [S_ARMOR, -3.4, -4.4, -4.2, 6.8, 5.6, 8.6],
-            [S_RUST,  -3.6, -5.0, -3.6, 7.2, 1.2, 7.4],
-            [S_FRAME, -3.0, -3.8, -4.6, 6.0, 4.4, 0.8],
-            [S_EYE,   -2.4, -3.2, -5.0, 1.2, 1.2, 0.7],
-            [S_EYE,   -0.6, -3.2, -5.0, 1.2, 1.2, 0.7],
-            [S_EYE,    1.2, -3.2, -5.0, 1.2, 1.2, 0.7],
-            [S_ORNG,  -2.4, -1.2, -5.0, 1.2, 1.2, 0.7],
-            [S_ORNG,  -0.6, -1.2, -5.0, 1.2, 1.2, 0.7],
-            [S_ORNG,   1.2, -1.2, -5.0, 1.2, 1.2, 0.7],
+        parts.append(joint(f"pod_{tag}", "hull", [side * 10.4, -15.2, 1.0], [-12, 0, side * 8], [
+            [S_ARMOR, -3.8, -4.8, -4.6, 7.6, 6.2, 9.2],
+            [S_RUST,  -4.0, -5.4, -4.0, 8.0, 1.4, 8.0],
+            [S_FRAME, -3.4, -4.2, -5.0, 6.8, 4.8, 0.9],
+            [S_EYE,   -2.6, -3.4, -5.4, 1.3, 1.3, 0.8],
+            [S_EYE,   -0.6, -3.4, -5.4, 1.3, 1.3, 0.8],
+            [S_EYE,    1.4, -3.4, -5.4, 1.3, 1.3, 0.8],
+            [S_ORNG,  -2.6, -1.2, -5.4, 1.3, 1.3, 0.8],
+            [S_ORNG,  -0.6, -1.2, -5.4, 1.3, 1.3, 0.8],
+            [S_ORNG,   1.4, -1.2, -5.4, 1.3, 1.3, 0.8],
         ]))
-    parts.append(joint("arm_l", "hull", [-11.8, -10.8, 0], [-12, 0, 6], [
-        [S_FRAME, -3.0, -3.0, -3.2, 6.0, 9.6, 6.4],
-        [S_ARMOR, -3.8, -3.8, -4.2, 7.6, 6.8, 8.4],
-        [S_RUST,  -4.4, -4.4, -4.0, 8.2, 2.2, 8.0],
-        [S_ORNG,  -4.6, -1.8, -3.6, 1.2, 4.4, 7.2],
-        [S_ARMOR, -3.4,  6.2, -7.8, 6.8, 6.2, 11.4],
-        [S_RUST,  -4.6,  7.4, -3.8, 2.4, 5.2, 6.4],
-        [S_ORNG,  -3.6,  6.0, -7.2, 7.2, 1.2, 8.6],
+    # Massive left heavy gatling arm
+    parts.append(joint("arm_l", "hull", [-13.0, -11.2, 0], [-14, 0, 8], [
+        [S_FRAME, -3.2, -3.2, -3.4, 6.4, 10.0, 6.8],
+        [S_ARMOR, -4.4, -4.4, -4.6, 8.8, 7.4, 9.2],
+        [S_RUST,  -5.0, -5.0, -4.4, 9.4, 2.4, 8.8],
+        [S_ORNG,  -5.2, -2.0, -4.0, 1.4, 4.8, 7.8],
+        [S_ARMOR, -3.6,  6.4, -8.4, 7.2, 6.6, 12.2],
+        [S_RUST,  -5.0,  7.6, -4.0, 2.6, 5.6, 6.8],
+        [S_ORNG,  -3.8,  6.2, -7.8, 7.6, 1.3, 9.2],
     ]))
-    parts.append(joint("minigun", "arm_l", [0, 9.4, -8.2], [0, 0, 0], [
-        [S_IRON,  -2.0, -2.0, -12.4, 1.4, 1.4, 12.8],
-        [S_IRON,   0.6, -2.0, -12.4, 1.4, 1.4, 12.8],
-        [S_IRON,  -2.0,  0.6, -12.4, 1.4, 1.4, 12.8],
-        [S_IRON,   0.6,  0.6, -12.4, 1.4, 1.4, 12.8],
-        [S_FRAME, -2.5, -2.5,  -4.8, 5.0, 5.0, 1.8],
-        [S_FRAME, -2.5, -2.5, -10.4, 5.0, 5.0, 1.8],
-        [S_CORE,  -0.7, -0.7, -11.6, 1.4, 1.4, 8.0],
+    parts.append(joint("minigun", "arm_l", [0, 9.8, -8.8], [0, 0, 0], [
+        [S_IRON,  -2.2, -2.2, -14.2, 1.4, 1.4, 14.6],
+        [S_IRON,   0.8, -2.2, -14.2, 1.4, 1.4, 14.6],
+        [S_IRON,  -2.2,  0.8, -14.2, 1.4, 1.4, 14.6],
+        [S_IRON,   0.8,  0.8, -14.2, 1.4, 1.4, 14.6],
+        [S_IRON,  -0.7, -2.6, -14.2, 1.4, 1.4, 14.6],
+        [S_IRON,  -0.7,  1.2, -14.2, 1.4, 1.4, 14.6],
+        [S_FRAME, -2.8, -2.8,  -5.0, 5.6, 5.6, 2.0],
+        [S_FRAME, -2.8, -2.8, -11.6, 5.6, 5.6, 2.0],
+        [S_CORE,  -0.8, -0.8, -13.0, 1.6, 1.6, 9.4],
     ]))
-    parts.append(joint("arm_r", "hull", [11.8, -10.8, 0], [-14, 0, -6], [
-        [S_FRAME, -3.0, -3.0, -3.2, 6.0, 9.6, 6.4],
-        [S_ARMOR, -3.8, -3.8, -4.2, 7.6, 6.8, 8.4],
-        [S_RUST,  -3.8, -4.4, -4.0, 8.2, 2.2, 8.0],
-        [S_ORNG,   3.4, -1.8, -3.6, 1.2, 4.4, 7.2],
-        [S_ARMOR, -3.2,  5.8, -9.8, 6.4, 6.4, 13.8],
-        [S_IRON,  -3.0,  6.0, -24.4, 1.8, 5.4, 15.6],
-        [S_IRON,   1.2,  6.0, -24.4, 1.8, 5.4, 15.6],
-        [S_CORE,  -1.2,  7.4, -23.6, 2.4, 2.6, 14.4],
-        [S_RUST,  -3.6,  5.4, -14.8, 7.2, 1.6, 4.2],
-        [S_RUST,  -3.6,  5.4, -20.6, 7.2, 1.6, 3.6],
-        [S_ORNG,  -3.4, 11.2, -19.2, 6.8, 1.4, 9.2],
-        [S_EYE,   -1.0,  7.8, -24.8, 2.0, 1.8, 0.8],
+    # Massive right heavy twin-rail electromagnetic cannon arm
+    parts.append(joint("arm_r", "hull", [13.0, -11.2, 0], [-16, 0, -8], [
+        [S_FRAME, -3.2, -3.2, -3.4, 6.4, 10.0, 6.8],
+        [S_ARMOR, -4.4, -4.4, -4.6, 8.8, 7.4, 9.2],
+        [S_RUST,  -4.4, -5.0, -4.4, 9.4, 2.4, 8.8],
+        [S_ORNG,   3.8, -2.0, -4.0, 1.4, 4.8, 7.8],
+        [S_ARMOR, -3.4,  6.0, -10.4, 6.8, 6.8, 14.6],
+    ]))
+    parts.append(joint("railgun", "arm_r", [0, 9.0, -10.4], [0, 0, 0], [
+        [S_IRON,  -3.2, -3.0, -16.8, 2.0, 5.8, 17.6],
+        [S_IRON,   1.2, -3.0, -16.8, 2.0, 5.8, 17.6],
+        [S_CORE,  -1.2, -1.4, -16.0, 2.4, 2.8, 16.4],
+        [S_RUST,  -3.8, -3.6,  -5.6, 7.6, 1.8, 4.4],
+        [S_RUST,  -3.8, -3.6, -12.4, 7.6, 1.8, 3.8],
+        [S_ORNG,  -3.6,  2.4, -10.8, 7.2, 1.6, 10.2],
+        [S_EYE,   -1.0, -1.0, -17.2, 2.0, 2.0, 0.9],
     ]))
     for side, tag in ((-1, "l"), (1, "r")):
-        parts.append(joint(f"thigh_{tag}", "body", [side * 5.6, 1.5, 0], [-14, 0, side * 4], [
-            [S_FRAME, -2.8, -1.5, -2.8, 5.6, 11.5, 5.6],
-            [S_ARMOR, -3.6,  0.5, -3.8, 7.2, 7.6, 6.6],
-            [S_RUST,  -3.0,  1.2, -4.4, 6.0, 5.4, 1.4],
-            [S_IRON,  side * 2.4 - 0.8, 2.0, -1.6, 1.6, 7.0, 3.2],
+        parts.append(joint(f"thigh_{tag}", "body", [side * 6.0, 1.5, 0], [-14, 0, side * 4], [
+            [S_FRAME, -3.0, -1.5, -3.0, 6.0, 11.5, 6.0],
+            [S_ARMOR, -3.8,  0.5, -4.0, 7.6, 7.8, 7.0],
+            [S_RUST,  -3.2,  1.2, -4.6, 6.4, 5.6, 1.5],
+            [S_IRON,  side * 2.6 - 0.8, 2.0, -1.8, 1.6, 7.2, 3.4],
         ]))
         parts.append(joint(f"shin_{tag}", f"thigh_{tag}", [0, 10.0, -1.0], [28, 0, 0], [
-            [S_FRAME, -2.6, -1.5, -2.4, 5.2, 12.5, 5.2],
-            [S_ARMOR, -3.4,  2.2, -3.8, 6.8, 8.6, 5.8],
-            [S_ORNG,  -3.0, -1.2, -3.8, 6.0, 3.0, 2.2],
-            [S_RUST,  -2.6,  3.8, -4.4, 5.2, 5.2, 1.4],
-            [S_IRON,  -1.8,  2.0,  2.2, 3.6, 8.6, 2.0],
+            [S_FRAME, -2.8, -1.5, -2.6, 5.6, 12.5, 5.6],
+            [S_ARMOR, -3.6,  2.2, -4.0, 7.2, 8.8, 6.2],
+            [S_ORNG,  -3.2, -1.2, -4.0, 6.4, 3.2, 2.4],
+            [S_RUST,  -2.8,  3.8, -4.6, 5.6, 5.4, 1.5],
+            [S_IRON,  -2.0,  2.0,  2.4, 4.0, 8.8, 2.2],
         ]))
         parts.append(joint(f"foot_{tag}", f"shin_{tag}", [0, 11.5, 1.0], [-14, 0, 0], [
-            [S_FRAME, -3.4, -1.0, -3.4, 6.8, 4.0, 7.2],
-            [S_ARMOR, -4.2,  0.6, -5.6, 8.4, 2.6, 10.8],
-            [S_IRON,  -4.0,  1.2, -8.0, 3.2, 2.0, 3.8],
-            [S_IRON,   0.8,  1.2, -8.0, 3.2, 2.0, 3.8],
-            [S_RUST,  -2.8,  1.0,  4.0, 5.6, 2.0, 3.6],
+            [S_FRAME, -3.6, -1.0, -3.6, 7.2, 4.0, 7.6],
+            [S_ARMOR, -4.4,  0.6, -5.8, 8.8, 2.6, 11.2],
+            [S_IRON,  -4.2,  1.2, -8.4, 3.4, 2.0, 4.0],
+            [S_IRON,   0.8,  1.2, -8.4, 3.4, 2.0, 4.0],
+            [S_RUST,  -3.0,  1.0,  4.2, 6.0, 2.0, 3.8],
         ]))
     return parts
 
 
 UNITS: list[dict] = [
-    {"id": "best_saw_spider",    "zh": "锯蛛", "en": "Saw Spider",    "scale": 1.00, "w": 0.90, "h": 0.65, "rig": rig_saw_spider,    "cam": (-36, 24), "tier": 1},
-    {"id": "best_thunder_mine",  "zh": "鸣雷", "en": "Thunder Mine",  "scale": 1.00, "w": 0.80, "h": 0.80, "rig": rig_thunder_mine,  "cam": (-34, 22), "tier": 1},
-    {"id": "best_recon_wing",    "zh": "巡翼", "en": "Recon Wing",    "scale": 1.00, "w": 0.95, "h": 0.65, "rig": rig_recon_wing,    "cam": (-34, 24), "tier": 1},
-    {"id": "best_rivet_guard",   "zh": "铆骑", "en": "Rivet Guard",   "scale": 1.00, "w": 0.95, "h": 1.95, "rig": rig_rivet_guard,   "cam": (42,  14), "tier": 2},
-    {"id": "best_slag_thrower",  "zh": "熔渣", "en": "Slag Thrower",  "scale": 1.00, "w": 1.15, "h": 2.05, "rig": rig_slag_thrower,  "cam": (44,  15), "tier": 2},
-    {"id": "best_skylancer",     "zh": "猎空", "en": "Skylancer",     "scale": 1.00, "w": 1.20, "h": 2.15, "rig": rig_skylancer,     "cam": (48,  16), "tier": 2},
-    {"id": "best_bastion",       "zh": "铁壁", "en": "Bastion",       "scale": 1.15, "w": 1.75, "h": 2.55, "rig": rig_bastion,       "cam": (-34, 15), "tier": 3},
-    {"id": "best_borer",         "zh": "凿岩", "en": "Borer",         "scale": 1.18, "w": 1.85, "h": 2.65, "rig": rig_borer,         "cam": (-34, 18), "tier": 3},
-    {"id": "best_siege_carrier", "zh": "山轰", "en": "Siege Carrier", "scale": 1.15, "w": 2.10, "h": 1.85, "rig": rig_siege_carrier, "cam": (48,  20), "tier": 3},
-    {"id": "best_deluge",        "zh": "决堤", "en": "Deluge",        "scale": 1.75, "w": 3.40, "h": 5.80, "rig": rig_deluge,        "cam": (32,  14), "tier": 4},
+    {"id": "best_saw_spider",    "zh": "锯蛛", "en": "Saw Spider",    "scale": 1.00, "w": 0.90, "h": 0.65, "rig": rig_saw_spider,    "cam": (-34, 18), "tier": 1},
+    {"id": "best_thunder_mine",  "zh": "鸣雷", "en": "Thunder Mine",  "scale": 1.00, "w": 0.80, "h": 0.80, "rig": rig_thunder_mine,  "cam": (-30, 18), "tier": 1},
+    {"id": "best_recon_wing",    "zh": "巡翼", "en": "Recon Wing",    "scale": 1.00, "w": 0.95, "h": 0.65, "rig": rig_recon_wing,    "cam": (-32, 22), "tier": 1},
+    {"id": "best_rivet_guard",   "zh": "铆骑", "en": "Rivet Guard",   "scale": 1.00, "w": 0.95, "h": 1.95, "rig": rig_rivet_guard,   "cam": (40,  12), "tier": 2},
+    {"id": "best_slag_thrower",  "zh": "熔渣", "en": "Slag Thrower",  "scale": 1.00, "w": 1.15, "h": 2.05, "rig": rig_slag_thrower,  "cam": (44,  14), "tier": 2},
+    {"id": "best_skylancer",     "zh": "猎空", "en": "Skylancer",     "scale": 1.00, "w": 1.20, "h": 2.15, "rig": rig_skylancer,     "cam": (46,  14), "tier": 2},
+    {"id": "best_bastion",       "zh": "铁壁", "en": "Bastion",       "scale": 1.15, "w": 1.75, "h": 2.55, "rig": rig_bastion,       "cam": (36,  14), "tier": 3},
+    {"id": "best_borer",         "zh": "凿岩", "en": "Borer",         "scale": 1.18, "w": 1.85, "h": 2.65, "rig": rig_borer,         "cam": (-34, 16), "tier": 3},
+    {"id": "best_siege_carrier", "zh": "山轰", "en": "Siege Carrier", "scale": 1.15, "w": 2.10, "h": 1.85, "rig": rig_siege_carrier, "cam": (44,  18), "tier": 3},
+    {"id": "best_deluge",        "zh": "决堤", "en": "Deluge",        "scale": 1.75, "w": 3.40, "h": 5.80, "rig": rig_deluge,        "cam": (36,  12), "tier": 4},
 ]
 
 
 # ---------------------------------------------------------------------------
-# 3. True Per-Pixel Z-Buffered 3D Orthographic Rasterizer
+# 3. Per-Pixel Z-Buffered 3D Orthographic Rasterizer + Crisp Pixel-Art Icon Renderer
 # ---------------------------------------------------------------------------
 
 def mat_mul(a, b):
@@ -1002,14 +1059,14 @@ def mat_rz(deg):
     return [[c,-s,0,0],[s,c,0,0],[0,0,1,0],[0,0,0,1]]
 
 STRIPE_RGB = [
-    (78, 86, 94),     # 0 dark slate grey armor
-    (176, 184, 190),  # 1 worn old iron / bare steel
-    (44, 48, 56),     # 2 charcoal frame
-    (166, 62, 50),    # 3 rust-red armor
-    (226, 126, 42),   # 4 dark-orange warning accent
-    (255, 136, 36),   # 5 glowing molten orange core (emissive)
-    (34, 38, 46),     # 6 dark visor / treads
-    (255, 48, 44),    # 7 glowing crimson scanner eye (emissive)
+    (76, 86, 96),     # 0 slate gunmetal armor
+    (194, 204, 212),  # 1 bright machined steel / blades / hydraulics
+    (40, 46, 54),     # 2 charcoal frame
+    (176, 60, 48),    # 3 weathered rust-crimson armor
+    (238, 132, 38),   # 4 industrial amber-orange hazard accent
+    (255, 148, 34),   # 5 glowing molten core [EMISSIVE]
+    (30, 35, 44),     # 6 dark visor / rubber treads
+    (255, 46, 42),    # 7 glowing crimson scanner eye [EMISSIVE]
 ]
 EMISSIVE = {5, 7}
 
@@ -1073,9 +1130,9 @@ def collect_world_faces(rig: list[dict]) -> tuple[list[tuple], tuple[float, floa
     return faces, (min(xs), max(xs), min(ys), max(ys), min(zs), max(zs))
 
 
-def raster_tri(buf: bytearray, zbuf: list[float], size: int,
+def raster_tri(buf: bytearray, zbuf: list[float], ebuf: bytearray | None, size: int,
                p0: tuple[float, float, float], p1: tuple[float, float, float], p2: tuple[float, float, float],
-               col: tuple[int, int, int, int]) -> None:
+               col: tuple[int, int, int, int], emissive_flag: int) -> None:
     x0, y0, z0 = p0; x1, y1, z1 = p1; x2, y2, z2 = p2
     area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
     if abs(area) < 1e-4:
@@ -1106,10 +1163,14 @@ def raster_tri(buf: bytearray, zbuf: list[float], size: int,
                 zbuf[idx] = z
                 o = idx * 4
                 buf[o] = r; buf[o + 1] = g; buf[o + 2] = b; buf[o + 3] = a
+                if ebuf is not None:
+                    ebuf[idx] = emissive_flag
 
 
 def render_rig(rig: list[dict], size: int, yaw_deg: float, pitch_deg: float,
-               bg=(26, 30, 36, 255), margin: float = 0.84) -> Canvas:
+               bg=(26, 30, 36, 255), margin: float = 0.86,
+               track_emissive: bool = False, palette: dict[int, tuple[int, int, int]] | None = None):
+    pal = STRIPE_RGB if palette is None else palette
     faces, (minx, maxx, miny, maxy, minz, maxz) = collect_world_faces(rig)
     cx = (minx + maxx) * 0.5
     cy = (miny + maxy) * 0.5
@@ -1134,7 +1195,7 @@ def render_rig(rig: list[dict], size: int, yaw_deg: float, pitch_deg: float,
         z2 = y * spit + z1 * cpit
         return (x1, y2, z2)
 
-    light = (0.36, 0.72, 0.60)
+    light = (0.40, 0.74, 0.58)
     ll = math.sqrt(sum(c*c for c in light))
     light = tuple(c / ll for c in light)
 
@@ -1147,12 +1208,12 @@ def render_rig(rig: list[dict], size: int, yaw_deg: float, pitch_deg: float,
         cp = [cam_xform(v) for v in poly]
         for v in cp:
             px_all.append(v[0]); py_all.append(v[1])
-        r, g, b = STRIPE_RGB[st]
+        r, g, b = pal[st]
         ndotl = max(0.0, cn[0]*light[0] + cn[1]*light[1] + cn[2]*light[2])
         if st in EMISSIVE:
-            shade = 0.92 + 0.14 * ndotl
+            shade = 0.98 + 0.08 * ndotl
         else:
-            shade = 0.42 + 0.68 * ndotl + (0.08 if cn[1] > 0.5 else 0.0)
+            shade = 0.44 + 0.72 * ndotl + (0.10 if cn[1] > 0.5 else 0.0)
         col = (clamp(int(r * shade)), clamp(int(g * shade)), clamp(int(b * shade)), 255)
         vis.append((cp, col, st))
 
@@ -1163,78 +1224,106 @@ def render_rig(rig: list[dict], size: int, yaw_deg: float, pitch_deg: float,
 
     img = Canvas(size, size, bg)
     zbuf = [-1e9] * (size * size)
-    for cp, col, _ in vis:
+    ebuf = bytearray(size * size) if track_emissive else None
+    for cp, col, st in vis:
         pts = [((v[0] - midx) * scale + size * 0.5, size * 0.5 - (v[1] - midy) * scale, v[2]) for v in cp]
-        raster_tri(img.data, zbuf, size, pts[0], pts[1], pts[2], col)
-        raster_tri(img.data, zbuf, size, pts[0], pts[2], pts[3], col)
-    return img
+        ef = 2 if st == 7 else (1 if st == 5 else 0)
+        raster_tri(img.data, zbuf, ebuf, size, pts[0], pts[1], pts[2], col, ef)
+        raster_tri(img.data, zbuf, ebuf, size, pts[0], pts[2], pts[3], col, ef)
+    return (img, ebuf) if track_emissive else img
 
 
-def render_summon_icon(unit: dict, rig: list[dict]) -> Canvas:
-    """Create a crisp 32x32 pixel-art summon item icon faithful to the unit's 3D model."""
+def render_summon_icon(unit: dict, rig: list[dict],
+                       palette: dict[int, tuple[int, int, int]] | None = None,
+                       emissive_hi_rgb: tuple[int, int, int] = (255, 58, 52),
+                       prefer_cyan_emissive: bool = False) -> Canvas:
+    """Create a razor-sharp 32x32 pixel-art summon icon with vivid emissives, full frame fill, and ZERO corner clutter."""
     yaw, pitch = unit["cam"]
-    hi = render_rig(rig, 128, yaw, pitch, bg=(0, 0, 0, 0), margin=0.88)
-    box = hi.bbox()
-    cropped = hi.crop(box)
-    # Fit proportionally inside 27x27, slightly tucked lower-right to stay clear of top-left tier emblem
-    cw, ch = cropped.w, cropped.h
-    fit = 27
+    hi_size = 160
+    hi, ebuf = render_rig(rig, hi_size, yaw, pitch, bg=(0, 0, 0, 0), margin=0.90,
+                          track_emissive=True, palette=palette)
+    x0, y0, x1, y1 = hi.bbox()
+    cw, ch = x1 - x0, y1 - y0
+    # Fill 29x29 inside 32x32 leaving a crisp 1px outline + 1px margin all around
+    fit = 29
     if cw >= ch:
         nw = fit
         nh = max(1, round(ch * fit / cw))
     else:
         nh = fit
         nw = max(1, round(cw * fit / ch))
-    small = cropped.resize_box(nw, nh)
 
-    # Slight contrast + saturation boost & hard alpha cutoff for crisp Minecraft pixel look
     sprite = Canvas(32, 32, (0, 0, 0, 0))
-    ox = (32 - nw) // 2 + (1 if nw <= 26 else 0)
-    oy = (32 - nh) // 2 + (1 if nh <= 26 else 0)
+    ox = (32 - nw) // 2
+    oy = (32 - nh) // 2
+    sx_step = cw / nw
+    sy_step = ch / nh
+
     for y in range(nh):
+        sy0 = y0 + int(y * sy_step)
+        sy1 = min(y1, y0 + max(int(y * sy_step) + 1, int(math.ceil((y + 1) * sy_step))))
         for x in range(nw):
-            r, g, b, a = small.get(x, y)
-            if a >= 104:
-                r = clamp(int((r - 110) * 1.18 + 118))
-                g = clamp(int((g - 110) * 1.18 + 118))
-                b = clamp(int((b - 110) * 1.18 + 118))
+            sx0 = x0 + int(x * sx_step)
+            sx1 = min(x1, x0 + max(int(x * sx_step) + 1, int(math.ceil((x + 1) * sx_step))))
+            ar = ag = ab = aa = cnt = 0
+            er = eg = eb = ecnt = 0
+            eye_hits = 0
+            cyan_hits = 0
+            for py in range(sy0, sy1):
+                row = py * hi_size
+                for px in range(sx0, sx1):
+                    r, g, b, a = hi.get(px, py)
+                    cnt += 1
+                    if a > 0:
+                        ar += r; ag += g; ab += b; aa += a
+                        ef = ebuf[row + px]
+                        if ef > 0:
+                            er += r; eg += g; eb += b; ecnt += 1
+                            if ef == 2:
+                                eye_hits += 1
+                            elif ef == 1:
+                                cyan_hits += 1
+            if aa * 2 >= cnt * 210:  # crisp silhouette threshold
+                if prefer_cyan_emissive:
+                    if cyan_hits > 0 and (cyan_hits * 4 >= cnt or (cyan_hits >= 2 and cyan_hits >= eye_hits)):
+                        r, g, b = (92, 248, 246)
+                    elif eye_hits > 0 and eye_hits * 5 >= cnt * 2:
+                        r, g, b = emissive_hi_rgb
+                    else:
+                        n_on = aa // 255
+                        r, g, b = ar // max(1, n_on), ag // max(1, n_on), ab // max(1, n_on)
+                        r = clamp(int((r - 96) * 1.24 + 104))
+                        g = clamp(int((g - 96) * 1.24 + 104))
+                        b = clamp(int((b - 96) * 1.24 + 104))
+                elif eye_hits > 0 and (eye_hits * 4 >= cnt or eye_hits >= 2):
+                    # Preserve razor-sharp glowing primary emissive optics/lamps even at 1px scale
+                    r, g, b = emissive_hi_rgb
+                elif ecnt > 0 and ecnt * 3 >= cnt:
+                    r, g, b = clamp(er // ecnt + 12), clamp(eg // ecnt + 12), clamp(eb // ecnt + 6)
+                else:
+                    n_on = aa // 255
+                    r, g, b = ar // max(1, n_on), ag // max(1, n_on), ab // max(1, n_on)
+                    # Crisp industrial contrast & punch without muddying dark steel
+                    r = clamp(int((r - 96) * 1.24 + 104))
+                    g = clamp(int((g - 96) * 1.24 + 104))
+                    b = clamp(int((b - 96) * 1.24 + 104))
                 sprite.put(ox + x, oy + y, (r, g, b, 255))
 
-    # Crisp 1px dark industrial ink outline (#131922) around sprite
+    # Crisp 1px dark industrial ink outline (#11161E) around clean silhouette (no corner badges!)
     out = Canvas(32, 32, (0, 0, 0, 0))
-    ink = (19, 25, 34, 255)
+    ink = (17, 22, 30, 255)
     for y in range(32):
         for x in range(32):
-            if sprite.get(x, y)[3] > 0:
-                out.put(x, y, sprite.get(x, y))
+            c = sprite.get(x, y)
+            if c[3] > 0:
+                out.put(x, y, c)
             else:
-                for dx, dy in ((-1,0),(1,0),(0,-1),(0,1),(-1,-1),(1,-1),(-1,1),(1,1)):
+                # 4-connected + selective diagonal outline for clean Minecraft pixel silhouette
+                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
                     nx, ny = x + dx, y + dy
                     if 0 <= nx < 32 and 0 <= ny < 32 and sprite.get(nx, ny)[3] > 0:
                         out.put(x, y, ink)
                         break
-
-    # Compact hostile-legion tier emblem in top-left corner (clear of stack count & silhouette)
-    tier = unit["tier"]
-    if tier == 4:
-        # Crisp 7x7 elite boss crimson-gold diamond emblem (0..6)
-        for y in range(7):
-            span = 3 - abs(y - 3)
-            for x in range(3 - span, 3 + span + 1):
-                out.put(x, y, (20, 14, 18, 255))
-        for y in range(1, 6):
-            span = 2 - abs(y - 3)
-            for x in range(3 - span, 3 + span + 1):
-                out.put(x, y, (238, 52, 42, 255))
-        out.rect(2, 2, 4, 4, (255, 204, 78, 255))
-        out.put(3, 3, (255, 248, 210, 255))
-    else:
-        w = 2 + tier * 3
-        out.rect(0, 0, w, 3, (19, 22, 28, 255))
-        for i in range(tier):
-            px = 1 + i * 3
-            col = (248, 62, 48, 255) if i == tier - 1 else (232, 130, 44, 255)
-            out.rect(px, 1, px + 1, 2, col)
 
     return out
 
@@ -1243,7 +1332,7 @@ def build_contact_sheets(rigs: dict[str, list[dict]], icons: dict[str, Canvas], 
     out_dir.mkdir(parents=True, exist_ok=True)
 
     # 1. 3D Multi-angle preview sheet (5 cols x 4 rows: front-3/4 + rear-3/4)
-    cell = 176
+    cell = 180
     sheet = Canvas(5 * cell, 4 * cell, (20, 23, 28, 255))
     for idx, u in enumerate(UNITS):
         rig = rigs[u["id"]]
@@ -1275,8 +1364,53 @@ def build_contact_sheets(rigs: dict[str, list[dict]], icons: dict[str, Canvas], 
         zoom = icons[u["id"]].resize_nearest(128, 128)
         isheet.paste(zoom, x0 + 12, y0 + 20, alpha_blend=True)
         short = u["id"].replace("best_", "")
-        draw_text(isheet, x0 + 12, y0 + 6, f"{short} T{u['tier']}", (24, 24, 28, 255))
+        draw_text(isheet, x0 + 12, y0 + 6, f"{short}", (24, 24, 28, 255))
     isheet.save_png(out_dir / "legion_icons_preview.png")
+
+
+FURNACE_WARDEN_PALETTE = {
+    0: (48, 79, 86),     # slate-blue steel armor
+    1: (194, 201, 181),  # pale industrial trim plates
+    2: (37, 45, 50),     # dark gunmetal frame
+    3: (152, 111, 65),   # weathered brass/bronze accents
+    4: (220, 98, 36),    # safety orange trim
+    5: (93, 243, 241),   # emissive cyan reactor & bridge visor
+    6: (32, 76, 95),     # dark navy visor housing
+    7: (254, 169, 49),   # emissive amber-gold lamps & muzzle
+}
+
+
+def generate_furnace_warden_icon(preview_dir: Path | None = None) -> None:
+    """Render a matching 32x32 pixel-art summon icon for Furnace Warden (镇炉) from rigs/furnace_warden.json."""
+    warden_rig_path = RIGS / "furnace_warden.json"
+    if not warden_rig_path.exists():
+        return
+    raw_rig = json.loads(warden_rig_path.read_text(encoding="utf-8"))
+    # Hide combat-only FX nodes (charge/breach) that are hidden in neutral pose
+    rig = [j for j in raw_rig if j.get("name") not in ("charge", "breach")]
+    spec = {"id": "furnace_warden", "cam": (34, 14)}
+    icon = render_summon_icon(spec, rig, palette=FURNACE_WARDEN_PALETTE,
+                              emissive_hi_rgb=(255, 178, 54), prefer_cyan_emissive=True)
+    egg_id = "furnace_warden_spawn_egg"
+    icon.save_png(ITEM_TEX / f"{egg_id}.png")
+    model = {
+        "parent": "minecraft:item/generated",
+        "textures": {"layer0": f"starfall_blueprint:item/{egg_id}"},
+    }
+    (ITEM_MODELS / f"{egg_id}.json").write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
+    print("  furnace_warden       (镇炉) | summon icon regenerated from rigs/furnace_warden.json")
+
+    if preview_dir is not None:
+        preview_dir.mkdir(parents=True, exist_ok=True)
+        card = Canvas(360, 196, (198, 198, 198, 255))
+        front = render_rig(rig, 164, 34, 14, bg=(26, 31, 37, 255), margin=0.86, palette=FURNACE_WARDEN_PALETTE)
+        card.paste(front, 12, 22, alpha_blend=False)
+        card.rect(198, 22, 345, 169, (139, 139, 139, 255))
+        card.box_outline(198, 22, 345, 169, (55, 55, 55, 255), 2)
+        card.paste(icon.resize_nearest(128, 128), 208, 32, alpha_blend=True)
+        draw_text(card, 12, 8, "FURNACE_WARDEN 3D", (24, 24, 28, 255))
+        draw_text(card, 198, 8, "SUMMON ICON 32X32", (24, 24, 28, 255))
+        card.save_png(preview_dir / "furnace_warden_preview.png")
 
 
 def main() -> None:
@@ -1320,10 +1454,11 @@ def main() -> None:
         s = u["scale"]
         print(f"  {uid:20s} ({u['zh']}) | joints={len(rig):2d} | visual={(maxx-minx)/16*s:.2f}w x {(maxy-miny)/16*s:.2f}h x {(maxz-minz)/16*s:.2f}d | ground_y={miny:+.2f}")
 
+    generate_furnace_warden_icon(args.preview_dir)
     if args.preview_dir:
         build_contact_sheets(rigs, icons, args.preview_dir)
         print(f"Preview sheets written to {args.preview_dir}")
-    print(f"Generated textures, {len(UNITS)} rigs, and {len(UNITS)} summon icons.")
+    print(f"Generated textures, {len(UNITS)} rigs, and {len(UNITS) + 1} summon icons.")
 
 
 if __name__ == "__main__":

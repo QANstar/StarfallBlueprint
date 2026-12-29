@@ -16,7 +16,9 @@ final class CombatTargets {
     static boolean allowed(Mob attacker, LivingEntity target) {
         if (target == null || target == attacker || target.level()!=attacker.level() || !target.isAlive()
                 || target.isSpectator() || target.isInvulnerable() || !target.isAttackable() || attacker.isAlliedTo(target)
-                || target instanceof FurnaceWarden || target instanceof FurnaceTurret || target instanceof FurnaceRepairDrone)
+                || target instanceof FurnaceWarden || target instanceof FurnaceTurret || target instanceof FurnaceRepairDrone
+                || ((attacker instanceof BestLegion || attacker instanceof FurnaceWarden || attacker instanceof FurnaceTurret)
+                        && target instanceof BestLegion))
             return false;
         if (target instanceof Player p) return !p.isCreative();
         // Shulkers also extend AbstractGolem. Don't start fights with other hostile mobs.

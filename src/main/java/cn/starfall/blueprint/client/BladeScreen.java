@@ -141,11 +141,12 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
             model=kit.model(drawn);
             moves=kit.techniques();
         }
-        apply.active=menu.ready() && menu.getCarried().isEmpty();
-        apply.setMessage(Component.literal(menu.hasSword() ? menu.ready() ? "应用改装" : "已装配" : "组装太刀"));
+        boolean powered=menu.energy()>=BladeBench.COST;
+        apply.active=powered && menu.ready() && menu.getCarried().isEmpty();
+        apply.setMessage(Component.literal(!powered?"需 500 FE":menu.hasSword() ? menu.ready() ? "应用改装" : "已装配" : "组装太刀"));
         back.visible=selected!=0;
         spirit.visible=kit.spirit() && SpiritModels.AVAILABLE;
-        spirit.active=menu.getCarried().isEmpty();
+        spirit.active=powered && menu.getCarried().isEmpty();
         spirit.setMessage(Component.literal(kit.look().equals(Lingdie.Look.NATIVE)?"刀灵：原生灵蝶 >":"刀灵：YSM >"));
         for (int i=0;i<variants.length;i++) {
             var option=variants[i];
@@ -157,7 +158,7 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
             option.setMessage(item.getHoverName());
         }
         remove.visible=selected!=0 && (menu.getSlot(selected).hasItem() || selected>=3 && !menu.mounted(selected).isEmpty());
-        remove.active=menu.getCarried().isEmpty();
+        remove.active=(powered || selected>0 && menu.getSlot(selected).hasItem()) && menu.getCarried().isEmpty();
         remove.setY(topPos+(selected!=3 ? 153 : 211));
         remove.setWidth(selected!=3 ? 77 : 125);
         if (remove.visible) remove.setMessage(Component.literal(menu.getSlot(selected).hasItem() ? "撤回待装件" : "拆下"+PART[selected]));
@@ -296,7 +297,8 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
     }
 
     @Override protected void renderLabels(GuiGraphics g,int x,int y) {
-        g.drawString(font,"岭川  /  刀匠台",34,4,GOLD,false);
+        g.drawString(font,"刀匠台",34,4,GOLD,false);
+        g.drawString(font,menu.energy()+" FE",78,4,menu.energy()>=BladeBench.COST?CYAN:0xfffc866d,false);
         var custom=menu.getSlot(0).getItem().get(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
         String name=custom!=null ? custom.getString() : menu.hasSword() ? "黑狗 · 夜巡太刀" : "新刀组装";
         if (font.width(name)>102) name=font.plainSubstrByWidth(name,92)+"...";

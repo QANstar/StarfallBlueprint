@@ -112,7 +112,29 @@ public final class BlackDogCombatGameTests {
         var bases=new ArrayList<ItemStack>();for(int i=0;i<8;i++)bases.add(CatalogueContent.stack(Lingchuan.baseKey(i,3),1));
         var watch=BlackDogArmor.build(bases,Arrays.stream(abilities).map(a->CatalogueContent.stack("blackdog_component_"+a,1)).toList());BlackDogArmor.setCharge(watch,1_000_000);p.getInventory().setItem(1,watch);BlackDogArmor.toggle(p,watch);return watch;
     }
-    private static void use(FakePlayer p){p.getCooldowns().removeCooldown(p.getMainHandItem().getItem());p.getMainHandItem().getItem().use(p.level(),p,InteractionHand.MAIN_HAND);}
+    private static void use(FakePlayer p){
+        var mode=BlackDogArmor.selectedSystem(BlackDogArmor.active(p));
+        p.getCooldowns().removeCooldown(BlackDogArmor.cooldownKey(mode));
+        p.getMainHandItem().getItem().use(p.level(),p,InteractionHand.MAIN_HAND);
+    }
+    @GameTest(template="combat")
+    public static void fireControlModesRecoverIndependently(GameTestHelper h){
+        var p=player(h);
+        var watch=equip(p,"laser","missile");
+        var grip=CatalogueContent.stack("blackdog_fire_control",1);
+        p.setItemInHand(InteractionHand.MAIN_HAND,grip);
+        for(String mode:List.of("missile","laser","missile","laser")){
+            h.assertTrue(BlackDogArmor.selectSystem(p,BlackDogArmor.SYSTEMS.indexOf(mode)),"Select "+mode);
+            grip.use(p.level(),p,InteractionHand.MAIN_HAND);
+        }
+        h.assertTrue(BlackDogArmor.charge(watch)==993800,"Each weapon fires once while the other cools");
+        for(int tick=0;tick<11;tick++)p.getCooldowns().tick();
+        h.assertTrue(!p.getCooldowns().isOnCooldown(BlackDogArmor.cooldownKey("laser"))
+                && p.getCooldowns().isOnCooldown(BlackDogArmor.cooldownKey("missile")),"Independent recovery timers");
+        var missile=BlackDogWeapons.MISSILE.get().create(p.level());
+        h.assertTrue(missile.shouldRenderAtSqrDistance(192*192),"Long-range missile visibility");
+        h.succeed();
+    }
     @GameTest(template="combat",timeoutTicks=100)
     public static void nightVisionNeverEntersVanillaFadeWindow(GameTestHelper h){
         var p=player(h);var watch=equip(p,"night");

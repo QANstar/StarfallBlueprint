@@ -49,6 +49,7 @@ public final class BlackDogHardwareRenderer<T extends Entity> extends EntityRend
                 return;
             }
         }
+        if(entity instanceof BlackDogMissile missile)JetEffects.missile(missile,partial,pose,source);
         pose.pushPose();
         if(entity instanceof BlackDogDrone drone){
             float heading=drone.aimYaw(partial),pitch=drone.aimPitch(partial);
@@ -61,6 +62,11 @@ public final class BlackDogHardwareRenderer<T extends Entity> extends EntityRend
             pose.mulPose(Axis.YP.rotationDegrees(180-yaw));
             pose.scale(2.4f,2.6f,2.4f);
             model.getChild("gimbal").xRot=(float)Math.toRadians(-entity.getXRot());
+        }else if(entity instanceof BlackDogMissile){
+            var velocity=entity.getDeltaMovement();
+            pose.mulPose(Axis.YP.rotation((float)Math.atan2(-velocity.x,-velocity.z)));
+            pose.mulPose(Axis.XP.rotation((float)Math.atan2(velocity.y,velocity.horizontalDistance())));
+            pose.mulPose(Axis.ZP.rotation((entity.tickCount+partial)*.32f));
         }else {pose.mulPose(Axis.YP.rotationDegrees(180-entity.getYRot()));pose.mulPose(Axis.XP.rotationDegrees(-entity.getXRot()));}
         model.render(pose,source.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)),LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY);pose.popPose();
         super.render(entity,yaw,partial,pose,source,light);

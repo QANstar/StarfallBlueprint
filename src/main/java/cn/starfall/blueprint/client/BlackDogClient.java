@@ -130,7 +130,7 @@ public final class BlackDogClient {
         hudSuit=identity;hudSelection=selection;hudState=state;hudFlight=flight;
         float scale=.65f;int panelHeight=panelHeight(watch),x=mc.getWindow().getGuiScaledWidth()-25,y=(int)((mc.getWindow().getGuiScaledHeight()-panelHeight*scale)/2);
         g.pose().pushPose();g.pose().translate(x,y,0);g.pose().scale(scale,scale,1);
-        renderPanel(g,0,0,watch,player.getCooldowns().getCooldownPercent(CatalogueContent.item("blackdog_fire_control"),0));g.pose().popPose();
+        renderPanel(g,0,0,watch);g.pose().popPose();
         if(now<flashUntil){
             int labelWidth=Math.min(120,mc.font.width(flashText)+10),labelX=x-labelWidth-4,labelY=y+(int)((4+Math.max(0,flashSlot)*26)*scale)+2;
             g.fill(labelX,labelY,labelX+labelWidth,labelY+12,0xd5111723);fit(g,flashText,labelX+5,labelY+2,labelWidth-10,0xffe6e9ed);
@@ -138,13 +138,14 @@ public final class BlackDogClient {
     }
     private static int systemCount(ItemStack watch){return Math.max(1,(int)BlackDogArmor.SYSTEMS.stream().filter(a->BlackDogArmor.has(watch,a)).count()+(BlackDogArmor.has(watch,"flight")?1:0));}
     private static int panelHeight(ItemStack watch){return systemCount(watch)*26+18;}
-    static void renderPanel(GuiGraphics g,int x,int y,ItemStack watch,float cooldown){
+    static void renderPanel(GuiGraphics g,int x,int y,ItemStack watch){
         var mc=Minecraft.getInstance();int height=panelHeight(watch),slot=0;String selected=BlackDogArmor.selectedSystem(watch);
         g.fill(x,y,x+32,y+height,0xd8101520);g.fill(x+31,y,x+32,y+height,0xff654050);
         for(String system:BlackDogArmor.SYSTEMS){if(!BlackDogArmor.has(watch,system))continue;
             boolean toggle=List.of("turret","shield","cloak").contains(system),on=toggle&&BlackDogArmor.enabled(watch,system),chosen=selected.equals(system);
             int color=switch(system){case "laser"->0xffff7288;case "missile"->0xffffae64;case "cannon"->0xff7ed9f3;case "turret"->0xffeed080;case "shield"->0xff79bff4;default->0xffc49eec;};
-            iconSlot(g,x+3,y+4+slot++*26,system,color,chosen,on,toggle?0:cooldown);
+            float cooldown=mc.player.getCooldowns().getCooldownPercent(BlackDogArmor.cooldownKey(system),0);
+            iconSlot(g,x+3,y+4+slot++*26,system,color,chosen,on,cooldown);
         }
         if(BlackDogArmor.has(watch,"flight"))iconSlot(g,x+3,y+4+slot*26,"flight",cruise?0xffffc276:0xff88d5cb,false,hovering,0);
         else if(slot==0)iconSlot(g,x+3,y+4,"armor",0xffb0becd,false,true,0);

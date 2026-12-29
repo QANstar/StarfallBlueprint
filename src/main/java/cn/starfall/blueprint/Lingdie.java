@@ -53,7 +53,7 @@ public final class Lingdie {
         }
     }
 
-    public record Middle() implements CustomPacketPayload {
+    public record Middle(boolean down) implements CustomPacketPayload {
         static final Type<Middle> TYPE=new Type<>(StarfallBlueprint.id("lingdie_middle"));
         @Override public Type<Middle> type(){return TYPE;}
     }
@@ -96,8 +96,8 @@ public final class Lingdie {
                     else bench.wornLook=msg.look;
                 })));
         bus.addListener((RegisterPayloadHandlersEvent e)->e.registrar("1").playToServer(Middle.TYPE,
-                StreamCodec.<RegistryFriendlyByteBuf,Middle>unit(new Middle()),(msg,ctx)->ctx.enqueueWork(()->{
-                    if(ctx.player() instanceof ServerPlayer p) NightKatana.middle(p);
+                StreamCodec.<RegistryFriendlyByteBuf,Middle>of((b,m)->b.writeBoolean(m.down),b->new Middle(b.readBoolean())),(msg,ctx)->ctx.enqueueWork(()->{
+                    if(ctx.player() instanceof ServerPlayer p) NightKatana.middle(p,msg.down);
                 })));
     }
 
@@ -135,6 +135,25 @@ public final class Lingdie {
     private UUID victim;
 
     boolean busy(){return age>=0;}
+    private long heldSince=-1;
+    boolean middle(ServerPlayer p,boolean down){
+        if(busy())return false;
+        if(down){
+            if(heldSince<0){
+                if(weapon!=p.getMainHandItem() || level!=p.level())taps=0;
+                weapon=p.getMainHandItem();
+                level=p.serverLevel();
+                heldSince=level.getGameTime();
+            }
+        } else if(heldSince>=0){
+            boolean valid=weapon==p.getMainHandItem() && level==p.level();
+            boolean longPress=level.getGameTime()-heldSince>=10;
+            heldSince=-1;
+            if(valid && longPress)toggle(p);
+            else if(valid)return press(p);
+        }
+        return false;
+    }
     boolean press(ServerPlayer p) {
         long now=p.level().getGameTime();
         if(busy() || now==last) return false;
@@ -144,7 +163,6 @@ public final class Lingdie {
         level=p.serverLevel();
         if(energy(weapon)<CAP) {
             taps=0;
-            toggle(p);
             return false;
         }
         if(taps++==0) first=now;
@@ -156,6 +174,8 @@ public final class Lingdie {
             p.displayClientMessage(Component.literal("归蝶 · 未锁定目标或无安全落点"),true);
             return false;
         }
+        if(!NightKatana.powered(p,NightKatana.SKILL))return false;
+        NightKatana.setPower(weapon,NightKatana.power(weapon)-NightKatana.SKILL);
         victim=t.getUUID();
         p.connection.teleport(spot.x,spot.y,spot.z,p.getYRot(),p.getXRot());
         p.setDeltaMovement(Vec3.ZERO);
@@ -197,8 +217,10 @@ public final class Lingdie {
     }
 
     private void toggle(ServerPlayer p) {
+        taps=0;
         var data=CatalogueEquipment.getData(weapon);
         boolean on=!data.getBoolean("SpiritActive");
+        if(on && !NightKatana.powered(p,NightKatana.BASIC))return;
         data.putBoolean("SpiritActive",on);
         data.remove("OrbitStart");
         CatalogueEquipment.setData(weapon,data);
@@ -208,16 +230,17 @@ public final class Lingdie {
     void tick(ServerPlayer p) {
         var stack=p.getMainHandItem();
         if(!NightKatana.armed(p) || !NightKatana.Build.read(stack).spirit()){
-            taps=0; age=-1;
+            taps=0; age=-1; heldSince=-1;
             return;
         }
         if(weapon!=stack || level!=p.level()){
-            weapon=stack; level=p.serverLevel(); taps=0; age=-1;
+            weapon=stack; level=p.serverLevel(); taps=0; age=-1; heldSince=-1;
         }
         long now=level.getGameTime();
-        if(taps>0 && now-first>WINDOW){
-            if(taps==1)toggle(p);
-            taps=0;
+        if(taps>0 && now-first>WINDOW)taps=0;
+        if(heldSince>=0 && now-heldSince>=10){
+            heldSince=-1;
+            toggle(p);
         }
         var data=CatalogueEquipment.getData(stack);
         if(data.getBoolean("SpiritActive")){

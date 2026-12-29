@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.registries.*;
+import net.neoforged.neoforge.energy.EnergyStorage;
 
 public final class BladeBench extends Block implements EntityBlock {
     public static final DirectionProperty FACING=BlockStateProperties.HORIZONTAL_FACING;
@@ -38,6 +39,21 @@ public final class BladeBench extends Block implements EntityBlock {
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(FACING,SIDE);}
     public static boolean tempering(BlockState s){return s.is(TEMPER.get());}
+    public static final int COST=500;
+    static EnergyStorage port(Level level,BlockPos pos,BlockState s,BlockEntity be,Direction side){
+        if(s.getValue(SIDE)==ChestType.RIGHT){
+            var root=partner(s,pos);
+            if(!level.hasChunkAt(root) || level.getBlockState(root)!=s.setValue(SIDE,ChestType.LEFT))return null;
+            be=level.getBlockEntity(root);
+        }
+        return be instanceof Rack rack ? rack.power:null;
+    }
+    @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level,BlockState state,BlockEntityType<T> type){
+        if(level.isClientSide || type!=RACK.get() || tempering(state))return null;
+        return (world,pos,s,entity)->{
+            if(world.getGameTime()%4==0)((Rack)entity).charge();
+        };
+    }
     private static BlockPos partner(BlockState s,BlockPos pos){
         var right=s.getValue(FACING).getCounterClockWise();
         return pos.relative(s.getValue(SIDE)==ChestType.LEFT ? right:right.getOpposite());
@@ -75,6 +91,34 @@ public final class BladeBench extends Block implements EntityBlock {
 
     public static final class Rack extends BlockEntity {
         final SimpleContainer display=new SimpleContainer(1);
+        private final class Buffer extends EnergyStorage {
+            Buffer(){super(30000,4000,0);}
+            @Override public int receiveEnergy(int amount,boolean simulate){
+                int accepted=super.receiveEnergy(Math.max(0,amount),simulate);
+                if(!simulate && accepted>0)setChanged();
+                return accepted;
+            }
+            void load(int value){energy=Math.clamp(value,0,capacity);}
+            boolean spend(int amount){
+                if(amount<=0 || amount>energy)return false;
+                energy-=amount;
+                setChanged();
+                return true;
+            }
+        }
+        private final Buffer power=new Buffer();
+        DataSlot meter(){
+            return new DataSlot(){
+                public int get(){return power.getEnergyStored();}
+                public void set(int value){}
+            };
+        }
+        boolean operate(){return power.spend(COST);}
+        void charge(){
+            if(power.getEnergyStored()==0 || !item().is(NightKatana.SWORD.get()))return;
+            int n=NightKatana.battery(item()).receiveEnergy(Math.min(1600,power.getEnergyStored()),false);
+            if(power.spend(n))display.setChanged();
+        }
         Rack(BlockPos pos,BlockState state){
             super(RACK.get(),pos,state);
             display.addListener(c->{
@@ -90,10 +134,12 @@ public final class BladeBench extends Block implements EntityBlock {
         public ItemStack item(){return display.getItem(0);}
         @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider lookup){
             super.saveAdditional(tag,lookup);
+            tag.putInt("Energy",power.getEnergyStored());
             if(!item().isEmpty())tag.put("Workpiece",item().save(lookup));
         }
         @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider lookup){
             super.loadAdditional(tag,lookup);
+            power.load(tag.getInt("Energy"));
             display.setItem(0,ItemStack.parseOptional(lookup,tag.getCompound("Workpiece")));
         }
         @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup){
@@ -130,10 +176,13 @@ public final class BladeBench extends Block implements EntityBlock {
         private final SimpleContainer inputs=new SimpleContainer(6);
         private final SimpleContainer blade;
         private final Rack rack;
+        private final DataSlot power;
+        public int energy(){return power.get();}
         Menu(int id,Inventory inv,ContainerLevelAccess access) {
             super(MENU.get(),id);
             this.access=access;
             rack=access.evaluate((l,pos)->(Rack)l.getBlockEntity(pos)).orElse(null);
+            power=addDataSlot(rack==null ? DataSlot.standalone():rack.meter());
             blade=rack==null ? new SimpleContainer(1):rack.display;
             for (int i=0;i<inputs.getContainerSize();i++) {
                 int index=i;
@@ -182,6 +231,7 @@ public final class BladeBench extends Block implements EntityBlock {
         public boolean selectLook(Player p,Lingdie.Look look) {
             if(!stillValid(p) || p.level().isClientSide || !getCarried().isEmpty() || !preview().spirit() || !look.valid())return false;
             var target=inputs.getItem(1).isEmpty() ? blade.getItem(0):inputs.getItem(1);
+            if(rack==null || !rack.operate())return false;
             var data=CatalogueEquipment.getData(target);
             look.write(data);
             CatalogueEquipment.setData(target,data);
@@ -231,6 +281,7 @@ public final class BladeBench extends Block implements EntityBlock {
             if (button!=0) {
                 if (button<3 || button>5 || !sword.is(NightKatana.SWORD.get()) || old.fitting(button)==NightKatana.Fitting.NONE) return false;
                 var removed=mounted(button);
+                if(rack==null || !rack.operate())return false;
                 build(button).write(sword);
                 BladeTempering.set(sword,button,0);
                 blade.setChanged();
@@ -238,10 +289,13 @@ public final class BladeBench extends Block implements EntityBlock {
                 broadcastChanges();
                 return true;
             }
-            if (!ready()) return false;
+            if (!ready() || rack==null || !rack.operate()) return false;
             var build=preview();
             boolean fresh=sword.isEmpty();
-            if (fresh) sword=new ItemStack(NightKatana.SWORD.get());
+            if (fresh) {
+                sword=new ItemStack(NightKatana.SWORD.get());
+                NightKatana.setPower(sword,0);
+            }
             for (int i=1;i<6;i++) {
                 var next=inputs.removeItem(i,1);
                 if(next.isEmpty())continue;

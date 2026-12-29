@@ -12,11 +12,48 @@ public final class BlackDogMissile extends Projectile {
     LivingEntity trackedTarget() { return target; }
     private int loftTicks;
     Vec3 barrageTarget;
+    private Vec3 origin,loft,drift;
+    private double phase;
+    private int travel;
+    private final Vec3[] wake;
+    public Vec3 wake(int stepsBack){
+        return wake==null || stepsBack>=tickCount ? null:wake[(tickCount-stepsBack)%wake.length];
+    }
+
+    void launchBarrage(Vec3 aim){
+        barrageTarget=aim;
+        origin=position();
+        Vec3 axis=aim.subtract(origin);
+        double distance=axis.length();
+        travel=Math.max(2,(int)Math.ceil(distance/1.8));
+        Vec3 side=axis.cross(new Vec3(0,1,0)).normalize();
+        if(side.lengthSqr()<.01)side=new Vec3(1,0,0);
+        var up=side.cross(axis).normalize();
+        double spread=Math.min(1,distance/36);
+        loft=up.scale((3+random.nextDouble()*5)*spread);
+        drift=side.scale((random.nextBoolean()?1:-1)*(2+random.nextDouble()*4)*spread);
+        phase=random.nextDouble()*Math.PI*2;
+        steerBarrage(1);
+    }
+    private void steerBarrage(int step){
+        // A smooth envelope guarantees zero lateral error at both endpoints.
+        double t=Math.min(1,step/(double)travel);
+        double arc=Math.sin(Math.PI*t);
+        var next=origin.lerp(barrageTarget,t)
+                .add(loft.scale(arc*(1+.16*Math.sin(phase+t*10))))
+                .add(drift.scale(arc*(.7+.5*Math.sin(phase+t*8))));
+        setDeltaMovement(next.subtract(position()));
+    }
     int directDamage=18;
     public void track(LivingEntity target){this.target=target;}
     public void launchTopAttack(LivingEntity target, int loft){this.target=target;this.loftTicks=Math.max(0,loft);}
-    public BlackDogMissile(EntityType<? extends BlackDogMissile> type,Level level){super(type,level);setNoGravity(true);}
+    public BlackDogMissile(EntityType<? extends BlackDogMissile> type,Level level){
+        super(type,level);
+        wake=level.isClientSide?new Vec3[10]:null;
+        setNoGravity(true);
+    }
     @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b){}
+    @Override public boolean shouldRenderAtSqrDistance(double distance){return distance<256d*256;}
     @Override protected boolean canHitEntity(Entity entity) {
         if((barrageTarget!=null || getOwner() instanceof BlackFinger) && (entity instanceof BlackDogMissile || entity instanceof BlackDogDrone))return false;
         if(getOwner() instanceof BlackFinger && entity instanceof BlackDogSoldier)return false;
@@ -26,6 +63,7 @@ public final class BlackDogMissile extends Projectile {
     }
     @Override public void tick(){
         super.tick();
+        if(wake!=null)wake[tickCount%wake.length]=position();
         if(!level().isClientSide && getOwner() instanceof BlackFinger boss && !boss.isAlive()){discard();return;}
         if(!level().isClientSide&&target!=null){
             if(!target.isAlive()||target.level()!=level() || getOwner() instanceof FurnaceWarden boss && !CombatTargets.allowed(boss,target)){discard();return;}
@@ -43,11 +81,12 @@ public final class BlackDogMissile extends Projectile {
                 setDeltaMovement(steered.scale(Math.min(1.75,.95+tickCount*.08)));
             }
         }
+        if(!level().isClientSide && origin!=null)steerBarrage(tickCount);
         Vec3 motion=getDeltaMovement();
         var hit=ProjectileUtil.getHitResultOnMoveVector(this,this::canHitEntity);
         // Detonate at the selected point even if earlier impacts have already removed the ground.
         if (!level().isClientSide && barrageTarget!=null && hit.getType()==HitResult.Type.MISS
-                && distanceToSqr(barrageTarget)<=motion.lengthSqr()) {
+                && (origin!=null ? tickCount>=travel:distanceToSqr(barrageTarget)<=motion.lengthSqr())) {
             setPos(barrageTarget);
             detonate();
             return;
@@ -86,10 +125,7 @@ public final class BlackDogMissile extends Projectile {
         }
         setPos(position().add(motion));
         setYRot((float)Math.toDegrees(Math.atan2(-motion.x,motion.z)));setXRot((float)-Math.toDegrees(Math.atan2(motion.y,motion.horizontalDistance())));
-        if(level().isClientSide){
-            for(int i=0;i<4;i++){Vec3 trail=position().subtract(motion.scale(i*.18));level().addParticle(ParticleTypes.FLAME,trail.x,trail.y,trail.z,-motion.x*.03,-motion.y*.03,-motion.z*.03);}
-            level().addParticle(ParticleTypes.SMOKE,getX(),getY(),getZ(),0,.01,0);
-        }else if(tickCount>100||!level().hasChunkAt(blockPosition()))discard();
+        if(!level().isClientSide && (tickCount>100||!level().hasChunkAt(blockPosition())))discard();
     }
     private void detonate() {
         if(barrageTarget!=null) BlackDogWeapons.beam((net.minecraft.server.level.ServerLevel)level(),

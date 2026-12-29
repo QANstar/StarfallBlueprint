@@ -68,6 +68,8 @@ public final class BlackDogArmor {
     }
     private static final List<String> ABILITIES=Lingchuan.ABILITIES;
     public static final List<String> SYSTEMS=List.of("laser","missile","cannon","turret","shield","cloak","swarm","barrage");
+    // Each installed module has its own vanilla cooldown key, synchronized per player.
+    public static Item cooldownKey(String system){return CatalogueContent.item("blackdog_component_"+system);}
     public static boolean enabled(ItemStack watch,String ability){
         var data=CatalogueEquipment.getData(watch);
         boolean defaultOn=!ability.equals("turret")&&!ability.equals("cloak");
@@ -341,10 +343,22 @@ public final class BlackDogArmor {
         for(var slot:SLOTS){
             var projection=player.getItemBySlot(slot);var d=CatalogueEquipment.getData(projection);
             boolean shield=enabled(watch,"shield")&&charge(watch)>0,turret=enabled(watch,"turret")&&charge(watch)>0;
-            if(d.getBoolean("ShieldActive")!=shield||d.getBoolean("TurretActive")!=turret||d.getBoolean("Cruise")!=cruise){
+            boolean jets=slot==EquipmentSlot.CHEST && (cruise || player.getAbilities().flying && has(watch,"flight"));
+            if(d.getBoolean("Jets")!=jets||d.getBoolean("ShieldActive")!=shield||d.getBoolean("TurretActive")!=turret||d.getBoolean("Cruise")!=cruise){
+                d.putBoolean("Jets",jets);
                 d.putBoolean("ShieldActive",shield);d.putBoolean("TurretActive",turret);d.putBoolean("Cruise",cruise);CatalogueEquipment.setData(projection,d);
             }
         }
+    }
+    static void action(Player player,InteractionHand hand,String system,int duration){
+        var chest=player.getItemBySlot(EquipmentSlot.CHEST);
+        if(!(chest.getItem() instanceof Projection))return;
+        var tag=CatalogueEquipment.getData(chest);
+        tag.putString("Firing",system);
+        tag.putBoolean("OffTrigger",hand==InteractionHand.OFF_HAND);
+        tag.putLong("FiredAt",player.level().getGameTime());
+        tag.putInt("Cycle",duration);
+        CatalogueEquipment.setData(chest,tag);
     }
     private static void effect(Player player,ItemStack watch,String ability,net.minecraft.core.Holder<MobEffect> effect,int power){
         if(enabled(watch,ability)&&spend(watch,BlackDogTuning.energy(CatalogueEquipment.getData(watch),ability,power))){
@@ -503,15 +517,17 @@ public final class BlackDogArmor {
         @Override public void releaseUsing(ItemStack stack,Level level,LivingEntity user,int remaining){if(user instanceof Player player)BlackDogMissileLock.release(player);}
         @Override public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand){
             ItemStack terminal=player.getItemInHand(hand);
-            if(level.isClientSide){if(selectedSystem(active(player)).equals("swarm")&&!player.isShiftKeyDown()&&!player.getCooldowns().isOnCooldown(this))player.startUsingItem(hand);return InteractionResultHolder.success(terminal);}
+            if(level.isClientSide){if(selectedSystem(active(player)).equals("swarm")&&!player.isShiftKeyDown()&&!player.getCooldowns().isOnCooldown(cooldownKey("swarm")))player.startUsingItem(hand);return InteractionResultHolder.success(terminal);}
             var watch=active(player);if(watch.isEmpty()||!complete(player,watch)){Lingchuan.fail(player,"lc.require_deployed");return InteractionResultHolder.fail(terminal);}
             String weapon=selectedSystem(watch);
             if(weapon.isEmpty()){Lingchuan.fail(player,"lc.weapon_missing");return InteractionResultHolder.fail(terminal);}
             if(player.isShiftKeyDown()){selectSystem(player,-1);return InteractionResultHolder.success(terminal);}
-            if(player.getCooldowns().isOnCooldown(this))return InteractionResultHolder.fail(terminal);
+            Item key=cooldownKey(weapon);
+            if(player.getCooldowns().isOnCooldown(key))return InteractionResultHolder.fail(terminal);
             if(weapon.equals("barrage")){
                 if(!BlackDogBarrage.start(player,watch))return InteractionResultHolder.fail(terminal);
-                player.getCooldowns().addCooldown(this,BlackDogTuning.cooldown(watch,300));
+                action(player,hand,weapon,3*(24+BlackDogTuning.bonus(CatalogueEquipment.getData(watch),BlackDogTuning.Stat.BARRAGE)));
+                player.getCooldowns().addCooldown(key,BlackDogTuning.cooldown(watch,300));
                 markCombat(player,watch);
                 return InteractionResultHolder.success(terminal);
             }
@@ -521,12 +537,14 @@ public final class BlackDogArmor {
             }
             if(List.of("turret","shield","cloak").contains(weapon)){
                 var data=CatalogueEquipment.getData(watch);boolean on=!enabled(watch,weapon);data.putBoolean("Enabled_"+weapon,on);CatalogueEquipment.setData(watch,data);
-                player.getCooldowns().addCooldown(this,4);
+                player.getCooldowns().addCooldown(key,4);
+                action(player,hand,weapon,12);
                 return InteractionResultHolder.success(terminal);
             }
             int cost=BlackDogTuning.energy(CatalogueEquipment.getData(watch),weapon,weapon.equals("laser")?1200:weapon.equals("missile")?5000:8000);
-            if(player.getCooldowns().isOnCooldown(this)||!spend(watch,cost)){Lingchuan.fail(player,"lc.power_missing");return InteractionResultHolder.fail(terminal);}
-            player.getCooldowns().addCooldown(this,BlackDogTuning.cooldown(watch,weapon.equals("laser")?10:40));
+            if(!spend(watch,cost)){Lingchuan.fail(player,"lc.power_missing");return InteractionResultHolder.fail(terminal);}
+            player.getCooldowns().addCooldown(key,BlackDogTuning.cooldown(watch,weapon.equals("laser")?10:40));
+            action(player,hand,weapon,weapon.equals("laser")?9:weapon.equals("cannon")?19:14);
             markCombat(player,watch);BlackDogWeapons.fire(player,watch,weapon);ensurePower(player,watch);return InteractionResultHolder.success(terminal);
         }
         @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){

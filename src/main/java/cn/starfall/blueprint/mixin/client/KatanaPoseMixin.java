@@ -1,6 +1,7 @@
 package cn.starfall.blueprint.mixin.client;
 
 import cn.starfall.blueprint.client.KatanaMotion;
+import cn.starfall.blueprint.client.FireControlMotion;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -13,6 +14,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class KatanaPoseMixin {
     @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",at=@At("TAIL"))
     private void starfall$katana(LivingEntity entity,float walk,float speed,float age,float yaw,float pitch,CallbackInfo ci) {
-        if (entity instanceof Player p) KatanaMotion.thirdPerson((HumanoidModel<?>)(Object)this,p,age);
+        if (entity instanceof Player p) {
+            var model=(HumanoidModel<?>)(Object)this;
+            KatanaMotion.thirdPerson(model,p,age);
+            FireControlMotion.pose(model,p,age-p.tickCount);
+        }
     }
 }

@@ -224,6 +224,8 @@ public final class StarfallBlueprint {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, PREPARATION_ENTITY.get(), (be, side) -> be.energyPort(side));
         event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> CatalogueEquipment.energy(stack), CatalogueContent.item("s01"));
         event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> BestEquipment.energy(stack), CatalogueContent.item("best_cutter"));
+        event.registerItem(Capabilities.EnergyStorage.ITEM,(stack,context)->NightKatana.battery(stack),NightKatana.SWORD.get());
+        event.registerBlock(Capabilities.EnergyStorage.BLOCK,BladeBench::port,BladeBench.BLOCK.get(),BladeBench.TEMPER.get());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ALLOY_ENTITY.get(), (be, side) -> be.input);
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ALLOY_ENTITY.get(), (be, side) -> new SidedInvWrapper(be, side == null ? net.minecraft.core.Direction.UP : side));
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, PREPARATION_ENTITY.get(), (be, side) -> new SidedInvWrapper(be.workInventory(), side == null ? net.minecraft.core.Direction.UP : side));

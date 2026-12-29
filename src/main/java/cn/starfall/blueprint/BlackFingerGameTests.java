@@ -51,12 +51,22 @@ public final class BlackFingerGameTests {
         h.assertTrue(BlackDogArmor.toggle(p,watch) && BlackDogArmor.selectSystem(p,BlackDogArmor.SYSTEMS.indexOf("barrage")),"Controller exposes barrage");
         int energy=BlackDogArmor.charge(watch);
         p.getMainHandItem().use(p.level(),p,InteractionHand.MAIN_HAND);
-        for (int i=0;i<10;i++) BlackDogBarrage.tick(p,watch);
+        p.setXRot(-45);p.setYRot(0);
+        var origin=p.getEyePosition();
+        for (int i=0;i<10;i++){
+            if(i==2){p.setYRot(180);p.setPos(p.position().add(1,0,0));}
+            BlackDogBarrage.tick(p,watch);
+        }
         h.assertTrue(BlackDogArmor.charge(watch)==energy-48000,"Salvo costs energy only once");
         BlackDogArmor.recall(p,watch);
         for (int i=0;i<72;i++) BlackDogBarrage.tick(p,watch);
         var missiles=h.getLevel().getEntitiesOfClass(BlackDogMissile.class,p.getBoundingBox().inflate(3),m->m.barrageTarget!=null);
         h.assertTrue(missiles.size()==4,"One launch per three ticks and no launches after recall");
+        h.assertTrue(missiles.stream().filter(m->m.barrageTarget.z>origin.z).count()==1
+                && missiles.stream().filter(m->m.position().distanceTo(p.getEyePosition())<.01 && m.barrageTarget.z<origin.z).count()==3,
+                "New missiles must follow movement and aim without retargeting the first");
+        h.assertTrue(missiles.stream().allMatch(m->m.getDeltaMovement().cross(m.barrageTarget.subtract(m.position())).length()>.01),
+                "Barrage launched in a straight line");
         missiles.forEach(Entity::discard);
         h.succeed();
     }

@@ -5,6 +5,7 @@ Run after generate_lingchuan_resources.py to preserve these workshop refinements
 from pathlib import Path
 import json
 from PIL import Image, ImageDraw
+from blackdog_hardware import hardware
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'src/main/resources/assets/starfall_blueprint'
@@ -121,10 +122,6 @@ for part in ['watch','armed_watch','fire_control']:sprite('blackdog_'+part,part)
 for part in ['head','chest','legs','feet']:sprite('blackdog_armor_'+part,part,3)
 write(ASSETS/'models/item/blackdog_armed_watch.json',{'parent':'minecraft:item/generated','textures':{'layer0':'starfall_blueprint:item/blackdog_armed_watch'}})
 
-# A compact physical fire-control grip, not a tablet: trigger, knuckle guard, paired sensor rails and red status seam.
-control=[]
-def control_box(a,b,texture):control.append({'from':a,'to':b,'faces':{f:{'texture':'#'+texture} for f in ['up','down','north','south','east','west']}})
-for a,b,t in [([5,7,4],[11,11,13],'body'),([5.5,2,10],[9.5,7,13],'grip'),([4,8,-1],[12,10,7],'body'),([5,8.4,-2],[7,9.6,3],'trim'),([9,8.4,-2],[11,9.6,3],'trim'),([5.5,9,-2.2],[6.5,9.3,-2],'red'),([9.5,9,-2.2],[10.5,9.3,-2],'red'),([4.8,10.2,3],[11.2,11,11],'trim'),([4.7,9.4,4],[5,10,11],'red'),([11,9.4,4],[11.3,10,11],'red'),([8,5.5,6.5],[9,7,7.5],'red'),([7,3.5,6],[10,4.3,11],'trim'),([9.3,4.2,6],[10,7,6.8],'trim'),([5.3,12,7],[10.7,12.7,9],'trim'),([6,11,8],[7,12.4,9],'body'),([9,11,8],[10,12.4,9],'body'),([6.5,4,13],[8.5,5,13.25],'red')]:control_box(a,b,t)
 textures={t:f'starfall_blueprint:item/blackdog_control_{t}' for t in ['body','trim','grip','red']}
 for kind,color in [('body','#202027'),('trim','#4b414c'),('grip','#121217'),('red','#d93a57')]:
     im=Image.new('RGBA',(16,16),color);d=ImageDraw.Draw(im)
@@ -133,13 +130,15 @@ for kind,color in [('body','#202027'),('trim','#4b414c'),('grip','#121217'),('re
         for y in range(4,16,4):d.line((2,y,13,y),fill='#392d38' if kind=='grip' else '#28232c')
     else:d.line((0,7,15,7),fill='#ff8a9b',width=2)
     im.save(ASSETS/f'textures/item/blackdog_control_{kind}.png')
-write(ASSETS/'models/item/blackdog_fire_control_held.json',{'textures':textures,'elements':control,'display':{
+write(ASSETS/'models/item/blackdog_fire_control_held.json',{'textures':textures,'display':{
     'firstperson_righthand':{'rotation':[0,-90,-8],'translation':[-.4,3,-.4],'scale':[.52,.52,.52]},
     'firstperson_lefthand':{'rotation':[0,90,8],'translation':[-.4,3,-.4],'scale':[.52,.52,.52]},
     'thirdperson_righthand':{'rotation':[0,0,0],'translation':[0,-1,1],'scale':[.65,.65,.65]},
     'thirdperson_lefthand':{'rotation':[0,0,0],'translation':[0,-1,1],'scale':[.65,.65,.65]},
     'ground':{'translation':[0,3,0],'scale':[.5,.5,.5]},'fixed':{'rotation':[0,90,0],'scale':[.7,.7,.7]}}})
 write(ASSETS/'models/item/blackdog_fire_control.json',{'loader':'neoforge:separate_transforms','base':{'parent':'starfall_blueprint:item/blackdog_fire_control_held'},'perspectives':{'gui':{'parent':'minecraft:item/generated','textures':{'layer0':'starfall_blueprint:item/blackdog_fire_control'}}}})
+
+hardware(ASSETS)
 
 def machine(key,style):
     shapes=[]

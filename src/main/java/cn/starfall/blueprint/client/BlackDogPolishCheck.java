@@ -48,7 +48,41 @@ public final class BlackDogPolishCheck {
             }else if(phase==5&&ticks==4){boolean own=false;for(var entity:mc.level.entitiesForRendering())if(entity instanceof BlackDogBeam beam&&beam.style()==3&&beam.shieldOwner()==mc.player.getId())own=true;check(own,"first-person shield impact carries the local player's synchronized identity");shot("blackdog-shield-impact-first-person.png");mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);phase=6;ticks=0;
             }else if(phase==6&&ticks==25){shot("blackdog-fire-grip-third-person.png");server(p->BlackDogWeapons.shieldImpact(p,p.position().add(0,1,4)));phase=7;ticks=0;
             }else if(phase==7&&ticks==4){shot("blackdog-shield-local-ripple.png");phase=8;ticks=0;
-            }else if(phase==8&&ticks==20){server(p->{for(var slot:java.util.List.of(EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET))check(p.getItemBySlot(slot).getItem() instanceof BlackDogArmor.Projection,"server armour contains projections only");});Files.writeString(mc.gameDirectory.toPath().resolve("blackdog-polish-result.txt"),"PASS: real creative inventory mapping, four locked projection slots, unrelated items preserved, physical grip and first/third-person shield screenshots.");mc.stop();phase=9;}
+            }else if(phase==8&&ticks==20){
+                server(p->{for(var slot:java.util.List.of(EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET))check(p.getItemBySlot(slot).getItem() instanceof BlackDogArmor.Projection,"server armour contains projections only");});
+                mc.options.hideGui=true;
+                mc.player.setYBodyRot(0);
+                mc.player.setYRot(0);
+                mc.player.setXRot(0);
+            }else if(phase==8&&ticks==35){
+                shot("blackdog-visor.png");
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                mc.player.setXRot(-15);
+                server(p->{
+                    BlackDogArmor.selectSystem(p,BlackDogArmor.SYSTEMS.indexOf("barrage"));
+                    p.getMainHandItem().use(p.level(),p,net.minecraft.world.InteractionHand.MAIN_HAND);
+                });
+            }else if(phase==8&&ticks==62){
+                shot("blackdog-barrage.png");
+                mc.player.setYRot(35);
+            }else if(phase==8&&ticks==80){
+                shot("blackdog-sweep.png");
+                server(p->p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new NightKatana.Build(false,false,NightKatana.Fitting.FOCUS,NightKatana.Fitting.NONE,NightKatana.Fitting.NONE).model(false)));
+            }else if(phase==8&&ticks==90){
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.options.hideGui=false;
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new NightKatana.Press(true));
+            }else if(phase==8&&ticks==127){
+                shot("blackdog-focus.png");
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new NightKatana.Press(true,true));
+            }else if(phase==8&&ticks==132){
+                shot("blackdog-one-line.png");
+            }else if(phase==8&&ticks==144){
+                Files.writeString(mc.gameDirectory.toPath().resolve("blackdog-polish-result.txt"),"PASS: inventory mapping, projection slots, held controller, shield, barrage and focus screenshots.");
+                mc.stop();
+                phase=9;
+            }
         }catch(Exception e){fail(e);}
     }
     private BlackDogPolishCheck(){}

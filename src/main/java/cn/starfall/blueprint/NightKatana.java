@@ -32,14 +32,44 @@ public final class NightKatana extends Item {
     static final ResourceKey<DamageType> DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, StarfallBlueprint.id("katana"));
     private static final Map<Player,Chain> CHAINS = new WeakHashMap<>();
     private NightKatana(Properties props) { super(props.stacksTo(1)); }
-    @Override public boolean isBarVisible(ItemStack stack) {
-        return CatalogueEquipment.getData(stack).getBoolean("Lingdie") && Lingdie.energy(stack)>0;
+    public static final int CAPACITY=60000, BASIC=100, SKILL=1000;
+    public static int power(ItemStack sword){
+        var data=CatalogueEquipment.getData(sword);
+        // Existing swords and creative stacks predate the battery. Forged swords start empty.
+        return data.contains("BladeFE") ? Math.clamp(data.getInt("BladeFE"),0,CAPACITY):CAPACITY;
     }
+    static void setPower(ItemStack sword,int value){
+        var data=CatalogueEquipment.getData(sword);
+        data.putInt("BladeFE",Math.clamp(value,0,CAPACITY));
+        if(value<BASIC)data.remove("SpiritActive");
+        CatalogueEquipment.setData(sword,data);
+    }
+    static net.neoforged.neoforge.energy.IEnergyStorage battery(ItemStack sword){
+        return new net.neoforged.neoforge.energy.IEnergyStorage(){
+            public int getEnergyStored(){return power(sword);}
+            public int getMaxEnergyStored(){return CAPACITY;}
+            public boolean canReceive(){return true;}
+            public boolean canExtract(){return false;}
+            public int extractEnergy(int n,boolean simulate){return 0;}
+            public int receiveEnergy(int n,boolean simulate){
+                int before=power(sword),accepted=Math.clamp(n,0,Math.min(4000,CAPACITY-before));
+                if(!simulate && accepted>0)setPower(sword,before+accepted);
+                return accepted;
+            }
+        };
+    }
+    static boolean powered(ServerPlayer p,int cost){
+        if(power(p.getMainHandItem())>=cost)return true;
+        p.displayClientMessage(Component.literal("夜巡 · 电力不足 / 需要 "+cost+" FE").withColor(0xff8569),true);
+        return false;
+    }
+    @Override public boolean isBarVisible(ItemStack stack) {return true;}
     @Override public int getBarWidth(ItemStack stack) {
-        return Math.round(13f*Lingdie.energy(stack)/Lingdie.CAP);
+        int remaining=power(stack);
+        return remaining==0?0:Math.max(1,Math.round(13f*remaining/CAPACITY));
     }
     @Override public int getBarColor(ItemStack stack) {
-        return Lingdie.energy(stack)==Lingdie.CAP ? 0xffd6f6 : 0xb698da;
+        return power(stack)<SKILL?0xff7359:0x56e4ef;
     }
     @Override public boolean doesSneakBypassUse(ItemStack stack,net.minecraft.world.level.LevelReader level,
                                                 net.minecraft.core.BlockPos pos,Player player) { return true; }
@@ -49,7 +79,7 @@ public final class NightKatana extends Item {
 
     @Override public int getEnchantmentLevel(ItemStack stack,Holder<Enchantment> enchantment) {
         int base=super.getEnchantmentLevel(stack,enchantment);
-        if (!enchantment.is(Enchantments.LOOTING) || !Build.read(stack).plunder()) return base;
+        if (!enchantment.is(Enchantments.LOOTING) || power(stack)<BASIC || !Build.read(stack).plunder()) return base;
         return Math.min(255,base+5+BladeTempering.rank(stack,2));
     }
     @Override public ItemEnchantments getAllEnchantments(ItemStack stack,HolderLookup.RegistryLookup<Enchantment> lookup) {
@@ -123,6 +153,7 @@ public final class NightKatana extends Item {
             data.putBoolean("Lingdie",spirit()); data.putBoolean("Plunder",plunder());
             (spirit()?look:Lingdie.Look.NATIVE).write(data);
             data.remove("SpiritActive");
+            data.remove("FocusStart");
             Lingdie.clearTarget(data);
             if (!spirit()) data.remove("Souls");
             data.putString("Saya",saya.id); data.putString("Tsuba",guard.id); data.putString("Knot",knot.id);
@@ -163,11 +194,11 @@ public final class NightKatana extends Item {
                     new Technique("右右左","瞬步居合",saya==Fitting.GALE ? "突进 7 格并加速" : "突进 5 格"),
                     new Technique("左右左",element().title,spirit() ? "环斩摄魂" : fire() ? "环形焚烧" : "前方群体冻结"),
                     new Technique("左左右",finisher().title,reach() ? "远距刀风收刀" : "重劈击退收刀")));
-            if (saya==Fitting.FOCUS) lines.add(new Technique("长按右",Move.CHARGE.title,"蓄满 1.5 秒后松开，贯穿前方 20 格"));
+            if (saya==Fitting.FOCUS) lines.add(new Technique("长按右",Move.CHARGE.title,"蓄满 1.5 秒后松开，横斩前方 20 格"));
             if (guard!=Fitting.NONE) lines.add(new Technique("右左右",guardMove().title,guard==Fitting.PURE ? "灭火并解除中毒、凋零" : guard==Fitting.STORM ? "落雷轰击瞄准点" : "震退并获得抗性"));
             if (knot!=Fitting.NONE) lines.add(new Technique("右右右",knotMove().title,knot==Fitting.WITHER ? "向准星突进至多 18 格，五连斩点燃并凋零" : knot==Fitting.MOON ? "16 格贯穿" : "命中敌人回复生命"));
             if (spirit()) {
-                lines.add(new Technique("中键","刀灵", "召回或召唤刀灵，获得抗性并协同斩击"));
+                lines.add(new Technique("长按中","刀灵", "按住 0.5 秒召唤或召回刀灵，获得抗性并协同斩击"));
                 lines.add(new Technique("中键×3","归蝶","满能量时瞄准目标，瞬移连斩、归鞘并释放球形斩阵"));
             }
             return lines;
@@ -225,16 +256,24 @@ public final class NightKatana extends Item {
             if (right || special || move==Move.DRAW) stage=0;
             keys=special ? "" : keys.substring(Math.max(0,keys.length()-2));
             ready=now+(special ? 12 : right ? 2 : 4);
-            charging=move==Move.SHEATHE && build.saya==Fitting.FOCUS ? now : -1;
+            charging=move==Move.SHEATHE && build.saya==Fitting.FOCUS && power(stack)>=SKILL ? now : -1;
             return move;
         }
         int finishCharge(ItemStack stack,long now) {
             long duration=now-charging;
             boolean valid=charging>=0 && weapon==stack && duration>=30 && duration<=120 && Build.read(stack).saya==Fitting.FOCUS;
-            charging=-1;
+            cancelCharge();
             if (!valid) return 0;
             keys=""; stage=0; ready=now+15;
             return (int)Math.min(30,duration);
+        }
+        void cancelCharge(){
+            if(charging<0)return;
+            charging=-1;
+            if(weapon==null || weapon.isEmpty())return;
+            var tag=CatalogueEquipment.getData(weapon);
+            tag.remove("FocusStart");
+            CatalogueEquipment.setData(weapon,tag);
         }
     }
 
@@ -258,7 +297,7 @@ public final class NightKatana extends Item {
         if (chain.wave!=null && chain.wave.tick(p)) chain.wave=null;
         if (chain.charging<0) return;
         long age=p.level().getGameTime()-chain.charging;
-        if (!armed(p) || p.getMainHandItem()!=chain.weapon || age>120) { chain.charging=-1; return; }
+        if (!armed(p) || p.getMainHandItem()!=chain.weapon || age>120 || power(chain.weapon)<SKILL) { chain.cancelCharge(); return; }
         if (age>=4 && age%2==0) {
             int progress=(int)Math.min(15,age/2);
             p.displayClientMessage(Component.literal("居合·一线  "+"▰".repeat(progress)+"▱".repeat(15-progress))
@@ -268,7 +307,7 @@ public final class NightKatana extends Item {
     static void release(ServerPlayer p) {
         Chain chain=CHAINS.get(p);
         if (chain==null) return;
-        if (!armed(p)) { chain.charging=-1; return; }
+        if (!armed(p)) { chain.cancelCharge(); return; }
         int charge=chain.finishCharge(p.getMainHandItem(),p.level().getGameTime());
         if (charge>0) perform(p,Move.CHARGE,charge);
     }
@@ -282,11 +321,11 @@ public final class NightKatana extends Item {
         if (move==null) return;
         perform(p,move,0);
     }
-    static void middle(ServerPlayer p) {
+    static void middle(ServerPlayer p,boolean down) {
         if (!armed(p) || !Build.read(p.getMainHandItem()).spirit()) return;
         var chain=CHAINS.computeIfAbsent(p,k->new Chain());
-        if (chain.flurry==null && chain.spirit.press(p)) {
-            chain.charging=-1;
+        if (chain.flurry==null && chain.spirit.middle(p,down)) {
+            chain.cancelCharge();
             chain.keys="";
             chain.stage=0;
             chain.wave=null;
@@ -295,6 +334,9 @@ public final class NightKatana extends Item {
     private static void perform(ServerPlayer p,Move move,int charge) {
         var stack=p.getMainHandItem();
         Build build=Build.read(stack);
+        boolean special=move.ordinal()>=Move.DASH.ordinal();
+        if(special && !powered(p,SKILL))return;
+        boolean weak=!special && move!=Move.SHEATHE && power(stack)<BASIC;
         if (move==Move.FLURRY) {
             var chain=CHAINS.get(p);
             long now=p.level().getGameTime();
@@ -309,15 +351,20 @@ public final class NightKatana extends Item {
             }
             chain.nextFlurry=now+flurryCooldown(stack);
         }
+        if(move!=Move.SHEATHE && move!=Move.PURIFY && !weak)setPower(stack,power(stack)-(special?SKILL:BASIC));
         boolean sheathed=move==Move.SHEATHE || move==Move.BREAK || move==Move.WIND;
         if(move!=Move.SHEATHE && move!=Move.FLURRY)p.swing(net.minecraft.world.InteractionHand.MAIN_HAND,true);
         var data=CatalogueEquipment.getData(stack);
         data.putBoolean("Drawn",!sheathed);
+        if(CHAINS.get(p).charging>=0)data.putLong("FocusStart",CHAINS.get(p).charging);
+        else data.remove("FocusStart");
         data.putInt("Cut",(move==Move.FLURRY ? Move.DASH:move).ordinal());
         data.putLong("CutTime",p.level().getGameTime());
         data.remove("CutVector");
+        data.remove("CutWidth");
         if (move==Move.CHARGE) {
             var path=KatanaSkills.line(p);
+            data.putFloat("CutWidth",cutWidth(build,BladeTempering.rank(stack,2)));
             data.putIntArray("CutVector",new int[]{(int)(path.x*1024),(int)(path.y*1024),(int)(path.z*1024)});
         }
         if (move==Move.WAVE || move==Move.THUNDER) {
@@ -326,6 +373,11 @@ public final class NightKatana extends Item {
             if (move==Move.WAVE) CHAINS.get(p).wave=new KatanaSkills.Wave(p,path,build);
         }
         CatalogueEquipment.setData(stack,data);
+        if(weak){
+            p.displayClientMessage(Component.literal("夜巡 · 低电力 / 应急斩击").withColor(0xff8569),true);
+            strike(p,build,move,0,true);
+            return;
+        }
         if (move==Move.THUNDER) KatanaSkills.thunder(p,KatanaSkills.path(p,true),build);
         p.displayClientMessage(Component.literal("夜巡 / "+move.title+(sheathed ? "  [鞘]" : "  [刃]")),true);
         p.level().playSound(null,p.blockPosition(),sheathed ? net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_IRON.value()
@@ -334,8 +386,37 @@ public final class NightKatana extends Item {
     }
 
     static int flurryCooldown(ItemStack sword){return 60-4*BladeTempering.rank(sword,5);}
+    private static float cutWidth(Build build,int grip){return build.reach()?5.5f+grip*.25f:4f;}
+    public static Vec3 cutSide(Vec3 axis){
+        Vec3 side=axis.cross(new Vec3(0,1,0));
+        return side.lengthSqr()<1e-6 ? new Vec3(1,0,0):side.normalize();
+    }
+
+    // Project the target box onto the moving blade's three axes, independent of player yaw.
+    private record Slice(Vec3 eye,Vec3 axis,Vec3 side,Vec3 up,double length,double width){
+        static Slice of(LivingEntity p,float width){
+            var path=KatanaSkills.line(p);
+            var axis=path.normalize();
+            var side=cutSide(axis);
+            return new Slice(p.getEyePosition(),axis,side,side.cross(axis),path.length(),width);
+        }
+        private static double extent(AABB box,Vec3 direction){
+            return .5*(Math.abs(direction.x)*box.getXsize()+Math.abs(direction.y)*box.getYsize()+Math.abs(direction.z)*box.getZsize());
+        }
+        boolean hits(AABB box){
+            Vec3 offset=box.getCenter().subtract(eye);
+            double depth=offset.dot(axis);
+            return depth>0 && depth-extent(box,axis)<=length
+                    && Math.abs(offset.dot(side))<=width+extent(box,side)
+                    && Math.abs(offset.dot(up)+.24)<=.52+extent(box,up);
+        }
+    }
 
     static void strike(LivingEntity p,Build build,Move move,int charge) {
+        strike(p,build,move,charge,false);
+    }
+
+    private static void strike(LivingEntity p,Build build,Move move,int charge,boolean weak) {
         var level=p.level();
         Vec3 forward=Vec3.directionFromRotation(0,p.getYRot());
         Vec3 start=p.position();
@@ -358,7 +439,7 @@ public final class NightKatana extends Item {
             p.removeEffect(MobEffects.WITHER);
             p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,60+20*BladeTempering.rank(sword,4)));
         }
-        double range=(build.reach() ? 4.8+grip*.5:3.3)+switch(move) {
+        double range=weak?2.8:(build.reach() ? 4.8+grip*.5:3.3)+switch(move) {
             case WIND -> 5; case BLAZE,FROST,BUTTERFLY -> 2; default -> 0;
         };
         float damage=edge+build.power(grip)+switch(move) {
@@ -370,19 +451,22 @@ public final class NightKatana extends Item {
         };
         if (move==Move.WARD) p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,60+20*BladeTempering.rank(sword,4),0));
         int drained=0;
-        Vec3 eye=p.getEyePosition(),end=eye.add(move==Move.CHARGE ? KatanaSkills.line(p):Vec3.ZERO);
-        double width=build.reach() ? 3+grip*.25:2;
-        var area=move==Move.CHARGE ? new AABB(eye,end).inflate(width):p.getBoundingBox().expandTowards(forward.scale(dash)).inflate(range);
+        Slice slice=move==Move.CHARGE ? Slice.of(p,cutWidth(build,grip)):null;
+        var area=slice!=null ? new AABB(slice.eye,slice.eye.add(slice.axis.scale(slice.length))).inflate(slice.width+1)
+                :p.getBoundingBox().expandTowards(forward.scale(dash)).inflate(range);
         for (LivingEntity t:level.getEntitiesOfClass(LivingEntity.class,area)) {
             if (!KatanaSkills.target(p,t)) continue;
             Vec3 delta=t.getBoundingBox().getCenter().subtract(p.getBoundingBox().getCenter());
             double along=delta.dot(forward);
-            if (move==Move.CHARGE) {
-                var bounds=t.getBoundingBox().inflate(width,1.4,width);
-                if (delta.dot(end.subtract(eye))<=0 || !bounds.contains(eye) && bounds.clip(eye,end).isEmpty()) continue;
+            if (slice!=null) {
+                if(!slice.hits(t.getBoundingBox()))continue;
             } else {
                 if (delta.subtract(forward.scale(Math.clamp(along,0,dash))).length()>range) continue;
                 if (move!=Move.BLAZE && move!=Move.BUTTERFLY && move!=Move.WARD && along<delta.horizontalDistance()*(move==Move.WIND ? 0.92 : 0.18)) continue;
+            }
+            if(weak){
+                t.hurt(KatanaSkills.source(p),2);
+                continue;
             }
             if (!Lingdie.hit(p,t,damage)) continue;
             if (move==Move.DRAIN && drained++<3) p.heal(2+BladeTempering.rank(sword,5));

@@ -290,7 +290,8 @@ public final class LingchuanGameTests {
         var terminal=CatalogueContent.stack("blackdog_fire_control",1);p.setItemInHand(InteractionHand.MAIN_HAND,terminal);p.setPos(h.absolutePos(new BlockPos(2,2,2)).getCenter());
         h.assertTrue(terminal.getItem() instanceof BlackDogArmor.FireControl,"Fire control must be the real weapon item, not a passive module");
         terminal.getItem().use(h.getLevel(),p,InteractionHand.MAIN_HAND);
-        h.assertTrue(BlackDogArmor.charge(watch)==395000&&p.getCooldowns().isOnCooldown(terminal.getItem()),"Firing deducts exactly one missile charge and starts cooldown");
+        h.assertTrue(BlackDogArmor.charge(watch)==395000&&p.getCooldowns().isOnCooldown(BlackDogArmor.cooldownKey("missile"))
+                && !p.getCooldowns().isOnCooldown(terminal.getItem()),"Missile cooldown must not lock the controller");
         h.assertTrue(!h.getLevel().getEntitiesOfClass(BlackDogMissile.class,p.getBoundingBox().inflate(5)).isEmpty(),"Missile launch creates the dedicated server projectile");
         terminal.getItem().use(h.getLevel(),p,InteractionHand.MAIN_HAND);h.assertTrue(BlackDogArmor.charge(watch)==395000,"Cooldown prevents duplicate firing and duplicate energy charges");h.succeed();
     }

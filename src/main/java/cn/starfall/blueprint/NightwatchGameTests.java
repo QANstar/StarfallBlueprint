@@ -15,11 +15,15 @@ import net.minecraft.world.level.storage.loot.*;
 import net.minecraft.world.level.storage.loot.parameters.*;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.*;
 
 @GameTestHolder("starfall_blueprint_lingchuan")
 @PrefixGameTestTemplate(false)
 public final class NightwatchGameTests {
+    private static void supply(net.minecraft.world.level.Level level,BlockPos pos){
+        level.getCapability(Capabilities.EnergyStorage.BLOCK,pos,null).receiveEnergy(4000,false);
+    }
     public static void previewForges(net.minecraft.server.level.ServerPlayer p,boolean open){
         var level=p.serverLevel();
         var root=new BlockPos(-2,146,0);
@@ -44,6 +48,7 @@ public final class NightwatchGameTests {
             level.removeBlock(pos,false);
             var state=block.defaultBlockState().setValue(BladeBench.SIDE,net.minecraft.world.level.block.state.properties.ChestType.LEFT);
             level.setBlockAndUpdate(pos,state);
+            supply(level,pos);
             block.setPlacedBy(level,pos,state,p,ItemStack.EMPTY);
             var rack=(BladeBench.Rack)level.getBlockEntity(pos);
             var item=new NightKatana.Build(i==1,false,NightKatana.Fitting.GALE,NightKatana.Fitting.STORM,NightKatana.Fitting.WITHER).model(false);
@@ -65,6 +70,7 @@ public final class NightwatchGameTests {
         var pos=p.blockPosition().west(2);
         var level=p.serverLevel();
         level.setBlockAndUpdate(pos,BladeBench.BLOCK.get().defaultBlockState());
+        supply(level,pos);
         p.getInventory().setItem(9,new ItemStack(NightKatana.FIRE.get(),3));
         p.getInventory().setItem(10,new ItemStack(NightKatana.HEAVY.get()));
         p.getInventory().setItem(11,NightKatana.Fitting.GALE.stack());
@@ -131,7 +137,15 @@ public final class NightwatchGameTests {
         h.assertTrue(!m.clickMenuButton(p,0),"Missing grip accepted");
         m.getSlot(2).set(new ItemStack(NightKatana.LONG.get()));
         var chart=m.preview().chart();
+        h.assertFalse(m.clickMenuButton(p,0),"Assembly requires FE");
+        supply(h.getLevel(),h.absolutePos(pos));
         h.assertTrue(m.clickMenuButton(p,0) && !m.ready() && m.getSlot(0).getItem().is(NightKatana.SWORD.get()),"Assembly");
+        var battery=m.getSlot(0).getItem().getCapability(Capabilities.EnergyStorage.ITEM);
+        h.assertTrue(m.energy()==3500 && battery.getEnergyStored()==0,"Fresh sword must not generate energy");
+        ((BladeBench.Rack)h.getBlockEntity(pos)).charge();
+        h.assertTrue(m.energy()==1900 && battery.getEnergyStored()==1600,"Bench must conserve FE");
+        h.assertTrue(battery.receiveEnergy(200,true)==200 && battery.getEnergyStored()==1600
+                && battery.receiveEnergy(200,false)==200 && battery.getEnergyStored()==1800,"Satellite receiver");
         m.getSlot(1).set(new ItemStack(NightKatana.FIRE.get()));
         h.assertTrue(!chart.equals(m.preview().chart()) && m.clickMenuButton(p,0),"Swap preview");
         h.assertTrue(p.getInventory().countItem(NightKatana.ICE.get())==1 && m.preview().fire() && m.preview().reach(),"Old blade returned");
@@ -178,6 +192,7 @@ public final class NightwatchGameTests {
         var p=player(h);
         var pos=new BlockPos(2,2,3);
         h.setBlock(pos,BladeBench.BLOCK.get());
+        supply(h.getLevel(),h.absolutePos(pos));
         var menu=new BladeBench.Menu(1,p.getInventory(),ContainerLevelAccess.create(h.getLevel(),h.absolutePos(pos)));
         menu.getSlot(0).set(new ItemStack(NightKatana.SWORD.get()));
         var basic=menu.preview().chart();
@@ -208,6 +223,7 @@ public final class NightwatchGameTests {
         var p=player(h);
         var pos=new BlockPos(2,2,3);
         h.setBlock(pos,BladeBench.BLOCK.get());
+        supply(h.getLevel(),h.absolutePos(pos));
         var m=new BladeBench.Menu(1,p.getInventory(),ContainerLevelAccess.create(h.getLevel(),h.absolutePos(pos)));
         var sword=new NightKatana.Build(false,true,NightKatana.Fitting.GALE,NightKatana.Fitting.STORM,NightKatana.Fitting.MOON).model(true);
         m.getSlot(0).set(sword);
@@ -246,6 +262,8 @@ public final class NightwatchGameTests {
         h.assertFalse(menu.clickMenuButton(p,action),"Cannot temper without materials");
         p.getInventory().add(new ItemStack(Items.IRON_INGOT,8));
         p.getInventory().add(new ItemStack(Items.LAPIS_LAZULI,6));
+        h.assertFalse(menu.clickMenuButton(p,action),"Tempering requires FE");
+        supply(level,pos.relative(state.getValue(BladeBench.FACING).getCounterClockWise()));
         h.assertTrue(menu.clickMenuButton(p,action) && !menu.clickMenuButton(p,action)
                 && p.getInventory().countItem(Items.IRON_INGOT)==4,"Only charge once for quoted rank");
         var tuned=menu.getSlot(0).remove(1);
@@ -255,6 +273,7 @@ public final class NightwatchGameTests {
         h.assertTrue(menu.clickMenuButton(p,menu.action(1)),"Temper installed blade");
         var bench=pos.west();
         level.setBlockAndUpdate(bench,BladeBench.BLOCK.get().defaultBlockState());
+        supply(level,bench);
         var assembly=new BladeBench.Menu(2,p.getInventory(),ContainerLevelAccess.create(level,bench));
         assembly.getSlot(0).set(menu.getSlot(0).remove(1));
         assembly.getSlot(5).set(tuned);
@@ -303,7 +322,10 @@ public final class NightwatchGameTests {
     @GameTest(template="combat")
     public static void lingdieForgeAndPlunder(GameTestHelper h) {
         var p=player(h);
-        var menu=new BladeBench.Menu(1,p.getInventory(),ContainerLevelAccess.NULL);
+        var pos=h.absolutePos(new BlockPos(2,2,3));
+        h.getLevel().setBlockAndUpdate(pos,BladeBench.BLOCK.get().defaultBlockState());
+        supply(h.getLevel(),pos);
+        var menu=new BladeBench.Menu(1,p.getInventory(),ContainerLevelAccess.create(h.getLevel(),pos));
         var grip=NightKatana.LOOT.toStack();
         BladeTempering.set(grip,2,5);
         p.getInventory().add(grip);
@@ -312,6 +334,7 @@ public final class NightwatchGameTests {
                 && !menu.selectLook(p,new Lingdie.Look("../bad","skin")) && menu.selectLook(p,new Lingdie.Look("misc/3_default_boy","blue"))
                 && menu.clickMenuButton(p,0),"New parts cannot be assembled");
         var sword=menu.getSlot(0).getItem();
+        NightKatana.battery(sword).receiveEnergy(2000,false);
         h.assertTrue(menu.installed().spirit() && menu.installed().look().equals(new Lingdie.Look("misc/3_default_boy","blue"))
                 && menu.installed().plunder(),"Lost blade flags");
         var lookup=h.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
@@ -331,6 +354,51 @@ public final class NightwatchGameTests {
     }
 
     @GameTest(template="combat")
+    public static void satelliteChargesNightwatch(GameTestHelper h){
+        var p=player(h);
+        var sword=butterfly();
+        NightKatana.setPower(sword,0);
+        p.setItemInHand(InteractionHand.MAIN_HAND,sword);
+        p.getInventory().setItem(1,Haijia.stack("hj_terminal",1));
+        var fleet=OrbitalFleet.get(h.getLevel()).serviceFleet(p);
+        fleet.count[0]=1;
+        fleet.energy=400;
+        fleet.chargingEnabled=false;
+        OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        h.assertTrue(NightKatana.power(sword)==0 && fleet.energy==400,"Remote charging pause");
+        fleet.chargingEnabled=true;
+        OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        h.assertTrue(NightKatana.power(sword)==200 && fleet.energy==200 && Lingdie.energy(sword)==0,"Satellite FE must not grant souls");
+        h.succeed();
+    }
+
+    @GameTest(template="combat")
+    public static void spiritHoldAndEmptyBlade(GameTestHelper h){
+        var p=player(h);
+        var sword=butterfly();
+        p.setItemInHand(InteractionHand.MAIN_HAND,sword);
+        var spirit=new Lingdie();
+        spirit.middle(p,true);
+        spirit.middle(p,false);
+        h.assertFalse(CatalogueEquipment.getData(sword).getBoolean("SpiritActive"),"Tap toggled companion");
+        spirit.middle(p,true);
+        h.runAfterDelay(11,()->{
+            spirit.tick(p);
+            spirit.middle(p,false);
+            h.assertTrue(CatalogueEquipment.getData(sword).getBoolean("SpiritActive"),"Hold must toggle exactly once");
+            for(int i=0;i<40;i++){p.tickCount=i;spirit.tick(p);}
+            h.assertTrue(NightKatana.power(sword)==NightKatana.CAPACITY,"Idle spirit must not drain FE");
+            NightKatana.setPower(sword,0);
+            p.setYRot(0);
+            var dummy=h.spawn(EntityType.IRON_GOLEM,2,2,4);
+            NightKatana.press(p,false);
+            h.assertTrue(dummy.getHealth()==98 && !dummy.hasEffect(Lingdie.DRAIN)
+                    && !CatalogueEquipment.getData(sword).getBoolean("SpiritActive"),"Emergency strike leaked powers");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="combat")
     public static void lingdieOneLineAndCompanion(GameTestHelper h) {
         var p=player(h);
         var sword=butterfly();
@@ -343,9 +411,12 @@ public final class NightwatchGameTests {
         NightKatana.strike(p,NightKatana.Build.read(sword),NightKatana.Move.CHARGE,30);
         h.assertTrue(a.getHealth()==66 && b.getHealth()==66 && c.getHealth()==100,"One Line missed or penetrated wall");
         h.assertTrue(a.hasEffect(Lingdie.DRAIN) && a.hasEffect(Lingdie.WOUND) && Lingdie.energy(sword)==20,"Soul effects or energy missing");
-        h.assertTrue(sword.isBarVisible() && sword.getBarWidth()==3,"Partial charge should use the item's own bar");
+        NightKatana.setPower(sword,NightKatana.CAPACITY/2);
+        h.assertTrue(sword.isBarVisible() && sword.getBarWidth()==7 && Lingdie.energy(sword)==20,"Battery bar must stay independent of souls");
         var spirit=new Lingdie();
-        spirit.press(p);
+        var tag=CatalogueEquipment.getData(sword);
+        tag.putBoolean("SpiritActive",true);
+        CatalogueEquipment.setData(sword,tag);
         spirit.tick(p);
         h.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE) && a.getHealth()+b.getHealth()==126,
                 "Companion must assist, grant resistance and not self-charge");
@@ -365,7 +436,9 @@ public final class NightwatchGameTests {
         t.setNoAi(true);
         t.setNoGravity(true);
         var spirit=new Lingdie();
-        spirit.press(p);
+        var tag=CatalogueEquipment.getData(sword);
+        tag.putBoolean("SpiritActive",true);
+        CatalogueEquipment.setData(sword,tag);
         Lingdie.hit(p,t,1);
         spirit.tick(p);
         long start=CatalogueEquipment.getData(sword).getLong("SpiritHit");
@@ -418,7 +491,7 @@ public final class NightwatchGameTests {
             h.assertTrue(spirit.press(p) && Lingdie.energy(sword)==0 && !CatalogueEquipment.getData(sword).getBoolean("SpiritActive"),
                     "Triple tap did not trigger or toggled companion");
             h.assertTrue(p.distanceToSqr(target)<9,"Blink missed target");
-            h.assertTrue(!sword.isBarVisible(),"Spent charge must disappear from item");
+            h.assertTrue(NightKatana.power(sword)==NightKatana.CAPACITY-NightKatana.SKILL,"Finisher FE cost");
             for(int age=0;age<=48;age++){
                 spirit.tick(p);
                 if(age==2)h.assertTrue(target.getHealth()==91,"Slashes were not staggered");
@@ -485,10 +558,29 @@ public final class NightwatchGameTests {
         for(int i=1;i<=5;i++)BladeTempering.set(sword,i,5);
         p.setItemInHand(InteractionHand.MAIN_HAND,sword);
         var dummy=h.spawn(EntityType.IRON_GOLEM,2,2,4);
+        var flank=h.spawn(EntityType.IRON_GOLEM,6,2,8);
+        var above=h.spawn(EntityType.IRON_GOLEM,2,5,8);
+        var outside=h.spawn(EntityType.IRON_GOLEM,8,2,8);
         NightKatana.strike(p,build,NightKatana.Move.CHARGE,30);
+        h.assertTrue(flank.getHealth()==18 && above.getHealth()==100 && outside.getHealth()==100,"One Line must cut across, not above or beyond its edge");
         h.assertTrue(dummy.getHealth()==18 && dummy.isOnFire(),"Max blade, grip and scabbard add 45 damage to charged cut");
         h.assertTrue(NightKatana.flurryCooldown(sword)==40,"Max wither knot reduces cooldown to two seconds");
         h.succeed();
+    }
+
+    @GameTest(template="combat")
+    public static void bladeConsumesOnlyOnAttack(GameTestHelper h){
+        var p=player(h);
+        var sword=butterfly();
+        p.setItemInHand(InteractionHand.MAIN_HAND,sword);
+        NightKatana.press(p,true);
+        NightKatana.release(p);
+        h.assertTrue(NightKatana.power(sword)==NightKatana.CAPACITY,"Sheathing and short charge are free");
+        h.runAfterDelay(3,()->{
+            NightKatana.press(p,false);
+            h.assertTrue(NightKatana.power(sword)==NightKatana.CAPACITY-NightKatana.BASIC,"One draw attack spends one basic cost");
+            h.succeed();
+        });
     }
 
     @GameTest(template="combat")

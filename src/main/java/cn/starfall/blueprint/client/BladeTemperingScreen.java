@@ -68,7 +68,7 @@ final class BladeTemperingScreen extends AbstractContainerScreen<BladeTempering.
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){
         g.drawString(font,"岭川  /  刀匠强化台",11,8,GOLD,false);
-        g.drawString(font,"部件淬炼",188,8,SUB,false);
+        g.drawString(font,menu.energy()+" FE  /  500 FE",188,8,menu.energy()>=BladeBench.COST?JADE:0xfffc866d,false);
         var item=menu.input();
         var part=BladeTempering.component(item,selected);
         var name=item.isEmpty()?"待淬炼":item.getHoverName().getString();

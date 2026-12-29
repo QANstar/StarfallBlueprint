@@ -22,7 +22,7 @@ public final class KatanaLight {
                 65536,false,false,CompositeState.builder().setShaderState(POSITION_COLOR_SHADER)
                 .setTransparencyState(LIGHTNING_TRANSPARENCY).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
     }
-    private record Trace(Vec3 origin,Vec3 axis,Move move,NightKatana.Build build,long start,int caster) {}
+    private record Trace(Vec3 origin,Vec3 axis,Move move,NightKatana.Build build,long start,int caster,float width) {}
     private static final List<Trace> active=new ArrayList<>();
     private static final Map<UUID,Long> seen=new HashMap<>();
     private static ClientLevel world;
@@ -44,7 +44,7 @@ public final class KatanaLight {
             boolean aimed=path.length==3 && (move==Move.WAVE || move==Move.THUNDER || move==Move.CHARGE || move==Move.PETAL);
             if (move!=Move.SHEATHE) active.add(new Trace(aimed ? p.getEyePosition() : p.position().add(0,1.15,0),
                     aimed ? new Vec3(path[0]/1024.,path[1]/1024.,path[2]/1024.) : move==Move.FLURRY ? p.getLookAngle():Vec3.directionFromRotation(0,p.getYRot()),
-                    move,NightKatana.Build.read(stack),now,p.getId()));
+                    move,NightKatana.Build.read(stack),now,p.getId(),Math.clamp(data.getFloat("CutWidth"),4,7)));
         }
     }
 
@@ -76,7 +76,7 @@ public final class KatanaLight {
 
     static void preview(net.minecraft.client.gui.GuiGraphics g,Move move,boolean fire) {
         var pen=new Pen(g.bufferSource().getBuffer(Ink.GLOW),g.pose().last().pose());
-        pen.paint(new Trace(Vec3.ZERO,new Vec3(0,0,1),move,new NightKatana.Build(fire,false),0,0),Vec3.ZERO,0.34);
+        pen.paint(new Trace(Vec3.ZERO,new Vec3(0,0,1),move,new NightKatana.Build(fire,false),0,0,4),Vec3.ZERO,0.34);
         g.flush();
     }
 
@@ -143,6 +143,42 @@ public final class KatanaLight {
                 }
             }
         }
+        void oneLine(Trace trace,Vec3 center,Vec3 axis,double t){
+            double length=trace.axis.length();
+            if(length<.1)return;
+            Vec3 side=NightKatana.cutSide(axis),up=side.cross(axis);
+            Vec3 base=center.subtract(up.scale(.24));
+            int tint=trace.build.spirit()?0xba64ff:trace.build.fire()?0xff5622:0x249aff;
+            // The blade opens sideways before its edge sweeps through the full depth.
+            for(int echo=0;echo<3;echo++){
+                double age=t-echo*.105;
+                if(age<0)continue;
+                double reach=Math.min(1,age*2.65);
+                double distance=Math.min(length,.85+length*reach);
+                double fade=Math.pow(1-t,1.35)*(echo==0?1:.42);
+                double span=trace.width*(.55+.45*Math.min(1,age*7));
+                Vec3 edge=base.add(axis.scale(distance)).add(up.scale(echo==1?.085:echo==2?-.06:0));
+                for(int i=0;i<48;i++){
+                    double a=i/24.-1,b=a+1/24.;
+                    if(b>Math.min(1.001,age*15-.32))break;
+                    Vec3 p=edge.add(side.scale(a*span)),q=edge.add(side.scale(b*span));
+                    double weight=Math.max(0,1-Math.pow((a+b)*.5,4));
+                    Vec3 tail=axis.scale(Math.min(distance*.68,1.65)*weight);
+                    band(p.subtract(tail),q.subtract(tail),q,p,tint,0,fade*.68);
+                    for(int sign=-1;sign<=1;sign+=2){
+                        Vec3 haze=up.scale(sign*.31*weight),rim=up.scale(sign*.033*weight);
+                        band(p.add(haze),q.add(haze),q,p,tint,0,fade*.87);
+                        band(p.add(rim),q.add(rim),q,p,0xf7ffff,fade,fade);
+                    }
+                    if(echo==0 && i%3==0){
+                        double split=Math.sin(i*51.1)*(.06+t*.79);
+                        Vec3 spark=p.add(up.scale(split));
+                        Vec3 tip=spark.add(side.scale(.24+.18*Math.sin(i))).subtract(axis.scale(.16));
+                        band(spark,tip,tip.add(up.scale(.014)),spark.add(up.scale(.033)),0xc7faff,fade,0);
+                    }
+                }
+            }
+        }
         void paint(Trace trace,Vec3 center,double t) {
             Move m=trace.move;
             Vec3 axis=trace.axis.normalize(), up=new Vec3(0,1,0);
@@ -158,10 +194,7 @@ public final class KatanaLight {
             Vec3 side=Math.abs(axis.y)>.99 ? new Vec3(1,0,0) : axis.cross(up).normalize();
             up=side.cross(axis).normalize();
             if(m==Move.CHARGE){
-                Vec3 a=center.add(axis.scale(.42)).subtract(up.scale(.14)),b=center.add(trace.axis);
-                int tint=trace.build.spirit()?0xd1a7ff:0xffc552;
-                thread(a,b,side,1-t,tint);
-                thread(a,b,up,1-t,tint);
+                oneLine(trace,center,axis,t);
                 return;
             }
             int rgb=trace.build.fire()?0xff4216:0x199fff;

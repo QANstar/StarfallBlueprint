@@ -127,7 +127,9 @@ final class NightwatchPreview extends Screen {
             });
         }
         if(tick==52 || tick==116 || tick==119 || tick==122)
-            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new Lingdie.Middle());
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new Lingdie.Middle(true));
+        if(tick==64 || tick==117 || tick==120 || tick==123)
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new Lingdie.Middle(false));
         if(tick==70)mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         if(tick==98)mc.options.setCameraType(CameraType.FIRST_PERSON);
         if(tick==88)net.neoforged.neoforge.network.PacketDistributor.sendToServer(new NightKatana.Press(false));

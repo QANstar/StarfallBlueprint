@@ -79,7 +79,8 @@ public final class BlackDogMissileLock {
         if(lock==null||lock.ticks<LOCK_TICKS||!ready(p,lock.watch)||!BlackDogArmor.selectedSystem(lock.watch).equals("swarm")||!aimed(p,lock.target,true))return;
         if(SALVOS.containsKey(p)||!BlackDogArmor.spend(lock.watch,cost(lock.watch))){Lingchuan.fail(p,"lc.power_missing");return;}
         SALVOS.put(p,new Salvo(lock.watch,lock.target));BlackDogArmor.markCombat(p,lock.watch);
-        p.getCooldowns().addCooldown(CatalogueContent.item("blackdog_fire_control"),BlackDogTuning.cooldown(lock.watch,60));
+        BlackDogArmor.action(p,p.getUsedItemHand(),"swarm",SALVOS.get(p).size*INTERVAL);
+        p.getCooldowns().addCooldown(BlackDogArmor.cooldownKey("swarm"),BlackDogTuning.cooldown(lock.watch,60));
     }
     public static void tick(Player p){
         var salvo=SALVOS.get(p);if(salvo==null)return;

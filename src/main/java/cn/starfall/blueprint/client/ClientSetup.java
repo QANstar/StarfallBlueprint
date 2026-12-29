@@ -14,6 +14,9 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 @EventBusSubscriber(modid = StarfallBlueprint.ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
+    @SubscribeEvent public static void soulMeter(net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent event){
+        event.register(cn.starfall.blueprint.NightKatana.SWORD.get(),KatanaMotion::soulMeter);
+    }
     @SubscribeEvent public static void katanaModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(KatanaMotion.saya(false));
         event.register(KatanaMotion.saya(true));
@@ -87,6 +90,12 @@ public final class ClientSetup {
     }
     @SubscribeEvent public static void blackDogLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event){event.registerLayerDefinition(BlackDogHardwareRenderer.DRONE_LAYER,BlackDogHardwareRenderer::droneLayer);event.registerLayerDefinition(BlackDogHardwareRenderer.MISSILE_LAYER,BlackDogHardwareRenderer::missileLayer);}
     @SubscribeEvent public static void armorLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event){event.registerLayerDefinition(BlackDogArmorModel.LAYER,BlackDogArmorModel::layer);}
+    @SubscribeEvent public static void jets(net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event){
+        for(var skin:event.getSkins()){
+            if(event.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer)
+                renderer.addLayer(new JetEffects(renderer));
+        }
+    }
     @SubscribeEvent public static void armor(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event){
         event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions(){
             @Override public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(net.minecraft.world.entity.LivingEntity entity,net.minecraft.world.InteractionHand hand,net.minecraft.world.item.ItemStack stack){

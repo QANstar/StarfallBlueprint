@@ -16,35 +16,58 @@ public final class BlackDogArmorModel extends HumanoidModel<LivingEntity> {
         super(root);torso=body.getChild("torso");belt=body.getChild("belt");flight=body.getChild("flight");cloak=body.getChild("cloak");shield=body.getChild("shield");heavy=body.getChild("heavy");
         laser=rightArm.getChild("laser");cannon=rightArm.getChild("cannon");leftMissile=leftArm.getChild("missile");rightMissile=rightArm.getChild("missile");leftTurret=leftArm.getChild("turret");rightTurret=rightArm.getChild("turret");crown=head.getChild("crown");
     }
-    private static CubeListBuilder box(int u,float x,float y,float z,float w,float h,float d){return CubeListBuilder.create().texOffs(u,0).addBox(x,y,z,w,h,d);}
+    private static CubeListBuilder box(int u,float x,float y,float z,float w,float h,float d){return CubeListBuilder.create().texOffs(u%128,u/128*32).addBox(x,y,z,w,h,d);}
     private static CubeListBuilder face(float x,float y,float z,float w,float h,float d){return CubeListBuilder.create().texOffs(0,64).addBox(x,y,z,w,h,d);}
     private static void part(PartDefinition parent,String name,int u,float x,float y,float z,float w,float h,float d){parent.addOrReplaceChild(name,box(u,x,y,z,w,h,d),PartPose.ZERO);}
     public static LayerDefinition layer(){
         var mesh=new MeshDefinition();var root=mesh.getRoot();
         var head=root.addOrReplaceChild("head",face(-4.25f,-8.5f,-4.25f,8.5f,8.6f,8.5f),PartPose.ZERO);
         root.addOrReplaceChild("hat",CubeListBuilder.create(),PartPose.ZERO);
-        head.addOrReplaceChild("forehead",face(-3.6f,-1.1f,-.3f,7.2f,2.2f,.65f),PartPose.offsetAndRotation(0,-7.1f,-4.45f,-.15f,0,0));
+        // A continuous smoked visor recessed between the brow and the lower ceramic guard.
+        part(head,"glass",128,-4.08f,-6.55f,-4.56f,8.16f,3.3f,.5f);
+        part(head,"optic",64,-3.97f,-5.49f,-4.67f,7.94f,.38f,.16f);
+        part(head,"hotline",192,-2.5f,-5.44f,-4.72f,5,.12f,.08f);
+        head.addOrReplaceChild("brow",box(32,-3.9f,-.86f,-.5f,7.8f,1.72f,1.2f),PartPose.offsetAndRotation(0,-7.1f,-4.22f,.34f,0,0));
+        part(head,"rim",96,-3.85f,-6.44f,-5.02f,7.7f,.2f,.5f);
+        head.addOrReplaceChild("guard",box(0,-3.78f,-1.48f,-.38f,7.56f,2.96f,.86f),PartPose.offsetAndRotation(0,-1.98f,-4.34f,-.12f,0,0));
         for(int sign:new int[]{-1,1}){
-            head.addOrReplaceChild("faceplate"+sign,face(-1.55f,-2,-.28f,3.1f,4.5f,.6f),PartPose.offsetAndRotation(sign*1.7f,-3.55f,-4.5f,0,sign*.12f,-sign*.08f));
-            head.addOrReplaceChild("eye"+sign,box(64,-1.4f,-.16f,-.16f,2.8f,.32f,.4f),PartPose.offsetAndRotation(sign*1.85f,-5.5f,-4.9f,0,0,sign*.12f));
-            part(head,"temple"+sign,0,sign<0?-4.55f:4.15f,-6.1f,-2.5f,.4f,4.5f,4.8f);
-            part(head,"temple_light"+sign,64,sign<0?-4.65f:4.55f,-5,-1.4f,.12f,1.7f,.3f);
+            var cheek=head.addOrReplaceChild("cheek"+sign,box(32,-.74f,-1.86f,-.38f,1.48f,3.72f,.9f),
+                    PartPose.offsetAndRotation(sign*3.08f,-2.35f,-4.39f,0,-sign*.19f,sign*.47f));
+            for(int i=0;i<3;i++)part(cheek,"vent"+i,128,-.46f,-.86f+i*.62f,-.45f,.92f,.31f,.16f);
+            part(head,"temple"+sign,128,sign<0?-4.62f:4.1f,-6.4f,-4.1f,.52f,4.95f,7);
+            part(head,"wrap"+sign,64,sign<0?-4.7f:4.6f,-5.49f,-4.1f,.1f,.38f,3.8f);
+            var comm=head.addOrReplaceChild("comm"+sign,box(32,-.39f,-1.72f,-2, .78f,3.44f,4),
+                    PartPose.offsetAndRotation(sign*4.65f,-4,-.1f,-.27f,0,0));
+            part(comm,"rim",96,sign*.4f-.08f,-1.32f,-1.48f,.16f,2.64f,2.96f);
+            part(comm,"inset",128,sign*.5f-.06f,-1.1f,-1.25f,.12f,2.2f,2.5f);
+            part(comm,"id",64,sign*.56f-.05f,-.64f,-.72f,.1f,1.28f,.35f);
+            part(head,"skid"+sign,32,sign*2.98f-.61f,-8.78f,-3.7f,1.22f,.42f,7.25f);
+            part(head,"nape"+sign,96,sign*2.5f-1,-6.3f,4.18f,2,4.7f,.44f);
         }
-        part(head,"chin",0,-2.3f,-.9f,-4.45f,4.6f,1,.6f);
+        part(head,"chin",32,-2.56f,-.94f,-4.65f,5.12f,.85f,.65f);
+        part(head,"rear_seal",128,-3.75f,-2.85f,4.23f,7.5f,2.55f,.7f);
+        part(head,"registry",64,-1.43f,-2.46f,4.9f,2.86f,.28f,.1f);
         part(head,"crown",64,-.3f,-8.65f,-1.4f,.6f,.2f,2.8f);
         var body=root.addOrReplaceChild("body",CubeListBuilder.create(),PartPose.ZERO);
         var torso=body.addOrReplaceChild("torso",box(0,-4.5f,.3f,-2.7f,9,10,5.4f),PartPose.ZERO);
         for(int sign:new int[]{-1,1}){
-            torso.addOrReplaceChild("pectoral"+sign,box(0,-1.9f,-1.65f,-.5f,3.8f,3.8f,1.1f),PartPose.offsetAndRotation(sign*2.15f,2.8f,-3.15f,0,sign*.06f,-sign*.12f));
-            torso.addOrReplaceChild("collar_light"+sign,box(64,-1.7f,-.15f,-.13f,3.4f,.3f,.3f),PartPose.offsetAndRotation(sign*2.2f,1.3f,-3.8f,0,0,sign*.23f));
+            var plate=torso.addOrReplaceChild("pectoral"+sign,box(32,-1.88f,-1.75f,-.5f,3.76f,3.8f,1.1f),PartPose.offsetAndRotation(sign*2.3f,2.91f,-3.15f,0,-sign*.1f,-sign*.22f));
+            part(plate,"flange",96,-1.85f,-1.78f,-.59f,3.7f,.38f,.33f);
+            part(plate,"cut",128,-1.76f,-.23f,-.58f,3.52f,.87f,.2f);
+            part(plate,"collar_light",64,-1.64f,.05f,-.65f,3.28f,.28f,.14f);
+            part(plate,"lower",0,-1.63f,1.01f,-.69f,3.26f,1.23f,.4f);
             part(torso,"rib"+sign,0,sign<0?-4.4f:3.15f,5.1f,-2.95f,1.25f,4.5f,.65f);
             part(torso,"rib_light"+sign,64,sign<0?-3.8f:3.5f,6.5f,-3.65f,.3f,2.4f,.25f);
         }
-        part(torso,"core_housing",96,-1,2.5f,-3.8f,2,2.8f,.4f);
-        part(torso,"reactor",64,-.45f,2.8f,-4.08f,.9f,2.15f,.35f);
-        for(int n=0;n<3;n++)part(torso,"abdomen"+n,0,-2.5f,5.7f+n*1.4f,-3.05f,5,1,.6f);
+        torso.addOrReplaceChild("core_housing",box(128,-1,-1,-.25f,2,2,.52f),PartPose.offsetAndRotation(0,3.6f,-3.92f,0,0,.7854f));
+        torso.addOrReplaceChild("reactor",box(64,-.55f,-.55f,-.15f,1.1f,1.1f,.35f),PartPose.offsetAndRotation(0,3.6f,-4.22f,0,0,.7854f));
+        for(int n=0;n<3;n++)torso.addOrReplaceChild("abdomen"+n,box(32,-2.8f+n*.2f,-.63f,-.35f,5.6f-n*.4f,1.26f,.73f),
+                PartPose.offsetAndRotation(0,6.27f+n*1.38f,-3.01f,.26f,0,0));
         part(torso,"backpack",0,-1.9f,1.8f,2.7f,3.8f,7.8f,1.7f);part(torso,"back_reactor",64,-.3f,3,4.45f,.6f,4.8f,.2f);
-        part(body,"belt",0,-4.25f,10,-2.8f,8.5f,2,5.6f);
+        var belt=body.addOrReplaceChild("belt",box(128,-4.25f,10,-2.8f,8.5f,2,5.6f),PartPose.ZERO);
+        part(belt,"buckle",96,-1.34f,10.12f,-3.12f,2.68f,1.72f,.45f);
+        part(belt,"lock",0,-1.05f,10.36f,-3.19f,2.1f,1.24f,.19f);
+        for(int s:new int[]{-1,1})part(belt,"clip"+s,32,s*3-1,9.9f,-3.23f,2,2.25f,.72f);
         var flight=body.addOrReplaceChild("flight",CubeListBuilder.create(),PartPose.ZERO);
         for(int sign:new int[]{-1,1}){
             var pod=flight.addOrReplaceChild("pod"+sign,box(0,-1.1f,-3.8f,-1.1f,2.2f,7.8f,2.2f),PartPose.offsetAndRotation(sign*3.3f,5,4.05f,-.1f,0,sign*.22f));
@@ -67,9 +90,14 @@ public final class BlackDogArmorModel extends HumanoidModel<LivingEntity> {
         for(int sign:new int[]{-1,1}){
             float center=sign<0?-1:1;
             var arm=root.addOrReplaceChild(sign<0?"right_arm":"left_arm",box(0,center-2.1f,-2,-2.15f,4.2f,12,4.3f),PartPose.offset(sign*5,2,0));
-            arm.addOrReplaceChild("pauldron",box(0,-2.5f,-1.6f,-2.7f,5,3.2f,5.4f),PartPose.offsetAndRotation(center,-1,0,0,0,-sign*.15f));
+            var cap=arm.addOrReplaceChild("pauldron",box(32,-2.5f,-1.6f,-2.7f,5,3.2f,5.4f),PartPose.offsetAndRotation(center,-.85f,0,0,0,sign*.17f));
+            part(cap,"lip",96,-2.35f,-1.6f,-2.82f,4.7f,.45f,5.64f);
+            part(cap,"guard",0,sign*2.34f-.59f,-1.25f,-2.86f,1.18f,4.14f,5.72f);
+            for(int i=0;i<3;i++)part(cap,"signature"+i,i==0?64:96,sign*2.95f-.07f,-.75f+i*.81f,-1.85f,.14f,.4f,3.7f-i*.65f);
             part(arm,"shoulder_stripe",64,center-1.7f,-2.2f,-2.9f,3.4f,.3f,.25f);
-            part(arm,"gauntlet",0,center-2.25f,6.1f,-2.4f,4.5f,4.3f,4.8f);
+            var cuff=arm.addOrReplaceChild("gauntlet",box(32,center-2.25f,6.1f,-2.4f,4.5f,4.3f,4.8f),PartPose.ZERO);
+            part(cuff,"wrist",128,center-2.34f,9.46f,-2.49f,4.68f,.7f,4.98f);
+            part(cuff,"brace",0,center+sign*2.28f-.38f,5.2f,-2,.76f,4.05f,4);
             part(arm,"forearm_seam",96,center-1.5f,9.8f,-2.55f,3,.35f,.2f);
             part(arm,"forearm_light",64,center-.25f,7,-2.7f,.5f,2,.2f);
             var missile=arm.addOrReplaceChild("missile",box(0,center-2.3f,-4,-1.6f,4.6f,1.6f,4.2f),PartPose.ZERO);
@@ -84,11 +112,15 @@ public final class BlackDogArmorModel extends HumanoidModel<LivingEntity> {
         for(int sign:new int[]{-1,1}){
             var leg=root.addOrReplaceChild(sign<0?"right_leg":"left_leg",box(0,-1.85f,0,-2.1f,3.7f,12,4.2f),PartPose.offset(sign*1.9f,12,0));
             part(leg,"thigh",0,-2.05f,.2f,-2.35f,4.1f,4.3f,4.7f);
-            part(leg,"knee",0,-1.9f,4.6f,-2.8f,3.8f,2.1f,.9f);
-            part(leg,"shin",0,-1.85f,7,-2.5f,3.7f,4.5f,.6f);
+            var knee=leg.addOrReplaceChild("knee",box(32,-1.82f,-1.18f,-.62f,3.64f,2.36f,1.24f),PartPose.offsetAndRotation(0,5.55f,-2.54f,-.17f,0,0));
+            part(knee,"edge",96,-1.52f,-1.14f,-.78f,3.04f,.49f,.27f);
+            var shin=leg.addOrReplaceChild("shin",box(32,-1.85f,7,-2.5f,3.7f,4.5f,.6f),PartPose.ZERO);
+            part(shin,"side",0,sign*1.96f-.36f,6.86f,-2.28f,.72f,3.72f,4.5f);
             part(leg,"shin_stripe",64,sign<0?-1.6f:1.3f,7.4f,-2.8f,.3f,3.8f,.2f);
             part(leg,"boot",0,-2,10.4f,-3.6f,4,2,6);
-            part(leg,"sole",96,-2.1f,12,-3.7f,4.2f,.45f,6.2f);
+            var sole=leg.addOrReplaceChild("sole",box(96,-2.1f,12,-3.7f,4.2f,.45f,6.2f),PartPose.ZERO);
+            part(sole,"stabilizer",128,-1.33f,12.32f,-.83f,2.66f,.2f,2.66f);
+            part(sole,"grid",64,-.83f,12.46f,-.33f,1.66f,.14f,1.66f);
         }
         return LayerDefinition.create(mesh,128,128);
     }

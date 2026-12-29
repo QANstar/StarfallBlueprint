@@ -18,6 +18,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -28,6 +29,16 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid=StarfallBlueprint.ID,value=Dist.CLIENT)
 public final class KatanaMotion {
     private static boolean held;
+    static boolean soulMeter(net.minecraft.client.gui.GuiGraphics g,net.minecraft.client.gui.Font font,ItemStack sword,int x,int y){
+        int souls=Lingdie.energy(sword);
+        if(souls==0 || !NightKatana.Build.read(sword).spirit())return false;
+        g.pose().pushPose();
+        g.pose().translate(0,0,200);
+        g.fill(x+2,y+11,x+15,y+13,0xff090911);
+        g.fill(x+2,y+11,x+2+Math.round(13f*souls/Lingdie.CAP),y+12,souls==Lingdie.CAP?0xffffd6f6:0xffb698da);
+        g.pose().popPose();
+        return true;
+    }
     static void properties() {
         ItemProperties.register(NightKatana.SWORD.get(),StarfallBlueprint.id("blade_form"),(stack,level,e,seed) -> {
             var data=CatalogueEquipment.getData(stack);
@@ -41,9 +52,9 @@ public final class KatanaMotion {
         if(event.getButton()!=2 || mc.screen!=null || mc.player==null || mc.player.isSpectator() || !mc.mouseHandler.isMouseGrabbed())return;
         var item=mc.player.getMainHandItem();
         if(!item.is(NightKatana.SWORD.get()) || !NightKatana.Build.read(item).spirit())return;
-        if(event.getAction()==org.lwjgl.glfw.GLFW.GLFW_PRESS) {
+        if(event.getAction()!=org.lwjgl.glfw.GLFW.GLFW_REPEAT) {
             event.setCanceled(true);
-            PacketDistributor.sendToServer(new Lingdie.Middle());
+            PacketDistributor.sendToServer(new Lingdie.Middle(event.getAction()==org.lwjgl.glfw.GLFW.GLFW_PRESS));
         }
     }
     @SubscribeEvent public static void input(InputEvent.InteractionKeyMappingTriggered event) {
@@ -100,6 +111,11 @@ public final class KatanaMotion {
         if (!sword) return;
         var build=NightKatana.Build.read(stack);
         var lines=e.getToolTip();
+        int power=NightKatana.power(stack);
+        lines.add(Component.literal("电力 "+power+" / "+NightKatana.CAPACITY+" FE"+
+                (power<NightKatana.BASIC?" · 应急斩击":power<NightKatana.SKILL?" · 技能停用":""))
+                .withColor(power<NightKatana.SKILL?0xff8569:0x62e7ff));
+        if(Screen.hasShiftDown())lines.add(Component.literal("普攻 100 · 攻击技 1000 FE / 刀匠台或卫星终端充电").withColor(0x92a1b2));
         lines.add(Component.literal(build.parts()).withColor(build.spirit()?0xd9bcff:build.fire()?0xff905d:0x6ceeff));
         if (build.spirit()) lines.add(Component.literal("灵能 "+Lingdie.energy(stack)+" / "+Lingdie.CAP+
                 (Lingdie.energy(stack)==Lingdie.CAP ? "  ·  归蝶就绪":"")).withColor(0xc8abef));
@@ -150,7 +166,8 @@ public final class KatanaMotion {
         Pose at(float age) {
             return switch(move) {
                 case SHEATHE -> age<2 ? initial.toward(LOW_LEFT,ease(age/2)) : LOW_LEFT.toward(HIP,ease((age-2)/3));
-                case DRAW,DASH,CHARGE -> arc(age,PULL,new Pose(-.04F,-.15F,1.01F,-69,76),RIGHT,HIGH);
+                case DRAW,DASH -> arc(age,PULL,new Pose(-.04F,-.15F,1.01F,-69,76),RIGHT,HIGH);
+                case CHARGE -> arc(age,COIL,new Pose(.01F,-.13F,1.04F,-90,85),new Pose(.69F,-.12F,.85F,90,12),HIGH);
                 case THUNDER -> arc(age,OVERHEAD,CENTER,LOW_RIGHT,HIGH);
                 case WAVE -> arc(age,LOW_LEFT,CENTER,RIGHT,HIGH);
                 case DRAIN,WARD,PURIFY,BUTTERFLY -> arc(age,RIGHT,CENTER,LEFT,HIGH);
@@ -182,13 +199,25 @@ public final class KatanaMotion {
     static void start(Player p,Move move) {
         var last=swings.get(p);
         Pose initial=last==null ? HIGH : last.at(p.tickCount-last.start);
-        if (move==Move.DRAW || move==Move.DASH || move==Move.CHARGE) initial=HIP;
+        if (move==Move.DRAW || move==Move.DASH) initial=HIP;
+        if (move==Move.CHARGE)initial=COIL;
         if (move==Move.SHEATHE && last!=null && !last.blade(p.tickCount-last.start)) return;
         swings.put(p,new Swing(move,p.tickCount,initial));
     }
 
-    private record Frame(Pose pose,boolean blade) {}
+    private static final Pose COIL=new Pose(-.27F,-.14F,.91F,-111,-27);
+    private record Frame(Pose pose,boolean blade,float charge) {
+        Frame(Pose pose,boolean blade){this(pose,blade,0);}
+    }
     private static Frame frame(Player p,float partial) {
+        var data=CatalogueEquipment.getData(p.getMainHandItem());
+        if(data.contains("FocusStart")){
+            float elapsed=p.level().getGameTime()-data.getLong("FocusStart")+partial;
+            if(elapsed>=5 && elapsed<=121){
+                float pull=Swing.ease((elapsed-5)/25);
+                return new Frame(HIP.toward(COIL,pull),false,pull);
+            }
+        }
         var action=swings.get(p);
         if (action!=null) {
             float age=p.tickCount-action.start+partial;
@@ -228,7 +257,25 @@ public final class KatanaMotion {
             data.putBoolean("Drawn",frame.blade);
             CatalogueEquipment.setData(item,data);
         }
+        if(frame.charge>0)discharge(stack,buffers,p.tickCount,frame.charge);
         renderSword(item,frame.blade,p,stack,buffers,light);
+    }
+    private static void discharge(PoseStack pose,MultiBufferSource buffers,int time,float charge){
+        var b=buffers.getBuffer(BlackDogBeamRenderer.ADDITIVE_ENERGY);
+        for(int i=0;i<(charge>.8f?4:2);i++){
+            Vec3 last=Vec3.ZERO;
+            for(int n=1;n<=11;n++){
+                double seed=time*12.47+i*19.13+n*4.7;
+                double angle=i*Math.PI*.5+n*.46+time*.37+Math.sin(seed);
+                double r=(.04+.055*charge)*(1+.36*Math.cos(seed*3));
+                var point=new Vec3(Math.cos(angle)*r,n*(.035+.052*charge),Math.sin(angle)*r);
+                BlackDogBeamRenderer.tube(b,pose,last,point,.012,0x367cff,.43f*charge,4);
+                BlackDogBeamRenderer.tube(b,pose,last,point,.004,0xc5ffff,charge,4);
+                last=point;
+            }
+        }
+        if(charge>.96f)BlackDogBeamRenderer.ring(b,pose,Vec3.ZERO,new Vec3(1,0,0),new Vec3(0,0,1),
+                .105+.012*Math.sin(time),.006,0x6deaff,.95f);
     }
     static void renderSword(ItemStack item,boolean drawn,Player p,PoseStack stack,MultiBufferSource buffers,int light) {
         stack.translate(0,(8-6.25)/16,0);
@@ -280,7 +327,10 @@ public final class KatanaMotion {
         static final Grip BELT=new Grip(5.5F,10,-3,-168,-49);
         static Grip from(Frame frame) {
             Pose a=frame.pose;
-            if (!frame.blade) return BELT;
+            if (!frame.blade){
+                float t=frame.charge;
+                return new Grip(5.5f-3*t,10-t,-3-4*t,-168+41*t,-49+19*t);
+            }
             return new Grip(-a.x*10,1-a.y*20,-10-(a.depth-.83F)*12,a.angle,
                     a.pitch+Math.min(23,Math.max(0,(a.y-.06F)*100)));
         }
@@ -303,6 +353,12 @@ public final class KatanaMotion {
         var frame=frame(p,age-p.tickCount);
         var grip=Grip.from(frame);
         boolean right=p.getMainArm()==HumanoidArm.RIGHT;
+        if(frame.charge>0){
+            model.body.yRot+=(right?-.42f:.42f)*frame.charge;
+            model.body.xRot+=.18f*frame.charge;
+            model.rightLeg.xRot+=.28f*frame.charge;
+            model.leftLeg.xRot-=.28f*frame.charge;
+        }
         var main=right ? model.rightArm:model.leftArm;
         var support=right ? model.leftArm:model.rightArm;
         if (!right) grip=new Grip(-grip.x,grip.y,grip.z,-grip.angle,grip.pitch);

@@ -95,10 +95,13 @@ public final class BladeTempering {
     }
     public static final class Menu extends AbstractContainerMenu {
         private final BladeBench.Rack rack;
+        private final DataSlot power;
+        public int energy(){return power.get();}
         private final Inventory inventory;
         Menu(int id,Inventory inv,BladeBench.Rack rack){
             super(MENU.get(),id);
             this.rack=rack;
+            power=addDataSlot(rack==null ? DataSlot.standalone():rack.meter());
             this.inventory=inv;
             addSlot(new Slot(rack==null ? new SimpleContainer(1):rack.display,0,14,32){
                 @Override public int getMaxStackSize(){return 1;}
@@ -111,7 +114,7 @@ public final class BladeTempering {
         public boolean ready(int index){
             var part=component(input(),index);
             int next=rank(part,index)+1;
-            if(part.isEmpty() || next>MAX || input().getCount()!=1)return false;
+            if(part.isEmpty() || next>MAX || input().getCount()!=1 || energy()<BladeBench.COST)return false;
             var a=metal(next);
             var b=catalyst(index,next);
             return owned(a)>=a.getCount() && owned(b)>=b.getCount();
@@ -123,7 +126,7 @@ public final class BladeTempering {
         @Override public boolean clickMenuButton(Player p,int button){
             int index=button/10%10;
             if(p.level().isClientSide || p!=inventory.player || !stillValid(p) || !getCarried().isEmpty()
-                    || !ready(index) || button!=action(index))return false;
+                    || !ready(index) || button!=action(index) || rack==null || !rack.operate())return false;
             int next=rank(input(),index)+1;
             var result=input().copy();
             set(result,index,next);

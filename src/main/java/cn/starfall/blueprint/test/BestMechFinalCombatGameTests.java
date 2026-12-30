@@ -38,7 +38,8 @@ public final class BestMechFinalCombatGameTests {
     public static void finalWeaponsPayRealCosts(GameTestHelper h) {
         String[] weapons={BestMechCombatSystems.MELEE,BestMechCombatSystems.MACHINE_GUN,BestMechCombatSystems.SNIPER,BestMechCombatSystems.LASER,BestMechCombatSystems.EXPLOSIVE};
         int[] costs={500,500,500,500,500};
-        int[] cooldowns={14,4,28,8,24};
+        int[] cooldowns={14,3,24,8,24};
+        int[] slots={13,14,15,16,17};
         var p=pilot(h);
         for(int i=0;i<weapons.length;i++) {
             var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
@@ -46,6 +47,7 @@ public final class BestMechFinalCombatGameTests {
             mech.loadState(state); equipWeapon(mech, weapons[i]);
             var pos=h.absolutePos(new BlockPos(3,1,3)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0); h.getLevel().addFreshEntity(mech);
             p.moveTo(mech.getX(),mech.getY()+2,mech.getZ(),0,0); p.startRiding(mech,true); mech.positionRider(p); p.setYRot(0); p.setXRot(0);
+            mech.selectGear(p, 2, slots[i]);
             String ammo=BestMechCombatSystems.ammunition(weapons[i]);
             h.assertTrue(mech.combatSystems().fire(p),"Final weapon fires: "+weapons[i]);
             h.assertTrue(mech.energy()==100000-costs[i]*4/5,"Only energy is charged: "+weapons[i]);
@@ -82,20 +84,33 @@ public final class BestMechFinalCombatGameTests {
         for (boolean over : new boolean[]{false,true}) {
             var p=pilot(h);var m=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
             var state=new CompoundTag();state.putInt("Energy",100000);state.putInt("UpgradeMask",BestMechProgression.TIANPU);m.loadState(state);
+            if (m.isDroneEnabled(BestMechDrones.Kind.ATTACK)) m.toggleDrone(BestMechDrones.Kind.ATTACK);
             var pos=h.absolutePos(new BlockPos(4,1,2));m.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
             h.getLevel().addFreshEntity(m);p.startRiding(m,true);m.positionRider(p);m.selectGear(p,2,18);
             p.moveTo(m.getX(),m.getY(),m.getZ(),0,0);
-            var direct=h.spawn(net.minecraft.world.entity.EntityType.RAVAGER,new BlockPos(4,1,9));
-            var side=h.spawn(net.minecraft.world.entity.EntityType.HUSK,new BlockPos(6,1,8));
-            var hidden=h.spawn(net.minecraft.world.entity.EntityType.HUSK,new BlockPos(2,1,8));
-            for(int z=5;z<=11;z++) for(int y=1;y<=6;y++) h.setBlock(new BlockPos(3,y,z),net.minecraft.world.level.block.Blocks.STONE);
-            for(int i=0;i<8;i++) m.fireWeapon(p,!over,false);
-            for(int i=1;i<(over?32:16);i++) m.fireWeapon(p,over,false);
-            h.assertTrue(m.energy()==100000 && direct.getHealth()==direct.getMaxHealth(),"changed mode requires fresh charge");
-            m.fireWeapon(p,over,false);
-            h.assertTrue(m.energy()==(over?95200:98000) && m.railDelay()==(over?72:38),"charge cost and cooldown");
-            h.assertTrue(direct.getHealth()<direct.getMaxHealth() && side.getHealth()<side.getMaxHealth() && hidden.getHealth()==hidden.getMaxHealth(),"direct, splash and cover "+over+" hp "+direct.getHealth()+"/"+side.getHealth()+"/"+hidden.getHealth());
-            direct.discard();side.discard();hidden.discard();p.stopRiding();m.discard();
+            var direct=h.spawn(net.minecraft.world.entity.EntityType.RAVAGER,new BlockPos(4,1,9)); direct.setNoAi(true);
+            var side=h.spawn(net.minecraft.world.entity.EntityType.HUSK,new BlockPos(6,1,8)); side.setNoAi(true);
+            var hidden=h.spawn(net.minecraft.world.entity.EntityType.HUSK,new BlockPos(2,1,8)); hidden.setNoAi(true);
+            for(int z=6;z<=11;z++) for(int y=1;y<=7;y++) h.setBlock(new BlockPos(3,y,z),net.minecraft.world.level.block.Blocks.STONE);
+            try {
+                m.positionRider(p);
+                var toTarget=direct.getBoundingBox().getCenter().subtract(p.getEyePosition());
+                p.setYRot((float)Math.toDegrees(Math.atan2(-toTarget.x,toTarget.z)));
+                p.setXRot((float)-Math.toDegrees(Math.atan2(toTarget.y,toTarget.horizontalDistance())));
+                // Direct fire packets must not advance railgun charge; only server pilot tick charges.
+                h.assertTrue(!m.fireWeapon(p,over,false),"direct packet cannot charge railgun");
+                if (!over) m.combatSystems().toggleWeaponMode(p); // start on opposite mode first
+                for(int i=0;i<8;i++) { m.setPilotInput(p, BestMechEntity.INPUT_SECONDARY); m.tick(); }
+                m.combatSystems().toggleWeaponMode(p); // switch to target mode -> resets charge
+                for(int i=1;i<(over?32:16);i++) { m.setPilotInput(p, BestMechEntity.INPUT_SECONDARY); m.tick(); }
+                h.assertTrue(m.energy()==100000 && direct.getHealth()==direct.getMaxHealth(),
+                        "changed mode requires fresh charge over="+over+" e="+m.energy()+" hp="+direct.getHealth()+"/"+direct.getMaxHealth()+" chg="+m.railgunChargeSynced());
+                m.setPilotInput(p, BestMechEntity.INPUT_SECONDARY); m.tick();
+                m.setPilotInput(p, 0);
+                h.assertTrue(m.energy()==(over?95200:98000) && m.railDelay()==(over?54:30),
+                        "charge cost and cooldown over="+over+" e="+m.energy()+" delay="+m.railDelay());
+                h.assertTrue(direct.getHealth()<direct.getMaxHealth() && side.getHealth()<side.getMaxHealth() && hidden.getHealth()==hidden.getMaxHealth(),"direct, splash and cover "+over+" hp "+direct.getHealth()+"/"+side.getHealth()+"/"+hidden.getHealth());
+            } finally { direct.discard();side.discard();hidden.discard();p.stopRiding();m.discard(); }
         }
         h.succeed();
     }
@@ -129,7 +144,9 @@ public final class BestMechFinalCombatGameTests {
         system.cycleMissiles(p,true); system.cycleMissiles(p,false);
         h.assertTrue(system.missiles().cruise() && system.missiles().round()==BestMissileMode.Round.CLUSTER,"Select cruise cluster");
         var saved=mech.stateTag(); mech.loadState(saved);
-        h.assertTrue(system.missiles().code()==4,"Mode survives reload");
+        h.assertTrue(system.missiles().code()==5,"Mode survives reload");
+        // Switch back to manual cluster (code 1) to test partial volley cargo payment without target lock.
+        system.cycleMissiles(p,false);
         mech.cargo().setItem(0,Haijia.stack("hj_missile",5));
         h.assertTrue(system.currentAmmoCount()==0 && !system.fire(p) && mech.energy()==100000,"Wrong cargo cannot pay for launch");
         mech.cargo().setItem(1,Haijia.stack("hj_cluster_missile",2));
@@ -143,25 +160,27 @@ public final class BestMechFinalCombatGameTests {
     public static void pulseCruise(GameTestHelper h) {
         var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
         var state=new CompoundTag(); state.putInt("Energy",100000); state.putInt("UpgradeMask",BestMechProgression.TIANPU);
-        var data=new CompoundTag(); data.putInt("MissileMode",5);
+        var data=new CompoundTag(); data.putInt("MissileMode",6);
         state.put(BestMechCombatSystems.STATE,data); mech.loadState(state); equipWeapon(mech, BestMechCombatSystems.EXPLOSIVE);
         var pos=h.absolutePos(new BlockPos(4,1,2)); mech.moveTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
         h.getLevel().addFreshEntity(mech); mech.setNoGravity(true);
         var p=pilot(h); p.moveTo(mech.position()); h.getLevel().addNewPlayer(p); p.startRiding(mech,true); mech.positionRider(p);
         var mob=h.spawn(net.minecraft.world.entity.EntityType.HUSK,new BlockPos(7,1,8)); mob.setNoAi(true);
-        mech.selectGear(p,2,17);
-        h.assertTrue(mech.fireWeapon(p),"Cruise launch");
+        mech.selectGear(p,2,17); p.setYRot(-24); p.setXRot(30);
+        h.assertTrue(!mech.fireWeapon(p),"Cruise refuses launch before lock completes");
+        for(int i=0;i<14;i++) mech.tick();
+        h.assertTrue(mech.missileLocks().length>0 && mech.fireWeapon(p),"Cruise launch");
         h.runAfterDelay(24,()->{
             h.assertTrue(mob.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN) && mob.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING),"Off-axis hostile receives pulse");
             p.stopRiding(); p.discard(); mech.discard(); h.succeed();
         });
     }
     @GameTest(template="combat_arena",batch="blast_area")
-    public static void blastArea(GameTestHelper h) { animalArea(h,3); }
+    public static void blastArea(GameTestHelper h) { animalArea(h,4); }
     @GameTest(template="combat_arena",batch="cluster_area")
-    public static void clusterArea(GameTestHelper h) { animalArea(h,4); }
+    public static void clusterArea(GameTestHelper h) { animalArea(h,5); }
     @GameTest(template="combat_arena",batch="pulse_area")
-    public static void pulseArea(GameTestHelper h) { animalArea(h,5); }
+    public static void pulseArea(GameTestHelper h) { animalArea(h,6); }
     private static void animalArea(GameTestHelper h,int mode) {
         var mech=BestMechs.UNIVERSAL_TYPE.get().create(h.getLevel());
         var state=new CompoundTag(); state.putInt("Energy",100000); state.putInt("UpgradeMask",BestMechProgression.TIANPU);
@@ -180,6 +199,7 @@ public final class BestMechFinalCombatGameTests {
         combat.setFriendlyFire(true);
         var locks=combat.cruiseTargets(p);
         h.assertTrue(locks.contains(cow) && locks.contains(sheep) && !locks.contains(protectedMob),"Locks on visible animals only: "+locks);
+        for(int i=0;i<14;i++) mech.tick();
         h.assertTrue(mech.fireWeapon(p),"Launch at animals");
         h.runAfterDelay(12,()->{
             h.assertTrue(cow.getHealth()<cow.getMaxHealth() && sheep.getHealth()<sheep.getMaxHealth(),"Direct and area damage on animals "+cow.getHealth()+"/"+sheep.getHealth());
@@ -199,7 +219,7 @@ public final class BestMechFinalCombatGameTests {
         h.assertTrue(mech.fireWeapon(p),"Missile launches with terrain damage disabled");
         h.runAfterDelay(8, () -> {
             h.assertTrue(!h.getLevel().getBlockState(block).isAir(),"Terrain survives missile impact with switch off");
-            mech.combatSystems().setTerrainDamage(true); var saved=mech.stateTag(); saved.putInt("WeaponCooldown",0); saved.getCompound(BestMechCombatSystems.STATE).putInt("Cooldown",0); mech.loadState(saved);
+            mech.combatSystems().setTerrainDamage(true); var saved=mech.stateTag(); saved.putInt("WeaponCooldown",0); saved.getCompound(BestMechCombatSystems.STATE).putInt("Cooldown",0); saved.getCompound(BestMechCombatSystems.STATE).putInt("MissileCooldown",0); mech.loadState(saved);
             h.assertTrue(mech.combatSystems().terrainDamage(),"Terrain switch survives state roundtrip");
             h.assertTrue(mech.fireWeapon(p),"Missile launches with terrain damage enabled");
             h.runAfterDelay(8, () -> {

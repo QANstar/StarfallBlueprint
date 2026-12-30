@@ -16,6 +16,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 import net.minecraft.network.chat.Component;
 import java.util.List;
+import cn.starfall.blueprint.BestOrdnance.Profile;
 
 /** Server-owned combat, with physical components and cargo ammunition. */
 public final class BestMechCombatSystems {
@@ -28,9 +29,30 @@ public final class BestMechCombatSystems {
     private BestMissileMode missiles = BestMissileMode.decode(0);
     public BestMissileMode missiles() { return missiles; }
     public void cycleMissiles(Player pilot, boolean ammo) {
-        if (!mech.weaponOut() || !EXPLOSIVE.equals(weapon()) || mech.level().isClientSide || !mech.isAlive()
+        if (!podActive() || mech.level().isClientSide || !mech.isAlive()
                 || mech.getControllingPassenger()!=pilot || !mech.qualifiedFor(pilot)) return;
         missiles=missiles.cycle(ammo);
+        salvo=null;
+        mech.clearMissileLocks();
+    }
+    void releaseControls() {
+        salvo=null;
+        resetRailgunCharge();
+        mech.clearMissileLocks();
+        mech.setLaserBeam(false,null);
+    }
+    void switchGear() {
+        resetRailgunCharge();
+        mech.setLaserBeam(false,null);
+        if (!podActive()) {
+            salvo=null;
+            mech.clearMissileLocks();
+        }
+    }
+    void changeFireControl() {
+        releaseControls();
+        // On merging or splitting the shared bank, neither slot gets a free reload.
+        cooldown=missileCooldown=Math.max(Math.max(cooldown,laserInterval),missileCooldown);
     }
     public static final int MODE_MG = 1, MODE_LASER = 2, MODE_MISSILE = 4, MODE_RAILGUN = 8;
     private int weaponModes;
@@ -62,7 +84,7 @@ public final class BestMechCombatSystems {
         if (!msg.isEmpty()) mech.notifyPilot(pilot, Component.literal(msg));
         return true;
     }
-    private int cooldown, droneCooldown, railChargeTicks;
+    private int cooldown, missileCooldown, railCooldown, droneCooldown, railChargeTicks;
     private boolean railChargeOver;
     private int laserInterval;
     private static final int RAIL_CHARGE_NORMAL = 16, RAIL_CHARGE_OVER = 32;
@@ -78,10 +100,31 @@ public final class BestMechCombatSystems {
         for (String key : WEAPONS) if (stack.is(CatalogueContent.item(key))) return key;
         return "";
     }
-    public int cooldown() { return cooldown; }
+    private boolean joint() { return universal() && mech.hasUpgrade(BestMechProgression.TIANPU); }
+    public boolean podActive() {
+        if (!mech.weaponOut()) return false;
+        if (!EXPLOSIVE.equals(weapon()) && !(joint() && (MACHINE_GUN.equals(weapon()) || LASER.equals(weapon())))) return false;
+        int slots=mech.level().isClientSide ? mech.availableGear() : BestPilotLayout.available(mech);
+        return (slots & BestPilotLayout.bit(EXPLOSIVE))!=0;
+    }
+    public int cooldown() {
+        if (!joint()) return Math.max(cooldown,missileCooldown);
+        return RAILGUN.equals(weapon()) ? railCooldown : EXPLOSIVE.equals(weapon()) ? missileCooldown : cooldown;
+    }
+    int groupTimers() { return Math.max(cooldown,laserInterval) | (missileCooldown<<8) | (railCooldown<<16); }
+    void linkedSalvo(Player pilot) {
+        if (!joint() || !podActive() || EXPLOSIVE.equals(weapon()) || !missiles.cruise()
+                || missileCooldown>0 || !active(pilot,0)) return;
+        var locks=cruiseTargets(pilot).stream().filter(e->mech.locked(e.getId())).limit(6).toList();
+        if (!locks.isEmpty()) startSalvo(pilot,locks.getFirst().getBoundingBox().getCenter(),locks,true);
+    }
     private boolean universal() { return BestMechProgression.UNIVERSAL.equals(mech.platformType()); }
     public void save(CompoundTag root) {
         var t=new CompoundTag();
+        t.putInt("MissileCooldown",missileCooldown);
+        t.putInt("RailCooldown",railCooldown);
+        t.putInt("LaserInterval",laserInterval);
+        t.putInt("CadenceRemainder",cadenceRemainder);
         t.putInt("Cooldown",cooldown); t.putInt("DroneCooldown",droneCooldown);
         if(missiles.code()!=0) t.putInt("MissileMode",missiles.code());
         if(weaponModes!=0) t.putInt("WeaponModes",weaponModes);
@@ -93,7 +136,12 @@ public final class BestMechCombatSystems {
         var state = root.getCompound(STATE);
         missiles=BestMissileMode.decode(state.getInt("MissileMode"));
         weaponModes=state.getInt("WeaponModes") & (MODE_MG | MODE_LASER | MODE_MISSILE | MODE_RAILGUN);
-        cooldown = Math.clamp(root.contains("WeaponCooldown") ? root.getInt("WeaponCooldown") : state.getInt("Cooldown"), 0, 100);
+        cooldown = Math.clamp(state.getInt("Cooldown"), 0, 100);
+        missileCooldown=Math.clamp(state.getInt("MissileCooldown"),0,100);
+        railCooldown=Math.clamp(state.getInt("RailCooldown"),0,100);
+        laserInterval=Math.clamp(state.getInt("LaserInterval"),0,3);
+        cadenceRemainder=Math.clamp(state.getInt("CadenceRemainder"),0,4);
+        releaseControls();
         droneCooldown = Math.clamp(state.getInt("DroneCooldown"), 0, 100);
         friendlyFire = state.getBoolean("FriendlyFire");
         terrainDamage = state.getBoolean("TerrainDamage");
@@ -101,7 +149,8 @@ public final class BestMechCombatSystems {
     /** Conservative faction rule: no player, pet, passenger, team ally or neutral creature is ever a target. */
     public boolean hostile(Player p, LivingEntity e) {
         if(e==mech || e==p || !e.isAlive() || e.isSpectator() || e instanceof Player || e instanceof TamableAnimal || e.getVehicle()==mech || mech.isAlliedTo(e) || p.isAlliedTo(e)) return false;
-        return e instanceof Monster || e instanceof Mob mob && (mob.getTarget()==p || mob.getTarget()==mech);
+        return e instanceof Monster || e instanceof FurnaceTurret || e instanceof FurnaceRepairDrone
+                || e instanceof Mob mob && (mob.getTarget()==p || mob.getTarget()==mech);
     }
     private boolean visible(Vec3 from, Vec3 to) { return mech.level().clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mech)).getType()==HitResult.Type.MISS; }
     /** A drone or blast cannot shoot through another living body. */
@@ -131,17 +180,20 @@ public final class BestMechCombatSystems {
         return mech.hasUpgrade(BestMechProgression.FIRE_CONTROL) || mech.hasUpgrade(BestMechProgression.TIANPU) ? 76 : 52;
     }
     public java.util.List<LivingEntity> cruiseTargets(Player pilot) {
-        if (pilot==null || !missiles.cruise() || !mech.weaponOut() || !EXPLOSIVE.equals(weapon())) return java.util.List.of();
+        if (pilot==null || !missiles.cruise() || !podActive()) return java.util.List.of();
         Vec3 eye=pilot.getEyePosition(), look=pilot.getLookAngle();
         double reach=missileReach();
+        boolean ap=missiles.round()==BestMissileMode.Round.AP;
         var targets=mech.level().getEntitiesOfClass(LivingEntity.class,new AABB(eye,eye).inflate(reach),e->{
-            Vec3 center=e.getBoundingBox().getCenter(), delta=center.subtract(eye);
+            Vec3 center=BestLegionArmor.aimPoint(e,eye,ap), delta=center.subtract(eye);
             return delta.lengthSqr()<=reach*reach && delta.normalize().dot(look)>=.8660254
                     && !e.isInvisibleTo(pilot) && damageAllowed(pilot,e,true)
                     && BestMechMissile.chunksLoaded(mech.level(),eye,center) && visible(eye,center);
         });
         targets.sort(java.util.Comparator.<LivingEntity>comparingDouble(e -> -e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look))
                 .thenComparingDouble(e -> e.distanceToSqr(eye)).thenComparingInt(LivingEntity::getId));
+        if (missiles.round()==BestMissileMode.Round.AP)
+            targets.sort(java.util.Comparator.comparingInt(e->BestLegionArmor.priority(e,eye)));
         return targets;
     }
     private boolean active(Player p,int cost) { return !mech.level().isClientSide && (mech.combatCapable() || MELEE.equals(weapon()) || MACHINE_GUN.equals(weapon())) && mech.getControllingPassenger()==p && mech.qualifiedFor(p) && mech.ready(cost) && mech.level().mayInteract(p,mech.blockPosition()); }
@@ -178,7 +230,7 @@ public final class BestMechCombatSystems {
         boolean tianpu = mech.hasUpgrade(BestMechProgression.TIANPU);
         boolean creative = p.isCreative();
         int beamCost = creative ? 0 : tianpu ? 200 : 2400;
-        if (cooldown > 0 || !active(p, beamCost)) return false;
+        if (cooldown() > 0 || !active(p, beamCost)) return false;
 
         Vec3 eye = p.getEyePosition();
         double range = laserReach();
@@ -208,8 +260,7 @@ public final class BestMechCombatSystems {
             if (!creative) mech.spend(beamCost);
             laserInterval = 3;
             if (target != null && damageAllowed(p, target, true)) {
-                target.invulnerableTime = 0;
-                target.hurt(mech.damageSources().playerAttack(p), tianpu ? 11f : 7f);
+                BestOrdnance.hit(p,target,tianpu ? 12f : 9f,Profile.STANDARD,eye,end.add(end.subtract(eye).normalize().scale(target.getBbWidth())));
             }
         }
         if (mech.level() instanceof ServerLevel level) {
@@ -232,7 +283,7 @@ public final class BestMechCombatSystems {
         mech.setRailgunCharge(0);
     }
 
-    /** Heavy Shoulder Railgun charge-up controller: left-hold rapid charge (16t), right-hold siege overcharge (32t). */
+    /** Advance only from the server tick; request packets must not shorten the charge. */
     boolean tickRailgunCharge(Player p, boolean primaryHeld, boolean altHeld) {
         if (!mech.hasUpgrade(BestMechProgression.TIANPU) || !mech.railgunOut()) {
             resetRailgunCharge();
@@ -242,7 +293,7 @@ public final class BestMechCombatSystems {
         boolean holding = primaryHeld || altHeld;
         if (holding && railChargeTicks > 0 && wantOver != railChargeOver) resetRailgunCharge();
         int cost = p.isCreative() ? 0 : wantOver ? 6000 : 2500;
-        if (!holding || cooldown > 0 || !active(p, cost)) {
+        if (!holding || railCooldown > 0 || !active(p, cost)) {
             if (railChargeTicks > 0) {
                 railChargeTicks = Math.max(0, railChargeTicks - 3);
                 int maxT = railChargeOver ? RAIL_CHARGE_OVER : RAIL_CHARGE_NORMAL;
@@ -293,14 +344,13 @@ public final class BestMechCombatSystems {
         if (SNIPER.equals(w) && altFire) return false;
         // Continuous laser right-click is handled tick-by-tick by sustainLaser().
         if (laser && altFire) return sustainLaser(p);
-        // Standalone Heavy Shoulder Railgun (left-click piercing rail shot, right-click overcharge siege blast).
-        if (RAILGUN.equals(w)) return tickRailgunCharge(p, !altFire, altFire);
-        if (laserInterval > 0) return false;
+        if (RAILGUN.equals(w)) return false;
+        if (laserInterval > 0 && !(joint() && EXPLOSIVE.equals(w))) return false;
 
         // Melee heavy arc cleave on right-click.
         if (MELEE.equals(w) && altFire) {
             int cleaveCost = creative ? 0 : tianpu ? 600 : 3000;
-            if (cooldown > 0 || !active(p, cleaveCost)) return false;
+            if (cooldown() > 0 || !active(p, cleaveCost)) return false;
             Vec3 origin = muzzlePosition(p, MELEE);
             Vec3 look = p.getLookAngle().normalize();
             double reach = tianpu ? 15.0 : 13.0;
@@ -309,8 +359,10 @@ public final class BestMechCombatSystems {
             for (var e : mech.level().getEntitiesOfClass(LivingEntity.class, mech.getBoundingBox().inflate(reach), e -> e != mech && e != p && e.isAlive())) {
                 Vec3 toTarget = e.getBoundingBox().getCenter().subtract(p.getEyePosition());
                 double dist = toTarget.length();
-                if (dist <= reach && dist > 1e-4 && toTarget.normalize().dot(look) > 0.30 && damageAllowed(p, e, true)) {
-                    e.hurt(mech.damageSources().playerAttack(p), tianpu ? 30f : 22f);
+                if (dist <= reach && dist > 1e-4 && toTarget.normalize().dot(look) > 0.30 && damageAllowed(p, e, true)
+                        && visible(origin,e.getBoundingBox().getCenter())) {
+                    if (e instanceof BestLegion) BestOrdnance.hit(p,e,tianpu?30f:22f,Profile.STANDARD,origin,e.getBoundingBox().getCenter());
+                    else e.hurt(mech.damageSources().playerAttack(p), tianpu ? 30f : 22f);
                     e.push(look.x * 0.72, 0.28, look.z * 0.72);
                 }
             }
@@ -319,7 +371,7 @@ public final class BestMechCombatSystems {
         }
 
         int cost = creative ? 0 : tianpu ? 500 : laser ? 10000 : MELEE.equals(w) ? 1500 : 2000;
-        if (cooldown > 0 || !active(p, cost)) return false;
+        if (cooldown() > 0 || !active(p, cost)) return false;
         Vec3 eye = p.getEyePosition();
         double range = MELEE.equals(w) ? (tianpu ? 14.0 : 12.0)
                 : SNIPER.equals(w) ? (aimed ? 128 : 96)
@@ -327,8 +379,8 @@ public final class BestMechCombatSystems {
                 : laser ? laserReach()
                 : rangedReach();
         Vec3 aimDirection=p.getLookAngle();
-        if (BestMechProgression.COMBAT.equals(mech.platformType()) && (MACHINE_GUN.equals(w) || SNIPER.equals(w))) {
-            double spread=(MACHINE_GUN.equals(w)?.012:.003)*(aimed?.45:1)*(mech.fireDeployed()?.4:1);
+        if (MACHINE_GUN.equals(w) || SNIPER.equals(w)) {
+            double spread=(MACHINE_GUN.equals(w) ? (altFire ? .095 : .009) : .003)*(aimed?.45:1)*(mech.fireDeployed()?.4:1);
             aimDirection=aimDirection.offsetRandom(mech.getRandom(),(float)spread).normalize();
         }
         Vec3 end = eye.add(aimDirection.scale(range));
@@ -336,15 +388,13 @@ public final class BestMechCombatSystems {
         if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
 
         if (EXPLOSIVE.equals(w)) {
+            if (!podActive()) return false;
             String ammo = selectedAmmo();
             if (!creative && !tianpu && !hasAmmo(ammo)) { mech.notifyPilot(p, Component.literal("货舱缺少").append(missiles.round().item().getDescription())); return false; }
             if (!(p instanceof net.minecraft.server.level.ServerPlayer server)) return false;
             var targets = cruiseTargets(p).stream().filter(t->mech.locked(t.getId())).toList();
-            Salvo shot = new Salvo(server, missiles, sightTarget(p,eye,end), targets.stream().limit(6).toList(), altFire);
-            if (!launchTube(shot, 0)) return false;
-            if (altFire) { salvo = shot; nextTube = 1; delay = 2; }
-            cooldown = altFire ? (tianpu ? 32 : 42) : (tianpu ? 24 : 30);
-            return true;
+            if (missiles.cruise() && targets.isEmpty()) return false;
+            return startSalvo(server,sightTarget(p,eye,end),targets.stream().limit(aimed?1:6).toList(),altFire);
         }
 
         LivingEntity target = null;
@@ -377,8 +427,8 @@ public final class BestMechCombatSystems {
         boolean overdriveMg = MACHINE_GUN.equals(w) && altFire;
         cooldown = laser ? (tianpu ? 8 : sustained ? 10 : 14)
                 : overdriveMg ? (tianpu ? 2 : 3)
-                : MACHINE_GUN.equals(w) ? (tianpu ? 4 : 5)
-                : SNIPER.equals(w) ? (tianpu ? 28 : 38)
+                : MACHINE_GUN.equals(w) ? (tianpu ? 3 : mech.combatCapable()?4:5)
+                : SNIPER.equals(w) ? (tianpu ? 24 : 30)
                 : (tianpu ? 14 : 18);
         if(mech.fireDeployed() && (MACHINE_GUN.equals(w) || SNIPER.equals(w))) {
             cadenceRemainder+=cooldown*4; cooldown=cadenceRemainder/5; cadenceRemainder%=5;
@@ -386,12 +436,24 @@ public final class BestMechCombatSystems {
         if (!creative) mech.spend(cost);
         if (target != null && damageAllowed(p, target, true)) {
             float dmg = switch (w) {
-                case MELEE -> tianpu ? 24f : 18f;
-                case SNIPER -> aimed ? (tianpu ? 50f : 40f) : (tianpu ? 40f : 32f);
-                case MACHINE_GUN -> tianpu ? 9f : 7f;
+                case MELEE -> tianpu ? 36f : mech.combatCapable()?26f:18f;
+                case SNIPER -> aimed ? (tianpu ? 90f : 68f) : (tianpu ? 60f : 45f);
+                case MACHINE_GUN -> tianpu ? 13f : mech.combatCapable()?10f:7f;
                 default -> tianpu ? 26f : 16f;
             };
-            target.hurt(mech.damageSources().playerAttack(p), dmg);
+            if (MACHINE_GUN.equals(w)) BestOrdnance.hit(p,target,dmg,Profile.STANDARD,eye,end);
+            else if (SNIPER.equals(w) && aimed) {
+                boolean light=BestOrdnance.light(target);
+                if (precisionHit(p,target,dmg,eye,end) && light) {
+                    for (var contact:contacts(p,eye,end,hitPad)) {
+                        if (contact.body()==target || eye.distanceToSqr(contact.point())<=nearest) continue;
+                        impact=contact.point();
+                        if (damageAllowed(p,contact.body(),true)) precisionHit(p,contact.body(),dmg*.7f,eye,end);
+                        break;
+                    }
+                }
+            } else if (target instanceof BestLegion) BestOrdnance.hit(p,target,dmg,Profile.STANDARD,eye,end);
+            else target.hurt(mech.damageSources().playerAttack(p), dmg);
         }
         if (target != null && permitted(p, target) && (mech.hasUpgrade(BestMechProgression.FIRE_CONTROL) || tianpu))
             for (var marked : mech.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(6), e -> permitted(p, e) && visible(mech.getEyePosition(), e.getEyePosition())))
@@ -407,6 +469,24 @@ public final class BestMechCombatSystems {
         return true;
     }
 
+    private boolean precisionHit(Player p, LivingEntity target, float damage,Vec3 from,Vec3 to) {
+        float scale=target instanceof FurnaceWarden boss && boss.action()==FurnaceBattle.Move.EXPOSED ? 1.5f
+                : 1f;
+        return BestOrdnance.hit(p,target,damage*scale,Profile.SNIPER,from,to);
+    }
+
+    private record Contact(LivingEntity body, Vec3 point) {}
+    private List<Contact> contacts(Player p,Vec3 start,Vec3 end,double pad) {
+        var hits=new java.util.ArrayList<Contact>();
+        for (var e:mech.level().getEntitiesOfClass(LivingEntity.class,new AABB(start,end).inflate(pad),
+                e->e!=mech && e!=p && e.isAlive() && !e.isSpectator())) {
+            if (ShieldFire.passes(e,p,start,end)) continue;
+            e.getBoundingBox().inflate(pad).clip(start,end).ifPresent(point->hits.add(new Contact(e,point)));
+        }
+        hits.sort(java.util.Comparator.comparingDouble(hit->start.distanceToSqr(hit.point())));
+        return hits;
+    }
+
     // The camera chooses an aim point. The physical barrel must also clear cover.
     private Vec3 barrelStart(Player pilot, String key) {
         Vec3 muzzle = muzzlePosition(pilot, key);
@@ -418,37 +498,46 @@ public final class BestMechCombatSystems {
     private boolean fireRailgun(Player p, boolean overcharge) {
         if (!mech.hasUpgrade(BestMechProgression.TIANPU)) return false;
         int cost = p.isCreative() ? 0 : overcharge ? 6000 : 2500;
-        if (cooldown > 0 || !active(p, cost)) return false;
+        if (cooldown() > 0 || !active(p, cost)) return false;
         Vec3 muzzle = barrelStart(p, RAILGUN);
         if (muzzle == null) return false;
         Vec3 eye = p.getEyePosition();
-        var aim = mech.level().clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(160)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        double reach=overcharge?192:160;
+        var aim = mech.level().clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         Vec3 direction = sightTarget(p,eye,aim.getLocation()).subtract(muzzle).normalize();
-        var block = mech.level().clip(new ClipContext(muzzle, muzzle.add(direction.scale(160)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        var block = mech.level().clip(new ClipContext(muzzle, muzzle.add(direction.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         Vec3 end = block.getLocation();
         Vec3 look = end.subtract(muzzle).normalize();
         if (look.dot(p.getLookAngle()) <= 0) return false;
         if (!p.isCreative()) mech.spend(cost);
-        cooldown = overcharge ? 72 : 38;
-        mech.railDelay(cooldown);
+        railCooldown = overcharge ? 54 : 30;
+        mech.railDelay(railCooldown);
         if (mech.level() instanceof ServerLevel world) world.sendParticles(ParticleTypes.CLOUD,
                 muzzle.x,muzzle.y,muzzle.z,overcharge ? 12 : 5,.24,.12,.24,.055);
         double pad = overcharge ? 1.15 : .65;
         var struck = new java.util.HashSet<LivingEntity>();
         Vec3 impact = end;
-        for (var e : mech.level().getEntitiesOfClass(LivingEntity.class, new AABB(muzzle, end).inflate(pad), e -> damageAllowed(p, e, true))) {
-            if (ShieldFire.passes(e,p,muzzle,end)) continue;
-            var hit = e.getBoundingBox().inflate(pad).clip(muzzle, end);
-            if (hit.isEmpty() || !visible(hit.get(), e.getBoundingBox().getCenter())) continue;
-            if (muzzle.distanceToSqr(hit.get()) < muzzle.distanceToSqr(impact)) impact = hit.get();
-            e.invulnerableTime = 0;
-            if (e.hurt(mech.damageSources().playerAttack(p), overcharge ? 105f : 68f))
-                e.push(look.x * (overcharge ? 1.4 : .9), .35, look.z * (overcharge ? 1.4 : .9));
+        boolean stopped=false;
+        Vec3 beamEnd=end;
+        for (var hit:contacts(p,muzzle,end,pad)) {
+            var e=hit.body();
+            if (struck.isEmpty()) impact=hit.point();
             struck.add(e);
+            boolean allowed=damageAllowed(p,e,true) && visible(hit.point(),e.getBoundingBox().getCenter());
+            boolean shield=e instanceof BestMechEntity hull && hull.shielding();
+            if (!allowed || !BestOrdnance.hit(p,e,overcharge?210f:110f,overcharge?Profile.OVERLOAD:Profile.RAIL,muzzle,end)
+                    || shield || e instanceof Player) {
+                stopped=true;
+                beamEnd=hit.point();
+                break;
+            }
+            if (e instanceof FurnaceTurret turret) turret.interrupt(false);
+            if (e instanceof FurnaceWarden boss && boss.isAlive()) boss.battle.interruptWeapon(false);
+            e.push(look.x * (overcharge ? 1.4 : .9), .35, look.z * (overcharge ? 1.4 : .9));
         }
         // Pierce along the beam, detonate once at the first contact, never double-hit.
         Vec3 origin = impact.subtract(look.scale(.04));
-        double radius = overcharge ? 5.5 : 3.5;
+        double radius = overcharge ? 7 : 4.5;
         for (var e : mech.level().getEntitiesOfClass(LivingEntity.class, new AABB(origin, origin).inflate(radius),
                 e -> !struck.contains(e) && damageAllowed(p, e, true))) {
             var box = e.getBoundingBox();
@@ -457,15 +546,28 @@ public final class BestMechCombatSystems {
             Vec3 center = box.getCenter();
             int clear = (visible(origin, center) ? 1 : 0) + (visible(origin, e.getEyePosition()) ? 1 : 0)
                     + (visible(origin, e.position().add(0, .15, 0)) ? 1 : 0);
-            if (clear == 0) continue;
+            if (clear == 0 || stopped && center.subtract(beamEnd).dot(look)>0) continue;
             float power = (float)((1 - distance / radius) * clear / 3);
             Vec3 push = center.subtract(origin).normalize().scale(power);
-            if (e.hurt(mech.damageSources().playerAttack(p), (overcharge ? 42 : 24) * power)) e.push(push.x, .4 * power, push.z);
+            if (BestOrdnance.hit(p,e,(overcharge ? 70 : 36)*power,Profile.BLAST,origin,center)) e.push(push.x, .4 * power, push.z);
         }
-        if (terrainDamage && block.getType() == HitResult.Type.BLOCK && p instanceof net.minecraft.server.level.ServerPlayer server)
+        if (!stopped && terrainDamage && block.getType() == HitResult.Type.BLOCK && p instanceof net.minecraft.server.level.ServerPlayer server)
             breakRailCrater(server, end, overcharge ? 2 : 1);
         if (mech.level() instanceof ServerLevel level) {
-            BlackDogWeapons.beam(level, muzzle, end, overcharge ? 10 : 9);
+            BlackDogWeapons.beam(level, muzzle, beamEnd, overcharge ? 10 : 9,impact);
+            Vec3 side=look.cross(Math.abs(look.y)>.95 ? new Vec3(1,0,0) : new Vec3(0,1,0)).normalize();
+            Vec3 up=side.cross(look);
+            for (int i=0;i<24;i++) {
+                double a=i*Math.PI/12;
+                Vec3 radial=side.scale(Math.cos(a)).add(up.scale(Math.sin(a)));
+                Vec3 ring=muzzle.add(radial.scale(overcharge?1.6:1));
+                level.sendParticles(ParticleTypes.END_ROD,ring.x,ring.y,ring.z,0,radial.x,radial.y,radial.z,.22);
+            }
+            level.sendParticles(ParticleTypes.CRIT,impact.x,impact.y,impact.z,24,.6,.6,.6,.32);
+            var shards=new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
+                    net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState());
+            level.sendParticles(shards,impact.x,impact.y,impact.z,overcharge?32:16,.45,.45,.45,.28);
+            level.sendParticles(ParticleTypes.CLOUD,impact.x,impact.y,impact.z,0,look.x,look.y,look.z,.6);
             end = impact;
             level.sendParticles(ParticleTypes.SONIC_BOOM, end.x, end.y, end.z, overcharge ? 3 : 1, .5, .4, .5, 0);
             level.sendParticles(ParticleTypes.FLASH, end.x, end.y, end.z, overcharge ? 4 : 2, .3, .3, .3, 0);
@@ -538,8 +640,19 @@ public final class BestMechCombatSystems {
         BlackDogWeapons.beam(level, from, to, 2);
     }
     private int cadenceRemainder;
+    private boolean startSalvo(Player pilot,Vec3 aim,List<LivingEntity> locks,boolean multiple) {
+        if (!(pilot instanceof net.minecraft.server.level.ServerPlayer server) || salvo!=null) return false;
+        Salvo shot=new Salvo(server,missiles,aim,locks,multiple,new BestMechMissile.Volley());
+        if (!launchTube(shot,0)) return false;
+        if (multiple) { salvo=shot; nextTube=1; delay=2; }
+        int reload=multiple ? (joint()?20:26) : (joint()?24:30);
+        if (joint()) missileCooldown=reload;
+        else cooldown=reload;
+        return true;
+    }
+
     private record Salvo(net.minecraft.server.level.ServerPlayer pilot, BestMissileMode mode,
-                         Vec3 aim, List<LivingEntity> targets, boolean multiple) {}
+                         Vec3 aim, List<LivingEntity> targets, boolean multiple, BestMechMissile.Volley volley) {}
     private Salvo salvo;
     private int nextTube, delay;
 
@@ -547,18 +660,31 @@ public final class BestMechCombatSystems {
         var pilot = shot.pilot();
         boolean free = pilot.isCreative(), upgraded = mech.hasUpgrade(BestMechProgression.TIANPU);
         int cost = free ? 0 : upgraded ? 500 : 2000;
-        if (!pilot.isAlive() || !active(pilot, cost) || !EXPLOSIVE.equals(weapon()) || !missiles.equals(shot.mode())) return false;
-        String ammo = selectedAmmo();
+        if (!pilot.isAlive() || !active(pilot, cost) || !podActive() || !missiles.equals(shot.mode())) return false;
+        String ammo = shot.mode().round().key;
         if (!free && !upgraded && !hasAmmo(ammo)) return false;
         var rig = universal() ? BestMechRig.UNIVERSAL : BestMechRig.COMBAT;
         Vec3 start = mech.position().add(rig.tubeOffset(mech.yBodyRot, tube));
         if (!visible(pilot.getEyePosition(), start)) return false;
-        LivingEntity lock = shot.targets().isEmpty() ? null : shot.targets().get(tube % shot.targets().size());
-        if (lock != null && !damageAllowed(pilot, lock, true)) lock = null;
-        Vec3 delta = shot.aim().subtract(start);
+        LivingEntity lock=null;
+        Vec3 aim=shot.aim();
+        int count=shot.targets().size();
+        // Redistribute only inside the pilot's original lock set. Never launch blind after losing all locks.
+        for (int i=0;i<count;i++) {
+            var candidate=shot.targets().get((tube+i)%count);
+            if (!damageAllowed(pilot,candidate,true) || candidate.isInvisibleTo(pilot)) continue;
+            Vec3 point=BestLegionArmor.aimPoint(candidate,start,shot.mode().round()==BestMissileMode.Round.AP);
+            if (pilot.getEyePosition().distanceToSqr(point)>missileReach()*missileReach()
+                    || !BestMechMissile.chunksLoaded(mech.level(),start,point) || !visible(start,point)) continue;
+            lock=candidate;
+            aim=point;
+            break;
+        }
+        if (count>0 && lock==null) return false;
+        Vec3 delta = aim.subtract(start);
         Vec3 spread = delta.cross(new Vec3(0,1,0)).normalize().scale(shot.multiple() ? BestMechRig.tubeX(tube) * .36 * (mech.fireDeployed()?.4:1) : 0);
-        if (!BestMechMissiles.launch(pilot, mech, start, delta, shot.aim().add(spread), missileReach(), 0,
-                upgraded, friendlyFire, terrainDamage, mech.hasUpgrade(BestMechProgression.FIRE_CONTROL), lock)) return false;
+        if (!BestMechMissiles.launch(pilot, mech, start, delta, aim.add(spread), missileReach(), 0,
+                upgraded, friendlyFire, terrainDamage, mech.hasUpgrade(BestMechProgression.FIRE_CONTROL), lock, shot.volley())) return false;
         if (!free && !upgraded) consume(ammo);
         if (!free) mech.spend(cost);
         mech.firedTubes(mech.firedTubes() | (1 << tube));
@@ -568,12 +694,14 @@ public final class BestMechCombatSystems {
     public void tick() {
         if(mech.level().isClientSide) return;
         if (salvo != null && (!mech.weaponOut() || mech.getControllingPassenger() != salvo.pilot()
-                || !EXPLOSIVE.equals(weapon()) || !missiles.equals(salvo.mode()))) salvo = null;
+                || !podActive() || !missiles.equals(salvo.mode()))) salvo = null;
         if (salvo != null && --delay <= 0) {
             if (!launchTube(salvo, nextTube) || ++nextTube >= 6) salvo = null;
             delay = 2;
         }
-        if (cooldown <= 1 && mech.firedTubes() != 0) mech.firedTubes(0);
+        if ((joint()?missileCooldown:cooldown) <= 1 && mech.firedTubes() != 0) mech.firedTubes(0);
+        if (missileCooldown>0) missileCooldown--;
+        if (railCooldown>0) railCooldown--;
         if (laserInterval > 0) laserInterval--;
         if(cooldown>0) cooldown--; if(droneCooldown>0) droneCooldown--;
         if(!(mech.getControllingPassenger() instanceof Player p) || !active(p,0)) return;

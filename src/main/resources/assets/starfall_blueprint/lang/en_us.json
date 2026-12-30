@@ -1301,6 +1301,8 @@
   "item.starfall_blueprint.best_mech_defense_drone": "Defense Drone",
   "item.starfall_blueprint.best_mech_bullet": "Mech Bullet",
   "item.starfall_blueprint.best_mech_sniper_round": "Mech Sniper Round",
+  "key.starfall_blueprint.mech_salvo": "Tianpu: Launch locked salvo",
+  "item.starfall_blueprint.best_mech_ap_round": "Tide Armor-Piercing Missile",
   "item.starfall_blueprint.best_mech_explosive_round": "Mech Explosive Round",
   "mech.starfall_blueprint.support.controls": "Support: mount in the mech terminal rack. Maintenance drones repair mechs for 4000 XH only; healing drones heal allied creatures within 10 blocks for 3000 XH only. Toggle each drone in terminal settings.",
   "item.starfall_blueprint.best_mech_wireless_charger": "Wireless Charging Module",

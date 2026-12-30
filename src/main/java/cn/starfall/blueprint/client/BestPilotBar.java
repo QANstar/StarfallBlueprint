@@ -198,7 +198,7 @@ final class BestPilotBar {
                     + (m.missileMode().cruise() ? "巡航" : "手动") + " · "
                     + BestMechClient.PAYLOAD.getTranslatedKeyMessage().getString() + " "
                     + m.missileMode().round().label + " ×" + (m.syncedAmmo() < 0 || Minecraft.getInstance().player.isCreative() ? "∞" : m.syncedAmmo())
-                    + " · [" + (m.isWeaponAltMode(cn.starfall.blueprint.BestMechCombatSystems.EXPLOSIVE) ? "六联齐射" : "单发") + "] "
+                    + " · [" + (m.isWeaponAltMode(cn.starfall.blueprint.BestMechCombatSystems.EXPLOSIVE) ? "六联齐射·瞄准集火" : "单发") + "] "
                     + BestMechClient.FIRE_MODE.getTranslatedKeyMessage().getString() + " 切模式 / 右键瞄准";
             case 18 -> "重型轨道炮 [" + (m.isWeaponAltMode(cn.starfall.blueprint.BestMechCombatSystems.RAILGUN) ? "过载攻城" : "常规穿透")
                     + "]  ·  左键蓄力 / 右键瞄准 / " + BestMechClient.FIRE_MODE.getTranslatedKeyMessage().getString() + " 切模式";
@@ -246,7 +246,8 @@ final class BestPilotBar {
                 ? 0xffff8477 : color;
 
         // Top-left compact telemetry card matching StarfallUi styling
-        int hudH = style == 2 ? 36 : 50;
+        boolean joint=m.hasUpgrade(cn.starfall.blueprint.BestMechProgression.TIANPU);
+        int hudH = (style == 2 ? 36 : 50)+(joint?13:0);
         g.fill(4, 4, 141, 5 + hudH, rim);
         g.fill(5, 5, 140, 4 + hudH, bg);
         g.fill(5, 5, 140, 21, style == 1 ? 0x99183044 : 0xe8183044);
@@ -261,6 +262,9 @@ final class BestPilotBar {
             g.drawString(f, Math.round(speed) + " m/s", 11, 41, WHITE, false);
             g.drawString(f, "Y " + m.getBlockY(), 78, 41, 0xffb3c9d8, false);
         }
+
+        if (joint) BestMechClient.drawFit(g,net.minecraft.network.chat.Component.literal(
+                "主武 "+m.groupTimer(0)+"  导弹 "+m.groupTimer(1)+"  肩炮 "+m.groupTimer(2)),11,hudH-7,123,color);
 
         // MC-native 182x22 unified hotbar with Starfall Blueprint industrial frame
         int barX = center - 91, barY = h - 22, barW = 182, barH = 22;
@@ -310,7 +314,12 @@ final class BestPilotBar {
                                               BestMechEntity m, int index, int sx, int sy, int color, boolean active) {
         int id = choice(m, index);
         drawSlot(g, m, index, sx + 2, sy + 2);
-        if (id >= 9 && id < BestPilotLayout.EMPTY_ID && (id == 9 ? m.drillCooldown() : m.weaponCooldownSynced()) > 0) {
+        int timer=id==9 ? m.drillCooldown() : active ? m.weaponCooldownSynced() : 0;
+        if (id>=13 && id<=18) {
+            boolean joint=m.hasUpgrade(cn.starfall.blueprint.BestMechProgression.TIANPU);
+            timer=m.groupTimer(!joint?0:id==17?1:id==18?2:0);
+        }
+        if (id >= 9 && id < BestPilotLayout.EMPTY_ID && timer > 0) {
             g.fill(sx + 2, sy + 17, sx + 18, sy + 19, GOLD);
         } else if (id == BestPilotLayout.SHIELD) {
             g.fill(sx + 14, sy + 15, sx + 17, sy + 18, m.shieldEnabled() ? 0xff5ce6ff : 0xff556470);

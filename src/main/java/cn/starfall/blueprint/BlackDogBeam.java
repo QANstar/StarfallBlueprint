@@ -15,7 +15,10 @@ public final class BlackDogBeam extends Entity {
     private static final EntityDataAccessor<Integer> STYLE=SynchedEntityData.defineId(BlackDogBeam.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SHIELD_OWNER=SynchedEntityData.defineId(BlackDogBeam.class,EntityDataSerializers.INT);
     public BlackDogBeam(EntityType<? extends BlackDogBeam> type,Level level){super(type,level);noPhysics=true;}
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b){b.define(END,new Vector3f());b.define(STYLE,0);b.define(SHIELD_OWNER,-1);}
+    private static final EntityDataAccessor<Float> CONTACT=SynchedEntityData.defineId(BlackDogBeam.class,EntityDataSerializers.FLOAT);
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b){b.define(END,new Vector3f());b.define(STYLE,0);b.define(SHIELD_OWNER,-1);b.define(CONTACT,1f);}
+    public void contact(float fraction){entityData.set(CONTACT,Math.clamp(fraction,0f,1f));}
+    public float contact(){return entityData.get(CONTACT);}
     public void shieldOwner(int id){entityData.set(SHIELD_OWNER,id);}
     public int shieldOwner(){return entityData.get(SHIELD_OWNER);}
     public void configure(Vec3 end,int style){entityData.set(END,end.toVector3f());entityData.set(STYLE,style);}

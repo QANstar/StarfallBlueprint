@@ -39,6 +39,8 @@ public final class BestMechClient {
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, "key.categories.starfall_blueprint");
     private static final KeyMapping STANCE = new KeyMapping("key.starfall_blueprint.mech_stance",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_H,"key.categories.starfall_blueprint");
+    static final KeyMapping SALVO = new KeyMapping("key.starfall_blueprint.mech_salvo",MECH_PILOT,
+            InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_J,"key.categories.starfall_blueprint");
     private static final KeyMapping SWEEP = new KeyMapping("key.starfall_blueprint.mech_sweep",MECH_PILOT,
             InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_G,"key.categories.starfall_blueprint");
     private static final KeyMapping LINGCHUAN_SUPPORT = new KeyMapping("key.starfall_blueprint.mech_lingchuan_support",MECH_PILOT,
@@ -61,7 +63,7 @@ public final class BestMechClient {
     public static void keys(RegisterKeyMappingsEvent event) {
         event.register(FIRE_MODE); event.register(GUIDANCE); event.register(PAYLOAD);
         event.register(FLIGHT); event.register(DESCEND); event.register(LOADOUT);
-        event.register(STANCE); event.register(SWEEP); event.register(CYCLE); event.register(LINGCHUAN_SUPPORT);
+        event.register(STANCE); event.register(SWEEP); event.register(SALVO); event.register(CYCLE); event.register(LINGCHUAN_SUPPORT);
     }
     public static void layers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(StarfallBlueprint.ID,"mech_status"),(graphics,delta)->{
@@ -249,6 +251,7 @@ public final class BestMechClient {
 
         toggleClicks(STANCE,1,mech,mc);
         toggleClicks(SWEEP,13,mech,mc);
+        toggleClicks(SALVO,14,mech,mc);
         toggleClicks(FLIGHT, 9, mech, mc);
         toggleClicks(FIRE_MODE, 12, mech, mc);
         toggleClicks(GUIDANCE, 10, mech, mc);
@@ -723,7 +726,7 @@ public final class BestMechClient {
         g.fill(cx, cy, cx + 1, cy + 1, 0xffffc17b);
         // Rangefinder readout
         if (mc.player != null && mc.level != null) {
-            double maxRange = rangedId == 18 ? 160.0 : rangedId == 15 ? 128.0 : 96.0;
+            double maxRange = rangedId == 18 ? (railOver?192.0:160.0) : rangedId == 15 ? 128.0 : 96.0;
             var eye = mc.player.getEyePosition();
             var end = eye.add(mc.player.getLookAngle().scale(maxRange));
             var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, end,
@@ -820,7 +823,7 @@ public final class BestMechClient {
             BestHangarTerminal.frame(graphics,font,x,y,panelWidth,234,"CTRL");
             HangarGlyph.GUIDE.draw(graphics,x+7,y+2,false);
             drawFit(graphics, title, x + 28, y + 6, panelWidth - 85, TEXT);
-            KeyMapping[] keys = {STANCE, SWEEP, CYCLE, FLIGHT, DESCEND, LOADOUT, FIRE_MODE, GUIDANCE, PAYLOAD, LINGCHUAN_SUPPORT};
+            KeyMapping[] keys = {STANCE, SWEEP, SALVO, CYCLE, FLIGHT, DESCEND, LOADOUT, FIRE_MODE, GUIDANCE, PAYLOAD, LINGCHUAN_SUPPORT};
             for (int i = 0; i < keys.length; i++) {
                 KeyMapping key = keys[i];
                 if ((i & 1) == 0) graphics.fill(x+4,y+20+i*14,x+panelWidth-4,y+33+i*14,BestHangarTerminal.PANEL);

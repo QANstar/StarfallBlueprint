@@ -136,8 +136,11 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             playRailStageSound(entity, prevRail, state.railSlide);
         }
         float prevMissile = state.missileSlide;
-        state.missileSlide = Mth.approach(prevMissile, missileSelected ? 1 : 0, delta / (missileSelected ? 16f : 12f));
-        boolean hasMissile = (entity.rackMask() & (1 << BestMechEntity.RACK_EXPLOSIVE)) != 0 || missileSelected;
+        boolean podOpen = missileSelected || entity.combatSystems().podActive() && (entity.missileMode().cruise() || entity.firedTubes()!=0);
+        if (entity.firedTubes()!=0 && entity.firedTubes()!=state.lastTubes) state.missileFired=age;
+        state.lastTubes=entity.firedTubes();
+        state.missileSlide = Mth.approach(prevMissile, podOpen ? 1 : 0, delta / (podOpen ? 16f : 12f));
+        boolean hasMissile = (entity.rackMask() & (1 << BestMechEntity.RACK_EXPLOSIVE)) != 0 || podOpen;
         if (!BestMechLoadoutScreen.renderingPreview && hasMissile && prevMissile != state.missileSlide) {
             playMissileStageSound(entity, prevMissile, state.missileSlide);
         }
@@ -462,6 +465,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             missileSlide = initMissile ? 1 : 0;
             handSwing = entity.handSwingSynced();
         }
+        int lastTubes;
     }
 
     private static String defaultArm(Platform platform, int mask) {

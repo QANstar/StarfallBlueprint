@@ -27,6 +27,12 @@ public final class BestMechMissiles {
     public static boolean launch(ServerPlayer pilot, BestMechEntity mech, Vec3 start, Vec3 direction, Vec3 aimPoint,
                                  double range, double extraLoft, boolean tianpu, boolean friendlyFire, boolean terrainDamage, boolean fireControl,
                                  net.minecraft.world.entity.LivingEntity lock) {
+        return launch(pilot,mech,start,direction,aimPoint,range,extraLoft,tianpu,friendlyFire,terrainDamage,fireControl,lock,new BestMechMissile.Volley());
+    }
+
+    static boolean launch(ServerPlayer pilot, BestMechEntity mech, Vec3 start, Vec3 direction, Vec3 aimPoint,
+                          double range, double extraLoft, boolean tianpu, boolean friendlyFire, boolean terrainDamage,
+                          boolean fireControl, net.minecraft.world.entity.LivingEntity lock, BestMechMissile.Volley volley) {
         if (pilot.level().isClientSide || mech.level() != pilot.level() || !pilot.isAlive() || pilot.isSpectator()
                 || !mech.isAlive() || !mech.qualifiedFor(pilot) || mech.getControllingPassenger() != pilot
                 || !Double.isFinite(range) || range <= 0 || !Double.isFinite(direction.lengthSqr()) || direction.lengthSqr() < 1.0e-8
@@ -39,12 +45,13 @@ public final class BestMechMissiles {
         var mode = mech.combatSystems().missiles();
         missile.configure(pilot, mech, Math.min(range * 1.45, 130), tianpu, friendlyFire, terrainDamage, fireControl);
         missile.setMode(mode, lock);
+        missile.volley=volley;
         missile.setPos(start);
 
-        Vec3 dest = lock != null ? lock.getBoundingBox().getCenter() : aimPoint;
+        Vec3 dest = lock != null ? BestLegionArmor.aimPoint(lock,start,mode.round()==BestMissileMode.Round.AP) : aimPoint;
         Vec3 delta = dest.subtract(start);
         double dist = Math.max(1.0, delta.length());
-        double speed = switch (mode.round()) { case BLAST -> 1.95; case CLUSTER -> 1.32; case PULSE -> 1.65; };
+        double speed = switch (mode.round()) { case AP -> 2.4; case BLAST -> 1.95; case CLUSTER -> 1.32; case PULSE -> 1.65; };
         double flightTicks = dist / speed;
         double grav = mode.cruise() ? BestMechMissile.CRUISE_GRAVITY : BestMechMissile.GRAVITY;
         double loft = .5 * grav * (flightTicks + 1) + extraLoft;

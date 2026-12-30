@@ -20,7 +20,17 @@ NAMES = {
 'best_mech_bullet':('机枪弹','Mech Bullet'),
 'best_mech_sniper_round':('狙击弹','Mech Sniper Round'),
 'best_mech_explosive_round':('爆破弹','Mech Explosive Round'),
+'best_mech_ap_round':('潮汐穿甲弹','Tide Armor-Piercing Missile'),
 }
+def ap_icon():
+    image=Image.new('RGBA',(32,32)); d=ImageDraw.Draw(image)
+    d.polygon([(12,23),(7,26),(7,22),(12,16),(19,16),(24,22),(24,26),(19,23)],fill='#de8542',outline='#182b39')
+    d.polygon([(11,22),(11,10),(15,1),(16,1),(20,10),(20,22),(18,24),(13,24)],fill='#52697c',outline='#13222b')
+    d.polygon([(12,10),(15,3),(15,10)],fill='#e2fbff')
+    d.rectangle((13,11,15,21),fill='#adc6d6'); d.rectangle((12,12,19,14),fill='#181f30')
+    d.rectangle((12,13,19,13),fill='#5fffea'); d.rectangle((12,19,19,20),fill='#ffb953')
+    d.rectangle((13,24,18,26),fill='#182b39'); d.rectangle((14,25,17,25),fill='#81b4ce')
+    return image.rotate(-45,resample=Image.Resampling.NEAREST)
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
@@ -35,6 +45,7 @@ def main():
         d.rectangle((13,8,18,23),fill=accent); d.rectangle((8,13,23,18),fill=accent)
         for bit in range(4):
             if index & (1<<bit): d.rectangle((6+bit*5,27,8+bit*5,29),fill=accent)
+        if key=='best_mech_ap_round': image=ap_icon()
         image.save(ART/f'textures/item/{key}.png')
         ingredients=[{'item':'starfall_blueprint:ordinary_steel'},{'item':'starfall_blueprint:conductor'},{'item':'minecraft:redstone'},{'item':'minecraft:iron_ingot'}]
         count=1
@@ -42,6 +53,8 @@ def main():
             ingredients=[{'item':i} for i in ['minecraft:nether_star','minecraft:netherite_ingot','minecraft:netherite_ingot','starfall_blueprint:control_board','starfall_blueprint:control_board','starfall_blueprint:conductor','starfall_blueprint:conductor','starfall_blueprint:ordinary_steel','starfall_blueprint:ordinary_steel']]
         elif key=='best_mech_heavy_fusion_fuel':
             ingredients=[{'item':i} for i in ['minecraft:nether_star','minecraft:netherite_ingot','starfall_blueprint:conductor','starfall_blueprint:conductor','minecraft:diamond']]
+        elif key=='best_mech_ap_round':
+            ingredients=[{'item':'starfall_blueprint:best_mech_explosive_round'},{'item':'starfall_blueprint:ordinary_steel'}]
         elif key.endswith(('bullet','sniper_round','explosive_round')):
             iron, powder, count = (4,4,4) if 'explosive' in key else (4,2,4) if 'sniper' in key else (7,2,16)
             ingredients=[{'item':'minecraft:iron_ingot'}]*iron+[{'item':'minecraft:gunpowder'}]*powder
@@ -53,6 +66,7 @@ def main():
     for lang,index in [('zh_cn',0),('en_us',1)]:
         path=ART/f'lang/{lang}.json'; data=json.loads(path.read_text(encoding='utf-8'))
         for key,pair in NAMES.items(): data[f'item.starfall_blueprint.{key}']=pair[index]
+        data['key.starfall_blueprint.mech_salvo']=('天瀑：联合锁定齐射','Tianpu: Launch locked salvo')[index]
         data['mech.starfall_blueprint.support.controls']=(
             '维护：在机甲终端扩展槽挂载。维护无人机仅耗4000 XH自动修机；治疗无人机仅耗3000 XH为10格内友方生物治疗；可在终端设置中分别开关。',
             'Support: mount in the mech terminal rack. Maintenance drones repair mechs for 4000 XH only; healing drones heal allied creatures within 10 blocks for 3000 XH only. Toggle each drone in terminal settings.')[index]

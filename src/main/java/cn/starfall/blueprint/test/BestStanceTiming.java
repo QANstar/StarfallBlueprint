@@ -58,7 +58,7 @@ public final class BestStanceTiming {
                 h.assertTrue(m.fireWeapon(pilot),"Fire sniper");
                 while(m.combatSystems().cooldown()>0 && elapsed<200){elapsed++;m.tick();}
             }
-            h.assertTrue(elapsed==152,"Five reloads: "+elapsed);
+            h.assertTrue(elapsed==120,"Five reloads: "+elapsed);
             h.assertTrue(m.toggleSupport(pilot) && m.toggleFlight(pilot),"Launch");
             int before=m.energy();for(int i=0;i<200;i++)m.tick();
             h.assertTrue(m.flying() && m.energy()<before,"200 powered flight ticks");

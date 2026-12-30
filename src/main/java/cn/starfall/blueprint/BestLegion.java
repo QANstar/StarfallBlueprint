@@ -7,6 +7,10 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -54,7 +58,7 @@ public final class BestLegion extends Monster {
         BASTION("best_bastion", 1.75f, 2.55f, 300, 16, 0.18, 10, 1.15f, 0.95f, 0.75, 1.1, false, 10),
         BORER("best_borer", 1.85f, 2.65f, 360, 14, 0.23, 12, 1.18f, 1.00f, 0.70, 1.1, false, 10),
         SIEGE_CARRIER("best_siege_carrier", 2.10f, 1.85f, 240, 12, 0.19, 8, 1.15f, 1.15f, 0.80, 1.1, false, 10),
-        // Vanilla Attributes.MAX_HEALTH caps at 1024; B07 adds external destructible armor pools on top.
+        // Vanilla Attributes.MAX_HEALTH caps at 1024; external plates have separate structural HP.
         DELUGE("best_deluge", 3.40f, 5.80f, 1024, 20, 0.21, 18, 1.75f, 1.85f, 0.95, 1.5, false, 12);
 
         public final String id;
@@ -129,15 +133,37 @@ public final class BestLegion extends Monster {
     }
 
     private Kind kind;
+    private static final EntityDataAccessor<Integer> BROKEN=SynchedEntityData.defineId(BestLegion.class,EntityDataSerializers.INT);
+    final BestLegionArmor plates;
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(BROKEN,0);
+    }
+    void brokenPlates(int mask) { entityData.set(BROKEN,mask); }
+    public boolean plateBroken(int index) { return (entityData.get(BROKEN)&(1<<index))!=0; }
+    @Override public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        plates.save(tag);
+    }
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        plates.load(tag);
+    }
 
     private BestLegion(EntityType<? extends BestLegion> type, Level level, Kind kind) {
         super(type, level);
         this.kind = kind;
+        this.plates = new BestLegionArmor(this,kind);
         this.xpReward = kind == Kind.DELUGE ? 80 : kind.maxHealth >= 200 ? 20 : 8;
         if (kind.flying) {
             this.moveControl = new FlyingMoveControl(this, 10, true);
             this.setNoGravity(true);
         }
+    }
+
+    public net.minecraft.world.phys.Vec3 armorAim(net.minecraft.world.phys.Vec3 from) {
+        return BestLegionArmor.aimPoint(this,from,true);
     }
 
     public Kind kind() {

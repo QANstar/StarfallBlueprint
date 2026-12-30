@@ -1300,6 +1300,8 @@
   "item.starfall_blueprint.best_mech_defense_drone": "防御无人机组件",
   "item.starfall_blueprint.best_mech_bullet": "机枪弹",
   "item.starfall_blueprint.best_mech_sniper_round": "狙击弹",
+  "key.starfall_blueprint.mech_salvo": "天瀑：联合锁定齐射",
+  "item.starfall_blueprint.best_mech_ap_round": "潮汐穿甲弹",
   "item.starfall_blueprint.best_mech_explosive_round": "爆破弹",
   "mech.starfall_blueprint.support.controls": "维护：在机甲终端扩展槽挂载。维护无人机仅耗4000 XH自动修机；治疗无人机仅耗3000 XH为10格内友方生物治疗；可在终端设置中分别开关。",
   "item.starfall_blueprint.best_mech_wireless_charger": "无线充能组件",

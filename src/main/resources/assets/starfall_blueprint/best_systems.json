@@ -209,6 +209,20 @@
     "recipes": [],
     "uses": []
   },
+  "best_mech_ap_round": {
+    "id": "best_mech_ap_round",
+    "name": "潮汐穿甲弹",
+    "unit": "件",
+    "icon": "gear",
+    "note": "潮汐导弹舱穿甲模式弹药，优先锁定重装机械",
+    "external": false,
+    "vanilla": false,
+    "mass": 100,
+    "category": "贝斯特机械",
+    "subcategory": "机甲系统",
+    "recipes": [],
+    "uses": []
+  },
   "best_mech_explosive_round": {
     "id": "best_mech_explosive_round",
     "name": "爆破弹",

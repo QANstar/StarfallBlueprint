@@ -64,7 +64,7 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
         if(style==6){renderBlastExplosion(buffer,pose,age,alpha);return;}
         if(style==7){renderClusterExplosion(buffer,pose,age,alpha);return;}
         if(style==8){renderPulseExplosion(buffer,pose,age,alpha);return;}
-        if(style==9||style==10){renderRailgunBeam(buffer,pose,end,age,alpha,style==10);return;}
+        if(style==9||style==10){renderRailgunBeam(buffer,pose,end,age,alpha,style==10,beam.contact());return;}
         double radius=style==5?.6:style==1?.16:style==2?.035:.045;
         tube(buffer,pose,Vec3.ZERO,end,radius*3.4,color,alpha*.16f,8);
         tube(buffer,pose,Vec3.ZERO,end,radius,color,alpha*.75f,8);
@@ -352,8 +352,8 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
             }
         }
     }
-    /** Heavy Shoulder Railgun: brutal golden-white kinetic-EM blast with Mach shockwave cones & colossal impact dome. */
-    private static void renderRailgunBeam(VertexConsumer b,PoseStack p,Vec3 end,float age,float alpha,boolean overcharge){
+    /** A single impact at first contact, independent of the length of the penetrating trail. */
+    private static void renderRailgunBeam(VertexConsumer b,PoseStack p,Vec3 end,float age,float alpha,boolean overcharge,float contact){
         double len=end.length();
         if(len<0.05)return;
         Vec3 axis=end.scale(1.0/len);
@@ -364,21 +364,20 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
         float life=overcharge?34f:26f;
         float t=Math.min(1f,age/life);
         double grow=Math.sqrt(t);
-        // Distinct solar-gold & fiery-amber kinetic palette (unmistakably heavier than the cyan laser).
-        int outerColor=overcharge?0xff5418:0xff8c24;
-        int midColor=overcharge?0xffd054:0xffe07a;
-        int coreColor=0xfffbe8;
+        int outerColor=overcharge?0x238dff:0x27cddd;
+        int midColor=overcharge?0x76eaff:0x99fff9;
+        int coreColor=0xf6ffff;
         double baseR=overcharge?1.05:0.62;
         double shrink=Math.max(0.18,1.0-t*0.58);
 
-        // Colossal kinetic plasma wake, fiery sheath, and blinding white-gold tungsten core.
+        // Plasma wake and white core.
         tube(b,p,Vec3.ZERO,end,baseR*2.9*shrink,outerColor,alpha*0.22f,12);
         tube(b,p,Vec3.ZERO,end,baseR*1.15*shrink,midColor,alpha*0.84f,10);
         tube(b,p,Vec3.ZERO,end,baseR*0.44*shrink,coreColor,Math.min(1f,alpha*1.25f),8);
 
-        // Dense expanding Mach shockwave rings breaking the sound barrier along the entire 160m shot.
+        // Mach rings along the complete shot.
         double step=overcharge?3.4:4.2;
-        double maxRenderDist=Math.min(len,160.0);
+        double maxRenderDist=Math.min(len,overcharge?192.0:160.0);
         for(double d=1.8;d<maxRenderDist-1.0;d+=step){
             double ringR=(overcharge?1.45:0.95)+grow*(overcharge?3.6:2.3);
             double thick=(overcharge?0.14:0.095)*alpha+0.025;
@@ -386,7 +385,7 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
             ring(b,p,axis.scale(d),right,up,ringR,thick,ringColor,alpha*0.85f);
         }
 
-        // Twin high-voltage golden-white helical plasma shock trails.
+        // Twin helical plasma trails.
         double spiralLen=Math.min(len,110.0);
         int steps=Math.max(10,(int)(spiralLen*1.8));
         double coilR=(overcharge?1.35:0.85)*(1.0+t*0.55);
@@ -411,7 +410,8 @@ public final class BlackDogBeamRenderer extends EntityRenderer<BlackDogBeam> {
         }
 
         // Earth-shattering terminal kinetic impact dome, vertical plasma pillar, and ground shockwaves.
-        double domeR=(overcharge?1.8:1.1)+grow*(overcharge?6.8:4.0);
+        end=end.scale(contact);
+        double domeR=(overcharge?1.8:1.1)+grow*(overcharge?5.2:3.4);
         filledSphere(b,p,end,domeR,outerColor,alpha*0.42f);
         filledSphere(b,p,end,domeR*0.65,midColor,alpha*0.68f);
         if(t<0.65f) filledSphere(b,p,end,domeR*0.38,coreColor,(1f-t/0.65f)*0.95f);

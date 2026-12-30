@@ -31,6 +31,19 @@ public final class BestMechMissile extends Entity {
         focus=lock;
         entityData.set(ROUND_SYNC, mode.round().ordinal());
     }
+    // Lifetime is bounded by the last projectile in the salvo, not by the launcher reload.
+    static final class Volley {
+        private final java.util.Map<UUID,Integer> hits=new java.util.HashMap<>();
+        boolean hit(ServerPlayer pilot,LivingEntity victim,float damage,BestOrdnance.Profile profile,Vec3 from,Vec3 to) {
+            UUID id=victim.getUUID();
+            int n=hits.getOrDefault(id,0);
+            if (!BestOrdnance.hit(pilot,victim,damage/(1+n*.55f),profile,from,to)) return false;
+            hits.put(id,n+1);
+            return true;
+        }
+    }
+    Volley volley=new Volley();
+    private boolean fragment;
     private LivingEntity focus;
     private UUID pilotId, mechId;
     private boolean tianpu, friendlyFire, terrainDamage, fireControl;
@@ -78,14 +91,11 @@ public final class BestMechMissile extends Entity {
                 || !world.mayInteract(pilot,blockPosition())) { discard(); return; }
         if (mode.cruise()) {
             velocity = velocity.add(0, -CRUISE_GRAVITY, 0);
-            if (tickCount > 4 && focus!=null && !trackable(world,pilot,mech,focus)) focus=null;
-            if (focus==null && tickCount%4==1) {
-                focus=world.getEntitiesOfClass(LivingEntity.class,getBoundingBox().inflate(18),
-                        mob -> trackable(world,pilot,mech,mob)).stream()
-                        .min(java.util.Comparator.comparingDouble(mob -> mob.distanceToSqr(this))).orElse(null);
-            }
+            // Losing guidance leaves a ballistic round, not permission to acquire a new target.
+            if (focus!=null && (!allowed(world,pilot,mech,focus) || focus.isInvisibleTo(pilot)
+                    || tickCount>4 && !trackable(world,pilot,mech,focus))) focus=null;
             if (focus!=null && tickCount > 1) {
-                Vec3 center = focus.getBoundingBox().getCenter();
+                Vec3 center = aimPoint(focus);
                 Vec3 lead = focus.getDeltaMovement().scale(Math.min(8, center.distanceTo(position()) / 1.8));
                 if (lead.lengthSqr() > 16) lead = lead.normalize().scale(4);
                 Vec3 toTarget = center.add(lead).subtract(position());
@@ -116,7 +126,7 @@ public final class BestMechMissile extends Entity {
             world.sendParticles(switch(mode.round()) {
                 case CLUSTER -> ParticleTypes.FIREWORK;
                 case PULSE -> ParticleTypes.ELECTRIC_SPARK;
-                case BLAST -> ParticleTypes.END_ROD;
+                case BLAST, AP -> ParticleTypes.END_ROD;
             },getX(),getY(),getZ(),3,.09,.09,.09,.01);
         double length=Math.min(remaining, velocity.length());
         if (!Double.isFinite(length) || length<1e-6) { discard(); return; }
@@ -147,15 +157,41 @@ public final class BestMechMissile extends Entity {
         setPos(to); remaining-=length;
         setYRot((float)Math.toDegrees(Math.atan2(-velocity.x,velocity.z)));
         setXRot((float)-Math.toDegrees(Math.atan2(velocity.y,velocity.horizontalDistance())));
-        if (course != null && mode.round() == BestMissileMode.Round.CLUSTER && velocity.y < 0
-                && to.y >= course.y && to.distanceToSqr(course) < 7) { impact(world,pilot,mech,null,to); discard(); return; }
+        Vec3 destination=focus!=null ? focus.getBoundingBox().getCenter() : course;
+        if (!fragment && destination!=null && mode.round()==BestMissileMode.Round.CLUSTER && velocity.y<0
+                && to.y>=destination.y && to.distanceToSqr(destination)<25) {
+            split(world,pilot,mech,to,destination);
+            discard(); return;
+        }
         if (remaining<=0) { impact(world,pilot,mech,null,to); discard(); }
     }
+    private void split(ServerLevel world, ServerPlayer pilot, BestMechEntity mech, Vec3 origin, Vec3 aim) {
+        var nearby=world.getEntitiesOfClass(LivingEntity.class,new AABB(origin,origin).inflate(8),
+                e->allowed(world,pilot,mech,e) && clear(world,origin,e.getBoundingBox().getCenter(),pilot,mech,e,null));
+        nearby.sort(java.util.Comparator.comparingDouble(e->e.distanceToSqr(aim)));
+        for (int i=0;i<5;i++) {
+            var child=BestMechMissiles.TYPE.get().create(world);
+            if (child==null) continue;
+            double angle=2*Math.PI*i/5;
+            Vec3 dest=i<nearby.size()?nearby.get(i).getBoundingBox().getCenter():aim.add(4*Math.cos(angle),0,4*Math.sin(angle));
+            child.configure(pilot,mech,Math.min(10,origin.distanceTo(dest)+.5),tianpu,friendlyFire,false,false);
+            child.setMode(new BestMissileMode(BestMissileMode.Round.CLUSTER,false),null);
+            child.fragment=true;
+            child.volley=volley;
+            child.setPos(origin);
+            child.setDeltaMovement(dest.subtract(origin).normalize().scale(1.7));
+            world.addFreshEntity(child);
+        }
+        world.sendParticles(ParticleTypes.FIREWORK,origin.x,origin.y,origin.z,18,.4,.2,.4,.15);
+    }
+    private Vec3 aimPoint(LivingEntity mob) {
+        return BestLegionArmor.aimPoint(mob,position(),mode.round()==BestMissileMode.Round.AP);
+    }
     private boolean trackable(ServerLevel world, ServerPlayer pilot, BestMechEntity mech, LivingEntity mob) {
-        Vec3 delta=mob.getBoundingBox().getCenter().subtract(position());
+        Vec3 delta=aimPoint(mob).subtract(position());
         return mob.level()==world && delta.lengthSqr()<=remaining*remaining && delta.normalize().dot(getDeltaMovement().normalize())>.45
                 && !mob.isInvisibleTo(pilot) && allowed(world,pilot,mech,mob)
-                && clear(world,position(),mob.getBoundingBox().getCenter(),pilot,mech,mob,null);
+                && clear(world,position(),aimPoint(mob),pilot,mech,mob,null);
     }
     private boolean allowed(ServerLevel world, ServerPlayer pilot, BestMechEntity mech, LivingEntity target) {
         return mech.combatSystems().damageAllowed(pilot,target,friendlyFire);
@@ -180,38 +216,40 @@ public final class BestMechMissile extends Entity {
         if (!world.hasChunkAt(impactPos) || !world.getWorldBorder().isWithinBounds(impactPos) || !world.mayInteract(pilot,impactPos)) return;
         LivingEntity direct=hit instanceof LivingEntity living?living:null;
         if (direct!=null && allowed(world,pilot,mech,direct)) {
-            applyRound(world,pilot,direct,true);
+            applyRound(pilot,direct,true,origin);
             if (fireControl) for (LivingEntity marked:world.getEntitiesOfClass(LivingEntity.class,direct.getBoundingBox().inflate(6),e->allowed(world,pilot,mech,e) && mech.combatSystems().hostile(pilot,e)))
                 if (clear(world,mech.getEyePosition(),marked.getEyePosition(),pilot,mech,marked,null)) marked.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING,100,0));
         }
-        boolean cluster=mode.round()==BestMissileMode.Round.CLUSTER;
-        int radius=cluster ? 7 : mode.round()==BestMissileMode.Round.PULSE ? 5 : 3;
+        int radius=switch(mode.round()) {
+            case BLAST -> 4;
+            case AP -> 2;
+            case CLUSTER -> fragment?2:5;
+            case PULSE -> 5;
+        };
         var nearby=world.getEntitiesOfClass(LivingEntity.class,new AABB(origin,origin).inflate(radius),
                 e -> e!=direct && e.getBoundingBox().distanceToSqr(origin)<=radius*radius && allowed(world,pilot,mech,e));
-        if (cluster) nearby.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(origin)));
-        int fragments=0;
         for (LivingEntity target:nearby) {
             Vec3 center=target.getBoundingBox().getCenter();
-            if (!chunksLoaded(world,origin,center) || world.clip(new ClipContext(origin,center,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this)).getType()!=HitResult.Type.MISS) continue;
-            if (cluster && fragments++<5) {
-                for(int i=1;i<=8;i++) {
-                    Vec3 spark=origin.lerp(target.getEyePosition(),i/8.0);
-                    world.sendParticles(ParticleTypes.FIREWORK,spark.x,spark.y,spark.z,1,.04,.04,.04,.01);
-                }
-            }
-            applyRound(world,pilot,target,false);
+            if (!clear(world,origin,center,pilot,mech,target,direct)) continue;
+            applyRound(pilot,target,false,origin);
         }
         if (mode.round()==BestMissileMode.Round.BLAST && terrainDamage && mech.combatSystems().terrainDamage()) breakTerrain(world,pilot,origin);
-        spawnExplosionEffects(world, impactPos, origin, mode.round());
+        if (fragment) world.sendParticles(ParticleTypes.EXPLOSION,origin.x,origin.y,origin.z,1,.15,.15,.15,0);
+        else spawnExplosionEffects(world, impactPos, origin, mode.round());
     }
     private static void spawnExplosionEffects(ServerLevel world, BlockPos impactPos, Vec3 origin, BestMissileMode.Round round) {
         int beamStyle = switch (round) {
+            case AP -> 0;
             case BLAST -> 6;
             case CLUSTER -> 7;
             case PULSE -> 8;
         };
-        BlackDogWeapons.beam(world, origin, origin.add(0, 0.1, 0), beamStyle);
+        if (beamStyle!=0) BlackDogWeapons.beam(world, origin, origin.add(0, 0.1, 0), beamStyle);
         switch (round) {
+            case AP -> {
+                world.sendParticles(ParticleTypes.CRIT,origin.x,origin.y,origin.z,30,.35,.35,.35,.35);
+                world.playSound(null,impactPos,SoundEvents.IRON_GOLEM_DAMAGE,SoundSource.PLAYERS,1.6f,.8f);
+            }
             case BLAST -> {
                 world.sendParticles(ParticleTypes.EXPLOSION_EMITTER, origin.x, origin.y, origin.z, 2, .8, .5, .8, 0);
                 world.sendParticles(ParticleTypes.EXPLOSION, origin.x, origin.y, origin.z, 10, 1.8, 1.2, 1.8, 0);
@@ -254,14 +292,22 @@ public final class BestMechMissile extends Entity {
             }
         }
     }
-    private void applyRound(ServerLevel world, ServerPlayer pilot, LivingEntity mob, boolean direct) {
+    private void applyRound(ServerPlayer pilot, LivingEntity mob, boolean direct, Vec3 origin) {
         int points=switch(mode.round()) {
-            case BLAST -> direct ? 19 : 11;
+            case BLAST -> direct ? 24 : 18;
+            case AP -> direct ? (BestOrdnance.armored(mob)?52:38) : 4;
             case CLUSTER -> direct ? 13 : 8;
             case PULSE -> direct ? 10 : 5;
         };
-        mob.hurt(world.damageSources().playerAttack(pilot),points+(tianpu ? direct ? 5 : 3 : 0));
+        var profile=direct && mode.round()==BestMissileMode.Round.AP ? BestOrdnance.Profile.MISSILE : BestOrdnance.Profile.BLAST;
+        Vec3 direction=getDeltaMovement().normalize();
+        Vec3 from=direct?origin.subtract(direction.scale(2)):origin;
+        Vec3 to=direct?origin.add(direction.scale(mob.getBbWidth()+mob.getBbHeight())):mob.getBoundingBox().getCenter();
+        if (!volley.hit(pilot,mob,points+(tianpu ? direct ? 5 : 3 : 0),profile,from,to)) return;
         if (mode.round()==BestMissileMode.Round.PULSE && mob.isAlive()) {
+            if (mob instanceof FurnaceTurret turret) turret.interrupt(true);
+            if (mob instanceof FurnaceWarden boss) boss.battle.interruptWeapon(true);
+            if (mob instanceof FurnaceRepairDrone drone) drone.interruptRepair();
             mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,70,1));
             mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING,120,0));
         }

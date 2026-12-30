@@ -52,6 +52,12 @@ public final class FurnaceBattle {
         boss.setPos(origin.add(sky));
         enter(Move.DROP, DROP_TICKS);
     }
+    void interruptWeapon(boolean pulse) {
+        // Never cancel flight, compulsory turret deployment or a projectile already released.
+        if (move!=Move.CANNON && !(pulse && move==Move.REPAIR && turretsDeployed)) return;
+        enter(Move.READY,0);
+        cooldown=20;
+    }
     void enter(Move next, int ticks) {
         locks.clear();
         move = next; remaining = ticks;

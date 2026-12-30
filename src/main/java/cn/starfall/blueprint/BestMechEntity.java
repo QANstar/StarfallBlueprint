@@ -70,6 +70,8 @@ public final class BestMechEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> RACK_MASK = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> VISUAL_WIRELESS = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DRILL_COOLDOWN_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> GROUP_TIMERS = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
+    public int groupTimer(int group) { return (entityData.get(GROUP_TIMERS) >>> (8*group)) & 255; }
     private static final EntityDataAccessor<Integer> WEAPON_COOLDOWN_SYNC = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> SHOT_SEQUENCE = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(BestMechEntity.class, EntityDataSerializers.BOOLEAN);
@@ -106,7 +108,7 @@ public final class BestMechEntity extends PathfinderMob {
     void trackRepair(int id) { entityData.set(REPAIR_TARGET, id); }
     void railDelay(int ticks) { entityData.set(RAIL_DELAY, ticks); }
     public int railDelay() { return entityData.get(RAIL_DELAY); }
-    private int weaponCooldown, pilotInput, lastPilotInputTick = Integer.MIN_VALUE, jumpCooldown, feedbackTick = Integer.MIN_VALUE, stepSoundTicks;
+    private int pilotInput, lastPilotInputTick = Integer.MIN_VALUE, jumpCooldown, feedbackTick = Integer.MIN_VALUE, stepSoundTicks;
     private int shieldChargeTicks, shieldRushTicks, shieldRushMax, shieldBashCooldown, shieldStallTicks;
     private boolean shieldPrevLeft, shieldPrevRight, shieldWaitRightRelease;
     private final java.util.Map<Integer, Integer> shieldRushHits = new java.util.HashMap<>();
@@ -169,7 +171,7 @@ public final class BestMechEntity extends PathfinderMob {
         builder.define(RACK_MASK, 0); builder.define(RACK_COUNTS, 0);
         builder.define(VISUAL_WIRELESS, false);
         builder.define(DRILL_COOLDOWN_SYNC, 0);
-        builder.define(WEAPON_COOLDOWN_SYNC, 0);
+        builder.define(WEAPON_COOLDOWN_SYNC, 0); builder.define(GROUP_TIMERS,0);
         builder.define(SHOT_SEQUENCE, 0);
         builder.define(BOOSTING, false);
         builder.define(FLYING, false);
@@ -193,7 +195,7 @@ public final class BestMechEntity extends PathfinderMob {
         builder.define(SHIELD_HIT, 0);
         builder.define(REPAIR_TARGET, -1);
         builder.define(TUBES, 0);
-        builder.define(RAIL_DELAY, 38);
+        builder.define(RAIL_DELAY, 30);
         builder.define(REPAIR_BEAMING, false);
         builder.define(REPAIR_END, new org.joml.Vector3f());
     }
@@ -243,7 +245,11 @@ public final class BestMechEntity extends PathfinderMob {
 
     @Override protected void removePassenger(Entity passenger) {
         boolean airborne = flying() && !onGround();
-        if (!level().isClientSide && passenger == getControllingPassenger()) { pilotSlot = -1; entityData.set(ACTIVE_GEAR, 0); }
+        if (!level().isClientSide && passenger == getControllingPassenger()) {
+            pilotSlot = -1;
+            entityData.set(ACTIVE_GEAR, 0);
+            combatSystems.releaseControls();
+        }
         if (!level().isClientSide) resetDig();
         super.removePassenger(passenger);
         entityData.set(FLYING, false);
@@ -275,10 +281,13 @@ public final class BestMechEntity extends PathfinderMob {
         return true;
     }
     public int[] missileLocks() { return entityData.get(LOCKS).getIntArray("Ids"); }
+    void clearMissileLocks() {
+        tracking.clear();
+        if (!entityData.get(LOCKS).isEmpty()) entityData.set(LOCKS,new CompoundTag());
+    }
     private void syncMissileLocks(Player pilot) {
-        if (pilot==null || !weaponOut() || !combatSystems.missiles().cruise() || !BestMechCombatSystems.EXPLOSIVE.equals(visualWeaponKey())) {
-            tracking.clear();
-            if (!entityData.get(LOCKS).isEmpty()) entityData.set(LOCKS,new CompoundTag());
+        if (pilot==null || !ready(0) || !qualifiedFor(pilot) || !combatSystems.podActive() || !combatSystems.missiles().cruise()) {
+            clearMissileLocks();
         } else {
             var candidates=combatSystems.cruiseTargets(pilot).stream().limit(6).map(Entity::getId).toList();
             tracking.keySet().retainAll(candidates);
@@ -288,7 +297,7 @@ public final class BestMechEntity extends PathfinderMob {
             entityData.set(LOCKS,data);
         }
     }
-    boolean locked(int id) { return !BestMechProgression.COMBAT.equals(platformType()) || tracking.getOrDefault(id,0)>=70; }
+    boolean locked(int id) { return tracking.getOrDefault(id,0)>=70; }
     public int liftTargetId() { return entityData.get(LIFT_TARGET); }
     public boolean friendlyFireSynced() { return entityData.get(FRIENDLY_FIRE_SYNC); }
     public boolean terrainDamageSynced() { return entityData.get(TERRAIN_DAMAGE_SYNC); }
@@ -323,9 +332,9 @@ public final class BestMechEntity extends PathfinderMob {
         boolean tianpu = hasUpgrade(BestMechProgression.TIANPU);
         boolean sustained = hasUpgrade(BestMechProgression.SUSTAINED_FIRE);
         return BestMechCombatSystems.LASER.equals(w) ? (tianpu ? 8 : sustained ? 10 : 14)
-                : BestMechCombatSystems.MACHINE_GUN.equals(w) ? (tianpu || fireDeployed() ? 4 : 5)
-                : BestMechCombatSystems.SNIPER.equals(w) ? (tianpu ? 28 : fireDeployed()?31:38)
-                : BestMechCombatSystems.EXPLOSIVE.equals(w) ? (firedTubes() > 1 ? (tianpu ? 32 : 42) : (tianpu ? 24 : 30))
+                : BestMechCombatSystems.MACHINE_GUN.equals(w) ? (isWeaponAltMode(w) ? (tianpu?2:3) : tianpu?3:combatCapable()?4:5)
+                : BestMechCombatSystems.SNIPER.equals(w) ? (tianpu || fireDeployed()?24:30)
+                : BestMechCombatSystems.EXPLOSIVE.equals(w) ? (isWeaponAltMode(w) ? (tianpu ? 20 : 26) : (tianpu ? 24 : 30))
                 : BestMechCombatSystems.RAILGUN.equals(w) ? railDelay()
                 : (tianpu ? 14 : 18);
     }
@@ -376,7 +385,7 @@ public final class BestMechEntity extends PathfinderMob {
                 setLaserBeam(false, null);
                 setRepairBeam(false, null);
                 trackRepair(-1);
-                combatSystems.resetRailgunCharge();
+                combatSystems.releaseControls();
                 BestMechLifting.tick(this);
                 entityData.set(LIFT_TARGET, -1);
                 setDeltaMovement(Vec3.ZERO);
@@ -493,7 +502,9 @@ public final class BestMechEntity extends PathfinderMob {
         pilotSlot = slot;
         int nextGear = id >= 9 && id < BestPilotLayout.EMPTY_ID ? id : 0;
         if (nextGear != BestPilotLayout.SHIELD) cancelShieldRush(false);
+        boolean changed=entityData.get(ACTIVE_GEAR)!=nextGear;
         entityData.set(ACTIVE_GEAR, nextGear);
+        if (changed && !level().isClientSide) combatSystems.switchGear();
         resetDig();
     }
     public String bodyKey() { return entityData.get(BODY); }
@@ -660,6 +671,7 @@ public final class BestMechEntity extends PathfinderMob {
     private void changeUpgrade(int index, boolean installed) {
         int bit = 1 << index;
         entityData.set(UPGRADES, installed ? upgradeMask() | bit : upgradeMask() & ~bit);
+        if (bit==BestMechProgression.TIANPU && !level().isClientSide) combatSystems.changeFireControl();
         float newMax = BestMechProgression.maxHealth(platformType(), capabilityState());
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(newMax);
         setHealth(Math.min(newMax, getHealth()));
@@ -810,7 +822,13 @@ public final class BestMechEntity extends PathfinderMob {
                 && player.distanceToSqr(Vec3.atCenterOf(station)) <= 64 && distanceToSqr(player) <= 64
                 && position().distanceToSqr(Vec3.atCenterOf(station)) <= 36 && canServiceAtRest(player);
     }
-    public void setIsolated(boolean value) { entityData.set(ISOLATED, value); if(value) stopHorizontal(); }
+    public void setIsolated(boolean value) {
+        entityData.set(ISOLATED, value);
+        if (value) {
+            stopHorizontal();
+            if (!level().isClientSide) combatSystems.releaseControls();
+        }
+    }
     public boolean ready(int cost) {
         return !wrecked() && isAlive() && !isolated() && !workbenchServiceCommit && energy() >= actionEnergy(cost);
     }
@@ -854,9 +872,11 @@ public final class BestMechEntity extends PathfinderMob {
             entityData.set(OPERATOR_QUALIFIED, pilot != null);
             if(pilot == null) pilotInput = 0;
             if (pilot != null || handToolsOut() || tickCount % 5 == 0) entityData.set(AVAILABLE_GEAR, BestPilotLayout.available(this));
-            if (handToolsOut() && (pilot == null || pilotSlot < 0 || (pilotOptions(pilotSlot) & (1 << entityData.get(ACTIVE_GEAR))) == 0))
+            if (handToolsOut() && (pilot == null || pilotSlot < 0 || (pilotOptions(pilotSlot) & (1 << entityData.get(ACTIVE_GEAR))) == 0)) {
                 entityData.set(ACTIVE_GEAR, 0);
-            if(drillCooldown > 0) drillCooldown--; if(weaponCooldown>0) weaponCooldown--;
+                combatSystems.releaseControls();
+            }
+            if(drillCooldown > 0) drillCooldown--;
             if(jumpCooldown > 0) jumpCooldown--;
             if(shieldBashCooldown > 0) shieldBashCooldown--;
             if(sweepDelay>0) sweepDelay--;
@@ -925,6 +945,7 @@ public final class BestMechEntity extends PathfinderMob {
                 entityData.set(BOOSTING, false);
             }
             entityData.set(DRILL_COOLDOWN_SYNC, drillCooldown);
+            entityData.set(GROUP_TIMERS,combatSystems.groupTimers());
             entityData.set(WEAPON_COOLDOWN_SYNC, shieldSelected() ? Math.max(combatSystems.cooldown(), shieldBashCooldown) : combatSystems.cooldown());
             entityData.set(AMMO_COUNT, repairBeamOut() ? cargo().countItem(CatalogueContent.item("steel")) : combatSystems.currentAmmoCount());
             entityData.set(MISSILE_MODE, combatSystems.missiles().code());
@@ -1187,7 +1208,7 @@ public final class BestMechEntity extends PathfinderMob {
         public boolean canReceive() { return !isolated() && !workbenchServiceCommit && isAlive(); }
     }; }
     public CompoundTag stateTag() {
-        CompoundTag tag = new CompoundTag(); tag.putInt(BestMechProgression.STATE,upgradeMask()); tag.putInt("WeaponCooldown",combatSystems.cooldown()); tag.putInt("Energy", energy());
+        CompoundTag tag = new CompoundTag(); tag.putInt(BestMechProgression.STATE,upgradeMask()); tag.putInt("Energy", energy());
         tag.putBoolean("Isolated", isolated()); tag.putBoolean("SupportDeployed", supportDeployed() || fireDeployed());
         tag.putInt("SweepDelay",sweepDelay); tag.putInt("MiningFraction",miningRemainder);
         tag.putInt("ChainMode", chainMode());
@@ -1235,7 +1256,6 @@ public final class BestMechEntity extends PathfinderMob {
         engineeringSource=tag.hasUUID("EngineeringSource")?tag.getUUID("EngineeringSource"):null;
         combatSource=tag.hasUUID("CombatSource")?tag.getUUID("CombatSource"):null;
         entityData.set(UPGRADES,BestMechProgression.sanitize(platformType(),BestMechProgression.mask(tag)));
-        weaponCooldown=Math.clamp(tag.getInt("WeaponCooldown"),0,100);
         rack.clearContent();
         ListTag rackItems = tag.getList("Rack", Tag.TAG_COMPOUND);
         for (int i = 0; i < rackItems.size(); i++) {
@@ -1273,7 +1293,7 @@ public final class BestMechEntity extends PathfinderMob {
         if(tag.hasUUID("BestSupportPilot")) getPersistentData().putUUID("BestSupportPilot",tag.getUUID("BestSupportPilot"));
         combatSystems.load(tag);
         steelPulses = Math.clamp(tag.getInt("SteelPulses"), 0, 5);
-        railDelay(tag.getInt("RailDelay") == 72 ? 72 : 38);
+        railDelay(tag.getInt("RailDelay") == 54 ? 54 : 30);
         powerSystems.load(tag);
         if (!level().isClientSide) entityData.set(VISUAL_WIRELESS, powerSystems.wirelessInstalled());
         setHealth(tag.contains("Health") ? Math.clamp(tag.getFloat("Health"), 0, getMaxHealth()) : getMaxHealth());
@@ -1461,7 +1481,7 @@ public final class BestMechEntity extends PathfinderMob {
         boolean hasShield = level().isClientSide
                 ? (availableGear() & (1 << BestPilotLayout.SHIELD)) != 0
                 : (BestPilotLayout.available(this) & (1 << BestPilotLayout.SHIELD)) != 0;
-        return shieldSelected() && shieldEnabled() && hasShield && !wrecked()
+        return (shieldSelected() || railgunOut() && railgunCharging() && hasUpgrade(BestMechProgression.TIANPU)) && shieldEnabled() && hasShield && !wrecked()
                 && (energy() > 0 || (getControllingPassenger() instanceof Player p && p.isCreative()));
     }
     public boolean shielding() {

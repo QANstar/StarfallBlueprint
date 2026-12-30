@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {"item":"starfall_blueprint:best_mech_explosive_round"},
+    {"item":"starfall_blueprint:ordinary_steel"}
+  ],
+  "result": {"id":"starfall_blueprint:best_mech_ap_round","count":1}
+}

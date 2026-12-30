@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "starfall_blueprint:katana"
+    "starfall_blueprint:katana",
+    "starfall_blueprint:mech_fire",
+    "starfall_blueprint:mech_penetrator"
   ]
 }

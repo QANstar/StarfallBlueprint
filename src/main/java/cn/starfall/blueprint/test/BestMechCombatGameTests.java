@@ -14,12 +14,15 @@ public final class BestMechCombatGameTests {
         var mech=BestMechs.COMBAT_TYPE.get().create(h.getLevel());
         var systems=mech.combatSystems();
         var root=new CompoundTag(); var state=new CompoundTag();
-        state.putInt("Cooldown",40); state.putInt("DroneCooldown",30); root.put(BestMechCombatSystems.STATE,state);
+        state.putInt("Cooldown",40); state.putInt("MissileCooldown",22); state.putInt("RailCooldown",35); state.putInt("DroneCooldown",30);
+        root.put(BestMechCombatSystems.STATE,state);
         systems.load(root);
         mech.rack().setItem(BestMechEntity.RACK_SNIPER, CatalogueContent.stack(BestMechCombatSystems.SNIPER, 1));
         mech.rack().setItem(BestMechEntity.RACK_ATTACK_DRONE, CatalogueContent.stack(BestMechCombatSystems.ATTACK_DRONE, 1));
         var saved=new CompoundTag(); systems.save(saved);
-        h.assertTrue(saved.equals(root),"Packing preserves cooldowns");
+        var savedState=saved.getCompound(BestMechCombatSystems.STATE);
+        h.assertTrue(savedState.getInt("Cooldown")==40 && savedState.getInt("MissileCooldown")==22
+                && savedState.getInt("RailCooldown")==35 && savedState.getInt("DroneCooldown")==30,"Packing preserves cooldowns");
         h.assertTrue(mech.visualWeaponKey().equals(BestMechCombatSystems.SNIPER)
                 && mech.droneCountOf(BestMechDrones.Kind.ATTACK) == 1, "Rack equipment updates visual weapon and drone count");
         state.putInt("Cooldown",Integer.MAX_VALUE);

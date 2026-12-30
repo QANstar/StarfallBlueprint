@@ -22,7 +22,13 @@ public final class BlackDogWeapons {
     public static final DeferredHolder<EntityType<?>,EntityType<BlackDogMissile>> MISSILE=TYPES.register("blackdog_missile",()->EntityType.Builder.<BlackDogMissile>of(BlackDogMissile::new,MobCategory.MISC).sized(.25f,.25f).noSave().clientTrackingRange(96).updateInterval(1).build("blackdog_missile"));
     public static void register(IEventBus bus){TYPES.register(bus);}
     public static void beam(ServerLevel level,Vec3 from,Vec3 to,int style){
-        var beam=BEAM.get().create(level);if(beam==null)return;beam.setPos(from);beam.configure(to.subtract(from),style);level.addFreshEntity(beam);
+        beam(level,from,to,style,to);
+    }
+    public static void beam(ServerLevel level,Vec3 from,Vec3 to,int style,Vec3 contact){
+        var beam=BEAM.get().create(level);if(beam==null)return;
+        beam.setPos(from);beam.configure(to.subtract(from),style);
+        if (contact!=to) beam.contact((float)(from.distanceTo(contact)/Math.max(.001,from.distanceTo(to))));
+        level.addFreshEntity(beam);
     }
     public static void sound(Player player,SoundEvent sound,float volume,float pitch){player.level().playSound(null,player.blockPosition(),sound,SoundSource.PLAYERS,volume,pitch);}
     public static void shieldImpact(Player player,Vec3 source){

@@ -21,7 +21,7 @@ final class BestMissileHud {
         vehicle=null;
         marks.clear();
         if (!(mc.player.getVehicle() instanceof BestMechEntity mech) || !mech.isAlive() || !mech.weaponOut()
-                || !mech.missileMode().cruise() || !BestMechCombatSystems.EXPLOSIVE.equals(mech.visualWeaponKey())) return;
+                || !mech.missileMode().cruise() || !mech.combatSystems().podActive()) return;
         vehicle=mech;
         int w=mc.getWindow().getGuiScaledWidth(), h=mc.getWindow().getGuiScaledHeight();
         var matrix=new Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix());
@@ -31,7 +31,9 @@ final class BestMissileHud {
         for (int id:mech.missileLocks()) {
             rank++;
             if (!(mc.level.getEntity(id) instanceof LivingEntity e) || !e.isAlive() || e.isInvisibleTo(mc.player)) continue;
-            var delta=e.getPosition(partial).add(0,e.getBbHeight()*.5,0).subtract(event.getCamera().getPosition());
+            var point=e instanceof cn.starfall.blueprint.BestLegion unit && mech.missileMode().round()==cn.starfall.blueprint.BestMissileMode.Round.AP
+                    ? unit.armorAim(mc.player.getEyePosition()):e.getBoundingBox().getCenter();
+            var delta=point.add(e.getPosition(partial).subtract(e.position())).subtract(event.getCamera().getPosition());
             var p=matrix.transform(new Vector4f((float)delta.x,(float)delta.y,(float)delta.z,1));
             if (p.w<=0 || Math.abs(p.x)>p.w || Math.abs(p.y)>p.w || Math.abs(p.z)>p.w) continue;
             marks.add(new Mark(Math.round((1+p.x/p.w)*w*.5f),Math.round((1-p.y/p.w)*h*.5f),rank,Math.round(mc.player.distanceTo(e))));
@@ -52,6 +54,8 @@ final class BestMissileHud {
         if (lastId != vehicle.getId()) { lastId = vehicle.getId(); lastLock = -100; }
         if (count > 0) lastLock = vehicle.tickCount;
         String text=count == 0 ? (vehicle.tickCount - lastLock < 18 ? "目标丢失" : "搜索中") : "锁定  "+count;
+        if (!BestMechCombatSystems.EXPLOSIVE.equals(vehicle.visualWeaponKey()))
+            text+=" · "+vehicle.missileMode().round().label+" ["+BestMechClient.SALVO.getTranslatedKeyMessage().getString()+"]";
         int y=9,half=mc.font.width(text)/2+4,labelX=g.guiWidth()-half-7;
         g.fill(labelX-half,y-2,labelX+half,y+10,SHADOW);
         g.drawCenteredString(mc.font,text,labelX,y,marks.isEmpty()?AQUA:AMBER);

@@ -24,6 +24,8 @@ public final class FurnaceRepairDrone extends PathfinderMob {
         double angle = boss.tickCount*.045 + slot*Math.PI;
         setPos(boss.getX()+3.5*Math.cos(angle),boss.getY()+2.2+.35*Math.sin(angle*2),boss.getZ()+3.5*Math.sin(angle));
     }
+    private int disrupted;
+    void interruptRepair() { disrupted=60; }
     @Override public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel level) || !isAlive()) return;
@@ -31,6 +33,7 @@ public final class FurnaceRepairDrone extends PathfinderMob {
         if (!(level.getEntity(owner) instanceof FurnaceWarden boss)) return;
         if (!boss.isAlive() || boss.battle.phase!=2) { discard(); return; }
         orbit(boss);
+        if (disrupted>0) { disrupted--; return; }
         if (life%30==0) {
             boss.heal(2); FurnaceBattle.beam(level,position(),boss.position().add(0,5,0),ParticleTypes.HAPPY_VILLAGER);
         }

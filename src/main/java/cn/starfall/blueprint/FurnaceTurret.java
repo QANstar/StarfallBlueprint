@@ -41,6 +41,14 @@ public final class FurnaceTurret extends PathfinderMob {
         turret.playSound(SoundEvents.BEACON_ACTIVATE, 2, 1.3f);
     }
     private int scanDelay;
+    private int disrupted;
+    void interrupt(boolean pulse) {
+        if (!pulse && clock%56<48) return;
+        clock=0;
+        scanDelay=0;
+        setTarget(null);
+        if (pulse) disrupted=40;
+    }
     @Override public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel server) || !isAlive()) return;
@@ -49,6 +57,7 @@ public final class FurnaceTurret extends PathfinderMob {
             return;
         }
         missingOwner = 0;
+        if (disrupted>0) { disrupted--; return; }
         if (scanDelay--<=0) {
             scanDelay=9;
             setTarget(CombatTargets.nearest(server,boss,this,32,true));

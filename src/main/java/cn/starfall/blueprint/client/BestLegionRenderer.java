@@ -133,6 +133,24 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
             float seed = (entity.getId() & 31) * 0.73f;
 
             ModelPart body = root.getChild("body");
+            // Model instances are shared; restore visibility for intact units, including death poses.
+            switch (kind) {
+                case BASTION -> body.getChild("torso").getChild("arm_l").getChild("shield").visible=!entity.plateBroken(0);
+                case BORER -> {
+                    var torso=body.getChild("torso");
+                    torso.getChild("arm_l").getChild("drill_guard_l").visible=!entity.plateBroken(0);
+                    torso.getChild("arm_r").getChild("drill_guard_r").visible=!entity.plateBroken(0);
+                }
+                case SIEGE_CARRIER -> body.getChild("turret").getChild("turret_guard").visible=!entity.plateBroken(0);
+                case DELUGE -> {
+                    var hull=body.getChild("hull");
+                    hull.getChild("armor_chest_l").visible=!entity.plateBroken(0);
+                    hull.getChild("armor_chest_r").visible=!entity.plateBroken(1);
+                    hull.getChild("pod_l").getChild("pod_guard_l").visible=!entity.plateBroken(2);
+                    hull.getChild("pod_r").getChild("pod_guard_r").visible=!entity.plateBroken(3);
+                }
+                default -> {}
+            }
             if (death > 0f) {
                 animateDeath(body, death, seed);
                 return;

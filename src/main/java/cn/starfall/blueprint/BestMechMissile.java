@@ -305,6 +305,7 @@ public final class BestMechMissile extends Entity {
         Vec3 to=direct?origin.add(direction.scale(mob.getBbWidth()+mob.getBbHeight())):mob.getBoundingBox().getCenter();
         if (!volley.hit(pilot,mob,points+(tianpu ? direct ? 5 : 3 : 0),profile,from,to)) return;
         if (mode.round()==BestMissileMode.Round.PULSE && mob.isAlive()) {
+            BestSquad.impact(mob,65);
             if (mob instanceof FurnaceTurret turret) turret.interrupt(true);
             if (mob instanceof FurnaceWarden boss) boss.battle.interruptWeapon(true);
             if (mob instanceof FurnaceRepairDrone drone) drone.interruptRepair();

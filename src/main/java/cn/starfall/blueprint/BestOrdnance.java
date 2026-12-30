@@ -56,6 +56,20 @@ public final class BestOrdnance {
     static Vec3 origin(DamageSource source) {
         return source instanceof Shot shot ? shot.from : source.getSourcePosition();
     }
+    static boolean coreHit(LivingEntity target,DamageSource source) {
+        var box=target.getBoundingBox();
+        var core=box.deflate(target.getBbWidth()*.23,target.getBbHeight()*.27,target.getBbWidth()*.23);
+        if (source instanceof Shot shot) {
+            if (shot.profile==Profile.BLAST) return false;
+            Vec3 ray=shot.to.subtract(shot.from).normalize();
+            return core.clip(shot.from,shot.to.add(ray.scale(target.getBbWidth()))).isPresent();
+        }
+        if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile shot) {
+            var ray=shot.getDeltaMovement().normalize();
+            return core.clip(shot.position().subtract(ray),shot.position().add(ray.scale(8))).isPresent();
+        }
+        return source.getDirectEntity() instanceof Player p && core.clip(p.getEyePosition(),p.getEyePosition().add(p.getLookAngle().scale(5))).isPresent();
+    }
     static boolean armored(LivingEntity e) {
         return e instanceof FurnaceTurret || e instanceof FurnaceWarden || e instanceof BestLegion && !light(e);
     }
@@ -72,6 +86,11 @@ public final class BestOrdnance {
         var type=pilot.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(piercing?AP:FIRE);
         Shot shot=new Shot(type,pilot,victim,from,to,profile);
         if (!victim.hurt(shot,damage)) return false;
+        if (BestSquad.member(victim)) {
+            if (rail) BestSquad.impact(victim,100);
+            else if (profile==Profile.BLAST) BestSquad.impact(victim,35);
+            else if ((profile==Profile.SNIPER || profile==Profile.MISSILE) && coreHit(victim,shot)) BestSquad.impact(victim,65);
+        }
         // Commit only after all incoming-damage listeners have accepted the hit.
         if (victim instanceof BestLegion unit && shot.result!=null) {
             unit.plates.commit(shot.result);

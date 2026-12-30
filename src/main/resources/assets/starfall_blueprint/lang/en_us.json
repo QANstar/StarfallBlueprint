@@ -99,6 +99,8 @@
   "entity.starfall_blueprint.furnace_warden": "Best Furnace Warden",
   "item.starfall_blueprint.furnace_warden_spawn_egg": "Furnace Warden Spawn Egg",
   "entity.starfall_blueprint.best_saw_spider": "Best Saw Spider",
+  "commands.starfall_blueprint.squad.failed": "Cannot deploy squad. Choose loaded, clear terrain with solid footing outside Peaceful difficulty.",
+  "commands.starfall_blueprint.squad.spawned": "Rogue Mechanical Legion squad deployed: %1$s units including %2$s Saw Spiders.",
   "item.starfall_blueprint.best_saw_spider_spawn_egg": "Saw Spider Spawn Egg",
   "entity.starfall_blueprint.best_thunder_mine": "Best Thunder Mine",
   "item.starfall_blueprint.best_thunder_mine_spawn_egg": "Thunder Mine Spawn Egg",

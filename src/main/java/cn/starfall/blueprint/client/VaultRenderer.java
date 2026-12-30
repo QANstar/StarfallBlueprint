@@ -102,6 +102,8 @@ final class VaultRenderer extends MobRenderer<VaultGuard,VaultRenderer.Rig> {
         public void setupAnim(VaultGuard e,float walk,float speed,float age,float yaw,float pitch) {
             var head=root.getChild("head");
             head.yRot=yaw*Mth.DEG_TO_RAD; head.xRot=pitch*Mth.DEG_TO_RAD;
+            if (e.braced()) head.xRot+=.32f;
+            if (e.staggered()) head.xRot=.86f;
             if (e.getType()==VaultGuard.RELAY.get()) {
                 head.y=10+1.25F*Mth.sin(age*0.18F);
                 for (int s:new int[]{-1,1}) head.getChild("sail"+s).zRot=s*(0.28F+0.16F*Mth.cos(age*0.15F));
@@ -109,6 +111,8 @@ final class VaultRenderer extends MobRenderer<VaultGuard,VaultRenderer.Rig> {
                 float step=s*Mth.cos(walk*0.66F)*speed;
                 root.getChild("leg"+s).xRot=step;
                 root.getChild("arm"+s).xRot=-0.25F-step*0.6F-1.75F*Mth.sin(attackTime*Mth.PI);
+                if (e.braced()) root.getChild("arm"+s).xRot=-2.48f+.07f*Mth.sin(age*.9f);
+                if (e.staggered()) root.getChild("arm"+s).xRot=.24f+.07f*Mth.sin(age*.7f);
                 if (e.getType()==VaultGuard.SHADE.get()) root.getChild("cloak"+s).xRot=0.3F+speed+0.1F*Mth.sin(age*0.17F+s);
             }
         }

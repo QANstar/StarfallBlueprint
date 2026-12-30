@@ -57,11 +57,13 @@ public final class BlackDogWeapons {
         var level=(ServerLevel)player.level();Vec3 from=player.getEyePosition(),direction=player.getLookAngle();
         if(weapon.equals("missile")){
             var missile=MISSILE.get().create(level);if(missile==null)return;
+            if (player.isInvisible()) BestSquad.noise(level,from,14,30,player);
             missile.directDamage+=BlackDogTuning.bonus(CatalogueEquipment.getData(watch),BlackDogTuning.Stat.MISSILE);
             missile.setOwner(player);missile.setPos(from.add(direction.scale(.8)));missile.setDeltaMovement(direction.scale(1.8));missile.setYRot(player.getYRot());missile.setXRot(player.getXRot());level.addFreshEntity(missile);
             sound(player,SoundEvents.FIREWORK_ROCKET_LAUNCH,1.2f,.65f);return;
         }
         boolean cannon=weapon.equals("cannon");Vec3 end;
+        if (player.isInvisible()) BestSquad.noise(level,from,14,30,player);
         if(cannon&&player instanceof ServerPlayer server)end=mine(server,watch,from,direction);
         else end=level.clip(new ClipContext(from,from.add(direction.scale(64)),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,player)).getLocation();
         Vec3 right=direction.cross(new Vec3(0,1,0)).normalize();if(right.lengthSqr()<.01)right=new Vec3(1,0,0);

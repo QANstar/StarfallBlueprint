@@ -18,6 +18,15 @@ import net.neoforged.neoforge.event.entity.*;
 import net.neoforged.neoforge.registries.*;
 
 public final class SalvageBot extends Monster implements RangedAttackMob {
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> STUNNED=net.minecraft.network.syncher.SynchedEntityData.defineId(SalvageBot.class,net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);builder.define(STUNNED,false);
+    }
+    public boolean staggered() { return entityData.get(STUNNED); }
+    @Override public void aiStep() {
+        if (!level().isClientSide && !sentry()) entityData.set(STUNNED,BestSquad.stunned(this));
+        super.aiStep();
+    }
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE,StarfallBlueprint.ID);
     public static final DeferredHolder<EntityType<?>,EntityType<SalvageBot>> SAPPER = type("best_sapper",1.6F);
     public static final DeferredHolder<EntityType<?>,EntityType<SalvageBot>> SENTRY = type("haijia_sentry",1.1F);
@@ -46,9 +55,16 @@ public final class SalvageBot extends Monster implements RangedAttackMob {
     }
     private SalvageBot(EntityType<SalvageBot> type, Level level) { super(type,level); xpReward = 6; }
     public boolean sentry() { return getType() == SENTRY.get(); }
+    @Override public boolean isAlliedTo(Entity entity) {
+        return !sentry() && BestSquad.friendly(entity) || super.isAlliedTo(entity);
+    }
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
-        goalSelector.addGoal(1,sentry() ? new RangedAttackGoal(this,1,35,16) : new MeleeAttackGoal(this,1.18,true));
+        if (!sentry()) {
+            goalSelector.addGoal(1,new BestSquadGoal(this,BestSquadGoal.Role.SAPPER));
+            return;
+        }
+        goalSelector.addGoal(1,new RangedAttackGoal(this,1,35,16));
         goalSelector.addGoal(2,new WaterAvoidingRandomStrollGoal(this,0.85));
         goalSelector.addGoal(3,new LookAtPlayerGoal(this,Player.class,12));
         targetSelector.addGoal(1,new HurtByTargetGoal(this,SalvageBot.class));

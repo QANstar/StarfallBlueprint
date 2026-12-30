@@ -1611,7 +1611,7 @@ public final class BestMechEntity extends PathfinderMob {
     }
 
     private static boolean collisionUnit(LivingEntity e) {
-        return e instanceof BestLegion || e instanceof FurnaceWarden || e instanceof FurnaceRepairDrone || e instanceof SalvageBot;
+        return e instanceof BestLegion || e instanceof FurnaceWarden || e instanceof FurnaceRepairDrone || e instanceof SalvageBot || BestSquad.hammer(e);
     }
     private boolean shieldStrike(Player pilot,LivingEntity e,float damage,Vec3 forward,boolean rush) {
         var unit=e instanceof BestLegion legion?legion:null;
@@ -1636,6 +1636,9 @@ public final class BestMechEntity extends PathfinderMob {
                 if (e instanceof FurnaceWarden boss) boss.battle.interruptWeapon(false);
                 else unit.stagger(16);
             }
+        } else if (BestSquad.member(e)) {
+            BestSquad.shield(e,rush);
+            shieldPush(e,forward,small?2.4:1.65,small?.85:.42);
         } else if (small) shieldPush(e,forward,2.4,.85);
         else if (clash && shieldRushMax<68 && !unit.plateBroken(0)) {
             cancelShieldRush(true);

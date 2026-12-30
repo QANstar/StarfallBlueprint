@@ -169,6 +169,10 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
             float hurt = entity.hurtTime > 0 ? (entity.hurtTime - partial) / 10.0f : 0f;
             float hurtKick = hurt > 0f ? Mth.sin(hurt * Mth.PI) : 0f;
             float hurtJitter = hurt > 0f ? Mth.sin(age * 2.4f) * hurt * 0.06f : 0f;
+            if (entity.staggered()) {
+                body.xRot+=.31f;body.zRot+=.08f*Mth.sin(age*.65f);body.y+=1.4f;
+            }
+            if (entity.searching()) idleScan+=Mth.sin(age*.25f)*.52f;
 
             switch (kind) {
                 case SAW_SPIDER -> {
@@ -199,6 +203,16 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
                     stepSpiderLeg(body, "fr", g2, 1);
                     stepSpiderLeg(body, "ml", g2, -1);
                     stepSpiderLeg(body, "br", g2, 1);
+                    if (entity.preparing()) {
+                        body.y+=2.1f;body.xRot-=.16f;
+                        armL.yRot+=.38f;armR.yRot-=.38f;
+                        for (String tag:SPIDER_LEGS) {
+                            int sign=tag.endsWith("l")?-1:1;
+                            var leg=body.getChild("leg_"+tag);
+                            leg.zRot-=sign*.42f;leg.getChild("shin_"+tag).zRot+=sign*.68f;
+                        }
+                    } else if (entity.acting()) body.xRot+=.3f;
+                    else if (entity.recovering()) body.xRot-=.12f;
                 }
                 case THUNDER_MINE -> {
                     float roll = walk * 0.85f;
@@ -233,6 +247,9 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
                     ModelPart sensor = body.getChild("head");
                     sensor.yRot += yawRad + idleScan * 1.5f;
                     sensor.xRot += pitchRad * 0.8f + idle * Mth.sin(age * 0.07f + seed) * 0.14f;
+                    if (entity.acting()) {
+                        sensor.xRot+=.42f;wingL.zRot-=.24f;wingR.zRot+=.24f;
+                    }
                 }
                 case RIVET_GUARD -> {
                     float gait = Mth.sin(walk * 0.72f) * move;
@@ -249,6 +266,10 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
                     armR.xRot += pitchRad * 0.6f - gait * 0.14f - swing * 0.18f;
                     armR.getChild("gun_r").z += swing * 2.2f;
                     armL.xRot += gait * 0.34f + swing * 0.10f;
+                    if (entity.preparing() || entity.acting()) {
+                        torso.xRot+=.16f;armR.xRot-=1.15f;armL.xRot-=.88f;
+                        armL.yRot+=.55f;armR.getChild("gun_r").z+=entity.preparing()?1.2f:0f;
+                    } else if (entity.recovering()) { armR.xRot-=.42f;armL.yRot+=.32f; }
                     stepBipedLeg(body, "l", gait, move);
                     stepBipedLeg(body, "r", -gait, move);
                 }
@@ -456,6 +477,7 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
             }
         }
 
+        private static final String[] SPIDER_LEGS={"fl","fr","ml","mr","bl","br"};
         private static void stepSpiderLeg(ModelPart body, String tag, float phase, int side) {
             ModelPart leg = body.getChild("leg_" + tag);
             ModelPart shin = leg.getChild("shin_" + tag);

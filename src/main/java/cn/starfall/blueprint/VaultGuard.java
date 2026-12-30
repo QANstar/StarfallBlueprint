@@ -5,6 +5,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -56,10 +57,35 @@ public final class VaultGuard extends Monster {
     }
 
     private int cooldown = 25, windup;
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> BRACED=net.minecraft.network.syncher.SynchedEntityData.defineId(VaultGuard.class,net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> STUNNED=net.minecraft.network.syncher.SynchedEntityData.defineId(VaultGuard.class,net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
+    @Override protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);builder.define(BRACED,false);builder.define(STUNNED,false);
+    }
+    public boolean staggered() { return entityData.get(STUNNED); }
+    @Override public void aiStep() {
+        if (!level().isClientSide && BestSquad.hammer(this)) entityData.set(STUNNED,BestSquad.stunned(this));
+        super.aiStep();
+    }
+    public boolean braced() { return entityData.get(BRACED); }
+    void interruptHammer() {
+        windup=0;lock=null;cooldown=Math.max(cooldown,25);entityData.set(BRACED,false);
+        getNavigation().stop();setTarget(null);
+    }
+    @Override public boolean isAlliedTo(Entity entity) {
+        return BestSquad.hammer(this) && BestSquad.friendly(entity) || super.isAlliedTo(entity);
+    }
+    @Override protected boolean isImmobile() {
+        return super.isImmobile() || BestSquad.hammer(this) && BestSquad.stunned(this);
+    }
     private Vec3 lock;
     private VaultGuard(EntityType<VaultGuard> type,Level level) { super(type,level); xpReward=8; }
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
+        if (BestSquad.hammer(this)) {
+            goalSelector.addGoal(1,new BestSquadGoal(this,BestSquadGoal.Role.HAMMER));
+            return;
+        }
         goalSelector.addGoal(1,new MeleeAttackGoal(this,1,true) {
             @Override public boolean canUse() { return !holding() && super.canUse(); }
             @Override public boolean canContinueToUse() { return !holding() && super.canContinueToUse(); }
@@ -76,11 +102,15 @@ public final class VaultGuard extends Monster {
         ServerLevel level = (ServerLevel)level();
         LivingEntity target = getTarget();
         boolean hammer = getType()==HAMMER.get(), shadow = getType()==SHADE.get();
+        if (hammer && windup>0 && (!BestSquad.valid(this,target) || target.isInvisible() || !hasLineOfSight(target))) {
+            interruptHammer();return;
+        }
         if (windup==0) {
             if (cooldown>0) { cooldown--; return; }
-            if (!CombatTargets.allowed(this,target) || !hasLineOfSight(target)
+            if ((hammer ? !BestSquad.valid(this,target) || target.isInvisible() : !CombatTargets.allowed(this,target)) || !hasLineOfSight(target)
                     || distanceToSqr(target)>(hammer ? 16 : shadow ? 100 : 324)) return;
             windup = shadow ? 12 : 23;
+            if (hammer) entityData.set(BRACED,true);
             lock = hammer ? position() : target.position();
             getNavigation().stop();
             playSound(SoundEvents.RESPAWN_ANCHOR_CHARGE,1,hammer ? 0.65F : 1.6F);
@@ -93,6 +123,7 @@ public final class VaultGuard extends Monster {
                     lock.x+radius*Math.cos(a),lock.y+0.2,lock.z+radius*Math.sin(a),1,0,0,0,0);
         }
         if (--windup>0) return;
+        if (hammer) { entityData.set(BRACED,false);swing(InteractionHand.MAIN_HAND); }
         cooldown = shadow ? 70 : 90;
         if (shadow) {
             Vec3 v = lock.subtract(position()).multiply(1,0,1).normalize();
@@ -102,7 +133,8 @@ public final class VaultGuard extends Monster {
         level.sendParticles(hammer ? ParticleTypes.POOF : ParticleTypes.END_ROD,lock.x,lock.y+0.6,lock.z,38,1,0.65,1,0.1);
         playSound(hammer ? SoundEvents.ANVIL_LAND : SoundEvents.TRIDENT_THUNDER.value(),0.7F,1.4F);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class,new AABB(lock,lock).inflate(radius,2,radius),
-                t -> CombatTargets.allowed(this,t) && t.position().distanceToSqr(lock)<=radius*radius && hasLineOfSight(t))) {
+                t -> (hammer ? BestSquad.body(t)==t && BestSquad.valid(this,t) : CombatTargets.allowed(this,t))
+                        && t.position().distanceToSqr(lock)<=radius*radius && hasLineOfSight(t))) {
             if (!e.hurt(damageSources().mobAttack(this),hammer ? 9 : 6)) continue;
             if (hammer) e.knockback(1.3,getX()-e.getX(),getZ()-e.getZ());
             else e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,45,1));

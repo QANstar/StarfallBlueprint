@@ -77,9 +77,11 @@ final class SalvageRenderer extends MobRenderer<SalvageBot,SalvageRenderer.Rig> 
                 for(int i : new int[]{-1,1}) head.getChild("wing"+i).zRot=i*(0.18F+speed*0.25F);
             } else {
                 float gait=Mth.cos(walk*0.65F)*speed;
+                if (bot.staggered()) head.xRot=.9f;
                 for(int i : new int[]{-1,1}) {
                     root.getChild("leg"+i).xRot=i*gait;
                     root.getChild("arm"+i).xRot=-i*gait*0.55F-0.25F-Mth.sin(attackTime*Mth.PI)*1.25F;
+                    if (bot.staggered()) root.getChild("arm"+i).xRot=.2f+i*.12f*Mth.sin(age*.7f);
                 }
             }
         }

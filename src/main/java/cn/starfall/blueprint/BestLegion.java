@@ -45,7 +45,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Ten new Rogue Mechanical Legion units (models, summon eggs & baseline hostile aggro/chase AI ahead of B05–B07 kits).
+ * Manual-spawn legion chassis. First-squad roles replace the generic combat goals.
  */
 public final class BestLegion extends Monster {
     public enum Kind {
@@ -133,10 +133,18 @@ public final class BestLegion extends Monster {
     }
 
     private Kind kind;
+    BestSquadGoal squad;
+    private static final EntityDataAccessor<Integer> POSE=SynchedEntityData.defineId(BestLegion.class,EntityDataSerializers.INT);
+    void squadPose(int pose) { entityData.set(POSE,pose); }
+    public boolean preparing() { return entityData.get(POSE)==BestSquadGoal.PREPARE; }
+    public boolean acting() { return entityData.get(POSE)==BestSquadGoal.ACTIVE; }
+    public boolean recovering() { return entityData.get(POSE)==BestSquadGoal.RECOVER; }
+    public boolean searching() { return entityData.get(POSE)==BestSquadGoal.SEARCH; }
     private static final EntityDataAccessor<Integer> BROKEN=SynchedEntityData.defineId(BestLegion.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STAGGER=SynchedEntityData.defineId(BestLegion.class,EntityDataSerializers.INT);
     public boolean staggered() { return entityData.get(STAGGER)>0; }
     void stagger(int ticks) {
+        if (squad!=null) squad.stop();
         entityData.set(STAGGER,Math.max(entityData.get(STAGGER),ticks));
         getNavigation().stop();
     }
@@ -147,6 +155,7 @@ public final class BestLegion extends Monster {
         super.defineSynchedData(builder);
         builder.define(BROKEN,0);
         builder.define(STAGGER,0);
+        builder.define(POSE,0);
     }
     void brokenPlates(int mask) { entityData.set(BROKEN,mask); }
     public boolean plateBroken(int index) { return (entityData.get(BROKEN)&(1<<index))!=0; }
@@ -158,7 +167,7 @@ public final class BestLegion extends Monster {
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         plates.load(tag);
-        entityData.set(STAGGER,Math.clamp(tag.getInt("ShieldStagger"),0,40));
+        entityData.set(STAGGER,Math.clamp(tag.getInt("ShieldStagger"),0,80));
     }
 
     private BestLegion(EntityType<? extends BestLegion> type, Level level, Kind kind) {
@@ -203,6 +212,18 @@ public final class BestLegion extends Monster {
 
     @Override
     protected void registerGoals() {
+        BestSquadGoal.Role role=switch(kind()) {
+            case SAW_SPIDER -> BestSquadGoal.Role.SAW;
+            case RIVET_GUARD -> BestSquadGoal.Role.RIVET;
+            case RECON_WING -> BestSquadGoal.Role.SCOUT;
+            default -> null;
+        };
+        if (role!=null) {
+            squad=new BestSquadGoal(this,role);
+            if (!kind().flying) goalSelector.addGoal(0,new FloatGoal(this));
+            goalSelector.addGoal(1,squad);
+            return;
+        }
         if (kind().flying) {
             goalSelector.addGoal(1, new FlyingChaseAttackGoal(this, 1.15));
             goalSelector.addGoal(2, new WaterAvoidingRandomFlyingGoal(this, 1.0));
@@ -222,11 +243,7 @@ public final class BestLegion extends Monster {
 
     @Override
     public boolean isAlliedTo(Entity entity) {
-        return entity instanceof BestLegion
-                || entity instanceof FurnaceWarden
-                || entity instanceof FurnaceTurret
-                || entity instanceof FurnaceRepairDrone
-                || super.isAlliedTo(entity);
+        return BestSquad.friendly(entity) || super.isAlliedTo(entity);
     }
 
     @Override

@@ -68,6 +68,7 @@ final class EsperElectric {
                 bolt(world, p.getEyePosition(), victim.getBoundingBox().getCenter());
                 damage(p, victim, skill == Esper.Skill.SPARK ? 5 + 2.2F * level : 3 + level);
                 if (skill == Esper.Skill.PARALYZE) {
+                    BestSquad.impact(victim,60);
                     victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30 + level * 13, 3), p);
                     victim.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 35 + level * 15, 1), p);
                 }

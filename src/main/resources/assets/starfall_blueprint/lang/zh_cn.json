@@ -99,6 +99,8 @@
   "entity.starfall_blueprint.furnace_warden": "贝斯特·镇炉试验机",
   "item.starfall_blueprint.furnace_warden_spawn_egg": "镇炉试验机召唤蛋",
   "entity.starfall_blueprint.best_saw_spider": "贝斯特 · 锯蛛",
+  "commands.starfall_blueprint.squad.failed": "无法部署小队：请在非和平难度选择已加载、无阻挡且有坚实地面的空地。",
+  "commands.starfall_blueprint.squad.spawned": "已部署失控机械军团小队：共 %1$s 台，其中锯蛛 %2$s 台。",
   "item.starfall_blueprint.best_saw_spider_spawn_egg": "锯蛛召唤蛋",
   "entity.starfall_blueprint.best_thunder_mine": "贝斯特 · 鸣雷",
   "item.starfall_blueprint.best_thunder_mine_spawn_egg": "鸣雷召唤蛋",

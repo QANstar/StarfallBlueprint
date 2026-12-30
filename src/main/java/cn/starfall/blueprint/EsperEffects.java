@@ -314,6 +314,7 @@ final class EsperEffects {
         Vec3 anchor = previous != null && previous.source == source
                 && previous.owner.equals(owner.getUUID()) && previous.dimension == owner.serverLevel()
                 && previous.until > now ? previous.anchor : target.position();
+        if (previous==null || previous.until<=now) BestSquad.impact(target,60);
         BINDINGS.put(target, new Binding(owner.getUUID(), owner.serverLevel(), anchor, now + duration, source));
         push(target, Vec3.ZERO);
     }

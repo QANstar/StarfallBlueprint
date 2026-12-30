@@ -46,7 +46,7 @@ public final class IndustryNetworks {
     }
     private static int rating(IndustryBlockEntity n){
         return switch(n.kind()){
-            case "super_bus" -> GridStorage.ARRAY_RATE;
+            case "super_bus", "power_switch" -> GridStorage.ARRAY_RATE;
             case "hv_line" -> GridStorage.RELAY_RATE;
             case "busjoint" -> 32768;
             default -> 2048;

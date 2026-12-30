@@ -98,6 +98,7 @@ public final class StarfallBlueprint {
                 output.accept(WirelessPort.ITEM.get());
                 output.accept(Outpost.ITEM.get());
                 output.accept(PowerCell.ITEM.get());
+                output.accept(GalaShow.REEL.get());
                 if (net.neoforged.fml.ModList.get().isLoaded("create")) output.accept(CreateEngine.ITEM.get());
                 output.accept(PlayerManual.ITEM.get()); output.accept(Blueprints.BUILDER_ITEM.get());output.accept(Blueprints.PLAN.get());output.accept(Blueprints.SURVEYOR.get()); output.accept(BENCH_ITEM.get()); output.accept(TANK_ITEM.get()); output.accept(RAIN_ITEM.get()); output.accept(SUPPLY_TERMINAL_ITEM.get());
                 for (int grade : new int[]{6,12,24}) {
@@ -155,6 +156,7 @@ public final class StarfallBlueprint {
         VaultGuard.register(bus);
         SignalVault.register(bus);
         PowerCell.register(bus);
+        GalaShow.TYPES.register(bus);
         if (net.neoforged.fml.ModList.get().isLoaded("create")) CreateEngine.register(bus);
         WandererWeapons.register(bus);
         BlackDogArmor.initialize();

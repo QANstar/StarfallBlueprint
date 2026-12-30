@@ -23,7 +23,7 @@ public final class CatalogueContent {
     public static final Map<String,DeferredBlock<Block>> ORES=new LinkedHashMap<>();
     public static final Map<String,DeferredBlock<Block>> RESONANCE_BASES=new LinkedHashMap<>();
     public static final Map<String,DeferredBlock<Block>> PHASE_MATRICES=new LinkedHashMap<>();
-    public static final Set<String> MACHINE_KEYS=Set.of("lc_alloy_forge","lc_parts_fabricator","lc_armor_assembler","lc_armor_charger","lc_research_station","phase_extractor","press","quarry","crusher","plant_cultivator","refiner","recycler","g01","g02","g03","g04","g06","g07","pump","dew","cable","pipe","s02","bio_processor","g05","autocrafter","auto_furnace","auto_brewer","auto_smith","auto_stonecutter","auto_blast_furnace","auto_smoker","supply_crate","energy_junction","item_duct","item_extractor","item_router","fluid_valve","terminal","busjoint","hv_line","super_bus","damper","industrial_pipe","pressure_pipe","phase_pipe","small_tank","industrial_tank","bulk_tank","industrial_pump","bio_reactor","grid_monitor");
+    public static final Set<String> MACHINE_KEYS=Set.of("lc_alloy_forge","lc_parts_fabricator","lc_armor_assembler","lc_armor_charger","lc_research_station","phase_extractor","press","quarry","crusher","plant_cultivator","refiner","recycler","g01","g02","g03","g04","g06","g07","pump","dew","cable","pipe","s02","bio_processor","g05","autocrafter","auto_furnace","auto_brewer","auto_smith","auto_stonecutter","auto_blast_furnace","auto_smoker","supply_crate","energy_junction","power_switch","item_duct","item_extractor","item_router","fluid_valve","terminal","busjoint","hv_line","super_bus","damper","industrial_pipe","pressure_pipe","phase_pipe","small_tank","industrial_tank","bulk_tank","industrial_pump","bio_reactor","grid_monitor");
     // Chenghai/Linhai content awaits a future official Minecraft dimension; keep registry IDs for saves only.
     public static final Set<String> RETIRED_BASES=Set.of("resonance_base_ore_meteor_phase","resonance_base_deepslate_ore_meteor_phase","resonance_base_rutile_ore","resonance_base_borate_ore");
     public static final Set<String> RESERVED_ITEMS=Set.of("moon","lunar","liner","lined_box","anima","anima_basic","staff_blank");
@@ -53,8 +53,9 @@ public final class CatalogueContent {
             JsonParser.parseReader(new InputStreamReader(extra,StandardCharsets.UTF_8)).getAsJsonObject().entrySet()
                 .forEach(e->DATA.getAsJsonObject("items").add(e.getKey(),e.getValue()));
         }catch(IOException e){throw new ExceptionInInitializerError(e);}
-        try(var extra=CatalogueContent.class.getResourceAsStream("/assets/starfall_blueprint/ammunition.json")) {
-            if(extra==null)throw new IllegalStateException("Missing ammunition production definitions");
+        for (String file : List.of("ammunition.json", "celebration.json"))
+        try(var extra=CatalogueContent.class.getResourceAsStream("/assets/starfall_blueprint/" + file)) {
+            if(extra==null)throw new IllegalStateException("Missing definitions: " + file);
             var data=JsonParser.parseReader(new InputStreamReader(extra,StandardCharsets.UTF_8)).getAsJsonObject();
             data.getAsJsonObject("items").entrySet().forEach(e->DATA.getAsJsonObject("items").add(e.getKey(),e.getValue()));
             data.getAsJsonArray("recipes").forEach(r->DATA.getAsJsonArray("recipes").add(r));
@@ -163,6 +164,7 @@ public final class CatalogueContent {
         return switch(key){
             case "pipe","industrial_pipe","pressure_pipe","phase_pipe","item_duct" -> new FlowPipe(key,p);
             case "item_router","fluid_valve" -> new FlowPipe.Junction(key,p);
+            case "power_switch" -> new PowerSwitchBlock(p);
             default -> new ConduitBlock(key,p);
         };
     }

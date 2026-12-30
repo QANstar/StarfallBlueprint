@@ -1,0 +1,33 @@
+{
+  "items": {
+    "power_switch": {
+      "id": "power_switch", "name": "红石输电开关", "unit": "件", "icon": "machine",
+      "note": "沿正反面双向输电。红石信号断开，撤信号恢复；空手右键强制关闭或回到自动。",
+      "external": false, "mass": null, "logistics": "电力输送", "implementation": "设计配方",
+      "catalogue": true, "category": "物流", "subcategory": "电力输送",
+      "recipes": ["NY-E01"], "uses": [], "primary_recipe": "NY-E01",
+      "acquisition": "在工作台无序合成。",
+      "purpose": {
+        "summary": "独立控制一条供电支路",
+        "benefit": "断开时保留下游设备的已有储能。",
+        "operation": "两端接电，侧面接红石。空手右键切换自动或强制关闭。",
+        "targets": []
+      }
+    }
+  },
+  "recipes": [
+    {
+      "id": "NY-E01", "name": "红石输电开关合成", "station": "workbench", "unlock": "PUB-05／ENR-03",
+      "inputs": [{"item":"cable","qty":2},{"item":"breaker","qty":1},{"item":"minecraft:redstone","qty":1}],
+      "outputs": [{"item":"power_switch","qty":1}],
+      "kind": "机器", "seconds": 0, "energy": 0, "tools": [],
+      "note": "用两段导线连接断路器，加红石粉控制。", "quality": "", "inherited": false, "balance": false,
+      "craft": {
+        "mode": "无序九宫格",
+        "cells": [{"item":"cable","qty":1},{"item":"cable","qty":1},{"item":"breaker","qty":1},{"item":"minecraft:redstone","qty":1},null,null,null,null,null],
+        "tools": [], "note": "两段导线分开放入两格。"
+      },
+      "automatic": true
+    }
+  ]
+}

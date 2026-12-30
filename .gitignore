@@ -3,6 +3,7 @@
 .tools/
 build/
 run/
+run-aero/
 runs/
 .idea/
 *.iml

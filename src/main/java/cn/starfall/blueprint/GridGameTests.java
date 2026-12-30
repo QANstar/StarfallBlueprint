@@ -2,8 +2,14 @@ package cn.starfall.blueprint;
 
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.*;
 
 @GameTestHolder("starfall_blueprint_fusion")
@@ -23,13 +29,77 @@ public final class GridGameTests {
     }
 
     @GameTest(template="combat_arena")
+    public static void powerSwitchBothDirections(GameTestHelper h){
+        var level=h.getLevel();
+        var pos=h.absolutePos(new BlockPos(5,2,4));
+        for(var direction:new Direction[]{Direction.EAST,Direction.WEST,Direction.NORTH,Direction.SOUTH}){
+            var block=CatalogueContent.BLOCKS.get("power_switch").get();
+            level.setBlockAndUpdate(pos,block.defaultBlockState().setValue(IndustryBlock.FACING,
+                    direction.getAxis()==Direction.Axis.X?Direction.EAST:Direction.NORTH));
+            var node=(IndustryBlockEntity)level.getBlockEntity(pos);
+            var source=machine(h,pos.relative(direction),"g05");
+            source.bioLayers=6;
+            source.setPower(256000);
+            var target=machine(h,pos.relative(direction.getOpposite()),"press");
+            var side=machine(h,pos.relative(direction.getClockWise()),"press");
+            target.setPower(50);
+            var control=pos.relative(direction.getCounterClockWise());
+            level.setBlockAndUpdate(control,Blocks.REDSTONE_BLOCK.defaultBlockState());
+            IndustryBlockEntity.tick(level,pos,node.getBlockState(),node);
+            h.assertTrue(!node.getBlockState().getValue(IndustryBlock.ACTIVE)
+                    && source.getPower()==256000 && target.getPower()==50,"Signal isolates both terminals: "+direction);
+            h.assertTrue(!node.hasEnergyPort()&&!node.connectionOpen(Direction.UP)
+                    &&!node.connectionOpen(direction.getClockWise()),"No side taps or internal battery");
+            level.removeBlock(control,false);
+            IndustryBlockEntity.tick(level,pos,node.getBlockState(),node);
+            h.assertTrue(node.getBlockState().getValue(IndustryBlock.ACTIVE)
+                    &&target.getPower()==2098&&source.getPower()==253952&&side.getPower()==0,
+                    "Automatic reconnect conserves power: "+direction);
+            pos=pos.south(4);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template="combat_arena")
+    public static void powerSwitchManualAndRecipe(GameTestHelper h){
+        var level=h.getLevel();
+        var pos=h.absolutePos(new BlockPos(4,2,4));
+        var node=machine(h,pos,"power_switch");
+        var player=FakePlayerFactory.getMinecraft(level);
+        var block=(PowerSwitchBlock)node.getBlockState().getBlock();
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        block.useWithoutItem(node.getBlockState(),level,pos,player,hit);
+        var saved=node.saveWithoutMetadata(level.registryAccess());
+        var copy=new IndustryBlockEntity(pos,node.getBlockState());
+        copy.loadWithComponents(saved,level.registryAccess());
+        h.assertTrue(copy.stopped&&node.redstoneStopped(),"Manual disconnect survives a save");
+        level.setBlockAndUpdate(pos.east(),Blocks.REDSTONE_BLOCK.defaultBlockState());
+        level.removeBlock(pos.east(),false);
+        h.assertTrue(node.redstoneStopped(),"Removing redstone cannot override manual off");
+        block.useWithoutItem(node.getBlockState(),level,pos,player,hit);
+        h.assertTrue(!node.redstoneStopped(),"Second use returns to auto");
+        var input=CraftingInput.of(2,2,java.util.List.of(CatalogueContent.stack("breaker",1),
+                CatalogueContent.stack("cable",1),new ItemStack(net.minecraft.world.item.Items.REDSTONE),
+                CatalogueContent.stack("cable",1)));
+        var recipe=level.getRecipeManager().byKey(StarfallBlueprint.id("catalogue_ny-e01")).orElseThrow().value();
+        var out=CatalogueContent.stack("power_switch",1);
+        h.assertTrue(recipe instanceof CatalogueCraftingRecipe craft && craft.matches(input,level)
+                && ItemStack.matches(craft.assemble(input,level.registryAccess()),out),"Shapeless switch recipe");
+        var drops=Block.getDrops(node.getBlockState(),level,pos,node);
+        h.assertTrue(drops.size()==1&&ItemStack.matches(drops.getFirst(),out),"Switch drops one clean item");
+        h.succeed();
+    }
+
+    @GameTest(template="combat_arena")
     public static void lineTiers(GameTestHelper h){
         var p=h.absolutePos(new BlockPos(3,2,2));
         for(String key:new String[]{"hv_line","busjoint","cable"}){
             var source=machine(h,p,"g05");source.bioLayers=6;source.setPower(256000);
             var line=machine(h,p.east(),key);
             var trunk=machine(h,p.east(2),"super_bus");
-            var bank=station(h,p.east(3),"grid_array");
+            h.getLevel().setBlockAndUpdate(p.east(3),CatalogueContent.BLOCKS.get("power_switch").get()
+                    .defaultBlockState().setValue(IndustryBlock.FACING,Direction.EAST));
+            var bank=station(h,p.east(4),"grid_array");
             IndustryNetworks.tick(line);IndustryNetworks.tick(trunk);
             int expected=key.equals("hv_line")?256000:key.equals("busjoint")?32768:2048;
             h.assertTrue(bank.energy.getEnergyStored()==expected&&source.getPower()==256000-expected,"Shared weakest tier: "+key);

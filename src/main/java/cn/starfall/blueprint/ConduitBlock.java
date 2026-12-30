@@ -13,7 +13,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 
 /** The rendered arms, selection box and network use the same physical connections. */
 public class ConduitBlock extends IndustryBlock {
-    public static final Set<String> POWER=Set.of("cable","energy_junction","busjoint","hv_line","super_bus");
+    public static final Set<String> POWER=Set.of("cable","energy_junction","power_switch","busjoint","hv_line","super_bus");
     public static final Set<String> FLUID=Set.of("pipe","fluid_valve","industrial_pipe","pressure_pipe","phase_pipe");
     public static final Set<String> ITEM=Set.of("item_duct","item_extractor","item_router");
     public static final Map<Direction,BooleanProperty> CONNECTIONS=Map.of(
@@ -22,7 +22,7 @@ public class ConduitBlock extends IndustryBlock {
             Direction.WEST,BlockStateProperties.WEST,Direction.EAST,BlockStateProperties.EAST);
     public static boolean isConduit(String kind){return POWER.contains(kind)||FLUID.contains(kind)||ITEM.contains(kind);}
     public static boolean hasPort(String kind,Direction facing,Direction side){
-        if(kind.equals("item_extractor")||kind.equals("fluid_valve"))return side==facing||side==facing.getOpposite();
+        if(kind.equals("power_switch")||kind.equals("item_extractor")||kind.equals("fluid_valve"))return side==facing||side==facing.getOpposite();
         if(kind.equals("item_router")||kind.equals("energy_junction"))return side.getAxis().isHorizontal();
         return true;
     }

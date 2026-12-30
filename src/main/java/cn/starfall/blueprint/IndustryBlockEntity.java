@@ -120,7 +120,9 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
     public boolean redstoneStopped(){if(stopped)return true;if(level==null)return false;if(AggregateMachines.large(kind()))for(int p=0;p<LargeMachineBlock.parts(kind());p++){var pos=worldPosition.offset(LargeMachineBlock.offset(facing(),p));if(level.hasChunkAt(pos)&&level.hasNeighborSignal(pos))return true;}return level.hasNeighborSignal(worldPosition);}
     public static void tick(Level level,BlockPos pos,BlockState state,IndustryBlockEntity be){
         if(Lingchuan.isStation(be.kind())){Lingchuan.tickStation(be);return;}
-        if(be.redstoneStopped()){be.status=8;}else{IndustryEnergy.tick(be);IndustryProcessing.tick(be);}
+        if(be.redstoneStopped()) be.status=8;
+        else if(state.getBlock() instanceof PowerSwitchBlock) be.status=1;
+        else {IndustryEnergy.tick(be);IndustryProcessing.tick(be);}
         IndustryNetworks.tick(be);
         boolean lit=be.status==1;if(state.hasProperty(IndustryBlock.ACTIVE)&&state.getValue(IndustryBlock.ACTIVE)!=lit){if(AggregateMachines.large(be.kind()))AggregateMachines.syncActive(be,lit);else level.setBlock(pos,state.setValue(IndustryBlock.ACTIVE,lit),3);}
     }
@@ -146,7 +148,7 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
         }
         public int getEnergyStored(){return (int)getPower();}public int getMaxEnergyStored(){return capacity();}
         public boolean canExtract(){return !redstoneStopped()&&(generator()||kind().equals("s02"));}
-        public boolean canReceive(){return !redstoneStopped()&&!generator()&&!Set.of("cable","pipe","item_duct","item_extractor","item_router","fluid_valve","energy_junction","supply_crate").contains(kind());}
+        public boolean canReceive(){return !redstoneStopped()&&!generator()&&!Set.of("power_switch","cable","pipe","item_duct","item_extractor","item_router","fluid_valve","energy_junction","supply_crate").contains(kind());}
     };}
     public IFluidHandler fluidPort(){return new IFluidHandler(){
         public int getTanks(){return tanks.length;}public FluidStack getFluidInTank(int i){return tanks[i].getFluid();}public int getTankCapacity(int i){return fluidCapacity();}
@@ -243,7 +245,8 @@ public class IndustryBlockEntity extends BlockEntity implements WorldlyContainer
         experience=Math.max(0,tag.getFloat("Experience"));pendingExperience=Math.max(0,tag.getFloat("PendingExperience"));
         filters.clearContent();filters.fromTag(tag.getList("FilterItems",10),provider);for(int i=0;i<tanks.length;i++)tanks[i].readFromNBT(provider,tag.getCompound("Fluid"+i));
         // Retire hidden configuration from older saves without touching reserved work or inventories.
-        stopped=false;faceMask=63;retain=0;filterMode=0;fluidFilter=FluidWorks.savedFilter(kind(),tag);
+        if(!(getBlockState().getBlock() instanceof PowerSwitchBlock)) stopped=false;
+        faceMask=63;retain=0;filterMode=0;fluidFilter=FluidWorks.savedFilter(kind(),tag);
         pendingFluid=FluidStack.parseOptional(provider,tag.getCompound("PendingFluid"));
         if(activeRecipe.isEmpty()){progressTicks=0;processPaid=0;baseProcessTicks=0;baseProcessCost=0;pending=NonNullList.withSize(4,ItemStack.EMPTY);pendingExtra.clear();pendingFluid=FluidStack.EMPTY;}
         MiningUpgrades.load(this,tag);

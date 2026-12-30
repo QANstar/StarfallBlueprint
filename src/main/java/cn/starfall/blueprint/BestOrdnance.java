@@ -53,6 +53,9 @@ public final class BestOrdnance {
             default -> false;
         };
     }
+    static Vec3 origin(DamageSource source) {
+        return source instanceof Shot shot ? shot.from : source.getSourcePosition();
+    }
     static boolean armored(LivingEntity e) {
         return e instanceof FurnaceTurret || e instanceof FurnaceWarden || e instanceof BestLegion && !light(e);
     }

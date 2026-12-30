@@ -82,6 +82,12 @@ public final class FurnaceBattle {
         return boss.getTarget();
     }
 
+    private net.minecraft.world.damagesource.DamageSource shockwave(Vec3 center) {
+        var attack=boss.damageSources().mobAttack(boss);
+        return new net.minecraft.world.damagesource.DamageSource(attack.typeHolder(),boss) {
+            @Override public Vec3 getSourcePosition() { return center; }
+        };
+    }
     private List<LivingEntity> victims(ServerLevel level,AABB area) {
         return level.getEntitiesOfClass(LivingEntity.class,area,e -> CombatTargets.allowed(boss,e));
     }
@@ -184,7 +190,7 @@ public final class FurnaceBattle {
                     for (var p : victims(level,new AABB(origin,origin).inflate(7))) {
                         if (p.distanceToSqr(origin) > 49 || Math.abs(p.getY() - origin.y) > 4.5) continue;
                         float dmg = boss.hasLineOfSight(p) ? MELEE_DAMAGE : MELEE_DAMAGE * 0.8f;
-                        p.hurt(boss.damageSources().mobAttack(boss), dmg);
+                        if (!p.hurt(shockwave(origin), dmg) && (p instanceof BestMechEntity || p.getVehicle() instanceof BestMechEntity)) continue;
                         Vec3 push = p.position().subtract(origin);
                         double len = Math.max(0.1, push.horizontalDistance());
                         p.push(push.x / len * 1.1, 0.35, push.z / len * 1.1);
@@ -267,7 +273,7 @@ public final class FurnaceBattle {
                 if (remaining % 2 == 0 || remaining == 1) ring(level,aim,radius,ParticleTypes.ELECTRIC_SPARK);
                 for (var p : victims(level,new AABB(aim,aim).inflate(radius+1,2,radius+1))) {
                     double distance = Math.hypot(p.getX()-aim.x,p.getZ()-aim.z);
-                    if (Math.abs(distance-radius)<.95 && p.getY()>=aim.y-1.5 && p.getY()<aim.y+1.35 && struck.add(p.getUUID())) p.hurt(boss.damageSources().mobAttack(boss),RANGED_DAMAGE);
+                    if (Math.abs(distance-radius)<.95 && p.getY()>=aim.y-1.5 && p.getY()<aim.y+1.35 && struck.add(p.getUUID())) p.hurt(shockwave(aim),RANGED_DAMAGE);
                 }
                 if (remaining == 1) { enter(Move.EXPOSED,60); return; }
             }
@@ -447,12 +453,13 @@ public final class FurnaceBattle {
     }
 
     /** Traces a piercing shoulder-cannon beam through up to 4 solid blocks, blasting breachable cover on fire. */
-    private Vec3 tracePiercingCannon(ServerLevel level, Vec3 from, Vec3 aimPoint, boolean breakBlocks) {
+    private Vec3 tracePiercingCannon(ServerLevel level, Vec3 from, Vec3 aimPoint, boolean breakBlocks, Vec3 stop) {
         Vec3 diff = aimPoint.subtract(from);
         double dist = diff.length();
         if (dist < 0.01) return aimPoint;
         Vec3 dir = diff.scale(1.0 / dist);
         double maxDist = Math.min(48.0, Math.max(dist + 3.0, 20.0));
+        if (stop!=null) maxDist=Math.min(maxDist,from.distanceTo(stop));
         int pierced = 0;
         BlockPos lastPos = null;
         Vec3 end = from.add(dir.scale(maxDist));
@@ -481,7 +488,9 @@ public final class FurnaceBattle {
 
     private void cannon(ServerLevel level, int ticks) {
         Vec3 muzzle = boss.position().add(0,6.5,0);
-        Vec3 end = tracePiercingCannon(level, muzzle, aim, ticks == 1);
+        Vec3 end = tracePiercingCannon(level,muzzle,aim,false,null);
+        Vec3 stop=ticks==1?BestDefense.intercept(boss,muzzle,end,BestDefense.HEAVY,RANGED_DAMAGE):null;
+        if (ticks==1) end=tracePiercingCannon(level,muzzle,aim,true,stop);
         if (ticks%4 == 0 || ticks == 1) beam(level,muzzle,end,ticks == 1 ? ParticleTypes.END_ROD : ParticleTypes.ELECTRIC_SPARK);
         if (ticks == 1) {
             sound(level,SoundEvents.GENERIC_EXPLODE.value(),1.25f);
@@ -491,7 +500,7 @@ public final class FurnaceBattle {
             level.sendParticles(ParticleTypes.EXPLOSION,end.x,end.y,end.z,3,.5,.5,.5,0);
             // Intersect the same piercing segment that players saw during the tell.
             for (var p : victims(level,new AABB(muzzle,end).inflate(.55))) {
-                if (p.getBoundingBox().inflate(.55).clip(muzzle,end).isPresent())
+                if ((stop==null || !p.getBoundingBox().inflate(.56).contains(stop)) && p.getBoundingBox().inflate(.55).clip(muzzle,end).isPresent())
                     p.hurt(boss.damageSources().mobAttack(boss),RANGED_DAMAGE);
             }
         }
@@ -503,7 +512,7 @@ public final class FurnaceBattle {
         if (distance >= 24) return;
         if (distance < 16) {
             double falloff = 1 - distance / 16;
-            player.hurt(boss.damageSources().mobAttack(boss), (float)(90 * falloff * falloff));
+            if (!player.hurt(shockwave(origin), (float)(90 * falloff * falloff)) && (player instanceof BestMechEntity || player.getVehicle() instanceof BestMechEntity)) return;
         }
         double impulse = .95 * (1 - distance / 24);
         Vec3 outward = new Vec3(offset.x, 0, offset.z).normalize();

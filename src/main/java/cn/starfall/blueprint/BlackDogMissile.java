@@ -12,6 +12,7 @@ public final class BlackDogMissile extends Projectile {
     LivingEntity trackedTarget() { return target; }
     private int loftTicks;
     Vec3 barrageTarget;
+    Vec3 burstCenter;
     private Vec3 origin,loft,drift;
     private double phase;
     private int travel;
@@ -84,6 +85,12 @@ public final class BlackDogMissile extends Projectile {
         if(!level().isClientSide && origin!=null)steerBarrage(tickCount);
         Vec3 motion=getDeltaMovement();
         var hit=ProjectileUtil.getHitResultOnMoveVector(this,this::canHitEntity);
+        if (!level().isClientSide && getOwner() instanceof LivingEntity enemy && !(enemy instanceof net.minecraft.world.entity.player.Player)
+                && BestDefense.intercept(enemy,position(),hit.getType()==HitResult.Type.MISS?position().add(motion):hit.getLocation(),
+                barrageTarget==null?BestDefense.MISSILE:BestDefense.HEAVY,FurnaceBattle.RANGED_DAMAGE,
+                hit.getType()==HitResult.Type.MISS && barrageTarget==null)!=null) {
+            discard(); return;
+        }
         // Detonate at the selected point even if earlier impacts have already removed the ground.
         if (!level().isClientSide && barrageTarget!=null && hit.getType()==HitResult.Type.MISS
                 && (origin!=null ? tickCount>=travel:distanceToSqr(barrageTarget)<=motion.lengthSqr())) {
@@ -103,6 +110,7 @@ public final class BlackDogMissile extends Projectile {
                         || victim instanceof BestMechEntity && !boss.isAlliedTo(victim)))
                     victim.hurt(damageSources().thrown(this,boss),FurnaceBattle.RANGED_DAMAGE);
                 Vec3 burst = position().subtract(motion.normalize().scale(.08));
+                burstCenter=burst;
                 for (var victim : server.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
                         new net.minecraft.world.phys.AABB(burst,burst).inflate(4), e -> e!=direct && CombatTargets.allowed(boss,e))) {
                     if (victim.distanceToSqr(burst)>16.0) continue;

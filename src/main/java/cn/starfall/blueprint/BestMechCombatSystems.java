@@ -40,10 +40,13 @@ public final class BestMechCombatSystems {
         resetRailgunCharge();
         mech.clearMissileLocks();
         mech.setLaserBeam(false,null);
+        mech.stopRepairBeam();
+        mech.cancelShieldRush(false);
     }
     void switchGear() {
         resetRailgunCharge();
         mech.setLaserBeam(false,null);
+        if (!mech.repairBeamOut()) mech.stopRepairBeam();
         if (!podActive()) {
             salvo=null;
             mech.clearMissileLocks();
@@ -152,7 +155,7 @@ public final class BestMechCombatSystems {
         return e instanceof Monster || e instanceof FurnaceTurret || e instanceof FurnaceRepairDrone
                 || e instanceof Mob mob && (mob.getTarget()==p || mob.getTarget()==mech);
     }
-    private boolean visible(Vec3 from, Vec3 to) { return mech.level().clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mech)).getType()==HitResult.Type.MISS; }
+    boolean visible(Vec3 from, Vec3 to) { return mech.level().clip(new ClipContext(from,to,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mech)).getType()==HitResult.Type.MISS; }
     /** A drone or blast cannot shoot through another living body. */
     private boolean clearShot(Vec3 from, LivingEntity target, Player pilot, LivingEntity sourceBody) {
         Vec3 to=target.getEyePosition();
@@ -196,7 +199,7 @@ public final class BestMechCombatSystems {
             targets.sort(java.util.Comparator.comparingInt(e->BestLegionArmor.priority(e,eye)));
         return targets;
     }
-    private boolean active(Player p,int cost) { return !mech.level().isClientSide && (mech.combatCapable() || MELEE.equals(weapon()) || MACHINE_GUN.equals(weapon())) && mech.getControllingPassenger()==p && mech.qualifiedFor(p) && mech.ready(cost) && mech.level().mayInteract(p,mech.blockPosition()); }
+    boolean active(Player p,int cost) { return !mech.level().isClientSide && (mech.combatCapable() || MELEE.equals(weapon()) || MACHINE_GUN.equals(weapon())) && mech.getControllingPassenger()==p && mech.qualifiedFor(p) && mech.ready(cost) && mech.level().mayInteract(p,mech.blockPosition()); }
     public static String ammunition(String w) { return MACHINE_GUN.equals(w)?BULLET:SNIPER.equals(w)?SNIPER_ROUND:EXPLOSIVE.equals(w)?EXPLOSIVE_ROUND:""; }
     public int currentAmmoCount() {
         if(mech.hasUpgrade(BestMechProgression.TIANPU)) return -1;
@@ -361,9 +364,9 @@ public final class BestMechCombatSystems {
                 double dist = toTarget.length();
                 if (dist <= reach && dist > 1e-4 && toTarget.normalize().dot(look) > 0.30 && damageAllowed(p, e, true)
                         && visible(origin,e.getBoundingBox().getCenter())) {
-                    if (e instanceof BestLegion) BestOrdnance.hit(p,e,tianpu?30f:22f,Profile.STANDARD,origin,e.getBoundingBox().getCenter());
-                    else e.hurt(mech.damageSources().playerAttack(p), tianpu ? 30f : 22f);
-                    e.push(look.x * 0.72, 0.28, look.z * 0.72);
+                    boolean hit=e instanceof BestLegion ? BestOrdnance.hit(p,e,tianpu?30f:22f,Profile.STANDARD,origin,e.getBoundingBox().getCenter())
+                            : e.hurt(mech.damageSources().playerAttack(p), tianpu ? 30f : 22f);
+                    if (hit) e.push(look.x * 0.72, 0.28, look.z * 0.72);
                 }
             }
             shotEffect(MELEE, p, origin.add(look.scale(5.0)), true);
@@ -635,7 +638,7 @@ public final class BestMechCombatSystems {
                 muzzle.x, muzzle.y, muzzle.z, altStyle ? 2 : 4, .10, .10, .10, .035);
         level.sendParticles(ParticleTypes.CRIT, to.x, to.y, to.z, altStyle ? 2 : 5, .12, .12, .12, .05);
     }
-    private void beam(Vec3 from,Vec3 to) {
+    void beam(Vec3 from,Vec3 to) {
         if(!(mech.level() instanceof ServerLevel level)) return;
         BlackDogWeapons.beam(level, from, to, 2);
     }
@@ -729,22 +732,10 @@ public final class BestMechCombatSystems {
         }
     }
     public float reduceDamage(DamageSource source,float amount) {
-        if(amount<=0 || mech.level().isClientSide || !(source.getEntity() instanceof LivingEntity enemy)) return amount;
-        for(var provider:mech.level().getEntitiesOfClass(BestMechEntity.class,mech.getBoundingBox().inflate(8))) {
-            var system=provider.combatSystems();
-            if(!(provider.getControllingPassenger() instanceof Player p) || !BestMechDrones.installed(provider, BestMechDrones.Kind.DEFENSE) || !system.active(p,2500) || !BestMechSupport.isFriendly(provider,mech) || !system.hostile(p,enemy) || !system.visible(provider.getEyePosition(),mech.getEyePosition())) continue;
-            int layers = BestMechDrones.count(provider, BestMechDrones.Kind.DEFENSE);
-            for (int i = 0; i < layers && provider.ready(2500); i++) {
-                provider.spend(2500);
-                amount *= .75f;
-            }
-            Vec3 toward = enemy.getEyePosition().subtract(mech.position());
-            Vec3 dir = toward.lengthSqr() > 1e-4 ? toward.normalize() : new Vec3(0, 0, 1);
-            Vec3 guardPos = mech.position().add(dir.scale(2.2)).add(0, mech.getBbHeight() * 0.65, 0);
-            var drone = BestMechDrones.dispatch(provider, BestMechDrones.Kind.DEFENSE, guardPos, 24);
-            system.beam(drone != null ? drone.position() : provider.getEyePosition(), mech.getEyePosition());
-            return amount;
-        }
-        return amount;
+        if (amount<=0 || mech.level().isClientSide || !(source.getEntity() instanceof LivingEntity enemy)) return amount;
+        var guard=BestDefense.guard(mech,enemy,0,null);
+        if (guard==null) return amount;
+        guard.commit(mech.getEyePosition());
+        return guard.reduce(amount);
     }
 }

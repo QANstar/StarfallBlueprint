@@ -301,6 +301,13 @@ public final class BestMechCarryGameTests {
         h.succeed();
     }
 
+    private static net.minecraft.world.scores.PlayerTeam pair(ServerPlayer a,ServerPlayer b) {
+        var board=a.getScoreboard();
+        var team=board.addPlayerTeam(a.getScoreboardName());
+        board.addPlayerToTeam(a.getScoreboardName(),team);
+        board.addPlayerToTeam(b.getScoreboardName(),team);
+        return team;
+    }
     @GameTest(template = "combat_arena")
     public static void strictShieldAccess(GameTestHelper h) {
         var f=fixture(h);
@@ -313,13 +320,16 @@ public final class BestMechCarryGameTests {
         h.assertTrue(f.mech.shielding(),"Shield activates once weapon item is mounted");
         h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to), "Pilot-only by default");
         f.mech.togglePublicShield();
-        h.assertTrue(cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to),"Other player shoots through shield when friendly fire is off");
+        h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to),"No access for unrelated players");
+        var team=pair(f.pilot,other);
+        h.assertTrue(cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to),"Nearby teammate shoots through shared shield");
         f.mech.togglePublicShield();
         h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to), "Second click returns to pilot only");
         f.mech.togglePublicShield();
         f.mech.combatSystems().setFriendlyFire(true);
         h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,other,from,to),"Other player blocked when friendly fire is on");
         h.assertTrue(cn.starfall.blueprint.ShieldFire.passes(f.mech,f.pilot,from,to),"Pilot retains outbound fire");
+        f.pilot.getScoreboard().removePlayerTeam(team);
         h.succeed();
     }
 
@@ -329,6 +339,7 @@ public final class BestMechCarryGameTests {
         f.mech.rack().setItem(BestMechEntity.RACK_SHIELD, CatalogueContent.stack(BestMechCombatSystems.SHIELD, 1));
         f.mech.selectGear(f.pilot,2,BestPilotLayout.SHIELD);
         var ally=rider(h);
+        var team=pair(f.pilot,ally);
         f.mech.togglePublicShield();
         var from=f.mech.position().add(0,1,-3);
         var to=from.add(0,0,10);
@@ -356,6 +367,7 @@ public final class BestMechCarryGameTests {
         h.assertTrue(blocked.getZ()<wall.getZ()+1 && f.mech.energy()==energy,"Same-tick cover still stops arrows");
         f.mech.toggleWeaponMode(f.pilot);
         h.assertTrue(!cn.starfall.blueprint.ShieldFire.passes(f.mech,ally,from,to),"Lowered shield restores normal collision");
+        f.pilot.getScoreboard().removePlayerTeam(team);
         h.succeed();
     }
 

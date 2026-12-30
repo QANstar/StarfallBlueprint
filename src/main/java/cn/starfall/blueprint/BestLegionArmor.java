@@ -69,6 +69,7 @@ final class BestLegionArmor {
         return unit.position().add(local.multiply(unit.getBbWidth(),unit.getBbHeight(),unit.getBbWidth()).yRot(-angle()));
     }
     private boolean faces(Vec3 origin,Plate plate) {
+        if (unit.kind()==BestLegion.Kind.BASTION && unit.staggered()) return false;
         if (plates==TURRET) return true;
         if (plates==TITAN && plate.capacity==160) return origin.y>.78 || origin.z>.16 || origin.x*plate.box.getCenter().x>0;
         return origin.z>.18 && origin.z>Math.abs(origin.x)*.42 && origin.z>Math.abs(origin.y-.55)*.42;

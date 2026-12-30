@@ -69,8 +69,9 @@ public final class FurnaceTurret extends PathfinderMob {
         Vec3 muzzle = getEyePosition();
         if (beat == 48) FurnaceBattle.beam(server,muzzle,victim.getEyePosition(),ParticleTypes.ELECTRIC_SPARK);
         if (beat == 0) {
-            FurnaceBattle.beam(server,muzzle,victim.getEyePosition(),ParticleTypes.END_ROD);
-            victim.hurt(damageSources().mobAttack(this), 12);
+            Vec3 stop=BestDefense.intercept(this,muzzle,victim.getEyePosition(),BestDefense.LIGHT,12);
+            FurnaceBattle.beam(server,muzzle,stop==null?victim.getEyePosition():stop,ParticleTypes.END_ROD);
+            if (stop==null) victim.hurt(damageSources().mobAttack(this), 12);
             playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 1, 1.6f);
         }
     }

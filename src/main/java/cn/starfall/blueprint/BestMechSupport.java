@@ -78,7 +78,6 @@ public final class BestMechSupport {
         if (finalSupport) {
             if (isChangchuanEnabled(mech) && mech.tickCount % CHANGCHUAN_INTERVAL == 0)
                 changchuanPulse(level, mech, pilot);
-            return;
         }
         int maintCount = BestMechDrones.count(mech, BestMechDrones.Kind.MAINTENANCE);
         int healCount = BestMechDrones.count(mech, BestMechDrones.Kind.HEALING);
@@ -88,7 +87,8 @@ public final class BestMechSupport {
         }
         // Run maintenance / repair pulse independently (maintenance drones repair both self and allies)
         int repairCount = Math.max(1, maintCount);
-        if ((builtin || maintCount > 0) && mech.tickCount % Math.ceilDiv(40, repairCount) == 0) {
+        int interval=Math.ceilDiv(40,repairCount)*(mech.repairBeaming()?2:1);
+        if ((builtin || maintCount > 0) && mech.tickCount % interval == 0) {
             double radius = maintCount > 0 ? 10 : 5;
             boolean allowSelf = builtin || maintCount > 0;
             boolean allowAllyMech = maintCount > 0;
@@ -140,12 +140,37 @@ public final class BestMechSupport {
     }
 
     public static boolean needsService(LivingEntity target) {
-        return target.getHealth() < target.getMaxHealth() || target instanceof BestMechEntity m
-                && m.energy() < m.capacity();
+        if (!target.isAlive()) return false;
+        if (target instanceof BestMechEntity m) return !m.wrecked() && (m.getHealth()<m.getMaxHealth() || !m.isolated() && m.energy()<m.capacity());
+        return target.getHealth()<target.getMaxHealth();
+    }
+    private static final java.util.Map<LivingEntity,java.util.Map<java.util.UUID,Long>> BEAMS=new java.util.WeakHashMap<>();
+    static void release(BestMechEntity source,LivingEntity target) {
+        var beams=BEAMS.get(target);
+        if (beams==null) return;
+        beams.remove(source.getUUID());
+        if (beams.isEmpty()) BEAMS.remove(target);
+    }
+    // Register every working tick, not just pulses: rigs can have different tick phases.
+    private static float share(BestMechEntity source,LivingEntity target) {
+        long now=source.level().getGameTime();
+        var beams=BEAMS.computeIfAbsent(target,key->new java.util.HashMap<>());
+        beams.values().removeIf(t->t<now-1 || t>now);
+        beams.put(source.getUUID(),now);
+        return 2f/(1+beams.size());
+    }
+    public static int transfer(BestMechEntity from,BestMechEntity to,boolean creative) {
+        if (from==to || from.isolated() || from.wrecked() || to.isolated() || to.wrecked()) return 0;
+        int limit=Math.min(20_000,to.capacity()-to.energy());
+        if (creative) return limit;
+        long available=from.energy()-from.actionEnergy(1500);
+        long equal=(available*to.capacity()-(long)to.energy()*from.capacity())/((long)from.capacity()+to.capacity());
+        return (int)Math.max(0,Math.min(limit,Math.min(equal,available-from.capacity()/5)));
     }
     private static boolean eligible(BestMechEntity source, Player pilot, LivingEntity target) {
         return target != source && target != pilot && target.isAlive() && !target.isSpectator()
                 && needsService(target)
+                && (!(target instanceof BestMechEntity hull) || hull.getHealth()<hull.getMaxHealth() || transfer(source,hull,pilot.isCreative())>0)
                 && isFriendly(source, target) && target.level().mayInteract(pilot, target.blockPosition());
     }
     private static final double REPAIR_RANGE = 14;
@@ -180,16 +205,18 @@ public final class BestMechSupport {
                 || mech.getControllingPassenger() != pilot || !mech.qualifiedFor(pilot) || !level.mayInteract(pilot, mech.blockPosition())) return false;
         boolean creative = pilot.isCreative();
         int pulseCost = creative ? 0 : 1500;
-        if (!creative && !mech.ready(pulseCost)) return false;
+        if (!mech.ready(pulseCost)) return false;
 
         boolean boosted = BestMechDrones.count(mech, BestMechDrones.Kind.MAINTENANCE) > 0;
         if (selfMode) {
             if (mech.getHealth() >= mech.getMaxHealth()) return false;
+            if (mech.repairBeaming() && mech.repairTarget()!=mech.getId()) mech.stopRepairBeam();
             mech.trackRepair(mech.getId());
             mech.setRepairBeam(true, mech.position().add(0, mech.getBbHeight() * 0.55, 0));
+            float factor=share(mech,mech);
             if (mech.tickCount % 5 == 0) {
+                if (!mech.repairFromBeam((boosted?5f:3f)*factor,0)) return false;
                 if (!creative) mech.spend(pulseCost);
-                mech.repairFromBeam(boosted ? 5f : 3f, 0);
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER, mech.getX(), mech.getY() + 0.65, mech.getZ(), 2, .7, .25, .7, 0);
                 level.sendParticles(ParticleTypes.ELECTRIC_SPARK, mech.getX(), mech.getY() + 0.75, mech.getZ(), 4, .65, .25, .65, .05);
                 level.playSound(null, mech.blockPosition(), net.minecraft.sounds.SoundEvents.GRINDSTONE_USE,
@@ -228,16 +255,16 @@ public final class BestMechSupport {
         }
         if (bestTarget == null) return false;
 
+        if (mech.repairBeaming() && mech.repairTarget()!=bestTarget.getId()) mech.stopRepairBeam();
         mech.trackRepair(bestTarget.getId());
         mech.setRepairBeam(true, hitPos);
+        float factor=share(mech,bestTarget);
         if (mech.tickCount % 4 == 0) {
             boolean applied = false;
             if (bestTarget instanceof BestMechEntity allyMech) {
                 boolean hasSteel = allyMech.getHealth() < allyMech.getMaxHealth() && findSupply(mech, "steel") >= 0;
-                int energyShare = (!creative && mech.energy() > mech.capacity() / 5 && allyMech.energy() < allyMech.capacity())
-                        ? Math.min(20_000, allyMech.capacity() - allyMech.energy()) : (creative && allyMech.energy() < allyMech.capacity() ? 20_000 : 0);
-                if (!creative) energyShare = Math.min(energyShare, mech.energy() - mech.actionEnergy(pulseCost));
-                float hpGain = (boosted ? 6f : 4f) * (hasSteel ? 1.5f : 1f);
+                int energyShare=Math.round(transfer(mech,allyMech,creative)*factor);
+                float hpGain = (boosted ? 6f : 4f) * (hasSteel ? 1.5f : 1f)*factor;
                 applied = allyMech.repairFromBeam(hpGain, energyShare);
                 if (applied && !creative) {
                     mech.spendRepairPulse(pulseCost, energyShare);
@@ -249,9 +276,10 @@ public final class BestMechSupport {
                     }
                 }
             } else if (bestTarget.getHealth() < bestTarget.getMaxHealth()) {
-                bestTarget.heal(boosted ? 3f : 2f);
-                applied = true;
-                if (!creative) mech.spend(pulseCost);
+                float before=bestTarget.getHealth();
+                bestTarget.heal((boosted ? 3f : 2f)*factor);
+                applied=bestTarget.getHealth()>before;
+                if (applied && !creative) mech.spend(pulseCost);
             }
             if (applied) {
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER, hitPos.x, hitPos.y, hitPos.z, 4, .45, .45, .45, 0);
@@ -265,6 +293,7 @@ public final class BestMechSupport {
     private static void changchuanPulse(ServerLevel level, BestMechEntity mech, Player pilot) {
         var targets = level.getEntitiesOfClass(LivingEntity.class, mech.getBoundingBox().inflate(CHANGCHUAN_RADIUS),
                 target -> target.isAlive() && mech.distanceToSqr(target) <= CHANGCHUAN_RADIUS * CHANGCHUAN_RADIUS
+                        && !(target instanceof BestMechEntity hull && hull.wrecked())
                         && isFriendly(mech, target) && mech.hasLineOfSight(target));
         // Passengers and the source may not be returned by a spatial query in all situations.
         if (mech.isAlive() && !targets.contains(mech)) targets.add(mech);

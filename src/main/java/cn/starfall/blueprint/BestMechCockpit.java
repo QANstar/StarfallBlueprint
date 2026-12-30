@@ -71,6 +71,11 @@ public final class BestMechCockpit {
     public static void explosion(ExplosionEvent.Detonate event) {
         // Exclude the passenger before both damage and knockback, including blasts that destroy the hull.
         var targets = event.getAffectedEntities();
+        for (var target:targets) if (target instanceof BestMechEntity hull) {
+            hull.incomingBlast=event.getExplosion();
+            hull.blockedBlast=null;
+            hull.blastTick=hull.level().getGameTime();
+        }
         targets.removeIf(entity -> {
             if (entity instanceof Player && entity.getVehicle() instanceof IndustrialMech light
                     && light.isAlive() && !light.wrecked() && light.getControllingPassenger() == entity) return targets.contains(light);
@@ -79,5 +84,12 @@ public final class BestMechCockpit {
         });
     }
 
+    @SubscribeEvent
+    public static void impulse(net.neoforged.neoforge.event.level.ExplosionKnockbackEvent event) {
+        if (event.getAffectedEntity() instanceof BestMechEntity hull && hull.incomingBlast==event.getExplosion()) {
+            if (hull.blockedBlast==event.getExplosion()) event.setKnockbackVelocity(event.getKnockbackVelocity().scale(.1));
+            hull.incomingBlast=hull.blockedBlast=null;
+        }
+    }
     private BestMechCockpit() {}
 }

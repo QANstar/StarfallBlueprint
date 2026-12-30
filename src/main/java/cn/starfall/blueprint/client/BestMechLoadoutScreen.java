@@ -306,7 +306,12 @@ public final class BestMechLoadoutScreen extends AbstractContainerScreen<BestMec
                 droneToggles[i].selected = on;
                 droneToggles[i].accent = installed > 0 ? CYAN : AMBER;
                 droneToggles[i].setMessage(Component.literal(DRONE_SHORT[i] + " · " + (on ? "已开" : "已关")));
-                droneToggles[i].hint(Component.literal(DRONE_NAMES[i] + "（当前挂载 " + installed + " 架）· 点击切换启停"));
+                String detail=switch(kind) {
+                    case DEFENSE -> "满电减伤 "+cn.starfall.blueprint.BestDefense.percent(installed)+"% · "+(installed<2?"被动护卫":mech.defenseDelay()>0?"近防冷却 "+mech.defenseDelay()+" 刻":installed>=8?"重炮近防":installed>=5?"导弹近防":"轻弹近防");
+                    case MAINTENANCE -> mech.repairBeaming()?"维修束工作中，自动维护半速":"自动维护";
+                    default -> "点击切换启停";
+                };
+                droneToggles[i].hint(Component.literal(DRONE_NAMES[i]+" ×"+installed+" · "+(on?detail:"已关闭")));
             }
             g.drawString(font,"友军伤害",x+24,y+32,WHITE,false);
             g.drawString(font,"开启时仅驾驶员穿盾",x+24,y+43,MUTED,false);

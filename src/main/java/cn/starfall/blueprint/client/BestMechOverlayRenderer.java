@@ -138,7 +138,8 @@ public final class BestMechOverlayRenderer {
                 boolean hideFirstPersonSelf = mc.player.getVehicle() == mech && mc.options.getCameraType().isFirstPerson()
                         && targetPos.distanceToSqr(mech.getPosition(partial).add(0, mech.getBbHeight() * 0.55, 0)) < 2.25;
                 if (!hideFirstPersonSelf && targetPos.distanceToSqr(muzzle) >= 0.04) {
-                    if (mc.level.getEntity(mech.repairTarget()) instanceof BestMechEntity ally && ally.energy() < ally.capacity())
+                    if (mc.level.getEntity(mech.repairTarget()) instanceof BestMechEntity ally && cn.starfall.blueprint.BestMechSupport.transfer(mech,ally,
+                            mech.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player driver && driver.isCreative())>0)
                         BlackDogBeamRenderer.tube(buffer, pose, muzzle, targetPos, .125, 0x339aff, .62f, 5);
                     if (!detailed) BlackDogBeamRenderer.tube(buffer, pose, muzzle, targetPos, .06, 0x72ffd6, .8f, 4);
                     else renderRepairBeam(buffer, pose, muzzle, targetPos, time);

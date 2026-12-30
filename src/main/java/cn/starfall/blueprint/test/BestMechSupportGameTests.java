@@ -32,7 +32,7 @@ public final class BestMechSupportGameTests {
         h.assertTrue(!BestMechSupport.isFriendly(mech,cow),"Neutral wildlife is not a friendly treatment target");
         var enemy=net.minecraft.world.entity.EntityType.ZOMBIE.create(h.getLevel());
         float reduced=mech.combatSystems().reduceDamage(mech.damageSources().mobAttack(enemy),20);
-        h.assertTrue(reduced==15 && mech.energy()==14800,"Built-in defense consumes energy for one mitigation");
+        h.assertTrue(reduced==15.6f && mech.energy()==14800,"One built-in drone mitigates 22% for one payment");
         mech.toggleDrone(BestMechDrones.Kind.DEFENSE);
         h.assertTrue(!mech.isDroneEnabled(BestMechDrones.Kind.DEFENSE) && !BestMechDrones.installed(mech, BestMechDrones.Kind.DEFENSE),
                 "Disabling defense drone stops active defense coverage");

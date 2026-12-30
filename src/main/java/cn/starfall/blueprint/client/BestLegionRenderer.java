@@ -135,7 +135,7 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
             ModelPart body = root.getChild("body");
             // Model instances are shared; restore visibility for intact units, including death poses.
             switch (kind) {
-                case BASTION -> body.getChild("torso").getChild("arm_l").getChild("shield").visible=!entity.plateBroken(0);
+                case BASTION -> body.getChild("torso").getChild("arm_l").getChild("shield").visible=!entity.plateBroken(0) && !entity.staggered();
                 case BORER -> {
                     var torso=body.getChild("torso");
                     torso.getChild("arm_l").getChild("drill_guard_l").visible=!entity.plateBroken(0);

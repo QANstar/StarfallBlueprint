@@ -134,21 +134,31 @@ public final class BestLegion extends Monster {
 
     private Kind kind;
     private static final EntityDataAccessor<Integer> BROKEN=SynchedEntityData.defineId(BestLegion.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> STAGGER=SynchedEntityData.defineId(BestLegion.class,EntityDataSerializers.INT);
+    public boolean staggered() { return entityData.get(STAGGER)>0; }
+    void stagger(int ticks) {
+        entityData.set(STAGGER,Math.max(entityData.get(STAGGER),ticks));
+        getNavigation().stop();
+    }
+    @Override protected boolean isImmobile() { return staggered() || super.isImmobile(); }
     final BestLegionArmor plates;
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(BROKEN,0);
+        builder.define(STAGGER,0);
     }
     void brokenPlates(int mask) { entityData.set(BROKEN,mask); }
     public boolean plateBroken(int index) { return (entityData.get(BROKEN)&(1<<index))!=0; }
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         plates.save(tag);
+        tag.putInt("ShieldStagger",entityData.get(STAGGER));
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         plates.load(tag);
+        entityData.set(STAGGER,Math.clamp(tag.getInt("ShieldStagger"),0,40));
     }
 
     private BestLegion(EntityType<? extends BestLegion> type, Level level, Kind kind) {
@@ -291,6 +301,7 @@ public final class BestLegion extends Monster {
     @Override
     public void aiStep() {
         super.aiStep();
+        if (!level().isClientSide && staggered()) entityData.set(STAGGER,entityData.get(STAGGER)-1);
         if (level().isClientSide && isAlive() && deathTime == 0) {
             Kind k = kind();
             if (k == Kind.SLAG_THROWER && tickCount % 14 == 0) {

@@ -643,7 +643,16 @@ public final class BestMechClient {
                 g.fill(left-4,7,left+112,statusY+13,0xc00b2029);
                 drawFit(g,inspected.getName(),left,11,108,0xff80ffdb);
                 boolean needs=cn.starfall.blueprint.BestMechSupport.needsService(inspected);
-                g.drawString(mc.font,!needs?"状态完好":m.repairBeaming()?"正在维修":"按住左键维修",left,statusY,0xff80ffdb);
+                String status=!needs?"状态完好":m.repairBeaming()?"正在维修":"按住左键维修";
+                if (inspected instanceof BestMechEntity hull) {
+                    if (hull.wrecked()) status="已损毁 · 需整备";
+                    else if (hull!=m && hull.energy()<hull.capacity()) {
+                        if (cn.starfall.blueprint.BestMechSupport.transfer(m,hull,mc.player.isCreative())>0)
+                            status=m.repairBeaming()?"正在支援补能":"按住左键支援";
+                        else if (hull.getHealth()>=hull.getMaxHealth()) status=hull.isolated()?"隔离中":"供电余量不足";
+                    }
+                }
+                g.drawString(mc.font,status,left,statusY,0xff80ffdb);
                 String[] labels={values.length==1?"生命":"结构","能量"};
                 for (int i=0;i<values.length;i++) {
                     int row=24+i*12, color=i==0?0xff60ffc1:0xff74cfff;

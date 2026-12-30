@@ -55,6 +55,9 @@ public final class SalvageBot extends Monster implements RangedAttackMob {
         targetSelector.addGoal(2,new NearestAttackableTargetGoal<>(this,LivingEntity.class,true,
                 target -> CombatTargets.allowed(this,target)));
     }
+    @Override protected boolean isImmobile() {
+        return super.isImmobile() || level().getGameTime()<getPersistentData().getLong("BestStaggerUntil");
+    }
     @Override public void performRangedAttack(LivingEntity target,float distanceFactor) {
         if (level().isClientSide || !hasLineOfSight(target)) return;
         Arrow shot = new Arrow(level(),this,new ItemStack(Items.ARROW),null);

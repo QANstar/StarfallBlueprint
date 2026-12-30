@@ -70,8 +70,9 @@ public final class SignalVault extends Structure {
             super(PIECE.get(),0,new BoundingBox(top.getX()-14,top.getY()-16,top.getZ()-14,
                     top.getX()+14,top.getY()+4,top.getZ()+14));
         }
-        Maze(StructurePieceSerializationContext c,CompoundTag tag) { super(PIECE.get(),tag); }
-        @Override protected void addAdditionalSaveData(StructurePieceSerializationContext c,CompoundTag tag) {}
+        private BestGarrison guards=new BestGarrison();
+        Maze(StructurePieceSerializationContext c,CompoundTag tag) { super(PIECE.get(),tag);guards=new BestGarrison(tag); }
+        @Override protected void addAdditionalSaveData(StructurePieceSerializationContext c,CompoundTag tag) { guards.save(tag); }
         @Override public void postProcess(WorldGenLevel level, StructureManager manager, net.minecraft.world.level.chunk.ChunkGenerator generator,
                                            RandomSource random, BoundingBox clip, ChunkPos chunk, BlockPos origin) {
             BlockPos base = new BlockPos(boundingBox.minX()+14,boundingBox.minY(),boundingBox.minZ()+14);
@@ -108,12 +109,9 @@ public final class SignalVault extends Structure {
                 }
                 if (vault || i%7==0) {
                     var type = vault ? VaultGuard.SHADE : i%3==0 ? VaultGuard.RELAY : i%3==1 ? VaultGuard.HAMMER : VaultGuard.SHADE;
-                    var guard=type.get().create(level.getLevel());
-                    if (guard!=null) {
-                        guard.moveTo(p.getX()+0.5,p.getY(),p.getZ()+(vault ? 1.5:0.5),0,0);
-                        guard.setPersistenceRequired();
-                        level.addFreshEntity(guard);
-                    }
+                    guards.place(level,clip,base,i,vault?(clip.isInside(p.south())?p.south():p.north()):p,type.get());
+                } else if (BestGarrison.ROOMS.containsKey(i)) {
+                    guards.place(level,clip,base,i,p,BestLegion.ENTITIES.get(BestGarrison.ROOMS.get(i)).get());
                 }
             }
         }

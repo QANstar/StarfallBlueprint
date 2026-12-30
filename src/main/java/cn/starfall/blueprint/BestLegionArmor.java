@@ -22,8 +22,9 @@ final class BestLegionArmor {
     private static final List<Plate> TITAN=List.of(
             new Plate(200,new AABB(-.36,.59,.17,0,.82,.32)),
             new Plate(200,new AABB(0,.59,.17,.36,.82,.32)),
-            new Plate(160,new AABB(-.50,.78,-.20,-.21,.94,.16)),
-            new Plate(160,new AABB(.21,.78,-.20,.50,.94,.16)));
+            new Plate(160,new AABB(-.50,.82,-.20,.50,.95,.16)),
+            new Plate(160,new AABB(-.24,.62,-.50,.24,.94,-.24)));
+    private static final AABB[] ARMS={new AABB(-.5,.38,-.14,-.36,.78,.28),new AABB(.36,.38,-.14,.5,.78,.28)};
     private static final AABB CORE=new AABB(-.13,.64,.12,.13,.78,.26);
     private final BestLegion unit;
     private final List<Plate> plates;
@@ -76,7 +77,11 @@ final class BestLegionArmor {
         if (plates==DRILL && unit.staggered()) return false;
         if (plates==TANK) return origin.z<-.25;
         if (plates==TURRET) return true;
-        if (plates==TITAN && plate.capacity==160) return origin.y>.78 || origin.z>.16 || origin.x*plate.box.getCenter().x>0;
+        if (plates==TITAN) {
+            if (plate==TITAN.get(3)) return unit.delugePhase()>=2 && origin.z<-.24;
+            if (plate==TITAN.get(2)) return origin.y>.78 || origin.z>.16 || Math.abs(origin.x)>.5;
+            if (unit.delugePhase()==3) return Math.abs(origin.x)>.36;
+        }
         return origin.z>.18 && origin.z>Math.abs(origin.x)*.42 && origin.z>Math.abs(origin.y-.55)*.42;
     }
     static BestLegion cover(net.minecraft.world.entity.Mob victim,Vec3 from,Vec3 to) {
@@ -96,6 +101,7 @@ final class BestLegionArmor {
         double distance=Double.MAX_VALUE;
         for (int i=0;i<hp.length;i++) {
             Plate plate=plates.get(i);
+            if (plates==TITAN && i<2 && unit.delugePhase()==3) continue;
             if (unit.plateBroken(i) || !faces(origin,plate)) continue;
             Vec3 point=world(plate.box.getCenter());
             double d=from.distanceToSqr(point);
@@ -132,8 +138,15 @@ final class BestLegionArmor {
         var path=new ArrayList<Contact>();
         for (int i=0;i<hp.length;i++) {
             Plate plate=plates.get(i);
-            if (hp[i]<=0 || !faces(from,plate)) continue;
-            Vec3 point=plate.box.contains(from)?from:plate.box.clip(from,to).orElse(null);
+            if (hp[i]<=0) continue;
+            boolean arm=plates==TITAN && i<2;
+            boolean exposed=faces(from,plate) && !(arm && unit.delugePhase()==3);
+            Vec3 point=!exposed?null:plate.box.contains(from)?from:plate.box.clip(from,to).orElse(null);
+            if (arm && (from.z>.18 || from.x*ARMS[i].getCenter().x>0)) {
+                Vec3 limb=ARMS[i].clip(from,to).orElse(null);
+                if (limb!=null && (point==null || from.distanceToSqr(limb)<from.distanceToSqr(point))) point=limb;
+            }
+            if (!exposed && point==null) continue;
             // Direct rays own one side of the seam; a strong blast may spend its budget on both.
             if (plates==TITAN && i==0 && point!=null && point.x==0 && to.x>=0
                     && (profile!=BestOrdnance.Profile.BLAST || damage<24)) continue;
@@ -144,9 +157,9 @@ final class BestLegionArmor {
             if (point!=null) path.add(new Contact(i,point,from.distanceToSqr(point)));
         }
         path.sort(Comparator.comparingDouble(Contact::distance));
-        if (profile==BestOrdnance.Profile.SNIPER && plates==TITAN && path.isEmpty() && from.z>.25) {
+        if (plates==TITAN && path.isEmpty() && from.z>.25 && (unit.delugePhase()==3 || profile==BestOrdnance.Profile.SNIPER)) {
             var core=CORE.clip(from,to);
-            if (core.isPresent() && hp[core.get().x<0?0:1]<=0) damage*=1.5f;
+            if (core.isPresent() && (unit.delugePhase()==3 || hp[core.get().x<0?0:1]<=0)) damage*=1.5f;
         }
         // Only the absorbed share costs shot energy. Structural efficiency is not a hull multiplier.
         float remaining=damage;

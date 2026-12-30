@@ -146,10 +146,11 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
                 case SIEGE_CARRIER -> body.getChild("turret").getChild("turret_guard").visible=!entity.plateBroken(0);
                 case DELUGE -> {
                     var hull=body.getChild("hull");
-                    hull.getChild("armor_chest_l").visible=!entity.plateBroken(0);
-                    hull.getChild("armor_chest_r").visible=!entity.plateBroken(1);
+                    hull.getChild("armor_chest_l").visible=entity.delugePhase()!=3 && !entity.plateBroken(0);
+                    hull.getChild("armor_chest_r").visible=entity.delugePhase()!=3 && !entity.plateBroken(1);
                     hull.getChild("pod_l").getChild("pod_guard_l").visible=!entity.plateBroken(2);
-                    hull.getChild("pod_r").getChild("pod_guard_r").visible=!entity.plateBroken(3);
+                    hull.getChild("pod_r").getChild("pod_guard_r").visible=!entity.plateBroken(2);
+                    hull.getChild("command_array").visible=!entity.plateBroken(3);
                 }
                 default -> {}
             }
@@ -415,6 +416,13 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
                     armR.xRot -= gait * 0.18f - pitchRad * 0.40f + swing * 0.26f;
                     armL.getChild("minigun").zRot += age * (0.26f + move * 0.22f + swing * 0.75f);
                     armR.getChild("railgun").z += swing * 3.8f;
+                    if (entity.delugePhase()>=2) hull.getChild("command_array").y-=2.5f;
+                    if (entity.delugePhase()==3) { hull.xRot+=.16f;hull.getChild("core").zRot+=age*.24f; }
+                    if (entity.weapon()==1 || entity.weapon()==4) armL.xRot-=1.1f;
+                    if (entity.weapon()==3 || entity.weapon()==4) armR.xRot-=1.2f;
+                    if (entity.weapon()==2 || entity.delugePhase()==3 && entity.preparing()) {
+                        hull.getChild("pod_l").xRot-=.55f;hull.getChild("pod_r").xRot-=.55f;
+                    }
                     // Heavy reverse-joint titan stride
                     stepHeavyLeg(body, "l", gait);
                     stepHeavyLeg(body, "r", -gait);

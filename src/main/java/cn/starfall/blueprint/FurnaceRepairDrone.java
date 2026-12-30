@@ -30,7 +30,7 @@ public final class FurnaceRepairDrone extends PathfinderMob {
     private int continuous;
     void interruptRepair() { disrupted=60;continuous=0; }
     private boolean eligible(BestLegion e) {
-        return e!=null && e.isAlive() && !e.isRemoved() && level()==e.level() && e.getHealth()<e.getMaxHealth()
+        return e!=null && e.isAlive() && !e.isRemoved() && level()==e.level() && e.getHealth()<e.getMaxHealth() && e.delugePhase()!=3
                 && BestSquad.sameGroup(this,e) && distanceToSqr(e)<=24*24 && BestSquad.clear(this,getEyePosition(),e.getBoundingBox().getCenter());
     }
     private double priority(BestLegion e) {
@@ -62,7 +62,7 @@ public final class FurnaceRepairDrone extends PathfinderMob {
         for(int i=0;i<2;i++) {
             String key="FieldRepairNext"+i;
             if (data.getLong(key)>now) continue;
-            data.putLong(key,now+20);patient.heal(Math.min(12,patient.getMaxHealth()*.015f));
+            data.putLong(key,now+20);patient.heal(Math.min(12*patient.hullScale(),patient.getMaxHealth()*.015f));
             FurnaceBattle.beam(world,position(),point,ParticleTypes.HAPPY_VILLAGER);return;
         }
     }
@@ -89,10 +89,13 @@ public final class FurnaceRepairDrone extends PathfinderMob {
         owner=tag.hasUUID("Warden")?tag.getUUID("Warden"):null;slot=tag.getInt("Slot");life=tag.getInt("Life");
         field=owner==null && tag.getBoolean("FieldRepair");
         if (field) {
-            getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(36);
-            getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(4);
-            setHealth(tag.contains("Health")?tag.getFloat("Health"):36);setNoGravity(true);setNoAi(true);setPersistenceRequired();
+            fieldMode();if (tag.contains("Health")) setHealth(tag.getFloat("Health"));
             disrupted=Math.clamp(tag.getInt("RepairPause"),0,60);
         }
+    }
+    void fieldMode() {
+        field=true;getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(36);
+        getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(4);
+        setHealth(36);setNoGravity(true);setNoAi(true);setPersistenceRequired();
     }
 }

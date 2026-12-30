@@ -15,7 +15,8 @@ import net.minecraft.world.phys.*;
 /** Server-authoritative rounds. Timed ground patches share the short-lived, non-saving carrier. */
 public final class BestLegionRound extends Projectile implements ItemSupplier {
     enum Ammo {
-        GUN(2,4,0), FLAK(2,8,2.6), GUIDED(5,16,3), HE(8,26,5), CLUSTER(8,14,0), SMOKE(8,0,0), FRAGMENT(2,10,2.6), SLAG(0,3,2);
+        GUN(2,4,0), FLAK(2,8,2.6), GUIDED(5,16,3), HE(8,26,5), CLUSTER(8,14,0), SMOKE(8,0,0), FRAGMENT(2,10,2.6), SLAG(0,3,2), RAIL(8,32,3.5);
+        boolean arc() { return this==HE || this==CLUSTER || this==SMOKE; }
         final int tier; final float damage; final double radius;
         Ammo(int tier,float damage,double radius) { this.tier=tier;this.damage=damage;this.radius=radius; }
     }
@@ -43,7 +44,7 @@ public final class BestLegionRound extends Projectile implements ItemSupplier {
         round.setOwner(gun);round.ammo=ammo;round.destination=end;round.left=ticks;round.lock=lock;
         round.setPos(start);
         Vec3 velocity=end.subtract(start).scale(1d/ticks);
-        if (ammo.tier==8) velocity=velocity.add(0,GRAVITY*(ticks-1)/2,0);
+        if (ammo.arc()) velocity=velocity.add(0,GRAVITY*(ticks-1)/2,0);
         if (ammo==Ammo.SLAG) round.setInvisible(true);
         round.setDeltaMovement(velocity);gun.level().addFreshEntity(round);
     }
@@ -104,7 +105,7 @@ public final class BestLegionRound extends Projectile implements ItemSupplier {
             if (left%20==0) burst(gun,start,ammo.radius,ammo.damage,true);
             if (--left==0) discard();return;
         }
-        if (ammo.tier==8) warning(world);
+        if (ammo.arc()) warning(world);
         if (ammo==Ammo.GUIDED && lock!=null) {
             Vec3 aim=hull(lock).getBoundingBox().getCenter(),dir=aim.subtract(start).normalize();
             if (!BestSquad.valid(gun,lock) || lock.isInvisible() || dir.dot(v.normalize())<.55 || !BestSquad.clear(this,start,aim)) lock=null;
@@ -123,7 +124,7 @@ public final class BestLegionRound extends Projectile implements ItemSupplier {
         }
         boolean split=ammo==Ammo.CLUSTER && left==7;
         if (BestDefense.intercept(gun,start,end,ammo.tier,ammo.damage,!wall && hit==null && !split && left>1)!=null) { discard();return; }
-        setPos(end);setDeltaMovement(ammo.tier==8?v.add(0,-GRAVITY,0):v);hasImpulse=true;
+        setPos(end);setDeltaMovement(ammo.arc()?v.add(0,-GRAVITY,0):v);hasImpulse=true;
         world.sendParticles(ParticleTypes.SMOKE,end.x,end.y,end.z,2,.08,.08,.08,.01);
         if (wall || hit!=null || split || --left==0) {
             if (wall && hit==null && ammo==Ammo.CLUSTER) { discard();return; }

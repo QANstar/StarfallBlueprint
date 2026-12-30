@@ -25,6 +25,12 @@ final class BestSquadGoal extends Goal {
     private Vec3 lock,report;
     private long expires;
     private BestLegion relay;
+    private BestLegion leader;
+    void command(BestLegion unit) { leader=unit; }
+    boolean coordinated(LivingEntity target) {
+        return leader!=null && leader.level()==mob.level() && mob.distanceToSqr(leader)<=1024 && BestSquad.sameGroup(mob,leader)
+                && leader.commander!=null && leader.commander.commanding(target) && visible(target);
+    }
     private boolean investigating,blockedLane;
 
     BestSquadGoal(Mob mob,Role role) {
@@ -39,6 +45,7 @@ final class BestSquadGoal extends Goal {
     @Override public void stop() {
         mob.getNavigation().stop(); mob.setTarget(null);
         relay=null; report=null; lock=null; investigating=false;blockedLane=false;
+        leader=null;
         if (state==PREPARE || state==ACTIVE) cooldown=Math.max(20,cooldown);
         phase(IDLE,0);
     }
@@ -84,6 +91,7 @@ final class BestSquadGoal extends Goal {
                     && BestSquad.clear(mob,mob.getEyePosition(),p.getEyePosition())) signal(p.position(),24);
             LivingEntity candidate=BestSquad.body(entity);
             double distance=mob.distanceToSqr(candidate);
+            if (coordinated(candidate)) distance*=.35;
             if (mark!=null && candidate.distanceToSqr(mark)<9) distance*=.55;
             if (candidate==mob.getLastHurtByMob()) distance*=.65;
             if (distance<score && visible(candidate)) { best=candidate; score=distance; }
@@ -119,6 +127,7 @@ final class BestSquadGoal extends Goal {
     }
     @Override public void tick() {
         if (!ready()) { stop(); return; }
+        if (leader!=null && (leader.isRemoved() || !leader.isAlive() || leader.level()!=mob.level() || mob.distanceToSqr(leader)>1024)) leader=null;
         if (cooldown>0) cooldown--;
         LivingEntity target=mob.getTarget();
         if (target!=null && !visible(target)) {
@@ -139,6 +148,10 @@ final class BestSquadGoal extends Goal {
         mob.getLookControl().setLookAt(target,35,35);
         Vec3 toward=target.position().subtract(mob.position()).multiply(1,0,1).normalize();
         Vec3 lateral=new Vec3(-toward.z,0,toward.x).scale(side);
+        if (coordinated(target)) {
+            lateral=lateral.scale(1.4+(mob.getId()%3)*.45);
+            if (cooldown>0 && frame(4)) cooldown--;
+        }
         double range=mob.distanceTo(target);
         switch(role) {
             case SCOUT -> {

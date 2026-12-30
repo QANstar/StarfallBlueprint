@@ -113,6 +113,7 @@ public final class BestLegion extends Monster {
 
     static void register(IEventBus bus) {
         TYPES.register(bus);
+        bus.addListener(BestGarrison::placements);
         bus.addListener((EntityAttributeCreationEvent event) -> {
             for (Kind kind : Kind.values()) {
                 event.put(ENTITIES.get(kind).get(), attributes(kind));
@@ -138,6 +139,19 @@ public final class BestLegion extends Monster {
     private Kind kind;
     BestSquadGoal squad;
     BestSpecialGoal special;
+    BestDelugeGoal commander;
+    private static final EntityDataAccessor<Integer> WEAPON=SynchedEntityData.defineId(BestLegion.class,EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> PHASE=SynchedEntityData.defineId(BestLegion.class,EntityDataSerializers.INT);
+    void weapon(int w) { entityData.set(WEAPON,w); }
+    public int weapon() { return entityData.get(WEAPON); }
+    float hullScale() { return commander==null?1f:1024f/1200f; }
+    public int delugePhase() {
+        if (kind()!=Kind.DELUGE) return 0;
+        if (level().isClientSide) return Math.max(1,entityData.get(PHASE));
+        int current=getHealth()<getMaxHealth()*.25f?3:getHealth()<=getMaxHealth()*.6f?2:1;
+        return Math.max(current,entityData.get(PHASE));
+    }
+    void advancePhase() { if (commander!=null && !level().isClientSide) entityData.set(PHASE,delugePhase()); }
     private static final EntityDataAccessor<Integer> POSE=SynchedEntityData.defineId(BestLegion.class,EntityDataSerializers.INT);
     void squadPose(int pose) { entityData.set(POSE,pose); }
     public boolean preparing() { return entityData.get(POSE)==BestSquadGoal.PREPARE; }
@@ -150,6 +164,7 @@ public final class BestLegion extends Monster {
     void stagger(int ticks) {
         if (squad!=null) squad.stop();
         if (special!=null) special.stop();
+        if (commander!=null) commander.stop();
         entityData.set(STAGGER,Math.max(entityData.get(STAGGER),ticks));
         getNavigation().stop();
     }
@@ -159,11 +174,12 @@ public final class BestLegion extends Monster {
     long blastTick;
     BestLegionArmor.Result pendingPlate;
     @Override public boolean hurt(DamageSource source,float amount) {
-        if (special==null || level().isClientSide || !isAlive()) return super.hurt(source,amount);
-        boolean armed=special.volatileMine();
+        if (special==null && commander==null || level().isClientSide || !isAlive()) return super.hurt(source,amount);
+        boolean armed=special!=null && special.volatileMine();
         var previous=pendingPlate;pendingPlate=null;
         try {
             if (!super.hurt(source,amount)) return false;
+            advancePhase();
             if (pendingPlate!=null) plates.commit(pendingPlate);
             if (kind()==Kind.THUNDER_MINE) {
                 if (BestOrdnance.coreHit(this,source)) {
@@ -179,6 +195,7 @@ public final class BestLegion extends Monster {
         builder.define(BROKEN,0);
         builder.define(STAGGER,0);
         builder.define(POSE,0);
+        builder.define(PHASE,0);builder.define(WEAPON,0);
     }
     void brokenPlates(int mask) { entityData.set(BROKEN,mask); }
     public boolean plateBroken(int index) { return (entityData.get(BROKEN)&(1<<index))!=0; }
@@ -186,12 +203,14 @@ public final class BestLegion extends Monster {
         super.addAdditionalSaveData(tag);
         plates.save(tag);
         if (special!=null) special.save(tag);
+        if (commander!=null) { commander.save(tag);tag.putInt("DelugePhase",delugePhase()); }
         tag.putInt("ShieldStagger",entityData.get(STAGGER));
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         plates.load(tag);
         if (special!=null) special.load(tag);
+        if (commander!=null) { commander.load(tag);entityData.set(PHASE,Math.clamp(tag.getInt("DelugePhase"),1,3)); }
         entityData.set(STAGGER,Math.clamp(tag.getInt("ShieldStagger"),0,80));
     }
 
@@ -238,6 +257,9 @@ public final class BestLegion extends Monster {
     @Override
     protected void registerGoals() {
         switch (kind()) {
+            case DELUGE -> {
+                commander=new BestDelugeGoal(this);goalSelector.addGoal(0,new FloatGoal(this));goalSelector.addGoal(1,commander);return;
+            }
             case THUNDER_MINE, SLAG_THROWER, SKYLANCER, BASTION, BORER, SIEGE_CARRIER -> {
                 special=new BestSpecialGoal(this);
                 goalSelector.addGoal(0,new FloatGoal(this));
@@ -351,6 +373,7 @@ public final class BestLegion extends Monster {
 
     @Override
     public void aiStep() {
+        advancePhase();
         super.aiStep();
         if (!level().isClientSide && staggered()) entityData.set(STAGGER,entityData.get(STAGGER)-1);
         if (level().isClientSide && isAlive() && deathTime == 0) {

@@ -52,8 +52,9 @@ public final class FusionTestSite extends Structure {
         Yard(int x, int floor, int z) {
             super(PIECE.get(), 0, new BoundingBox(x-RADIUS, floor-FOUNDATION, z-RADIUS, x+66, floor+CLEARANCE, z+RADIUS));
         }
-        Yard(StructurePieceSerializationContext context, CompoundTag tag) { super(PIECE.get(), tag); }
-        @Override protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {}
+        private BestGarrison guards=new BestGarrison();
+        Yard(StructurePieceSerializationContext context, CompoundTag tag) { super(PIECE.get(), tag);guards=new BestGarrison(tag); }
+        @Override protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) { guards.save(tag); }
         @Override public void postProcess(WorldGenLevel level, StructureManager manager, ChunkGenerator generator, RandomSource random,
                                           BoundingBox clip, ChunkPos chunk, BlockPos origin) {
             BlockPos center = boundingBox.getCenter();
@@ -70,6 +71,7 @@ public final class FusionTestSite extends Structure {
                     }
                 }
             }
+            guards.yard(level,clip,new BlockPos(boundingBox.minX()+RADIUS,floor+1,center.getZ()));
         }
     }
 

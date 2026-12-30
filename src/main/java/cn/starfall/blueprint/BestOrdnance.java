@@ -52,7 +52,7 @@ public final class BestOrdnance {
             var shield=BestLegionArmor.cover((net.minecraft.world.entity.Mob)target,from,to);
             if (shield!=null && hit(pilot,shield,event.getAmount(),profile,from,to)) { event.setCanceled(true);return; }
         }
-        if (!(target instanceof BestLegion unit) || unit.special==null && !(source instanceof Shot)) return;
+        if (!(target instanceof BestLegion unit) || unit.special==null && unit.commander==null && !(source instanceof Shot)) return;
         var result=unit.plates.resolve(from,to,profile,event.getAmount());
         if (source instanceof Shot shot) shot.result=result;
         else unit.pendingPlate=result;

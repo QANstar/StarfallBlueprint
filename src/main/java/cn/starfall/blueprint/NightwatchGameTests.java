@@ -662,6 +662,13 @@ public final class NightwatchGameTests {
             }
         }
         h.assertTrue(chests>=4,"Vault cache count: "+chests);
+        var patrol=level.getEntitiesOfClass(BestLegion.class,new net.minecraft.world.phys.AABB(base).inflate(14,5,14));
+        h.assertTrue(patrol.size()>=3 && patrol.size()<=4,"Only the four designated rooms minus possible treasure overlap");
+        for(var unit:patrol) {
+            h.assertTrue(BestGarrison.ROOMS.containsValue(unit.kind()) && unit.isPersistenceRequired()
+                    && level.noCollision(unit,unit.getBoundingBox()),"Vault patrol must be allowed, persistent and clear");
+            unit.discard();
+        }
         var guards=level.getEntitiesOfClass(VaultGuard.class,new net.minecraft.world.phys.AABB(base).inflate(14,5,14));
         h.assertTrue(guards.size()>=6,"Missing guards");
         for (var guard:guards) {

@@ -107,11 +107,16 @@ public final class BestSquad {
     }
     @SubscribeEvent public static void explosion(ExplosionEvent.Detonate event) {
         var blast=event.getExplosion();
-        for (var e:event.getAffectedEntities()) if (e instanceof BestLegion unit && unit.special!=null) {
+        for (var e:event.getAffectedEntities()) if (e instanceof BestLegion unit && (unit.special!=null || unit.commander!=null)) {
             unit.incomingBlast=blast.center();unit.blastTick=unit.level().getGameTime();
         }
         if (event.getLevel() instanceof ServerLevel level && blast.radius()>=3 && !friendly(blast.getIndirectSourceEntity()))
             noise(level,blast.center(),24,36,blast.getIndirectSourceEntity());
+    }
+    // Map 1200 effective hull points to vanilla's 1024 attribute ceiling after armor reductions.
+    @SubscribeEvent public static void delugeHealth(LivingDamageEvent.Pre event) {
+        if (event.getEntity() instanceof BestLegion u && u.commander!=null && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY))
+            event.setNewDamage(event.getNewDamage()*u.hullScale());
     }
     @SubscribeEvent public static void attacked(LivingDamageEvent.Post event) {
         var victim=event.getEntity();

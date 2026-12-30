@@ -1620,7 +1620,7 @@ public final class BestMechEntity extends PathfinderMob {
             default -> false;
         };
         boolean clash=rush && unit!=null && unit.kind()==BestLegion.Kind.BORER && !unit.staggered()
-                && Vec3.directionFromRotation(0,unit.yBodyRot).dot(forward)<-.65 && unit.getDeltaMovement().dot(forward)<-.15;
+                && Vec3.directionFromRotation(0,unit.yBodyRot).dot(forward)<-.65 && (unit.acting() || unit.getDeltaMovement().dot(forward)<-.15);
         if (!BestOrdnance.hit(pilot,e,small?damage*3:rush && collisionUnit(e)?damage*2:damage,
                 BestOrdnance.Profile.STANDARD,getBoundingBox().getCenter(),e.getBoundingBox().getCenter())) return false;
         if (!e.isAlive()) return true;

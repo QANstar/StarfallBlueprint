@@ -33,10 +33,30 @@ public final class BestOrdnance {
     }
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void interceptPlate(LivingIncomingDamageEvent event) {
-        if (!(event.getSource() instanceof Shot shot) || !(event.getEntity() instanceof BestLegion unit)
-                || unit!=shot.target || event.getAmount()<=0) return;
-        shot.result=unit.plates.resolve(shot.from,shot.to,shot.profile,event.getAmount());
-        event.setAmount(shot.result.hull());
+        var target=event.getEntity();var source=event.getSource();
+        if (target.level().isClientSide || event.getAmount()<=0 || !(target instanceof BestLegion || target instanceof FurnaceRepairDrone)) return;
+        Vec3 from,to;Profile profile;
+        if (source instanceof Shot shot && shot.target==target) {
+            from=shot.from;to=shot.to;profile=shot.profile;
+        } else if (source.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION)) {
+            from=target instanceof BestLegion u && u.incomingBlast!=null && u.blastTick==u.level().getGameTime()?u.incomingBlast:source.getSourcePosition();
+            if (from==null) return;
+            to=target.getBoundingBox().getCenter();profile=Profile.BLAST;
+        } else if (source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile p) {
+            Vec3 ray=p.getDeltaMovement().normalize();from=p.position().subtract(ray.scale(3));to=p.position().add(ray.scale(8));profile=Profile.STANDARD;
+        } else if (source.getDirectEntity() instanceof Player p) {
+            from=p.getEyePosition();to=from.add(p.getLookAngle().scale(from.distanceTo(target.position())+3));profile=Profile.STANDARD;
+        } else return;
+        if (profile==Profile.STANDARD && source.getEntity() instanceof Player pilot && (source instanceof Shot || source.getDirectEntity()!=pilot)
+                && (target instanceof BestLegion r && r.kind()==BestLegion.Kind.RIVET_GUARD || target instanceof FurnaceRepairDrone drone && drone.owner==null)) {
+            var shield=BestLegionArmor.cover((net.minecraft.world.entity.Mob)target,from,to);
+            if (shield!=null && hit(pilot,shield,event.getAmount(),profile,from,to)) { event.setCanceled(true);return; }
+        }
+        if (!(target instanceof BestLegion unit) || unit.special==null && !(source instanceof Shot)) return;
+        var result=unit.plates.resolve(from,to,profile,event.getAmount());
+        if (source instanceof Shot shot) shot.result=result;
+        else unit.pendingPlate=result;
+        event.setAmount(result.hull());
     }
     private static final ResourceKey<DamageType> FIRE = key("mech_fire"), AP = key("mech_penetrator");
     private static ResourceKey<DamageType> key(String name) {
@@ -86,7 +106,7 @@ public final class BestOrdnance {
         var type=pilot.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(piercing?AP:FIRE);
         Shot shot=new Shot(type,pilot,victim,from,to,profile);
         if (!victim.hurt(shot,damage)) return false;
-        if (BestSquad.member(victim)) {
+        if (BestSquad.participant(victim)) {
             if (rail) BestSquad.impact(victim,100);
             else if (profile==Profile.BLAST) BestSquad.impact(victim,35);
             else if ((profile==Profile.SNIPER || profile==Profile.MISSILE) && coreHit(victim,shot)) BestSquad.impact(victim,65);

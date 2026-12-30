@@ -53,6 +53,9 @@ final class BestSquadGoal extends Goal {
                 && wing.squad.ready() && mob.distanceToSqr(wing)<=32*32 && BestSquad.sameGroup(mob,wing)
                 && wing.squad.report!=null && wing.squad.expires>mob.level().getGameTime();
     }
+    Vec3 scoutReport() {
+        return role==Role.SCOUT && ready() && expires>mob.level().getGameTime()?report:null;
+    }
     void signal(Vec3 point,int ticks) {
         if (role!=Role.SCOUT || !ready() || !mob.level().hasChunkAt(BlockPos.containing(point))) return;
         boolean fresh=report==null || expires<=mob.level().getGameTime();

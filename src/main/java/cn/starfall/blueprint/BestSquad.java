@@ -28,6 +28,12 @@ public final class BestSquad {
     static boolean hammer(Entity e) { return e instanceof VaultGuard && e.getType()==VaultGuard.HAMMER.get(); }
     static boolean sapper(Entity e) { return e instanceof SalvageBot bot && !bot.sentry(); }
     static boolean member(Entity e) { return e instanceof BestLegion unit && unit.squad!=null || hammer(e) || sapper(e); }
+    static boolean participant(Entity e) { return member(e) || e instanceof BestLegion unit && unit.special!=null; }
+    static void breakdown(BestLegion unit) {
+        unit.getPersistentData().putInt(POISE,0);
+        unit.getPersistentData().putLong(RESIST,unit.level().getGameTime()+120);
+        unit.stagger(60);
+    }
     static boolean friendly(Entity e) {
         return e instanceof BestLegion || e instanceof FurnaceWarden || e instanceof FurnaceRepairDrone || e instanceof FurnaceTurret || hammer(e) || sapper(e);
     }
@@ -78,7 +84,7 @@ public final class BestSquad {
         }
     }
     static void impact(LivingEntity unit,int points) {
-        if (!member(unit) || !(unit.level() instanceof ServerLevel level) || !unit.isAlive()) return;
+        if (!participant(unit) || !(unit.level() instanceof ServerLevel level) || !unit.isAlive()) return;
         var data=unit.getPersistentData();long now=level.getGameTime();
         if (now<data.getLong(RESIST) || stunned(unit)) return;
         int total=points+(now<data.getLong(DECAY)?data.getInt(POISE):0);
@@ -101,12 +107,15 @@ public final class BestSquad {
     }
     @SubscribeEvent public static void explosion(ExplosionEvent.Detonate event) {
         var blast=event.getExplosion();
+        for (var e:event.getAffectedEntities()) if (e instanceof BestLegion unit && unit.special!=null) {
+            unit.incomingBlast=blast.center();unit.blastTick=unit.level().getGameTime();
+        }
         if (event.getLevel() instanceof ServerLevel level && blast.radius()>=3 && !friendly(blast.getIndirectSourceEntity()))
             noise(level,blast.center(),24,36,blast.getIndirectSourceEntity());
     }
     @SubscribeEvent public static void attacked(LivingDamageEvent.Post event) {
         var victim=event.getEntity();
-        if (!member(victim) || !(victim.level() instanceof ServerLevel level) || event.getNewDamage()<=0) return;
+        if (!participant(victim) || !(victim.level() instanceof ServerLevel level) || event.getNewDamage()<=0) return;
         var source=event.getSource();
         if (source.is(DamageTypeTags.IS_EXPLOSION)) impact(victim,65);
         if (!(source.getEntity() instanceof LivingEntity attacker) || friendly(attacker)) return;
@@ -120,7 +129,7 @@ public final class BestSquad {
     }
     @SubscribeEvent public static void exposed(LivingIncomingDamageEvent event) {
         var victim=event.getEntity();
-        if (member(victim) && stunned(victim) && victim.getPersistentData().getLong(RESIST)>victim.level().getGameTime()
+        if (participant(victim) && stunned(victim) && victim.getPersistentData().getLong(RESIST)>victim.level().getGameTime()
                 && event.getSource().getEntity() instanceof Player && BestOrdnance.coreHit(victim,event.getSource()))
             event.setAmount(event.getAmount()*1.25f);
     }

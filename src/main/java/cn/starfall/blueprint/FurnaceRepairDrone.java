@@ -25,10 +25,51 @@ public final class FurnaceRepairDrone extends PathfinderMob {
         setPos(boss.getX()+3.5*Math.cos(angle),boss.getY()+2.2+.35*Math.sin(angle*2),boss.getZ()+3.5*Math.sin(angle));
     }
     private int disrupted;
-    void interruptRepair() { disrupted=60; }
+    private boolean field;
+    private BestLegion patient;
+    private int continuous;
+    void interruptRepair() { disrupted=60;continuous=0; }
+    private boolean eligible(BestLegion e) {
+        return e!=null && e.isAlive() && !e.isRemoved() && level()==e.level() && e.getHealth()<e.getMaxHealth()
+                && BestSquad.sameGroup(this,e) && distanceToSqr(e)<=24*24 && BestSquad.clear(this,getEyePosition(),e.getBoundingBox().getCenter());
+    }
+    private double priority(BestLegion e) {
+        return switch(e.kind()) {
+            case BASTION,BORER,SIEGE_CARRIER,DELUGE -> 0;
+            default -> 2;
+        } + e.getHealth()/e.getMaxHealth()+distanceToSqr(e)/4096;
+    }
+    private void fieldTick(ServerLevel world) {
+        if (world.getDifficulty()==net.minecraft.world.Difficulty.PEACEFUL) { discard();return; }
+        setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        if (disrupted>0) { disrupted--;return; }
+        if (!eligible(patient)) { patient=null;continuous=0; }
+        if ((tickCount+getId())%10==0) {
+            var next=world.getEntitiesOfClass(BestLegion.class,getBoundingBox().inflate(24),this::eligible).stream()
+                    .min(java.util.Comparator.comparingDouble(this::priority)).orElse(null);
+            if (next!=patient) { patient=next;continuous=0; }
+        }
+        if (patient==null) return;
+        var point=patient.getBoundingBox().getCenter();
+        if (distanceToSqr(patient)>36) {
+            move(MoverType.SELF,point.add(0,1.7,0).subtract(position()).normalize().scale(.28));
+            continuous=0;return;
+        }
+        if (++continuous<20) return;
+        continuous=0;
+        // Rolling per-patient slots prevent staggered pulses or replacement drones bypassing the cap.
+        var data=patient.getPersistentData();long now=world.getGameTime();
+        for(int i=0;i<2;i++) {
+            String key="FieldRepairNext"+i;
+            if (data.getLong(key)>now) continue;
+            data.putLong(key,now+20);patient.heal(Math.min(12,patient.getMaxHealth()*.015f));
+            FurnaceBattle.beam(world,position(),point,ParticleTypes.HAPPY_VILLAGER);return;
+        }
+    }
     @Override public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel level) || !isAlive()) return;
+        if (field) { fieldTick(level);return; }
         if (--life<=0 || owner==null) { discard(); return; }
         if (!(level.getEntity(owner) instanceof FurnaceWarden boss)) return;
         if (!boss.isAlive() || boss.battle.phase!=2) { discard(); return; }
@@ -38,6 +79,20 @@ public final class FurnaceRepairDrone extends PathfinderMob {
             boss.heal(2); FurnaceBattle.beam(level,position(),boss.position().add(0,5,0),ParticleTypes.HAPPY_VILLAGER);
         }
     }
-    @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); if(owner!=null)tag.putUUID("Warden",owner); tag.putInt("Slot",slot); tag.putInt("Life",life); }
-    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); if(tag.hasUUID("Warden"))owner=tag.getUUID("Warden"); slot=tag.getInt("Slot"); life=tag.getInt("Life"); }
+    @Override public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (field) { tag.putBoolean("FieldRepair",true);tag.putInt("RepairPause",disrupted);return; }
+        if(owner!=null)tag.putUUID("Warden",owner);tag.putInt("Slot",slot);tag.putInt("Life",life);
+    }
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        owner=tag.hasUUID("Warden")?tag.getUUID("Warden"):null;slot=tag.getInt("Slot");life=tag.getInt("Life");
+        field=owner==null && tag.getBoolean("FieldRepair");
+        if (field) {
+            getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(36);
+            getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR).setBaseValue(4);
+            setHealth(tag.contains("Health")?tag.getFloat("Health"):36);setNoGravity(true);setNoAi(true);setPersistenceRequired();
+            disrupted=Math.clamp(tag.getInt("RepairPause"),0,60);
+        }
+    }
 }

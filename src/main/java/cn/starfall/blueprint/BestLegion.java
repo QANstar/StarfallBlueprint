@@ -92,6 +92,9 @@ public final class BestLegion extends Monster {
     public static final Map<Kind, DeferredItem<DeferredSpawnEggItem>> EGG_MAP =
             new EnumMap<>(Kind.class);
     public static final List<DeferredItem<DeferredSpawnEggItem>> EGGS;
+    public static final DeferredHolder<EntityType<?>,EntityType<BestLegionRound>> ROUND=TYPES.register("legion_round",()->
+            EntityType.Builder.<BestLegionRound>of(BestLegionRound::new,MobCategory.MISC).sized(.48f,.48f)
+                    .noSave().clientTrackingRange(10).updateInterval(1).build(StarfallBlueprint.id("legion_round").toString()));
 
     static {
         for (Kind kind : Kind.values()) {
@@ -134,6 +137,7 @@ public final class BestLegion extends Monster {
 
     private Kind kind;
     BestSquadGoal squad;
+    BestSpecialGoal special;
     private static final EntityDataAccessor<Integer> POSE=SynchedEntityData.defineId(BestLegion.class,EntityDataSerializers.INT);
     void squadPose(int pose) { entityData.set(POSE,pose); }
     public boolean preparing() { return entityData.get(POSE)==BestSquadGoal.PREPARE; }
@@ -145,11 +149,30 @@ public final class BestLegion extends Monster {
     public boolean staggered() { return entityData.get(STAGGER)>0; }
     void stagger(int ticks) {
         if (squad!=null) squad.stop();
+        if (special!=null) special.stop();
         entityData.set(STAGGER,Math.max(entityData.get(STAGGER),ticks));
         getNavigation().stop();
     }
     @Override protected boolean isImmobile() { return staggered() || super.isImmobile(); }
     final BestLegionArmor plates;
+    net.minecraft.world.phys.Vec3 incomingBlast;
+    long blastTick;
+    BestLegionArmor.Result pendingPlate;
+    @Override public boolean hurt(DamageSource source,float amount) {
+        if (special==null || level().isClientSide || !isAlive()) return super.hurt(source,amount);
+        boolean armed=special.volatileMine();
+        var previous=pendingPlate;pendingPlate=null;
+        try {
+            if (!super.hurt(source,amount)) return false;
+            if (pendingPlate!=null) plates.commit(pendingPlate);
+            if (kind()==Kind.THUNDER_MINE) {
+                if (BestOrdnance.coreHit(this,source)) {
+                    if (isAlive() && preparing()) BestSquad.breakdown(this);
+                } else if (armed && !isAlive()) BestLegionRound.burst(this,getBoundingBox().getCenter(),2.3,7,false);
+            }
+            return true;
+        } finally { pendingPlate=previous; }
+    }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -162,11 +185,13 @@ public final class BestLegion extends Monster {
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         plates.save(tag);
+        if (special!=null) special.save(tag);
         tag.putInt("ShieldStagger",entityData.get(STAGGER));
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         plates.load(tag);
+        if (special!=null) special.load(tag);
         entityData.set(STAGGER,Math.clamp(tag.getInt("ShieldStagger"),0,80));
     }
 
@@ -212,6 +237,15 @@ public final class BestLegion extends Monster {
 
     @Override
     protected void registerGoals() {
+        switch (kind()) {
+            case THUNDER_MINE, SLAG_THROWER, SKYLANCER, BASTION, BORER, SIEGE_CARRIER -> {
+                special=new BestSpecialGoal(this);
+                goalSelector.addGoal(0,new FloatGoal(this));
+                goalSelector.addGoal(1,special);
+                return;
+            }
+            default -> {}
+        }
         BestSquadGoal.Role role=switch(kind()) {
             case SAW_SPIDER -> BestSquadGoal.Role.SAW;
             case RIVET_GUARD -> BestSquadGoal.Role.RIVET;

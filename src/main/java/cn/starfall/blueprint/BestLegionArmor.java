@@ -14,7 +14,9 @@ import net.minecraft.world.phys.Vec3;
 /** Normalized chassis coordinates: width along X/Z, height along Y, nose toward +Z. */
 final class BestLegionArmor {
     private record Plate(int capacity, AABB box) {}
-    private static final List<Plate> SHIELD=List.of(new Plate(180,new AABB(-.49,.12,.27,.49,.89,.50)));
+    private static final List<Plate> SHIELD=List.of(new Plate(180,new AABB(-.86,.12,.27,.86,.89,.50)));
+    private static final List<Plate> TANK=List.of(new Plate(12,new AABB(-.34,.4,-.52,.34,.86,-.24)));
+    private static final AABB HYDRAULICS=new AABB(-.47,.31,-.5,.47,.72,-.16);
     private static final List<Plate> DRILL=List.of(new Plate(140,new AABB(-.49,.22,.21,.49,.68,.50)));
     private static final List<Plate> TURRET=List.of(new Plate(100,new AABB(-.38,.48,-.32,.38,.93,.38)));
     private static final List<Plate> TITAN=List.of(
@@ -31,6 +33,7 @@ final class BestLegionArmor {
         this.unit=unit;
         plates=switch(kind) {
             case BASTION -> SHIELD;
+            case SLAG_THROWER -> TANK;
             case BORER -> DRILL;
             case SIEGE_CARRIER -> TURRET;
             case DELUGE -> TITAN;
@@ -69,10 +72,24 @@ final class BestLegionArmor {
         return unit.position().add(local.multiply(unit.getBbWidth(),unit.getBbHeight(),unit.getBbWidth()).yRot(-angle()));
     }
     private boolean faces(Vec3 origin,Plate plate) {
-        if (unit.kind()==BestLegion.Kind.BASTION && unit.staggered()) return false;
+        if (plates==SHIELD && (unit.staggered() || unit.preparing() || unit.recovering())) return false;
+        if (plates==DRILL && unit.staggered()) return false;
+        if (plates==TANK) return origin.z<-.25;
         if (plates==TURRET) return true;
         if (plates==TITAN && plate.capacity==160) return origin.y>.78 || origin.z>.16 || origin.x*plate.box.getCenter().x>0;
         return origin.z>.18 && origin.z>Math.abs(origin.x)*.42 && origin.z>Math.abs(origin.y-.55)*.42;
+    }
+    static BestLegion cover(net.minecraft.world.entity.Mob victim,Vec3 from,Vec3 to) {
+        BestLegion best=null;double distance=from.distanceToSqr(victim.getBoundingBox().getCenter());
+        for (var guard:victim.level().getEntitiesOfClass(BestLegion.class,victim.getBoundingBox().inflate(8),
+                e->e.kind()==BestLegion.Kind.BASTION && e.isAlive() && !e.plateBroken(0) && BestSquad.sameGroup(e,victim))) {
+            var armor=guard.plates;Vec3 origin=armor.local(from);Plate shield=SHIELD.getFirst();
+            if (!armor.faces(origin,shield) || armor.local(victim.position()).z>=0) continue;
+            var contact=shield.box.clip(origin,armor.local(to));if (contact.isEmpty()) continue;
+            double d=from.distanceToSqr(armor.world(contact.get()));
+            if (d<distance) { best=guard;distance=d; }
+        }
+        return best;
     }
     private Vec3 aim(Vec3 from) {
         Vec3 origin=local(from), best=null;
@@ -104,12 +121,26 @@ final class BestLegionArmor {
     Result resolve(Vec3 start,Vec3 end,BestOrdnance.Profile profile,float damage) {
         if (hp.length==0) return new Result(damage,List.of(),false);
         Vec3 from=local(start), to=local(end);
+        if (plates==SHIELD && from.z<Math.abs(from.x)*.42 && HYDRAULICS.clip(from,to).isPresent()) damage*=1.4f;
+        if (plates==DRILL && unit.staggered() && from.z>.2 && DRILL.getFirst().box.clip(from,to).isPresent()) damage*=1.5f;
+        if (plates==TANK) {
+            var tank=TANK.getFirst();var point=tank.box.clip(from,to);
+            if (hp[0]>0 && profile!=BestOrdnance.Profile.BLAST && faces(from,tank) && point.isPresent())
+                return new Result(damage,List.of(new Loss(0,world(point.get()),damage*profile.efficiency)),false);
+            return new Result(damage,List.of(),false);
+        }
         var path=new ArrayList<Contact>();
         for (int i=0;i<hp.length;i++) {
             Plate plate=plates.get(i);
             if (hp[i]<=0 || !faces(from,plate)) continue;
             Vec3 point=plate.box.contains(from)?from:plate.box.clip(from,to).orElse(null);
-            if (plates==TITAN && i==0 && point!=null && point.x==0 && to.x>=0) continue;
+            // Direct rays own one side of the seam; a strong blast may spend its budget on both.
+            if (plates==TITAN && i==0 && point!=null && point.x==0 && to.x>=0
+                    && (profile!=BestOrdnance.Profile.BLAST || damage<24)) continue;
+            // Off-axis splash reaches only nearby exposed parts, not every plate on a secondary hull.
+            if (point==null && profile==BestOrdnance.Profile.BLAST && damage>=24 && plates==TITAN
+                    && start.distanceToSqr(world(plate.box.getCenter()))<=4
+                    && BestSquad.clear(unit,start,world(plate.box.getCenter()))) point=plate.box.getCenter();
             if (point!=null) path.add(new Contact(i,point,from.distanceToSqr(point)));
         }
         path.sort(Comparator.comparingDouble(Contact::distance));
@@ -121,6 +152,14 @@ final class BestLegionArmor {
         float remaining=damage;
         var losses=new ArrayList<Loss>();
         boolean stopped=false;
+        if (profile==BestOrdnance.Profile.BLAST && path.size()>1) {
+            float share=damage*profile.absorption*profile.efficiency/path.size();
+            for (Contact hit:path) {
+                float loss=Math.min(share,hp[hit.index]);remaining-=loss/profile.efficiency;
+                losses.add(new Loss(hit.index,world(hit.point),loss));
+            }
+            return new Result(Math.max(0,remaining),losses,false);
+        }
         for (Contact hit:path) {
             float loss=Math.min(hp[hit.index],remaining*profile.absorption*profile.efficiency);
             losses.add(new Loss(hit.index,world(hit.point),loss));
@@ -139,6 +178,8 @@ final class BestLegionArmor {
             Vec3 p=loss.point;
             server.sendParticles(ParticleTypes.CRIT,p.x,p.y,p.z,hp[i]>0?4:24,.18,.18,.18,.18);
             if (hp[i]==0) {
+                if (unit.isAlive() && (plates==SHIELD || plates==TANK)) BestSquad.breakdown(unit);
+                if (plates==TANK) BestLegionRound.burst(unit,p,3,9,false);
                 unit.playSound(SoundEvents.IRON_GOLEM_DAMAGE,1.6f,.65f);
                 server.sendParticles(ParticleTypes.ELECTRIC_SPARK,p.x,p.y,p.z,20,.3,.3,.3,.25);
             }

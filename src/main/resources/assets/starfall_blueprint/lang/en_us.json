@@ -103,6 +103,7 @@
   "commands.starfall_blueprint.squad.spawned": "Rogue Mechanical Legion squad deployed: %1$s units including %2$s Saw Spiders.",
   "item.starfall_blueprint.best_saw_spider_spawn_egg": "Saw Spider Spawn Egg",
   "entity.starfall_blueprint.best_thunder_mine": "Best Thunder Mine",
+  "entity.starfall_blueprint.legion_round": "Legion Round",
   "item.starfall_blueprint.best_thunder_mine_spawn_egg": "Thunder Mine Spawn Egg",
   "entity.starfall_blueprint.best_recon_wing": "Best Recon Wing",
   "item.starfall_blueprint.best_recon_wing_spawn_egg": "Recon Wing Spawn Egg",

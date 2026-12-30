@@ -103,6 +103,7 @@
   "commands.starfall_blueprint.squad.spawned": "已部署失控机械军团小队：共 %1$s 台，其中锯蛛 %2$s 台。",
   "item.starfall_blueprint.best_saw_spider_spawn_egg": "锯蛛召唤蛋",
   "entity.starfall_blueprint.best_thunder_mine": "贝斯特 · 鸣雷",
+  "entity.starfall_blueprint.legion_round": "军团弹体",
   "item.starfall_blueprint.best_thunder_mine_spawn_egg": "鸣雷召唤蛋",
   "entity.starfall_blueprint.best_recon_wing": "贝斯特 · 巡翼",
   "item.starfall_blueprint.best_recon_wing_spawn_egg": "巡翼召唤蛋",

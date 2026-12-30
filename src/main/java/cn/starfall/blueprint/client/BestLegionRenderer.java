@@ -49,6 +49,7 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
     }
 
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(BestLegion.ROUND.get(),ctx->new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx,1.25f,true));
         for (Kind kind : Kind.values()) {
             event.registerEntityRenderer(BestLegion.ENTITIES.get(kind).get(), ctx -> new BestLegionRenderer(ctx, kind));
         }
@@ -136,6 +137,7 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
             // Model instances are shared; restore visibility for intact units, including death poses.
             switch (kind) {
                 case BASTION -> body.getChild("torso").getChild("arm_l").getChild("shield").visible=!entity.plateBroken(0) && !entity.staggered();
+                case SLAG_THROWER -> body.getChild("torso").getChild("tanks").visible=!entity.plateBroken(0);
                 case BORER -> {
                     var torso=body.getChild("torso");
                     torso.getChild("arm_l").getChild("drill_guard_l").visible=!entity.plateBroken(0);
@@ -225,6 +227,10 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
                     float pulse = Math.max(0f, Mth.sin(age * 0.24f + seed));
                     body.getChild("beacon").y -= pulse * 0.35f;
                     body.getChild("beacon").yRot += idleScan * 0.6f;
+                    if (entity.preparing()) {
+                        body.getChild("skid").xRot+=.85f;body.getChild("skid").y+=1.2f;
+                        body.getChild("beacon").y-=1.6f+.55f*Mth.sin(age*1.6f);
+                    }
                     body.getChild("skid").xRot -= move * 0.24f - Math.abs(Mth.sin(roll)) * move * 0.08f;
                 }
                 case RECON_WING -> {
@@ -281,6 +287,10 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
                     torso.xRot += breathe * 0.025f + move * 0.06f - hurtKick * 0.15f;
                     torso.yRot += -gait * 0.06f + hurtJitter;
                     torso.getChild("tanks").y += Mth.sin(age * 0.22f + seed) * 0.18f;
+                    if (entity.preparing() || entity.acting()) {
+                        torso.getChild("arm_r").xRot-=1.25f;torso.getChild("arm_l").xRot-=.7f;
+                        torso.xRot+=entity.preparing()?.28f:.09f;
+                    }
                     ModelPart head = torso.getChild("head");
                     head.yRot += yawRad * 0.85f + idleScan * 0.8f;
                     head.xRot += pitchRad * 0.7f;
@@ -305,6 +315,9 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
                     turret.getChild("pod").xRot -= swing * 0.12f;
                     // Continuously spinning top phased-array surveillance radar
                     turret.getChild("radar").yRot += age * 0.16f;
+                    if (entity.preparing()) {
+                        guns.xRot-=.4f;turret.getChild("pod").xRot-=.48f;turret.getChild("radar").yRot+=age*.42f;
+                    }
                     stepHeavyLeg(body, "l", gait);
                     stepHeavyLeg(body, "r", -gait);
                 }
@@ -325,6 +338,9 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
                     ModelPart armR = torso.getChild("arm_r");
                     armR.xRot -= gait * 0.20f + swing * 0.68f;
                     armR.getChild("hammer").z -= swing * 3.4f;
+                    if (entity.preparing() || entity.recovering()) {
+                        armL.yRot+=1.1f;armL.zRot+=.6f;armR.xRot-=entity.preparing()?1.55f:.32f;
+                    }
                     // Alternating dual rear hydraulic pistons
                     torso.getChild("piston_l").y += Mth.sin(age * 0.20f + seed) * 0.75f;
                     torso.getChild("piston_r").y -= Mth.sin(age * 0.20f + seed) * 0.75f;
@@ -343,6 +359,10 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
                     head.xRot += pitchRad * 0.45f;
                     // Dual helical drills idle slowly and rev hard when charging or striking
                     float drillSpin = age * (0.28f + move * 0.55f + swing * 0.9f);
+                    if (entity.preparing() || entity.acting()) {
+                        drillSpin+=age*1.4f;torso.xRot+=entity.acting()?.48f:.24f;
+                        torso.getChild("arm_l").xRot-=1.25f;torso.getChild("arm_r").xRot-=1.25f;
+                    }
                     ModelPart armL = torso.getChild("arm_l");
                     ModelPart armR = torso.getChild("arm_r");
                     armL.xRot -= gait * 0.24f + swing * 0.45f;
@@ -363,7 +383,8 @@ public final class BestLegionRenderer extends MobRenderer<BestLegion, BestLegion
                     // Heavy sliding artillery barrel recoil
                     barrel.getChild("recoil_tube").z += swing * 5.2f;
                     // Rear hydraulic recoil spades automatically deploy into ground when stationary
-                    float spadeDeploy = (1.0f - Mth.clamp(move * 3.0f, 0f, 1f)) * 0.26f;
+                    float spadeDeploy = entity.preparing() || entity.recovering()?.62f:0f;
+                    if (entity.preparing()) barrel.xRot-=.54f;
                     body.getChild("spade_l").xRot += spadeDeploy;
                     body.getChild("spade_r").xRot += spadeDeploy;
                 }

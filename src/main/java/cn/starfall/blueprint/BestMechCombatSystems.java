@@ -410,6 +410,13 @@ public final class BestMechCombatSystems {
             var hit = e.getBoundingBox().inflate(hitPad).clip(eye, end);
             if (hit.isPresent() && eye.distanceToSqr(hit.get()) < nearest) { nearest = eye.distanceToSqr(hit.get()); target = e; impact = hit.get(); }
         }
+        BestLegionRound intercepted=null;
+        if (!MELEE.equals(w)) for (var round:mech.level().getEntitiesOfClass(BestLegionRound.class,new AABB(eye,end).inflate(.6),BestLegionRound::isPickable)) {
+            var hit=round.getBoundingBox().inflate(hitPad).clip(eye,end);
+            if (hit.isPresent() && eye.distanceToSqr(hit.get())<nearest) {
+                impact=hit.get();nearest=eye.distanceToSqr(impact);target=null;intercepted=round;
+            }
+        }
         // Fallback narrow forward slash arc for melee so swinging the greatsword reliably hits targets in front of the mech.
         if (MELEE.equals(w) && target == null) {
             Vec3 look = p.getLookAngle().normalize();
@@ -437,6 +444,7 @@ public final class BestMechCombatSystems {
             cadenceRemainder+=cooldown*4; cooldown=cadenceRemainder/5; cadenceRemainder%=5;
         }
         if (!creative) mech.spend(cost);
+        if (intercepted!=null) intercepted.hurt(p.damageSources().playerAttack(p),1);
         if (target != null && damageAllowed(p, target, true)) {
             float dmg = switch (w) {
                 case MELEE -> tianpu ? 36f : mech.combatCapable()?26f:18f;

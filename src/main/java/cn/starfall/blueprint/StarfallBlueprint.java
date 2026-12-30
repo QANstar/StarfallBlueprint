@@ -115,6 +115,7 @@ public final class StarfallBlueprint {
         .title(net.minecraft.network.chat.Component.translatable("itemGroup.starfall_blueprint.best"))
         .icon(()->new ItemStack(CatalogueContent.item("best_industrial_mech"))).displayItems((p,o)->{
             o.accept(BestEngineering.WORKBENCH_ITEM.get());
+            o.accept(BestAssaultBeacon.ITEM.get());
             o.accept(FurnaceWarden.EGG.get());
             BestLegion.EGGS.forEach(egg -> o.accept(egg.get()));
             FusionPlant.items.values().forEach(i->o.accept(i.get()));
@@ -165,6 +166,7 @@ public final class StarfallBlueprint {
         MechMaintenancePlatforms.initialize();
         FurnaceWarden.register(bus);
         BestLegion.register(bus);
+        BestAssaultBeacon.register();
         BlackFinger.register(bus);
         bus.addListener(FusionController::register);
         NeoForge.EVENT_BUS.addListener(FusionController::changed);

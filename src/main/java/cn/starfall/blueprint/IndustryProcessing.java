@@ -138,7 +138,7 @@ public final class IndustryProcessing {
                 if(key.equals("bio")){fluidOutput=new FluidStack(CatalogueFluids.fluid(key),n);continue;}
                 ItemStack out=be.kind().equals("quarry")?ResonanceBases.output(be,r):CatalogueContent.stack(key,n);
                 if(out.isEmpty()){invalid=true;break;}
-                if(!id.equals("RC-R01"))inheritQuality(id,key,qualitySource,out);
+                if(!id.equals("RC-R01")&&!id.startsWith("RC-B"))inheritQuality(id,key,qualitySource,out);
                 outs.add(out);
             }
             if(invalid)continue;
@@ -156,7 +156,7 @@ public final class IndustryProcessing {
         return false;
     }
     private static boolean quality(String id,ItemStack s){
-        if(id.startsWith("AUX-")||Set.of("PM-09","PM-12","BIO-R01","BIO-R03","RC-R01").contains(id))return true;
+        if(id.startsWith("AUX-")||id.startsWith("RC-B")||Set.of("PM-09","PM-12","BIO-R01","BIO-R03","RC-R01").contains(id))return true;
         if(s.isEmpty())return true;
         var q=MaterialQuality.of(s);if(q.contamination()!=0)return false;
         if(Set.of("PM-05","PM-11","PC-R03").contains(id)){

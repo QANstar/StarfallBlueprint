@@ -26,6 +26,7 @@ public final class FurnaceRepairDrone extends PathfinderMob {
     }
     private int disrupted;
     private boolean field;
+    boolean fieldRepair() { return field; }
     private BestLegion patient;
     private int continuous;
     void interruptRepair() { disrupted=60;continuous=0; }

@@ -42,6 +42,7 @@ public final class BestLegionRound extends Projectile implements ItemSupplier {
         if (!BestMechMissile.chunksLoaded(gun.level(),start,required)) return;
         var round=BestLegion.ROUND.get().create(gun.level());if (round==null) return;
         round.setOwner(gun);round.ammo=ammo;round.destination=end;round.left=ticks;round.lock=lock;
+        BestAssault.projectile(gun,round);
         round.setPos(start);
         Vec3 velocity=end.subtract(start).scale(1d/ticks);
         if (ammo.arc()) velocity=velocity.add(0,GRAVITY*(ticks-1)/2,0);

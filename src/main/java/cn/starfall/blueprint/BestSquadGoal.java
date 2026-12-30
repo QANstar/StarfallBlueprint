@@ -129,6 +129,7 @@ final class BestSquadGoal extends Goal {
         if (!ready()) { stop(); return; }
         if (leader!=null && (leader.isRemoved() || !leader.isAlive() || leader.level()!=mob.level() || mob.distanceToSqr(leader)>1024)) leader=null;
         if (cooldown>0) cooldown--;
+        if (state!=PREPARE && state!=ACTIVE && state!=RECOVER && BestAssault.advance(mob)) return;
         LivingEntity target=mob.getTarget();
         if (target!=null && !visible(target)) {
             mob.setTarget(null); target=null; mob.getNavigation().stop();
@@ -242,6 +243,7 @@ final class BestSquadGoal extends Goal {
         var arrow=new Arrow(mob.level(),mob,new ItemStack(Items.ARROW),null);
         arrow.setPos(start);arrow.setNoGravity(true);arrow.pickup=AbstractArrow.Pickup.DISALLOWED;
         arrow.getPersistentData().putBoolean(BestSquad.RIVET,true);
+        BestAssault.projectile(mob,arrow);
         Vec3 v=end.subtract(start).normalize().scale(2.5);
         arrow.setDeltaMovement(v);arrow.setBaseDamage(2);
         if (mob.level().addFreshEntity(arrow)) {

@@ -144,7 +144,7 @@ public final class BestLegion extends Monster {
     private static final EntityDataAccessor<Integer> PHASE=SynchedEntityData.defineId(BestLegion.class,EntityDataSerializers.INT);
     void weapon(int w) { entityData.set(WEAPON,w); }
     public int weapon() { return entityData.get(WEAPON); }
-    float hullScale() { return commander==null?1f:1024f/1200f; }
+    float hullScale() { return commander==null?1f:1024f/(1200f*BestAssault.scale(this)); }
     public int delugePhase() {
         if (kind()!=Kind.DELUGE) return 0;
         if (level().isClientSide) return Math.max(1,entityData.get(PHASE));

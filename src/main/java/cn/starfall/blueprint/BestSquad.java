@@ -56,7 +56,8 @@ public final class BestSquad {
     }
     static boolean valid(Mob mob,LivingEntity e) {
         if (e==null || friendly(e) || e.level()!=mob.level() || !e.isAlive() || e.isRemoved() || e.isSpectator()
-                || !e.isAttackable() || e.isInvulnerable() || mob.isAlliedTo(e) || !mob.level().hasChunkAt(e.blockPosition())) return false;
+                || !e.isAttackable() || e.isInvulnerable() || mob.isAlliedTo(e) || !mob.level().hasChunkAt(e.blockPosition())
+                || !BestAssault.allowed(mob,e)) return false;
         if (e instanceof BestMechEntity || e instanceof IndustrialMech) {
             if (e instanceof BestMechEntity m && m.wrecked() || e instanceof IndustrialMech light && light.wrecked()) return false;
             return e.getControllingPassenger() instanceof Player p && CombatTargets.allowed(mob,p);

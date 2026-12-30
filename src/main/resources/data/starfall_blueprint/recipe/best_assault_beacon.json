@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["GRG", "BCB", "III"],
+  "key": {
+    "G": {"item":"minecraft:glass"},
+    "R": {"item":"minecraft:redstone_torch"},
+    "B": {"item":"starfall_blueprint:control_board"},
+    "C": {"item":"minecraft:compass"},
+    "I": {"item":"starfall_blueprint:ordinary_steel"}
+  },
+  "result": {"id":"starfall_blueprint:best_assault_beacon"}
+}

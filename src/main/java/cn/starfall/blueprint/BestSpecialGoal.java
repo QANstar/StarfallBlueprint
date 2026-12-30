@@ -78,6 +78,7 @@ final class BestSpecialGoal extends Goal {
         if (kind==THUNDER_MINE && unit.preparing()) { fuse();return; }
         if (kind==BORER && (unit.preparing() || unit.acting())) { drill();return; }
         if (kind==SLAG_THROWER && unit.acting()) { spray();return; }
+        if (!unit.preparing() && !unit.acting() && BestAssault.advance(unit)) return;
         var target=unit.getTarget();
         if (!visible(target)) {
             if (target!=null || unit.preparing()) stop();
@@ -120,7 +121,7 @@ final class BestSpecialGoal extends Goal {
             world().sendParticles(ParticleTypes.DUST_PLUME,unit.getX(),unit.getY()+.8,unit.getZ(),4,.16,.05,.16,.02);
             world().sendParticles(net.minecraft.core.particles.DustParticleOptions.REDSTONE,unit.getX(),unit.getY()+.9,unit.getZ(),8,.15,.08,.15,0);
         }
-        if (--left==0) { phase(IDLE,0);burst(unit,unit.getBoundingBox().getCenter(),5,18,false);unit.discard(); }
+        if (--left==0) { phase(IDLE,0);burst(unit,unit.getBoundingBox().getCenter(),5,18,false);BestAssault.removed(unit);unit.discard(); }
     }
     private void spray() {
         Vec3 start=unit.getEyePosition(),end=start.add(direction.scale(12));

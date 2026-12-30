@@ -1,0 +1,248 @@
+{
+  "items": {
+    "best_mechanical_scrap": {
+      "id": "best_mechanical_scrap",
+      "name": "废旧机械件",
+      "unit": "件",
+      "icon": "part",
+      "note": "失控机械军团回收材料",
+      "external": true,
+      "mass": null,
+      "vanilla": false,
+      "catalogue": true,
+      "category": "材料",
+      "subcategory": "机械回收",
+      "recipes": [],
+      "uses": [
+        "RC-B01"
+      ],
+      "primary_recipe": null,
+      "acquisition": "机械残骸或信标攻势胜利"
+    },
+    "best_military_servo": {
+      "id": "best_military_servo",
+      "name": "军用伺服件",
+      "unit": "件",
+      "icon": "part",
+      "note": "失控机械军团回收材料",
+      "external": true,
+      "mass": null,
+      "vanilla": false,
+      "catalogue": true,
+      "category": "材料",
+      "subcategory": "机械回收",
+      "recipes": [],
+      "uses": [
+        "RC-B02"
+      ],
+      "primary_recipe": null,
+      "acquisition": "机械残骸或信标攻势胜利"
+    },
+    "best_armor_fragment": {
+      "id": "best_armor_fragment",
+      "name": "装甲残片",
+      "unit": "件",
+      "icon": "part",
+      "note": "失控机械军团回收材料",
+      "external": true,
+      "mass": null,
+      "vanilla": false,
+      "catalogue": true,
+      "category": "材料",
+      "subcategory": "机械回收",
+      "recipes": [],
+      "uses": [
+        "RC-B03"
+      ],
+      "primary_recipe": null,
+      "acquisition": "机械残骸或信标攻势胜利"
+    },
+    "best_fire_control_fragment": {
+      "id": "best_fire_control_fragment",
+      "name": "火控残片",
+      "unit": "件",
+      "icon": "part",
+      "note": "失控机械军团回收材料",
+      "external": true,
+      "mass": null,
+      "vanilla": false,
+      "catalogue": true,
+      "category": "材料",
+      "subcategory": "机械回收",
+      "recipes": [],
+      "uses": [
+        "RC-B04"
+      ],
+      "primary_recipe": null,
+      "acquisition": "机械残骸或信标攻势胜利"
+    },
+    "best_command_core": {
+      "id": "best_command_core",
+      "name": "指挥核心",
+      "unit": "件",
+      "icon": "part",
+      "note": "失控机械军团回收材料",
+      "external": true,
+      "mass": null,
+      "vanilla": false,
+      "catalogue": true,
+      "category": "材料",
+      "subcategory": "机械回收",
+      "recipes": [],
+      "uses": [
+        "RC-B05"
+      ],
+      "primary_recipe": null,
+      "acquisition": "机械残骸或信标攻势胜利"
+    }
+  },
+  "recipes": [
+    {
+      "id": "RC-B01",
+      "name": "废旧机械件拆解",
+      "station": "recycler",
+      "unlock": "PUB-10",
+      "inputs": [
+        {
+          "item": "best_mechanical_scrap",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "iron",
+          "qty": 1
+        },
+        {
+          "item": "copper",
+          "qty": 1
+        }
+      ],
+      "kind": "加工",
+      "seconds": 12,
+      "energy": 24000,
+      "tools": [],
+      "note": "拆解军团残骸，不改变原有制造前置。",
+      "quality": "",
+      "inherited": false,
+      "balance": false,
+      "automatic": false
+    },
+    {
+      "id": "RC-B02",
+      "name": "军用伺服件拆解",
+      "station": "recycler",
+      "unlock": "PUB-10",
+      "inputs": [
+        {
+          "item": "best_military_servo",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "steel_fix",
+          "qty": 1
+        },
+        {
+          "item": "copper",
+          "qty": 1
+        }
+      ],
+      "kind": "加工",
+      "seconds": 16,
+      "energy": 48000,
+      "tools": [],
+      "note": "拆解军团残骸，不改变原有制造前置。",
+      "quality": "",
+      "inherited": false,
+      "balance": false,
+      "automatic": false
+    },
+    {
+      "id": "RC-B03",
+      "name": "装甲残片拆解",
+      "station": "recycler",
+      "unlock": "PUB-10",
+      "inputs": [
+        {
+          "item": "best_armor_fragment",
+          "qty": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "steel",
+          "qty": 1
+        }
+      ],
+      "kind": "加工",
+      "seconds": 18,
+      "energy": 60000,
+      "tools": [],
+      "note": "拆解军团残骸，不改变原有制造前置。",
+      "quality": "",
+      "inherited": false,
+      "balance": false,
+      "automatic": false
+    },
+    {
+      "id": "RC-B04",
+      "name": "火控残片拆解",
+      "station": "recycler",
+      "unlock": "PUB-10",
+      "inputs": [
+        {
+          "item": "best_fire_control_fragment",
+          "qty": 3
+        }
+      ],
+      "outputs": [
+        {
+          "item": "board",
+          "qty": 1
+        }
+      ],
+      "kind": "加工",
+      "seconds": 20,
+      "energy": 80000,
+      "tools": [],
+      "note": "拆解军团残骸，不改变原有制造前置。",
+      "quality": "",
+      "inherited": false,
+      "balance": false,
+      "automatic": false
+    },
+    {
+      "id": "RC-B05",
+      "name": "指挥核心拆解",
+      "station": "recycler",
+      "unlock": "PUB-10",
+      "inputs": [
+        {
+          "item": "best_command_core",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "board",
+          "qty": 2
+        },
+        {
+          "item": "conductor",
+          "qty": 1
+        }
+      ],
+      "kind": "加工",
+      "seconds": 30,
+      "energy": 120000,
+      "tools": [],
+      "note": "拆解军团残骸，不改变原有制造前置。",
+      "quality": "",
+      "inherited": false,
+      "balance": false,
+      "automatic": false
+    }
+  ]
+}

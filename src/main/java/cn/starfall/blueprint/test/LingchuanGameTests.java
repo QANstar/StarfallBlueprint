@@ -73,27 +73,25 @@ public final class LingchuanGameTests {
         BlackDogArmor.recall(p,stack);h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=100)
-    public static void researchIsPersonalAtomicAndPaysExactlyOneRoute(GameTestHelper h){
+    public static void legacyResearchCannotChargeOrAward(GameTestHelper h){
         var p=player(h);var be=station(h,"lc_research_station");p.experienceLevel=2;
-        input(p,2,"common",8);
-        h.assertTrue(!Lingchuan.research(p,be,1,false)&&be.getPower()==2_000_000&&p.experienceLevel==2&&p.getInventory().getItem(2).getCount()==8,"Prerequisite rejection preserves power, XP and materials");
-        var expected=ProgressionGameTests.expectedXp(h,p,1,10);
-        h.assertTrue(Lingchuan.research(p,be,0,false)&&be.getPower()==2_000_000&&p.getInventory().getItem(2).getCount()==4
-                &&CatalogueContent.matches("laminar_alloy",p.getInventory().getItem(0))&&p.getInventory().getItem(0).getCount()==1,"The legacy energy flag pays four crystals and grants one alloy without power");
-        ProgressionGameTests.sameXp(h,p,expected,"Metallurgy pays one level then grants exactly ten points");
-        h.assertTrue(!Lingchuan.research(p,be,0,false)&&be.getPower()==2_000_000&&p.getInventory().getItem(2).getCount()==4,"Repeated research preserves materials and power");
-        ProgressionGameTests.sameXp(h,p,expected,"Repeated research preserves all XP fields");
-        input(p,0,"laminar_alloy",3); // One prior reward plus two newly supplied alloy.
-        expected=ProgressionGameTests.expectedXp(h,p,1,20);
-        h.assertTrue(Lingchuan.research(p,be,1,true)&&be.getPower()==2_000_000&&p.getInventory().getItem(0).getCount()==3&&p.getInventory().getItem(2).isEmpty(),"Both legacy flags pay two alloy and four crystals, then grant two alloy without power");
-        ProgressionGameTests.sameXp(h,p,expected,"Black Dog basics pays one level then grants exactly twenty points");
-        h.assertTrue(!Lingchuan.knows(player(h),0),"Research is personal");h.succeed();
+        input(p,2,"common",8);input(p,0,"laminar_alloy",3);
+        var before=p.getInventory().items.stream().map(ItemStack::copy).toList();
+        int xp=p.totalExperience;float progress=p.experienceProgress;
+        for(boolean materials:new boolean[]{false,true}) for(int node:new int[]{0,1,0}) {
+            h.assertTrue(!Lingchuan.research(p,be,node,materials),"Legacy transaction must be rejected");
+            h.assertTrue(be.getPower()==2_000_000 && p.experienceLevel==2 && p.totalExperience==xp && p.experienceProgress==progress,"No power or XP transfer");
+            for(int i=0;i<before.size();i++) h.assertTrue(ItemStack.matches(before.get(i),p.getInventory().getItem(i)),"No charge or reward in slot "+i);
+        }
+        h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=100)
     public static void materialResearchHasNoBootstrapCycle(GameTestHelper h){
-        var p=player(h);p.experienceLevel=1;var be=station(h,"lc_research_station");be.setPower(0);input(p,0,"common",4);
-        h.assertTrue(Lingchuan.research(p,be,0,true)&&Lingchuan.knows(p,0),"Metallurgy can start with public crystal only, without laminar products");
-        h.assertTrue(!Lingchuan.research(p,be,3,true),"Micro reactors cannot skip compressed cores");h.succeed();
+        var p=player(h);p.experienceLevel=0;p.getPersistentData().remove("LingchuanResearch");
+        for(int i=0;i<Lingchuan.RESEARCH.size();i++) h.assertTrue(Lingchuan.knows(p,i),"New players need no research transaction for node "+i);
+        h.assertTrue(!Lingchuan.knows(p,-1) && !Lingchuan.knows(p,Lingchuan.RESEARCH.size()),"Invalid nodes stay unavailable");
+        var forge=station(h,"lc_alloy_forge");input(p,0,"common",4);input(p,1,"minecraft:quartz",4);input(p,2,"minecraft:amethyst_shard",2);
+        h.assertTrue(Lingchuan.forge(p,forge,0) && CatalogueContent.matches("laminar_crystal",forge.getItem(9)) && forge.getItem(9).getCount()==2,"Starter materials produce crystals without prior laminar products");h.succeed();
     }
     @GameTest(template="empty",timeoutTicks=100)
     public static void alloyForgeRequiresRealNetheriteAndReservesOutput(GameTestHelper h){

@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 import static java.lang.Math.*;
+import static cn.starfall.blueprint.client.GalaFlight.*;
 
 final class GalaShowRenderer extends EntityRenderer<GalaShow> {
     private static final ResourceLocation ARMOR = StarfallBlueprint.id("textures/models/armor/blackdog_exosuit.png");
@@ -35,92 +36,90 @@ final class GalaShowRenderer extends EntityRenderer<GalaShow> {
 
     @Override public void render(GalaShow show, float yaw, float partial, PoseStack pose,
                                  MultiBufferSource buffers, int light) {
-        float t = show.seconds(partial);
-        if (t >= 90) return;
+        float t = show.seconds();
+        if (t < 0 || t >= GalaShow.DURATION) return;
         pose.pushPose();
         // In stage coordinates +X is audience right, +Z points back toward the audience.
         pose.mulPose(Axis.YP.rotationDegrees(180 - show.getYRot()));
         pose.translate(0, 3, -90);
         if (planesVisible(t)) planes(pose, buffers, t);
         if (suitsVisible(t)) suits(pose, buffers, t);
-        if (t >= 66 && t < 86) cannons(pose, buffers, t);
+        if (t > 62 && t < 103) cannons(pose, buffers, t);
         Vec3 eye=entityRenderDispatcher.camera.getPosition().subtract(show.position())
                 .yRot((float)toRadians(show.getYRot()-180)).add(0,-3,90);
         new GalaEffects(new GalaMesh(pose, buffers, eye)).draw(t);
+        if (t>89 && t<102) greeting(pose,buffers,t);
         pose.popPose();
     }
 
-    static boolean planesVisible(double t) { return t < 28 || t >= 72 && t < 86; }
-    static boolean suitsVisible(double t) { return t >= 36 && t < 51 || t >= 72 && t < 86; }
-
-    static Vec3 plane(double t, int side, int i) {
-        double x, y, z;
-        if (t < 36) {
-            double spread = min(1, max(0, t / 10));
-            x = 4 + i * 5 + spread * (15 + i * 5) + 4 * sin(t * .48);
-            y = 19 + min(1, t / 8) * (23 - i * 3);
-            z = -50 + t * 3 - i * 4;
-            if (t > 23) x += (t - 23) * 14;
-        } else {
-            x = 5 + i * 11 + max(0, 78 - t) * 14 + max(0,t-78)*3 + max(0,t-82)*13;
-            y = 50 - i + (t-78)*2.3;
-            z = -20 + (t - 72) * 3 - i * 1.5;
-        }
-        return new Vec3(side*x, y, z);
+    private void greeting(PoseStack p,MultiBufferSource buffers,double t) {
+        var font=getFont();
+        String text="新 年 快 乐";
+        double reveal=ease(89,92,t),fade=reveal*(1-ease(98,102,t));
+        if(fade<.04) return;
+        p.pushPose();
+        p.translate(0,29+3*reveal,1);
+        float scale=40f/font.width(text);
+        p.scale(scale,-scale,-.01f);
+        font.drawInBatch(text,-font.width(text)*.5f,-4,((int)(fade*255)<<24)|0xffe4a4,false,
+                p.last().pose(),buffers,net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,FULL);
+        p.popPose();
     }
 
-    static Vec3 suit(double t, int side, int i) {
-        if (t < 60) {
-            double dt = t - (38 + 4 * (i / 2));
-            return new Vec3(side * (16 + i * 6 + 6 * sin(dt * .7)),
-                    15 + 4 * (i % 2) + 2.1 * dt * dt, -9 + 3 * dt);
-        }
-        double x = 5 + i * 8 + max(0, 78 - t) * 11 + max(0, t - 82) * 15;
-        return new Vec3(side * x, 22 + 5 * sin(i * .65 + (t - 78) * .8), -4 + (t - 78) * 2);
-    }
+    static boolean planesVisible(double t) { return t < 35 || t >= 64 && t < 90; }
+    static boolean suitsVisible(double t) { return t > 32 && t < 54 || t >= 66 && t < 91; }
 
     private static void planes(PoseStack p, MultiBufferSource b, float t) {
-        var out = b.getBuffer(RenderType.entityCutoutNoCull(PeregrineRenderer.TEXTURE));
+        double opacity=planeLight(t);
+        var out = b.getBuffer(opacity<1 ? RenderType.entityTranslucent(PeregrineRenderer.TEXTURE)
+                : RenderType.entityCutoutNoCull(PeregrineRenderer.TEXTURE));
         for (int side=-1; side<=1; side+=2) for (int i=0; i<4; i++) {
             Vec3 pos = plane(t, side, i);
-            Vec3 travel = plane(t+.05, side, i).subtract(pos);
+            Vec3 travel = plane(t+.08, side, i).subtract(plane(t-.08,side,i));
             p.pushPose();
             p.translate(pos.x, pos.y, pos.z);
             p.mulPose(Axis.YP.rotation((float)atan2(-travel.x,-travel.z)));
             p.mulPose(Axis.XP.rotation((float)atan2(travel.y,travel.horizontalDistance())));
-            p.mulPose(Axis.ZP.rotationDegrees((float)(side * 15 * sin(t * .7))));
+            p.mulPose(Axis.ZP.rotation((float)bank(t,side,i)));
             p.scale(-1.4f,-1.4f,1.4f);
-            PeregrineModel.render(p,out,FULL,false);
+            PeregrineModel.projection(p,out,FULL,opacity);
             p.popPose();
         }
     }
 
     private void suits(PoseStack p, MultiBufferSource b, float t) {
-        var out = b.getBuffer(RenderType.entityCutoutNoCull(ARMOR));
+        var out = b.getBuffer(RenderType.entityTranslucent(ARMOR));
         for (int side=-1; side<=1; side+=2) for (int i=0; i<6; i++) {
             Vec3 pos = suit(t,side,i);
-            if (pos.y > 65) continue;
+            double visibility=suitLight(t,i);
+            if (visibility<=0) continue;
+            Vec3 v=suit(t+.1,side,i).subtract(suit(t-.1,side,i));
             p.pushPose();
             p.translate(pos.x,pos.y+1.3,pos.z);
-            p.mulPose(Axis.ZP.rotationDegrees(side * 18));
-            p.mulPose(Axis.XP.rotationDegrees(t < 60 ? 48 : 25));
+            p.mulPose(Axis.YP.rotation((float)atan2(v.x,v.z)));
+            p.mulPose(Axis.ZP.rotationDegrees((float)(side*14*sin(.6*t+i*.4))));
+            p.mulPose(Axis.XP.rotationDegrees((float)(35-28*atan2(v.y,v.horizontalDistance()))));
             p.scale(1.55f,-1.55f,-1.55f);
-            armor.renderToBuffer(p,out,FULL,OVERLAY);
+            armor.renderToBuffer(p,out,FULL,OVERLAY,((int)(visibility*255)<<24)|0xffffff);
             p.popPose();
         }
     }
 
     private void cannons(PoseStack p, MultiBufferSource b, float t) {
-        var out = b.getBuffer(RenderType.entityCutoutNoCull(BestMechModel.PALETTE_TEXTURE));
+        var out = b.getBuffer(RenderType.entityTranslucent(BestMechModel.PALETTE_TEXTURE));
         for (int i=0; i<3; i++) {
-            float age = t < 77 ? t - 66 - i : t - 78;
-            mechs[i].poseActionPreview(max(0, age * 20));
+            double age=t<74?t-66-i:t-78;
+            double visibility=ease(62+i*.4,65+i*.4,t)*(1-ease(98+i*.45,102+i*.45,t));
+            if(visibility<=0) continue;
+            double salute=ease(84+i*.45,86+i*.45,t)*(1-ease(94+i*.3,97+i*.3,t));
+            mechs[i].poseGala((float)(ease(-1.65,-.15,age)*(1-ease(.5,2.25,age))+.84*salute),
+                    (float)(ease(-.04,.12,age)*(1-ease(.12,.65,age))));
             for (int side=-1; side<=1; side+=2) {
                 p.pushPose();
                 float scale = BestMechSize.SCALE * 1.4f;
                 p.translate(side * (24 + 14 * i), 1.5 * scale, 0);
                 p.scale(scale,-scale,-scale);
-                mechs[i].renderToBuffer(p,out,FULL,OVERLAY,-1);
+                mechs[i].renderToBuffer(p,out,FULL,OVERLAY,((int)(visibility*255)<<24)|0xffffff);
                 p.popPose();
             }
         }

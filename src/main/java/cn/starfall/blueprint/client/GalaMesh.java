@@ -31,6 +31,7 @@ final class GalaMesh {
     private final Vec3 right, up, toward;
     private VertexConsumer out;
     private boolean luminous;
+    double fade=1;
     private final java.util.Map<Integer,int[][]> skins=new java.util.HashMap<>();
 
     GalaMesh(PoseStack pose, MultiBufferSource source, Vec3 eye) {
@@ -49,6 +50,7 @@ final class GalaMesh {
 
     private void vertex(Vec3 p, int color, double alpha, Vec3 normal) {
         // The stock eyes pass adds RGB, so fade the light itself, not just the alpha channel.
+        alpha*=fade;
         double brightness=luminous?clamp(alpha,0,1):1;
         out.addVertex(matrix,(float)p.x,(float)p.y,(float)p.z)
                 .setColor((int)((color>>16&255)*brightness),(int)((color>>8&255)*brightness),
@@ -75,6 +77,7 @@ final class GalaMesh {
     }
 
     void glow(Vec3 center,double size,int color,double alpha) {
+        if (alpha <= 0) return;
         // Only the soft halo faces the observer. Spark positions and trails stay in world space.
         Vec3 dx=right.scale(size), dy=up.scale(size);
         Vec3[] corners={center.add(dx),center.add(dy),center.subtract(dx),center.subtract(dy)};

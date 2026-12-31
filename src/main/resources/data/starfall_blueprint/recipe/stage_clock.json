@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CGC",
+    "RMR",
+    "CCC"
+  ],
+  "key": {
+    "C": {
+      "item": "starfall_blueprint:copper_plate"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "M": {
+      "item": "minecraft:clock"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:stage_clock"
+  }
+}

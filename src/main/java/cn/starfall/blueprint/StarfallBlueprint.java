@@ -42,6 +42,18 @@ public final class StarfallBlueprint {
     public static final DeferredItem<BlockItem> ORE_ITEM = ITEMS.registerSimpleBlockItem(ORE);
     public static final DeferredItem<BlockItem> DEEP_ORE_ITEM = ITEMS.registerSimpleBlockItem(DEEP_ORE);
     public static final DeferredItem<BlockItem> BENCH_ITEM = ITEMS.registerSimpleBlockItem(PREPARATION);
+    public static final DeferredBlock<StageStrip> STRIP = BLOCKS.register("stage_strip", () -> new StageStrip(
+            BlockBehaviour.Properties.of().strength(.35f).noCollission().noOcclusion().sound(SoundType.LANTERN)
+                    .lightLevel(state -> state.getValue(StageStrip.LIT) ? 13 : 0)));
+    public static final DeferredItem<BlockItem> STRIP_ITEM = ITEMS.registerSimpleBlockItem(STRIP);
+    public static final DeferredBlock<StageClock> STAGE_CLOCK=BLOCKS.register("stage_clock",()->new StageClock(BlockBehaviour.Properties.of().strength(1.5f),false));
+    public static final DeferredBlock<StageClock> STAGE_TIMER=BLOCKS.register("stage_timer",()->new StageClock(BlockBehaviour.Properties.of().strength(1.5f),true));
+    public static final DeferredItem<BlockItem> CLOCK_ITEM=ITEMS.registerSimpleBlockItem(STAGE_CLOCK);
+    public static final DeferredItem<BlockItem> TIMER_ITEM=ITEMS.registerSimpleBlockItem(STAGE_TIMER);
+    public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<StageClock.Panel>> CLOCK_ENTITY=
+            ENTITIES.register("stage_clock",()->BlockEntityType.Builder.of(StageClock.Panel::new,STAGE_CLOCK.get(),STAGE_TIMER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<StageStrip.Node>> STRIP_ENTITY =
+            ENTITIES.register("stage_strip", () -> BlockEntityType.Builder.of(StageStrip.Node::new, STRIP.get()).build(null));
     public static final DeferredBlock<AlloyFurnaceBlock> ALLOY_FURNACE = BLOCKS.register("alloy_furnace", () -> new AlloyFurnaceBlock(BlockBehaviour.Properties.of().strength(3.5f).requiresCorrectToolForDrops().noOcclusion()));
     public static final DeferredItem<BlockItem> ALLOY_ITEM = ITEMS.registerSimpleBlockItem(ALLOY_FURNACE);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AlloyFurnaceBlockEntity>> ALLOY_ENTITY = ENTITIES.register("alloy_furnace", () -> BlockEntityType.Builder.of(AlloyFurnaceBlockEntity::new, ALLOY_FURNACE.get()).build(null));
@@ -99,6 +111,8 @@ public final class StarfallBlueprint {
                 output.accept(Outpost.ITEM.get());
                 output.accept(PowerCell.ITEM.get());
                 output.accept(GalaShow.REEL.get());
+                output.accept(STRIP_ITEM.get());
+                output.accept(CLOCK_ITEM.get());output.accept(TIMER_ITEM.get());
                 if (net.neoforged.fml.ModList.get().isLoaded("create")) output.accept(CreateEngine.ITEM.get());
                 output.accept(PlayerManual.ITEM.get()); output.accept(Blueprints.BUILDER_ITEM.get());output.accept(Blueprints.PLAN.get());output.accept(Blueprints.SURVEYOR.get()); output.accept(BENCH_ITEM.get()); output.accept(TANK_ITEM.get()); output.accept(RAIN_ITEM.get()); output.accept(SUPPLY_TERMINAL_ITEM.get());
                 for (int grade : new int[]{6,12,24}) {
@@ -157,6 +171,7 @@ public final class StarfallBlueprint {
         SignalVault.register(bus);
         PowerCell.register(bus);
         GalaShow.TYPES.register(bus);
+        NeoForge.EVENT_BUS.addListener(StageStrip::endTick);
         if (net.neoforged.fml.ModList.get().isLoaded("create")) CreateEngine.register(bus);
         WandererWeapons.register(bus);
         BlackDogArmor.initialize();
@@ -211,6 +226,7 @@ public final class StarfallBlueprint {
         }
     }
     private void capabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, STRIP_ENTITY.get(), (node,side) -> node);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BestEngineering.FABRICATOR.get(), Fabricator::port);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MechMaintenancePlatforms.ENTITY.get(), (be, side) -> be.energyPort());
         event.registerEntity(Capabilities.EnergyStorage.ENTITY, BestMechs.TYPE.get(), (mech, context) -> mech.energyPort());

@@ -1,4 +1,15 @@
 {
+  "gala_jet": {"sounds":[{"name":"starfall_blueprint:gala/jet","attenuation_distance":224}]},
+  "gala_rush": {"sounds":[{"name":"starfall_blueprint:gala/rush","attenuation_distance":224}]},
+  "gala_air": {"sounds":[{"name":"starfall_blueprint:gala/air","attenuation_distance":224}]},
+  "gala_pop": {"sounds":[{"name":"starfall_blueprint:gala/pop","attenuation_distance":224}]},
+  "gala_servo": {"sounds":[{"name":"starfall_blueprint:gala/servo","attenuation_distance":224}]},
+  "gala_tick": {"sounds":[{"name":"starfall_blueprint:gala/tick","attenuation_distance":224}]},
+  "gala_bell": {"sounds":[{"name":"starfall_blueprint:gala/bell","attenuation_distance":224}]},
+  "gala_rain": {"sounds":[{"name":"starfall_blueprint:gala/rain","attenuation_distance":224}]},
+  "gala_rise": {"sounds":[{"name":"starfall_blueprint:gala/rise","attenuation_distance":224}]},
+  "gala_thump": {"sounds":[{"name":"starfall_blueprint:gala/thump","attenuation_distance":224}]},
+  "gala_spark": {"sounds":[{"name":"starfall_blueprint:gala/spark","attenuation_distance":224}]},
   "rail_launch": {
     "subtitle": "esper.subtitle.rail_launch",
     "sounds": ["starfall_blueprint:esper/rail_launch"]

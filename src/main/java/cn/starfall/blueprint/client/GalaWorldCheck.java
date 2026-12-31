@@ -15,7 +15,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 @EventBusSubscriber(modid=StarfallBlueprint.ID,value=Dist.CLIENT)
 public final class GalaWorldCheck {
     private static int ticks, index;
-    private static final float[] TIMES={7,26,28,43,63,69,80.2f,83.2f};
+    private static final float[] TIMES={7,21,28,43,59,60.2f,63,69,78.1f,80.2f,83.2f,89,93,96,100,104};
+    private static int lastSecond=-1;
+    private static final org.slf4j.Logger LOG=com.mojang.logging.LogUtils.getLogger();
     private static boolean side, started;
 
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
@@ -36,6 +38,7 @@ public final class GalaWorldCheck {
             server.execute(()->{
                 var p=server.getPlayerList().getPlayer(id);
                 p.setGameMode(GameType.CREATIVE);
+                server.tickRateManager().setTickRate(10);
                 p.serverLevel().setDayTime(17700);
                 p.serverLevel().setWeatherParameters(6000,0,false,false);
                 for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++) {
@@ -51,10 +54,17 @@ public final class GalaWorldCheck {
         }
         var shows=mc.level.getEntitiesOfClass(GalaShow.class,mc.player.getBoundingBox().inflate(120));
         if (shows.isEmpty()) {
-            if(index==TIMES.length) mc.stop();
+            if(index==TIMES.length) {
+                LOG.info("GALA cleanup: projection removed after second {}",lastSecond);
+                mc.stop();
+            }
             return;
         }
-        float age=shows.getFirst().seconds(0);
+        float age=shows.getFirst().seconds();
+        if ((int)age != lastSecond) {
+            lastSecond=(int)age;
+            LOG.info("GALA second={} fps={} targetTPS={}",lastSecond,mc.getFps(),server.tickRateManager().tickrate());
+        }
         boolean move=age>=26.5 && age<30 || age>=81.5 && age<85;
         if (move!=side) {
             side=move;

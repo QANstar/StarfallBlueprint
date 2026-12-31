@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": ["GGG", "CLC"],
+  "key": {
+    "G": {"item": "minecraft:glass_pane"},
+    "C": {"item": "starfall_blueprint:copper_plate"},
+    "L": {"item": "minecraft:glowstone_dust"}
+  },
+  "result": {"id": "starfall_blueprint:stage_strip", "count": 8}
+}

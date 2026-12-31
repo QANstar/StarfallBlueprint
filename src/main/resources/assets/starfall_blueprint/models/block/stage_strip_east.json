@@ -1,0 +1,83 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#case",
+    "case": "minecraft:block/polished_deepslate",
+    "core": "minecraft:block/white_concrete"
+  },
+  "elements": [
+    {
+      "from": [
+        11,
+        0,
+        5
+      ],
+      "to": [
+        16,
+        1,
+        11
+      ],
+      "shade": true,
+      "faces": {
+        "up": {
+          "texture": "#case"
+        },
+        "down": {
+          "texture": "#case"
+        },
+        "north": {
+          "texture": "#case"
+        },
+        "east": {
+          "texture": "#case"
+        },
+        "south": {
+          "texture": "#case"
+        },
+        "west": {
+          "texture": "#case"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        1,
+        6
+      ],
+      "to": [
+        16,
+        2,
+        10
+      ],
+      "shade": false,
+      "faces": {
+        "up": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "down": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#core",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#core",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

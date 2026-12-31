@@ -117,14 +117,17 @@ public final class PeregrineModel {
         var normal=p[1].subtract(p[0]).cross(p[2].subtract(p[0])).normalize();if(normal.lengthSqr()<.001)return;
         if(normal.dot(expected)<0){p=new Vec3[]{p[3],p[2],p[1],p[0]};normal=normal.scale(-1);}out.add(new Face(p,normal,material));
     }
-    public static void render(PoseStack pose,VertexConsumer buffer,int light,boolean gear){renderFaces(AIRFRAME,pose,buffer,light);if(gear)renderFaces(GEAR,pose,buffer,light);}
-    private static void renderFaces(List<Face> faces,PoseStack pose,VertexConsumer b,int light){
+    public static void render(PoseStack pose,VertexConsumer buffer,int light,boolean gear){renderFaces(AIRFRAME,pose,buffer,light,-1);if(gear)renderFaces(GEAR,pose,buffer,light,-1);}
+    static void projection(PoseStack pose,VertexConsumer buffer,int light,double opacity){
+        renderFaces(AIRFRAME,pose,buffer,light,((int)(255*opacity)<<24)|0xffffff);
+    }
+    private static void renderFaces(List<Face> faces,PoseStack pose,VertexConsumer b,int light,int color){
         for(var face:faces){var n=face.normal();int tileX=face.material()%4,tileY=face.material()/4;
             // Project the material onto its dominant plane; triangulation never introduces UV seams.
             for(var p:face.points()){
                 double u,v;if(Math.abs(n.y)>.55){u=p.x;v=p.z;}else if(Math.abs(n.x)>.55){u=p.z;v=p.y;}else{u=p.x;v=p.y;}
                 float tu=(float)(tileX*64+3+(u+64)*.31)/256f,tv=(float)(tileY*64+3+(v+64)*.31)/256f;
-                b.addVertex(pose.last().pose(),(float)p.x/16,(float)p.y/16,(float)p.z/16).setColor(-1).setUv(tu,tv).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose.last(),(float)n.x,(float)n.y,(float)n.z);
+                b.addVertex(pose.last().pose(),(float)p.x/16,(float)p.y/16,(float)p.z/16).setColor(color).setUv(tu,tv).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose.last(),(float)n.x,(float)n.y,(float)n.z);
             }
         }
     }

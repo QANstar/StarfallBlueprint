@@ -346,6 +346,12 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     }
 
     /** Uses the live posture solver for reproducible walk and flight views. */
+    void poseGala(float lift, float kick) {
+        weaponExtension = handExtension = lift;
+        aimPitch = -1.22f * lift;
+        applyMotion(0,0,0,0,0,0,0,0,kick,.5f*lift,0);
+    }
+
     void poseActionPreview(float elapsed) {
         handExtension = weaponExtension = 1;
         applyMotion(0,0,0,0,0,0,platform == Platform.UNIVERSAL ? pulse(elapsed,1.6f,8)*2.35f : 0,

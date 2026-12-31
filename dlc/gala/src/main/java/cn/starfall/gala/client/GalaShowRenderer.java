@@ -40,8 +40,9 @@ final class GalaShowRenderer extends EntityRenderer<GalaShow> {
 
     @Override public void render(GalaShow show, float yaw, float partial, PoseStack pose,
                                  MultiBufferSource buffers, int light) {
-        float t = show.seconds();
-        if (t < 0 || t >= GalaShow.DURATION) return;
+        float elapsed=show.seconds();
+        if (elapsed<0) return;
+        float t=min(elapsed,GalaShow.HOLD);
         pose.pushPose();
         // In stage coordinates +X is audience right, +Z points back toward the audience.
         pose.mulPose(Axis.YP.rotationDegrees(180 - show.getYRot()));
@@ -49,13 +50,13 @@ final class GalaShowRenderer extends EntityRenderer<GalaShow> {
         if (planesVisible(t)) planes(pose, buffers, t);
         GalaArena.flypast(pose,buffers,t);
         if (suitsVisible(t)) suits(pose, buffers, t);
-        if(t>=79 && t<101) landing(pose,buffers,t);
-        if (t > 62 && t < 103) cannons(pose, buffers, t);
+        if(t>=79) landing(pose,buffers,t);
+        if (t > MARCH_START) mechFormation(pose, buffers, t);
         Vec3 eye=entityRenderDispatcher.camera.getPosition().subtract(show.position())
                 .yRot((float)toRadians(show.getYRot()-180)).add(0,-3,90);
         var camera=entityRenderDispatcher.camera;
         Vec3 view=Vec3.directionFromRotation(camera.getXRot(),camera.getYRot()).yRot((float)toRadians(show.getYRot()-180));
-        new GalaEffects(new GalaMesh(pose, buffers, eye,view)).draw(t);
+        new GalaEffects(new GalaMesh(pose, buffers, eye,view)).draw(elapsed);
         pose.popPose();
     }
 
@@ -118,9 +119,9 @@ final class GalaShowRenderer extends EntityRenderer<GalaShow> {
         }
         float swing=(float)sin(phase*2*PI);
         float down=.5f-.5f*(float)cos(phase*4*PI);
-        mech.poseCustom(lift,-1.22f*lift,0,phase,.9f*amount,1.25f*down*amount,.5f*amount,phase*20);
+        mech.poseCustom(lift,-1.22f*lift,kick,phase,.9f*amount,1.25f*down*amount,.5f*amount,phase*20);
         mech.upperBody(.17f*swing*amount,18*swing*amount,amount*(.12f*down-.07f),
-                amount*(.38f+.7f*punch),amount*.69f*swing,amount*spread);
+                amount*(.38f+.7f*punch)*(1-lift),amount*.69f*swing*(1-lift),amount*spread*(1-lift));
     }
 
     private void landing(PoseStack p,MultiBufferSource b,double t){
@@ -155,27 +156,35 @@ final class GalaShowRenderer extends EntityRenderer<GalaShow> {
         p.popPose();
     }
 
-    private void cannons(PoseStack p, MultiBufferSource b, float t) {
+    private void mechFormation(PoseStack p, MultiBufferSource b, float t) {
         var out = b.getBuffer(RenderType.entityTranslucent(BestMechModel.PALETTE_TEXTURE));
-        for (int i=0; i<3; i++) {
-            double age=t<74?t-66-i:t-78;
-            double visibility=ease(62+i*.4,65+i*.4,t)*(1-ease(98+i*.45,102+i*.45,t));
-            if(visibility<=0) continue;
-            double salute=ease(94+i*.2,95.4+i*.2,t)*(1-ease(97,98.7,t));
+        float scale=BestMechSize.SCALE*1.3f;
+        double shot=t<82?78:85+4*floor((t-83)/4);
+        for (int i=0; i<MECHS_PER_SIDE; i++) {
+            BestMechModel mech=mechs[i%mechs.length];
+            double age=t-shot-.14*(i/2);
+            double salute=ease(94+i*.2,95.4+i*.2,t);
+            double lift=max(ease(-1.2,-.15,age)*(1-ease(.28,1.35,age)),.94*salute);
             for (int side=-1; side<=1; side+=2) {
+                March entry=march(t,side,i);
+                if(entry.opacity()<=0) continue;
                 double dance=ease(80.4+i*.28,81.55+i*.28,t)*(1-ease(93,94.3,t));
                 double phase=(t-81)/1.2-.16*i*(1-ease(85,87,t))+(side<0?.5:0);
                 double spread=.24+.94*ease(84,86,t)*(.5+.5*cos(phase*4*PI));
                 double punch=pow(max(0,cos(phase*4*PI)),3);
-                choreograph(mechs[i],(float)(ease(-1.65,-.15,age)*(1-ease(.5,2.25,age))+.84*salute),
-                        (float)(ease(-.04,.12,age)*(1-ease(.12,.65,age))),
+                if(entry.pace()>0) {
+                    // Match the three leg rigs' stance travel in model pixels.
+                    double stride=switch(i%3){case 0->4.5;case 1->6.5;default->6.2;};
+                    float step=(float)(entry.distance()*.67*16/(2*stride*scale)+(side<0?.5:0));
+                    mech.poseCustom(0,0,0,step,(float)entry.pace(),0,0,t*20);
+                } else choreograph(mech,(float)lift,
+                        t>=GalaShow.HOLD?0:(float)(ease(0,.12,age)*(1-ease(.12,.65,age))),
                         (float)phase,(float)dance,(float)spread,(float)punch);
                 p.pushPose();
-                float scale = BestMechSize.SCALE * 1.4f;
-                p.translate(side * (24 + 14 * i)+dance*.85*sin(phase*2*PI), 1.5 * scale, 18-3*i);
-                p.mulPose(Axis.YP.rotation((float)(dance*.32*sin(phase*2*PI))));
+                p.translate(entry.position().x+dance*.85*sin(phase*2*PI),1.5*scale,entry.position().z);
+                p.mulPose(Axis.YP.rotation((float)(entry.yaw()+dance*.32*sin(phase*2*PI))));
                 p.scale(scale,-scale,-scale);
-                mechs[i].renderToBuffer(p,out,FULL,OVERLAY,((int)(visibility*255)<<24)|0xffffff);
+                mech.renderToBuffer(p,out,FULL,OVERLAY,((int)(entry.opacity()*255)<<24)|0xffffff);
                 p.popPose();
             }
         }

@@ -8,6 +8,13 @@ final class BlackDogHudIcons {
     static void draw(GuiGraphics g,String system,int x,int y,int color){
         g.pose().pushPose();g.pose().translate(x,y,0);
         switch(system){
+            case "firework" -> {
+                for(int i=0;i<8;i++){
+                    double a=i*Math.PI/4;
+                    box(g,7+(int)Math.round(6*Math.cos(a)),6+(int)Math.round(6*Math.sin(a)),2,2,color);
+                }
+                box(g,6,5,4,4,0xffffc760);box(g,7,10,2,6,color);
+            }
             case "bomb" -> {
                 box(g,5,3,6,8,color);box(g,6,11,4,2,color);box(g,7,13,2,2,color);box(g,3,1,4,3,color);box(g,9,1,4,3,color);box(g,7,5,2,3,0xfff4e7ed);
             }

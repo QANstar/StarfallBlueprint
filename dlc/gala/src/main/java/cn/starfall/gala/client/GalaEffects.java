@@ -1,5 +1,6 @@
 package cn.starfall.gala.client;
 
+import cn.starfall.gala.GalaShow;
 import net.minecraft.world.phys.Vec3;
 
 import static cn.starfall.gala.client.GalaShowRenderer.*;
@@ -18,10 +19,20 @@ final class GalaEffects {
         this.mesh=mesh;
     }
 
-    void draw(double t) {
-        mesh.fade=ease(0,1.5,t)*(1-ease(101,105,t));
+    // The dial and foreground cues stay legible while all background layers dim together.
+    record Lighting(double ambient,double peak) {
+        static Lighting at(double t) {
+            double peak=ease(60,60.35,t)*(1-ease(61,63,t));
+            double ambient=.42*(1-ease(48,57,t))+.75*peak+.11*ease(60,63,t);
+            return new Lighting(ambient,peak);
+        }
+    }
+
+    void draw(double elapsed) {
+        double t=min(elapsed,GalaShow.HOLD);
+        mesh.fade=ease(0,1.5,t);
         var arena=new GalaArena(mesh,reduced);
-        arena.structure(t);
+        arena.structure();
         for (int side=-1;side<=1;side+=2) {
             if (planesVisible(t)) smoke(t,side);
             if (t>=20 && t<36) {
@@ -30,9 +41,10 @@ final class GalaEffects {
             }
         }
         mesh.luminous();
-        arena.illuminate(t);
-        new GalaSky(mesh,reduced).draw(t);
-        new GalaGarden(mesh,reduced).draw(t);
+        Lighting lights=Lighting.at(t);
+        arena.illuminate(t,lights);
+        new GalaSky(mesh,reduced).draw(t,lights);
+        new GalaGarden(mesh,reduced).draw(t,lights);
         festival(t);
         if(planesVisible(t)) engines(t);
         if (t>=27 && t<=35) for (int side=-1;side<=1;side+=2) {
@@ -53,32 +65,26 @@ final class GalaEffects {
                 if(y>0)glow(hit.add(v.scale(r*(.36+.25*cos(j)))).add(0,y,0),.34,WHITE,power);
             }
         }
-        if(t>=48 && t<57) for(int i=0;i<10;i++) {
-            double light=ease(48,49.8,t)*(1-ease(min(50.8+i,56.5),min(51+i,57),t));
-            for(int side:new int[]{-1,1}) glow(new Vec3(side*(7.5+(9-i)*1.15),3.5,1),.74,BLUE,light);
+        if (t>=60 && t<64) ignition(t-60);
+        for(int second:GalaShow.SALVOS) {
+            double age=elapsed-second;
+            if(age>=0 && age<4) salute(age,(second-1)/4%3);
         }
-        if (t>=60 && t<71) ignition(t-60);
-        if (t>84) curtain(t);
         for (int side=-1;side<=1;side+=2) {
             for(int n=0;n<3;n++) star(t-30.5-n*1.1,side*(52-7*n),20+n*6);
             if (suitsVisible(t)) meteors(t,side);
-            for (int i=0;i<3;i++) {
-                int x=side*(24+14*i);
-                starCrown(t-66-i,x);
-                starCrown(t-78,x);
-            }
-            for (int i=0;i<6;i++) wingShell(t-72-2*i,side,i/2);
         }
     }
+
+    private static final int[] FESTIVAL={9,18,30,41,60};
 
     // Mirrored salvos roll from the proscenium past the stands and meet behind the crowd.
     private void festival(double t) {
         for(int s=-1;s<=1;s+=2){
-            for(int wave=0;wave<8;wave++){
-                double start=switch(wave){case 0->9;case 1->18;case 2->30;case 3->41;case 4->60;case 5->70;case 6->79;default->94;};
-                double dt=t-start;
+            for(int wave=0;wave<FESTIVAL.length;wave++){
+                double dt=t-FESTIVAL[wave];
                 if(dt<0 || dt>8) continue;
-                int count=wave==4?16:8;
+                int count=wave==4?8:4;
                 for(int j=0;j<count;j++){
                     double u=j/(count-1d),angle=.43+2.62*u;
                     double age=dt-u*3.6;
@@ -86,75 +92,10 @@ final class GalaEffects {
                     double r=54+42*pow(1-u,4)+7*sin(j*3.8+wave);
                     Vec3 base=new Vec3(s*r*sin(angle),1,90-r*cos(angle));
                     Vec3 tip=base.add(s*6,24+9*cos(j*2.2)+9*(1-u),-5);
-                    int tint=COLORS[(wave+j)%5];
+                    int tint=wave==4?GOLD:COLORS[(wave+j)%3];
                     if(age<1) launch(base,tip,age);
-                    burst(tip,(age-1)/1.8,wave==4?15:11,tint,reduced?20:52);
-                    if(j%3==0) crownRing(tip,age-1.27,16,GOLD);
+                    burst(tip,(age-1)/1.8,wave==4?15:11,tint,reduced?14:32);
                 }
-            }
-            double dt=t-60;
-            if(dt>=0 && dt<6){
-                Vec3 high=new Vec3(s*46,54,-18);
-                burst(high,(dt-2.3)/2.2,22,s<0?BLUE:PINK,reduced?40:108);
-                crownRing(high,dt-2.65,25,GOLD);
-                for(int i=0;i<3;i++){
-                    Vec3 p=new Vec3(s*(36+i*14),49-i*8,-21+i*8);
-                    double age=dt-i*.21;
-                    burst(p,age/2.2,23-i*2,i==0?GOLD:s<0?BLUE:PINK,reduced?44:112);
-                    if(i==0) willow(p,age-.48,23);
-                }
-                for(int j=0;j<26;j++){
-                    double f=dt-j*.044;if(f<=0||f>2.6)continue;
-                    Vec3 base=new Vec3(s*(14+j*1.75),1,10+j*.33);
-                    for(int k=0;k<(reduced?3:8);k++){
-                        double v=(f+k*.13)%1.1;
-                        Vec3 p=base.add(s*v*(3+sin(k)*2),v*(25+5*sin(j))-18*v*v,v*k);
-                        mesh.streak(p.add(-s*.3,-2+v*3,0),p,.03,.15,GOLD,0,(1-ease(1,2.6,f))*(1-v/1.1));
-                    }
-                }
-                if(dt<2.5)for(int i=0;i<144;i++){
-                    double a=PI*i/144,r=9+dt*54;
-                    Vec3 v=new Vec3(s*sin(a),0,cos(a));
-                    Vec3 p=v.scale(r).add(0,12+sin(a*8)*2+dt*3,0);
-                    mesh.streak(p.subtract(v.scale(8)),p,.06,.23,GOLD,0,1-dt/2.5);
-                    glow(p,.65,WHITE,1-dt/2.5);
-                }
-            }
-        }
-    }
-
-    // One light for each performer. The two wings fold into an arch, then break into rain.
-    private void curtain(double t) {
-        for(int side=-1;side<=1;side+=2) {
-            Vec3 previous=null;
-            for(int i=0;i<13;i++) {
-                double u=i/12d, age=t-84-(12-i)*.22;
-                double rise=ease(0,5,age), lit=ease(0,.8,age);
-                double fall=max(0,t-97-u*1.3);
-                double x=side*(2+u*47), y=48-20*u*u+1.5*sin(PI*u*4);
-                int tint=i<4?(side<0?BLUE:PINK):i<10?WHITE:GOLD;
-                Vec3 start=new Vec3(side*(24+14*(i%3)),6,18-3*(i%3));
-                Vec3 end=new Vec3(x,y,-5);
-                Vec3 v=start.lerp(end,rise).add(side*sin(PI*rise)*7,7*sin(PI*rise)-1.42*fall*fall,0);
-                double light=lit*(1-ease(2,5.5,fall));
-                if(previous!=null) line(previous,v,.046,GOLD,.64*ease(3,5,age)*(1-ease(96,98,t)));
-                previous=v;
-                glow(v,1.23+.16*sin(4*t+i),tint,light);
-                glow(v,.48,WHITE,light);
-                if(fall>0) mesh.streak(v,v.add(0,fall*1.7,0),.13,.025,GOLD,light,0);
-                if(!reduced && age>0 && age<5) {
-                    for(int j=1;j<=6;j++) {
-                        double r=ease(0,5,age-j*.06);
-                        glow(start.lerp(end,r).add(side*sin(PI*r)*7,7*sin(PI*r),0),.35,tint,light*(1-r));
-                    }
-                }
-            }
-            for(int n=0;n<3;n++) {
-                double age=t-91.5-1.25*n;
-                Vec3 tip=new Vec3(side*(54-9*n),33+n*8,-14);
-                if(age>=0 && age<1.3) launch(tip.add(0,-31,0),tip,age/1.3);
-                burst(tip,age-1.3,6+n,side<0?BLUE:PINK,44);
-                willow(tip,age-1.7,7+n);
             }
         }
     }
@@ -181,36 +122,9 @@ final class GalaEffects {
 
     private void ignition(double t) {
         Vec3 sun=new Vec3(0,54,-16);
-        for(int j=0;j<3;j++){
-            double a=t-j*1.37;
-            burst(sun,(a-.05)/2.1,26+j*3,j==0?GOLD:j==1?PINK:BLUE,reduced?76:180);
-            crownRing(sun,a-.34,30+j*3,WHITE);
-            if(j==2)willow(sun,a-.9,29);
-        }
-        // A two-tier coronet around the audience, open towards the central inscription.
-        for(int j=0;j<24;j++){
-            double a=.78+4.72*j/23,delay=abs(11.5-j)*.105;
-            Vec3 dir=new Vec3(sin(a),0,-cos(a));
-            Vec3 p=dir.scale(27).add(0,1,90);
-            Vec3 q=dir.scale(34).add(0,18+6*(j%2),90);
-            double f=t-delay;
-            if(f>=0 && f<.85)launch(p,q,f/.85);
-            burst(q,(f-.85)/1.5,7,COLORS[j%5],reduced?10:24);
-            Vec3 roof=dir.scale(17).add(0,33+4*cos(a*6),90);
-            double age=t-2.25-.12*j;
-            if(age>=0 && age<1)launch(q,roof,age);
-            burst(roof,(age-1)/1.68,9,j%2==0?GOLD:BLUE,reduced?14:32);
-        }
-        for(int i=0;i<640;i+=reduced?3:1){
-            double a=i*2.39996323,age=t-.004*i;
-            if(age<=0 || age>=8) continue;
-            double r=(10+23*(.5+.5*sin(i*4.71)))*(1-exp(-age*1.7));
-            double y=8+13*age-1.96*age*age+5*sin(i);
-            Vec3 p=new Vec3(r*cos(a)+sin(age*2+i),y,90+r*sin(a));
-            double alpha=ease(0,.5,age)*(1-ease(5.5,7.4,age));
-            mesh.streak(p.add(.18*cos(a),.22*(age-3),.16*sin(a)),p,.026,.09,COLORS[i%5],0,alpha);
-            glow(p,.29,GOLD,alpha);
-        }
+        burst(sun,(t-.05)/2.1,26,GOLD,reduced?60:120);
+        crownRing(sun,t-.34,30,WHITE);
+        willow(sun,t-.6,23);
     }
 
     private void smoke(double t,int side) {
@@ -403,36 +317,38 @@ final class GalaEffects {
         }
     }
 
-    private void starCrown(double t,int x) {
-        if (t<0||t>5.8) return;
-        int index=(abs(x)-24)/14;
-        Vec3 center=new Vec3(x,42-index*5,-9-index*4);
-        if (t<1) {
-            launch(new Vec3(x,6,18-3*index),center,t);
-            return;
-        }
-        crownRing(center,t-1,8.5,GOLD);
-        burst(center,t-1,6.5,0xff823f,48);
-        burst(center,t-1.6,9.6,index==0?BLUE:index==1?0x54ffd2:PINK,96);
-        burst(center.add(0,2,0),t-1.85,6.2,0xb5baff,56);
-        willow(center,t-2.4,9);
-    }
 
-    private void wingShell(double t,int side,int type) {
-        if (t<0||t>5) return;
-        Vec3 center=new Vec3(side*56,21+type*7,-20);
-        if (t<1.1) {
-            launch(new Vec3(side*56,0,-20),center,t/1.1);
-        } else if (type==0) {
-            burst(center,t-1.1,8,PINK,76);
-            burst(center.add(4*side,4,0),t-1.38,5,GOLD,46);
-        } else if (type==1) {
-            burst(center,t-1.1,8,BLUE,80);
-            crownRing(center,t-1.1,10,0x83fff1);
-            burst(center,t-1.57,4,WHITE,34);
-        } else {
-            burst(center,t-1.1,7,GOLD,52);
-            willow(center,t-1.1,12);
+    // Stagger paired rockets from the centre out, keeping the text below the burst line.
+    private void salute(double age,int pattern) {
+        for(int side=-1;side<=1;side+=2) for(int i=0;i<MECHS_PER_SIDE;i++) {
+            int group=i/2;
+            double a=age-.14*group;
+            if(a<0)continue;
+            int color=switch(pattern){
+                case 0->GOLD;
+                case 1->side<0?BLUE:PINK;
+                default->group==1?0xff7845:0xffdb80;
+            };
+            Vec3 center=new Vec3(side*(15+28*group),48-6*group+(pattern==1?8*(group-1):0),-15);
+            if(a<1.1) {
+                Vec3 base=mechMark(side,i).add(0,6.4+1.2*(i%3),0);
+                double u=a/1.1;
+                Vec3 head=base.lerp(center,u*(1.45-.45*u));
+                double flash=1-ease(.03,.34,a);
+                glow(base,3.6,GOLD,flash);
+                glow(base,1.6,WHITE,flash);
+                mesh.streak(base,head,.07,.25,color,.34,1);
+                mesh.streak(base,head,.025,.095,WHITE,0,1);
+                glow(head,1.9,color,1);
+                glow(head,.74,WHITE,1);
+            } else if(i%2==0) {
+                double f=a-1.1;
+                double radius=group==1?16:13;
+                burst(center,f/2.45,radius,color,reduced?42:84);
+                if(pattern==0) crownRing(center,f-.22,radius*1.13,WHITE);
+                else if(pattern==1) burst(center,(f-.36)/1.8,radius*.56,GOLD,reduced?18:36);
+                else if(group==1) willow(center,f*1.4,radius*.85);
+            }
         }
     }
 }

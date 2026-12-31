@@ -50,7 +50,7 @@ final class KatanaSkills {
         double radius=build.reach() ? 3.8:2.8;
         for (var t:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(center,center).inflate(radius))) {
             if (target(p,t) && t.getBoundingBox().distanceToSqr(center)<=radius*radius)
-                Lingdie.hit(p,t,15+build.power(0)+4*BladeTempering.rank(p.getMainHandItem(),4));
+                Lingdie.hit(p,t,15+build.slashBonus(p.getMainHandItem())+4*BladeTempering.rank(p.getMainHandItem(),4));
         }
     }
 
@@ -66,7 +66,7 @@ final class KatanaSkills {
             this.vector=vector;
             this.dimension=p.level().dimension();
             this.build=build;
-            damage=12+build.power(0)+4*BladeTempering.rank(p.getMainHandItem(),5);
+            damage=12+build.slashBonus(p.getMainHandItem())+4*BladeTempering.rank(p.getMainHandItem(),5);
         }
         boolean tick(LivingEntity p) {
             if (!p.isAlive() || p.isSpectator() || p.level().dimension()!=dimension || vector.lengthSqr()<.01) return true;
@@ -91,7 +91,9 @@ final class KatanaSkills {
         LivingEntity nearest=null;
         double distance=eye.distanceToSqr(end);
         for (var t:p.level().getEntitiesOfClass(LivingEntity.class,new AABB(eye,end).inflate(1),t->target(p,t))) {
-            var hit=t.getBoundingBox().inflate(.3).clip(eye,end);
+            var box=t.getBoundingBox().inflate(.3);
+            if(box.contains(eye))return t;
+            var hit=box.clip(eye,end);
             if (hit.isPresent() && eye.distanceToSqr(hit.get())<distance) {
                 distance=eye.distanceToSqr(hit.get());
                 nearest=t;
@@ -112,7 +114,8 @@ final class KatanaSkills {
             level=(ServerLevel)p.level();
             victim=t==null ? null:t.getUUID();
             direction=p.getLookAngle().normalize();
-            damage=p instanceof Player ? 7+BladeTempering.rank(p.getMainHandItem(),5):4;
+            var sword=p.getMainHandItem();
+            damage=p instanceof Player ? 7+NightKatana.Build.read(sword).slashBonus(sword)+BladeTempering.rank(sword,5):4;
         }
         static Flurry begin(LivingEntity p,LivingEntity t) {
             if (p.isPassenger() || !p.isAlive() || p.isSpectator()) return null;

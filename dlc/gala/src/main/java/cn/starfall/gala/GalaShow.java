@@ -19,7 +19,9 @@ import net.neoforged.neoforge.registries.*;
 
 /** One transient, server-timed projection. The performers never become game entities. */
 public final class GalaShow extends Entity {
-    public static final int DURATION=GalaClock.END_MS/1000;
+    public static final int DURATION=GalaClock.RESUME_UNTIL/1000;
+    public static final int HOLD=GalaClock.HOLD_MS/1000;
+    public static final List<Integer> SALVOS=List.of(78,85,89,93,HOLD,HOLD+4,HOLD+8);
     static final DeferredRegister<EntityType<?>> TYPES =
             DeferredRegister.create(Registries.ENTITY_TYPE, StarfallBlueprint.ID);
     public static final DeferredHolder<EntityType<?>, EntityType<GalaShow>> TYPE = TYPES.register(
@@ -60,7 +62,7 @@ public final class GalaShow extends Entity {
                             boolean ok=director.arm(server,player.position(),player.getYRot(),player.getUUID());
                             player.displayClientMessage(Component.translatable(ok?"gala.armed":"gala.busy"),false);
                         } else {
-                            spawn(server,player.position(),player.getYRot(),player.getUUID(),0);
+                            spawn(server,player.position(),player.getYRot(),player.getUUID(),0,false);
                         }
                     }
                     return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
@@ -72,6 +74,7 @@ public final class GalaShow extends Entity {
     private final GalaClock clock = new GalaClock();
     private int lastAudio = -1;
     private UUID owner;
+    private boolean scheduled;
 
     public GalaShow(EntityType<? extends GalaShow> type, Level level) {
         super(type, level);
@@ -79,8 +82,9 @@ public final class GalaShow extends Entity {
         noCulling = true;
     }
 
-    static GalaShow spawn(Level level,net.minecraft.world.phys.Vec3 pos,float yaw,UUID owner,int ms) {
+    static GalaShow spawn(Level level,net.minecraft.world.phys.Vec3 pos,float yaw,UUID owner,int ms,boolean scheduled) {
         var show=new GalaShow(TYPE.get(),level);
+        show.scheduled=scheduled;
         show.owner=owner;show.setPos(pos);show.setYRot(yaw);
         show.clock.sample(ms,System.nanoTime());
         show.entityData.set(ELAPSED,ms);
@@ -103,15 +107,16 @@ public final class GalaShow extends Entity {
 
     @Override public void tick() {
         super.tick();
-        int ms = clock.elapsed(System.nanoTime());
+        int ms = scheduled ? GalaClock.playhead(System.currentTimeMillis()-GalaClock.PREMIERE)
+                : clock.elapsed(System.nanoTime());
         if (level().isClientSide) {
-            if (ms>=0 && ms<GalaClock.END_MS) {
+            if (ms>=0) {
                 GalaAudio.advance(this,lastAudio,ms);
                 lastAudio=ms;
             }
             return;
         }
-        if (ms == GalaClock.WAITING || ms >= GalaClock.END_MS) discard();
+        if (ms == GalaClock.WAITING) discard();
         else entityData.set(ELAPSED, ms); // Also included in the spawn snapshot for late viewers.
     }
 }

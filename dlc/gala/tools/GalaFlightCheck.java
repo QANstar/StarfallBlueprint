@@ -6,7 +6,36 @@ import static cn.starfall.gala.client.GalaFlight.*;
 
 /** Headless regression check. Compile against the main classes and Minecraft runtime. */
 public final class GalaFlightCheck {
+    private static void checkMarch() {
+        if(MECHS_PER_SIDE!=6)throw new AssertionError("Expected two files of six");
+        double lastEntrance=0;
+        for(int i=0;i<MECHS_PER_SIDE;i++){
+            March prev=march(61,1,i);
+            double entrance=0;
+            for(int frame=1;frame<=42*120;frame++){
+                double t=61+frame/120d;
+                March right=march(t,1,i),left=march(t,-1,i);
+                Vec3 p=right.position(),q=left.position();
+                if(p.x!=-q.x || p.z!=q.z || right.yaw()!=-left.yaw() || right.opacity()!=left.opacity())
+                    throw new AssertionError("Asymmetric march at "+t);
+                if(right.opacity()>0 && entrance==0)entrance=t;
+                if(p.x>prev.position().x || p.distanceTo(prev.position())>.035 ||
+                        (i>0 && p.x-march(t,1,i-1).position().x<8))
+                    throw new AssertionError("March speed or spacing at "+t);
+                if(t>=76.2 && t<=98 && (!p.equals(mechMark(1,i)) || right.yaw()!=0 ||
+                        right.pace()!=0 || right.opacity()!=1))
+                    throw new AssertionError("Missed mark at "+t);
+                prev=right;
+            }
+            if(entrance<=lastEntrance+2 || entrance>=73 || prev.opacity()!=0)
+                throw new AssertionError("Entry or exit timing for pair "+i);
+            lastEntrance=entrance;
+        }
+        System.out.println("Two mirrored files of six, stationary by 76.2s, cleared by 103s");
+    }
+
     public static void main(String[] args) {
+        checkMarch();
         Vec3 target=new Vec3(0,1,12.5), previous=suit(79,1,0);
         for(int frame=0;frame<=22*120;frame++){
             double t=79+frame/120d;

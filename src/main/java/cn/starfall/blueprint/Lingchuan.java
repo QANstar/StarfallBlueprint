@@ -40,7 +40,7 @@ public final class Lingchuan {
         public Component name(){return Component.translatable("item.starfall_blueprint."+key);}
     }
     public static final List<Module> MODULES;
-    public static final List<String> ABILITIES=List.of("night","breathing","sprint","jump","flight","shield","heavy","cloak","laser","missile","cannon","turret","swarm","barrage");
+    public static final List<String> ABILITIES=List.of("night","breathing","sprint","jump","flight","shield","heavy","cloak","laser","missile","cannon","turret","swarm","barrage","firework");
     private static final Map<String,Module> LEGACY=new HashMap<>();
     static {
         var list=new ArrayList<Module>();
@@ -53,6 +53,7 @@ public final class Lingchuan {
         }
         list.add(new Module("blackdog_component_swarm",7,3,15,3,"swarm"));
         list.add(new Module("blackdog_component_barrage",6,3,15,2,"barrage"));
+        list.add(new Module("blackdog_component_firework",5,1,1,1,"firework"));
         MODULES=List.copyOf(list);
     }
     public static Module attachment(int index){return MODULES.get(MODULES.size()-ABILITIES.size()+index);}

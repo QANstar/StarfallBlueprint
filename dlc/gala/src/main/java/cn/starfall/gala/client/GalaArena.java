@@ -8,11 +8,11 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.*;
 import net.minecraft.world.phys.Vec3;
 import static java.lang.Math.*;
-import static cn.starfall.gala.client.GalaFlight.ease;
+import static cn.starfall.gala.client.GalaFlight.*;
 
 /** Local stage frame: the centre of the audience is (0,-3,90). */
 final class GalaArena {
-    private static final int GOLD=0xffb548, ICE=0x42dcff, ROSE=0xff397c, IVORY=0xfff5cf;
+    private static final int GOLD=0xffb548, ICE=0x42dcff, IVORY=0xfff5cf;
     private static final double[] PASSES={7,25,43,64,83};
     private final GalaMesh m;
     private final boolean low;
@@ -46,92 +46,68 @@ final class GalaArena {
         }
     }
     private static Vec3 polar(Vec3 o,double r,double a,double y){return o.add(r*cos(a),y,r*sin(a));}
-    // Tapered masonry with alternating coloured facets and a closed top.
-    private void drum(Vec3 o,double r,double top,double h,int n,int base,int rim){
-        Vec3 c=o.add(0,h,0);
-        for(int j=0;j<n;j++){
-            double a=j*2*PI/n,b=(j+1)*2*PI/n;
-            Vec3 l=polar(o,top,a,h),q=polar(o,top,b,h);
-            m.facet(polar(o,r,b,0),polar(o,r,a,0),l,q,base,j%2==0?rim:(rim&0xfefefe)>>1);
-            m.facet(c,q,l,c,rim,rim);
-        }
+    // An open, brushed-metal arch. Leave the sky visible through the entire centre.
+    private static Vec3 arch(double u,double edge,double depth) {
+        double a=PI*u;
+        return new Vec3((28+edge)*cos(a),1+(26+edge)*sin(a),depth);
     }
-    private static Vec3 dial(double a,double r,double z){return new Vec3(1.84*r*cos(a),14+1.15*r*sin(a),z);}
-    // Swept glass feathers. Front ribs and recessed tips share a curved spine.
-    private static Vec3 feather(int side,int k,double u,double edge){
-        double bow=sin(PI*u),length=55-3*k;
-        return new Vec3(side*(18+length*u+edge*bow*2),
-                4+(39-5.8*k)*u*u+bow*(10-1.7*k+edge*3.2),-7-12*u+bow*6+k*2.1);
-    }
-    void structure(double t){
-        for(int j=0;j<3;j++) drum(new Vec3(0,-2+j,0),21-2*j,20-2*j,1,32,0x101433,0x245993);
-        for(int j=0;j<48;j++){
-            double a=j*PI/24,b=(j+1)*PI/24;
-            m.facet(dial(a,0,2),dial(a,12,2),dial(b,12,2),dial(b,0,2),0x070d18,0x0d1b32);
-            m.facet(dial(a,12,2),dial(a,14,0),dial(b,14,0),dial(b,12,2),0x293951,0x101d34);
-            m.facet(dial(a,14,0),dial(a,14,-5),dial(b,14,-5),dial(b,14,0),0x28344c,0x132441);
+    void structure(){
+        Vec3 deck=new Vec3(0,1,0);
+        for(int i=0;i<80;i++){
+            double a=i*PI/40,b=(i+1)*PI/40;
+            Vec3 p=polar(deck,17,a,0),q=polar(deck,17,b,0);
+            m.facet(deck,q,p,deck,0x212934,0x212934);
+            m.facet(q.add(0,-2.9,0),p.add(0,-2.9,0),p,q,0x070c14,0x27323e);
+            double u=i/80d,v=(i+1)/80d;
+            m.facet(arch(u,0,0),arch(u,.52,0),arch(v,.52,0),arch(v,0,0),0x6d7c88,0x303d4b);
+            m.facet(arch(u,.52,0),arch(u,.52,-1.2),arch(v,.52,-1.2),arch(v,.52,0),0x384552,0x384552);
+            m.facet(arch(u,0,-1.2),arch(u,0,0),arch(v,0,0),arch(v,0,-1.2),0x18212a,0x18212a);
+            m.facet(arch(u,.52,-1.2),arch(u,0,-1.2),arch(v,0,-1.2),arch(v,.52,-1.2),0x293542,0x293542);
         }
+        Vec3 front=new Vec3(0,0,21.64);
         for(int s=-1;s<=1;s+=2){
-            for(int j=0;j<3;j++){
-                Vec3 p=new Vec3(s*(24+14*j),-1.9,18-3*j);
-                drum(p,8,6.9,1.9,12,0x151332,0x436998);
-            }
-            for(int k=0;k<7;k+=2)for(int j=0;j<28;j++){
-                double u=j/28d,v=(j+1)/28d;
-                int rim=0x33547a;
-                m.facet(feather(s,k,u,-1),feather(s,k,v,-1),feather(s,k,v,0),feather(s,k,u,0),0x090e23,rim);
-                m.facet(feather(s,k,u,0),feather(s,k,v,0),feather(s,k,v,1),feather(s,k,u,1),rim,0x0b152b);
-            }
+            Vec3 join=runway(s,8).add(0,0,4);
+            Vec3 l=s<0?join:front,r=s<0?front:join;
+            m.facet(l,r,r.add(0,0,-10),l.add(0,0,-10),0x27323e,0x151d28);
+            m.facet(l.add(0,-1.9,0),r.add(0,-1.9,0),r,l,0x070c14,0x27323e);
+            Vec3 left=runway(s,s>0?8:ENTRY_X+3), right=runway(s,s>0?ENTRY_X+3:8);
+            Vec3 a=left.add(0,0,4),b=right.add(0,0,4),c=right.add(0,0,-4),d=left.add(0,0,-4);
+            m.facet(a,b,c,d,0x27323e,0x151d28);
+            m.facet(a.add(0,-1.9,0),b.add(0,-1.9,0),b,a,0x070c14,0x27323e);
+            m.facet(b.add(0,-1.9,0),c.add(0,-1.9,0),c,b,0x070c14,0x1b2531);
+            m.facet(c.add(0,-1.9,0),d.add(0,-1.9,0),d,c,0x070c14,0x1b2531);
+            m.facet(d.add(0,-1.9,0),a.add(0,-1.9,0),a,d,0x070c14,0x1b2531);
         }
     }
-    void illuminate(double t){
-        double peak=ease(60,60.35,t)*(1-ease(65,70,t));
-        double light=(.55+.45*peak)*(1-.92*ease(48,57,t)+.92*ease(60,60.35,t));
-        int trim=GalaMesh.mix(0xb4d9ff,GOLD,peak);
-        for(int j=0;j<120;j++){
-            double a=PI*j/60,b=a+PI/60;
-            m.line(dial(a,11.85,2.2),dial(b,11.85,2.2),.068,trim,.65);
-            if(j%10==0)m.line(dial(a,12.45,2.4),dial(a,13.5,2.4),.09,IVORY,.8);
+    void illuminate(double t,GalaEffects.Lighting lights){
+        double light=lights.ambient();
+        int trim=GalaMesh.mix(0xc9e4ff,0xffd58b,ease(59.9,60.35,t));
+        double progress=clamp((t-50)/10,0,1);
+        for(int j=0;j<100;j++){
+            double u=j/100d,v=(j+1)/100d;
+            double power=t>=50 && t<60 ? (u<progress?1:.12) : .48+.4*lights.peak();
+            m.line(arch(u,.08,.08),arch(v,.08,.08),.085,trim,power);
         }
-        m.glow(dial(PI/2-PI*t/30,13,3),1.55,IVORY,1);
-        for(int k=0;k<64;k++){
-            double a=k*PI/32;
-            Vec3 o=new Vec3(0,.98,0);
-            m.line(polar(o,16,a,0),polar(o,16,a+PI/32,0),.10,trim,light);
-        }
+        if(t>=50 && t<60)m.glow(arch(progress,.08,.1),1.1,IVORY,1);
         for(int s=-1;s<=1;s+=2){
-            for(int k=0;k<7;k+=2){
-                Vec3 tip=feather(s,k,1,0);
-                m.glow(tip,1.4,trim,light);
-                if(k==0||k==4)m.streak(tip,tip.add(-s*(29+16*sin(.41*t+k*.28)),52,-13),.19,7,trim,.26*light,0);
-                for(int j=0;j<42;j++){
-                    double u=j/42d,v=(j+1)/42d;
-                    Vec3 a=feather(s,k,u,1).add(0,0,.27),b=feather(s,k,v,1).add(0,0,.27);
-                    double pulse=pow(.5+.5*cos(9*u-3*t+k*.6),5);
-                    m.line(a,b,.093,trim,light*(.7+.3*pulse));
-                    m.glow(a,.69,trim,light*pulse*.62);
-                }
-            }
+            m.line(runway(s,8).add(0,-.22,4.1),runway(s,ENTRY_X+3).add(0,-.22,4.1),.064,trim,.49);
+            m.line(new Vec3(0,-.22,21.74),runway(s,8).add(0,-.22,4.1),.064,trim,.49);
         }
         for(int w=0;w<PASSES.length;w++){
             double u=t-PASSES[w];if(u< -3 || u>8) continue;
             for(int i=0;i<9;i++){
-                int tint=i==4?GOLD:i<4?ICE:ROSE;
+                int tint=i==4?GOLD:ICE;
                 for(int j=0;j<16;j++){
                     double d=u-.09-j*.085,alpha=(1-j/16d)*ease(-3,-1.8,d)*(1-ease(5,7,d));
                     Vec3 p=wake(d,u,i,w),q=wake(d-.085,u,i,w);
                     m.streak(p,q,.065+.009*j,.074+.009*j,tint,.48*alpha,.42*alpha);
-                    for(int n=0;n<(low?2:5);n++){
-                        double f=n/5d;
-                        Vec3 v=p.lerp(q,f);
-                        m.glow(v,.54+.072*j,tint,alpha*(low?.38:.26));
-                    }
+                    if(!low && j%2==0)m.glow(p,.54+.045*j,tint,.32*alpha);
                     if(j==0)m.glow(p,.68,IVORY,alpha);
                 }
             }
         }
         // Lanterns rise outside the viewing aisle, including behind the audience.
-        for(int j=0;j<156;j+=low?3:1){
+        for(int j=0;j<48 && t<57;j+=low?3:1){
             double a=.73+4.82*((j*.61803399)%1),f=(t*.058+j*.371)%1;
             Vec3 p=new Vec3(sin(a)*(23+j%37)+2*sin(t*.7+j),2+32*f,90-cos(a)*(23+j%37));
             double v=light*sin(PI*f);

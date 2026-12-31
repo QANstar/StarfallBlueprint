@@ -1,5 +1,15 @@
 {
   "items": {
+    "blackdog_component_firework": {
+      "id": "blackdog_component_firework", "name": "星环礼花手部组件", "unit": "件", "icon": "gear",
+      "note": "装入黑狗手部，通过火控终端向八方发射无伤害礼花。", "external": false,
+      "mass": 100, "category": "岭川黑狗", "subcategory": "功能组件", "recipes": [], "uses": []
+    },
+    "best_mech_firework_round": {
+      "id": "best_mech_firework_round", "name": "星瀑礼花弹", "unit": "枚", "icon": "gear",
+      "note": "装入贝斯特货舱，使用爆破发射器切换至礼花弹，瞄准发射。无爆破伤害。", "external": false,
+      "mass": 100, "category": "贝斯特机械", "subcategory": "机甲系统", "recipes": [], "uses": []
+    },
     "power_switch": {
       "id": "power_switch", "name": "红石输电开关", "unit": "件", "icon": "machine",
       "note": "沿正反面双向输电。红石信号断开，撤信号恢复；空手右键强制关闭或回到自动。",

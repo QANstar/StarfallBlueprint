@@ -78,7 +78,10 @@ public final class GalaDirector extends SavedData {
     void advance(ServerLevel l,long now) {
         if(origin==null) return;
         int offset=GalaClock.scheduled(now);
-        if(booked && offset>=GalaClock.END_MS){clear(l);return;}
+        // Do not start a stale booking after a restart. A live finale runs until stopped.
+        if(booked && offset>=GalaClock.RESUME_UNTIL && (actor==null || !(l.getEntity(actor) instanceof GalaShow))){
+            clear(l);return;
+        }
         if(booked && offset< -30_000) return;
         protect(l);
         if(booked && !announced && offset<0) {
@@ -88,12 +91,12 @@ public final class GalaDirector extends SavedData {
         if(actor!=null && l.getEntity(actor) instanceof GalaShow show && !show.isRemoved()) return;
         if(!booked){clear(l);return;}
         if(offset< -10_000 || !l.hasChunkAt(BlockPos.containing(origin))) return;
-        var created=GalaShow.spawn(l,origin,yaw,owner,offset);
+        var created=GalaShow.spawn(l,origin,yaw,owner,offset,true);
         if(created!=null) actor=created.getUUID();
     }
     @SubscribeEvent public static void register(RegisterCommandsEvent event){
         var root=Commands.literal("gala").requires(s->s.hasPermission(2));
-        for(String name:List.of("status","preview","arm","stop","cancel","resume"))
+        for(String name:List.of("status","preview","arm","auto","stop","cancel","resume"))
             root.then(Commands.literal(name).executes(ctx->run(ctx.getSource(),name,0)));
         root.then(Commands.literal("play").executes(ctx->run(ctx.getSource(),"play",0))
                 .then(Commands.argument("second",IntegerArgumentType.integer(0,GalaShow.DURATION-1))
@@ -113,7 +116,8 @@ public final class GalaDirector extends SavedData {
                     booked?(elapsed<0?"已布防，距开场 "+((-elapsed+999L)/1000)+" 秒":"首演中 "+elapsed/1000+" 秒"):"导演彩排";
             if(origin!=null) {
                 status+=String.format(Locale.ROOT," · 锚点 %.1f %.1f %.1f · 朝向 %.1f° · %s",origin.x,origin.y,origin.z,yaw,ticket==null?"未预加载":"已申请加载");
-                if(actor!=null && l.getEntity(actor) instanceof GalaShow show) status+=String.format(Locale.ROOT," · 投影 %.1f / %d 秒",show.seconds(),GalaShow.DURATION);
+                if(actor!=null && l.getEntity(actor) instanceof GalaShow show) status+=show.seconds()>=GalaShow.HOLD
+                        ?" · 定格烟花中，/gala stop 结束":String.format(Locale.ROOT," · 投影 %.1f 秒",show.seconds());
                 else if(booked && elapsed>=0) status+=" · 等待投影，检查锚点加载";
             }
             return reply(s,"北京时间 "+TIME.format(Instant.ofEpochMilli(now))+" · "+l.dimension().location()+" · "+status);
@@ -137,18 +141,22 @@ public final class GalaDirector extends SavedData {
             return reply(s,"已停播并释放开播区块");
         }
         if(!(s.getEntity() instanceof ServerPlayer player)) return fail(s,"请在主看台执行定位指令");
+        if(action.equals("auto")) {
+            if(elapsed>=60_000) return fail(s,"北京时间已进入 2027 年，彩排请用 /gala play");
+            action=elapsed<0?"arm":"resume";
+        }
         if(action.equals("arm")) {
             if(elapsed>=0) return fail(s,"已过开场点，演出窗口内请用 /gala resume");
-            return arm(l,p,angle,player.getUUID())?reply(s,"已保存布防 · 北京时间 23:59:00 开场"):fail(s,"已有布防或彩排，请先查看 /gala status");
+            return arm(l,p,angle,player.getUUID(),now)?reply(s,"已预约 · 北京时间 2026-12-31 23:59:00 开场，零点换年，定格后 /gala stop 结束"):fail(s,"已有布防或彩排，请先查看 /gala status");
         }
-        if(action.equals("resume") && (elapsed<0 || elapsed>=GalaClock.END_MS)) return fail(s,"仅限首演 23:59:00 至 00:00:45 期间接续");
+        if(action.equals("resume") && (elapsed<0 || elapsed>=GalaClock.RESUME_UNTIL)) return fail(s,"仅限首演 23:59:00 至 00:00:45 期间接续");
         if(origin!=null || !nearby(l,p).isEmpty()) return fail(s,"已有场次，不覆盖；请先查看 /gala status");
         booked=action.equals("resume");
         int ms=booked?elapsed:second*1000;
-        var created=GalaShow.spawn(l,p,angle,player.getUUID(),ms);
+        var created=GalaShow.spawn(l,p,angle,player.getUUID(),ms,booked);
         if(created==null){booked=false;return fail(s,"创建投影失败");}
         origin=p;yaw=angle;owner=player.getUUID();actor=created.getUUID();protect(l);setDirty();
-        return reply(s,(booked?"已按北京时间接续":"已启动彩排")+" · 第 "+ms/1000+" 秒");
+        return reply(s,(booked?"已按北京时间接续":"已启动彩排")+" · 第 "+ms/1000+" 秒 · 定格后 /gala stop 结束");
     }
     private static int preview(ServerLevel l,CommandSourceStack s,ServerPlayer player,Vec3 p,float yaw){
         double a=Math.toRadians(yaw);

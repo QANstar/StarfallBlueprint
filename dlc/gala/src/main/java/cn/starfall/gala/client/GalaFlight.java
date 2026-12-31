@@ -5,6 +5,31 @@ import static java.lang.Math.*;
 
 /** Continuous stage-space paths shared by the actors, payloads and historical trails. */
 final class GalaFlight {
+    static final int MECHS_PER_SIDE=6;
+    static final double ENTRY_X=65, HALT=75;
+    private static final double FIRST_X=12, SPACING=8.6, SPEED=4, SLOPE=.16;
+    static final double MARCH_START=HALT-(ENTRY_X-FIRST_X)/SPEED;
+
+    static Vec3 runway(int side,double x) {
+        return new Vec3(side*x,0,17-(x-FIRST_X)*SLOPE);
+    }
+
+    static Vec3 mechMark(int side,int i) {
+        return runway(side,FIRST_X+SPACING*i);
+    }
+
+    record March(Vec3 position,double yaw,double pace,double distance,double opacity) {}
+
+    static March march(double t,int side,int i) {
+        // Each follower crosses the same entrance, then the whole file brakes together.
+        double remaining=SPEED*ramp(HALT-t,.85);
+        double x=abs(mechMark(side,i).x)+remaining;
+        double opacity=ease(0,4,ENTRY_X-x)*(1-ease(98+i*.24,101.5+i*.24,t));
+        double pace=1-ease(HALT-.85,HALT+.85,t);
+        double yaw=-side*atan2(1,SLOPE)*(1-ease(HALT-.35,HALT+1.15,t));
+        return new March(runway(side,x),yaw,pace,(ENTRY_X-x)*hypot(1,SLOPE),opacity);
+    }
+
     static double ease(double a, double b, double t) {
         double u=clamp((t-a)/(b-a),0,1);
         return u*u*u*(10+u*(-15+6*u));

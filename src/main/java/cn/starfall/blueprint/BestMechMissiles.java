@@ -15,6 +15,9 @@ public final class BestMechMissiles {
     public static final DeferredHolder<EntityType<?>, EntityType<BestMechMissile>> TYPE = TYPES.register("best_mech_missile",
             () -> EntityType.Builder.<BestMechMissile>of(BestMechMissile::new, MobCategory.MISC)
                     .sized(.25f, .25f).noSave().clientTrackingRange(12).updateInterval(1).build("best_mech_missile"));
+    public static final DeferredHolder<EntityType<?>,EntityType<FestivalVolley>> VOLLEY=TYPES.register("festival_volley",
+            ()->EntityType.Builder.<FestivalVolley>of(FestivalVolley::new,MobCategory.MISC)
+                    .sized(.1f,.1f).noSave().noSummon().fireImmune().clientTrackingRange(14).build("festival_volley"));
     public static void register(IEventBus bus) { TYPES.register(bus); }
     /** Returns false without changing ammunition, power or cooldown when spawning fails. */
     public static boolean launch(ServerPlayer pilot, BestMechEntity mech, Vec3 start, Vec3 direction,
@@ -40,9 +43,11 @@ public final class BestMechMissiles {
                 || !pilot.level().hasChunkAt(net.minecraft.core.BlockPos.containing(start))
                 || !pilot.level().getWorldBorder().isWithinBounds(net.minecraft.core.BlockPos.containing(start))
                 || !pilot.level().mayInteract(pilot, net.minecraft.core.BlockPos.containing(start))) return false;
+        var mode = mech.combatSystems().missiles();
+        if(mode.round()==BestMissileMode.Round.FIREWORK)
+            return FestivalVolley.shell(pilot.level(),start,aimPoint);
         var missile = TYPE.get().create(pilot.level());
         if (missile == null) return false;
-        var mode = mech.combatSystems().missiles();
         missile.configure(pilot, mech, Math.min(range * 1.45, 130), tianpu, friendlyFire, terrainDamage, fireControl);
         missile.setMode(mode, lock);
         missile.volley=volley;
@@ -51,7 +56,7 @@ public final class BestMechMissiles {
         Vec3 dest = lock != null ? BestLegionArmor.aimPoint(lock,start,mode.round()==BestMissileMode.Round.AP) : aimPoint;
         Vec3 delta = dest.subtract(start);
         double dist = Math.max(1.0, delta.length());
-        double speed = switch (mode.round()) { case AP -> 2.4; case BLAST -> 1.95; case CLUSTER -> 1.32; case PULSE -> 1.65; };
+        double speed = switch (mode.round()) { case AP -> 2.4; case BLAST -> 1.95; case CLUSTER -> 1.32; case PULSE -> 1.65; case FIREWORK -> throw new IllegalStateException(); };
         double flightTicks = dist / speed;
         double grav = mode.cruise() ? BestMechMissile.CRUISE_GRAVITY : BestMechMissile.GRAVITY;
         double loft = .5 * grav * (flightTicks + 1) + extraLoft;

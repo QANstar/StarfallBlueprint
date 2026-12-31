@@ -169,18 +169,16 @@ public final class Lingdie {
         if(taps<3)return false;
         taps=0;
         LivingEntity t=KatanaSkills.aimed(p);
-        Vec3 spot=t==null || p.isPassenger() || p.isFallFlying() ? null:landing(p,t);
+        Vec3 spot=t==null || p.isPassenger() ? null:contact(p,t);
         if(spot==null) {
-            p.displayClientMessage(Component.literal("归蝶 · 未锁定目标或无安全落点"),true);
+            p.displayClientMessage(Component.literal("归蝶 · 未锁定可接近的目标"),true);
             return false;
         }
         if(!NightKatana.powered(p,NightKatana.SKILL))return false;
         NightKatana.setPower(weapon,NightKatana.power(weapon)-NightKatana.SKILL);
         victim=t.getUUID();
-        p.connection.teleport(spot.x,spot.y,spot.z,p.getYRot(),p.getXRot());
-        p.setDeltaMovement(Vec3.ZERO);
-        p.hurtMarked=true;
-        p.fallDistance=0;
+        if(p.isFallFlying())p.stopFallFlying();
+        blink(p,spot);
         p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,t.getBoundingBox().getCenter());
         var data=CatalogueEquipment.getData(weapon);
         data.putInt("Souls",0);
@@ -192,29 +190,27 @@ public final class Lingdie {
         return true;
     }
 
-    private static Vec3 landing(ServerPlayer p,LivingEntity t) {
+    private static void blink(ServerPlayer p,Vec3 spot) {
+        p.connection.teleport(spot.x,spot.y,spot.z,p.getYRot(),p.getXRot());
+        p.setDeltaMovement(Vec3.ZERO);
+        p.hurtMarked=true;
+        p.fallDistance=0;
+    }
+
+    // Match the target's altitude, including over a void. Only solid intersections matter.
+    private static Vec3 contact(ServerPlayer p,LivingEntity t) {
         var level=p.serverLevel();
-        Vec3 dir=p.position().subtract(t.position()).multiply(1,0,1).normalize();
-        if(dir.lengthSqr()<.1)dir=new Vec3(1,0,0);
-        for (int i:new int[]{0,1,-1,2,-2,3,-3,4}) {
-            Vec3 near=t.position().add(dir.yRot(i*(float)Math.PI/4).scale(1.25+t.getBbWidth()/2));
-            for(int y:new int[]{0,1,-1}) {
-                var v=near.add(0,y,0);
-                var box=p.getBoundingBox().move(v.subtract(p.position()));
-                var foot=BlockPos.containing(v.add(0,-.05,0));
-                if(!level.hasChunkAt(foot) || !level.getWorldBorder().isWithinBounds(box)
-                        || level.isOutsideBuildHeight(foot) || !level.noCollision(p,box) || level.containsAnyLiquid(box)
-                        || !level.getBlockState(foot).isFaceSturdy(level,foot,net.minecraft.core.Direction.UP)
-                        || level.getBlockState(foot).is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)
-                        || level.getBlockState(foot.above()).is(net.minecraft.tags.BlockTags.FIRE)) continue;
-                var eye=v.add(0,p.getEyeHeight(),0);
-                var ray=new net.minecraft.world.level.ClipContext(eye,t.getEyePosition(),net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                        net.minecraft.world.level.ClipContext.Fluid.NONE,p);
-                if(level.clip(ray).getType()==HitResult.Type.MISS)return v;
-            }
+        Vec3 near=p.position().subtract(t.position()).multiply(1,0,1).normalize();
+        double reach=(p.getBbWidth()+t.getBbWidth())*.5+.12;
+        for(double distance:new double[]{0,reach,-reach}) {
+            Vec3 v=t.position().add(near.scale(distance));
+            var box=p.getBoundingBox().move(v.subtract(p.position()));
+            if(level.hasChunkAt(BlockPos.containing(v)) && level.getWorldBorder().isWithinBounds(box)
+                    && !level.isOutsideBuildHeight(BlockPos.containing(v)) && level.noCollision(p,box))return v;
         }
         return null;
     }
+
 
     private void toggle(ServerPlayer p) {
         taps=0;
@@ -249,22 +245,34 @@ public final class Lingdie {
         }
         if(!busy())return;
         if(p.isPassenger()) {age=-1;return;}
+        LivingEntity t=level.getEntity(victim) instanceof LivingEntity e && p.distanceToSqr(e)<=LEASH*LEASH
+                && KatanaSkills.target(p,e) ? e:null;
+        if(t!=null && age<=18+RETURN_TICKS+12) {
+            if(t.getBoundingBox().distanceToSqr(p.getBoundingBox().getCenter())>2.25){
+                Vec3 next=contact(p,t);
+                if(next!=null)blink(p,next);
+            }
+            if(!p.onGround()){
+                p.setDeltaMovement(Vec3.ZERO);
+                p.hurtMarked=true;
+                p.fallDistance=0;
+            }
+        }
         if(age<18 && age%3==0) {
-            var target=level.getEntity(victim);
-            var t=target instanceof LivingEntity e && p.distanceToSqr(e)<36 && KatanaSkills.target(p,e) ? e:null;
             var pos=t==null ? p.getEyePosition().add(p.getLookAngle().scale(1.5)):t.getBoundingBox().getCenter();
             cue(NightKatana.Move.PETAL,pos.subtract(p.getEyePosition()));
             p.swing(net.minecraft.world.InteractionHand.MAIN_HAND,true);
-            slash(p,pos,9+BladeTempering.rank(stack,1),t);
+            slash(p,pos,9+NightKatana.Build.read(stack).slashBonus(stack),t);
         }
         if(age==18) cue(NightKatana.Move.RETURN,Vec3.ZERO);
         int pulse=age-18-RETURN_TICKS;
         if(pulse>=0 && pulse%4==0) {
             Vec3 center=p.getBoundingBox().getCenter();
             level.playSound(null,p.blockPosition(),SoundEvents.PLAYER_ATTACK_SWEEP,SoundSource.PLAYERS,1,1+pulse*.04f);
-            for(var t:level.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(RADIUS))){
-                if(t.getBoundingBox().distanceToSqr(center)<=RADIUS*RADIUS && KatanaSkills.target(p,t))
-                    slash(p,t.getBoundingBox().getCenter(),10,t);
+            int damage=10+NightKatana.Build.read(stack).slashBonus(stack);
+            for(var enemy:level.getEntitiesOfClass(LivingEntity.class,p.getBoundingBox().inflate(RADIUS))){
+                if(enemy.getBoundingBox().distanceToSqr(center)<=RADIUS*RADIUS && KatanaSkills.target(p,enemy))
+                    slash(p,enemy.getBoundingBox().getCenter(),damage,enemy);
             }
         }
         if(++age>18+RETURN_TICKS+12)age=-1;
@@ -286,7 +294,7 @@ public final class Lingdie {
         // Only a player's own strikes renew SpiritHit. Assist cuts never sustain the lock.
         if(!busy() && now>=nextAssist && KatanaSkills.target(p,t)){
             nextAssist=now+ASSIST_INTERVAL;
-            slash(p,t.getBoundingBox().getCenter(),6+BladeTempering.rank(weapon,1),t);
+            slash(p,t.getBoundingBox().getCenter(),6+NightKatana.Build.read(weapon).slashBonus(weapon),t);
             data.putLong("AssistTime",now);
         }else if(!fresh)return;
         CatalogueEquipment.setData(weapon,data);

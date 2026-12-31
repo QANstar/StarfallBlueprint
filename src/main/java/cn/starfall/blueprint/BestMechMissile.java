@@ -124,7 +124,7 @@ public final class BestMechMissile extends Entity {
         }
         if (tickCount%2==0 && (mode.cruise() || mode.round()!=BestMissileMode.Round.BLAST))
             world.sendParticles(switch(mode.round()) {
-                case CLUSTER -> ParticleTypes.FIREWORK;
+                case CLUSTER,FIREWORK -> ParticleTypes.FIREWORK;
                 case PULSE -> ParticleTypes.ELECTRIC_SPARK;
                 case BLAST, AP -> ParticleTypes.END_ROD;
             },getX(),getY(),getZ(),3,.09,.09,.09,.01);
@@ -222,6 +222,7 @@ public final class BestMechMissile extends Entity {
         }
         int radius=switch(mode.round()) {
             case BLAST -> 4;
+            case FIREWORK -> 0;
             case AP -> 2;
             case CLUSTER -> fragment?2:5;
             case PULSE -> 5;
@@ -243,6 +244,7 @@ public final class BestMechMissile extends Entity {
             case BLAST -> 6;
             case CLUSTER -> 7;
             case PULSE -> 8;
+            case FIREWORK -> throw new IllegalStateException("Decorative rounds are not missiles");
         };
         if (beamStyle!=0) BlackDogWeapons.beam(world, origin, origin.add(0, 0.1, 0), beamStyle);
         switch (round) {
@@ -295,6 +297,7 @@ public final class BestMechMissile extends Entity {
     private void applyRound(ServerPlayer pilot, LivingEntity mob, boolean direct, Vec3 origin) {
         int points=switch(mode.round()) {
             case BLAST -> direct ? 24 : 18;
+            case FIREWORK -> 0;
             case AP -> direct ? (BestOrdnance.armored(mob)?52:38) : 4;
             case CLUSTER -> direct ? 13 : 8;
             case PULSE -> direct ? 10 : 5;

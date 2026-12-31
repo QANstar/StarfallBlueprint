@@ -166,6 +166,9 @@ public final class NightKatana extends Item {
         public boolean reach() { return grip==LONG.get(); }
         public boolean plunder() { return grip==LOOT.get(); }
         int power(int rank) { return grip==HEAVY.get() ? 3+2*rank:0; }
+        int slashBonus(ItemStack sword) {
+            return BladeTempering.rank(sword,1)+power(BladeTempering.rank(sword,2));
+        }
         public ItemStack component(int slot) {
             return switch(slot) {
                 case 1 -> new ItemStack(blade());
@@ -442,9 +445,9 @@ public final class NightKatana extends Item {
         double range=weak?2.8:(build.reach() ? 4.8+grip*.5:3.3)+switch(move) {
             case WIND -> 5; case BLAZE,FROST,BUTTERFLY -> 2; default -> 0;
         };
-        float damage=edge+build.power(grip)+switch(move) {
+        float damage=build.slashBonus(sword)+switch(move) {
             case DRAW,THIRD -> 10;
-            case DASH,FROST,BLAZE,WIND,BUTTERFLY -> 14;
+            case DASH,FROST,BLAZE,WIND,BUTTERFLY,DRAIN,WARD,PURIFY -> 14;
             case BREAK -> 20;
             case CHARGE -> 10+charge*(.8F+.2F*saya);
             default -> 7;

@@ -6,18 +6,14 @@ import static cn.starfall.gala.client.GalaFlight.ease;
 
 /** Distant curtains and close, articulated phoenix flyovers. Absolute playhead, no entity state. */
 final class GalaSky {
-    private static final int GOLD=0xffad29, WHITE=0xfff4b0, RED=0xff3820, CYAN=0x29f6fa, PINK=0xff3973;
+    private static final int GOLD=0xffad29, WHITE=0xfff4b0, RED=0xff3820, PINK=0xff3973;
     private final GalaMesh m;
     private final boolean low;
     GalaSky(GalaMesh m,boolean low){this.m=m;this.low=low;}
-    void draw(double t){
-        double light=1-.97*ease(49,57,t)+.97*ease(60,60.33,t);
-        double peak=ease(60,60.6,t)*(1-ease(67,73,t));
-        aurora(t,light,peak);
-        waterfalls(t,light,peak);
+    void draw(double t,GalaEffects.Lighting lights){
+        if(lights.ambient()>0) aurora(t,lights.ambient(),lights.peak());
         phoenix(t-15.6,1);
         phoenix(t-82,-1);
-        if(!low) fireflies(t,light,peak);
     }
     private void aurora(double t,double light,double peak){
         // Leave a clean notch in the northern sky for the stage lettering.
@@ -30,7 +26,7 @@ final class GalaSky {
             Vec3 p=new Vec3(r*sin(a),y,90-r*cos(a));
             if(m.behind(p,25)){previous=null;continue;}
             double q=.5+.5*cos(phase+sin(phase*2));
-            int tint=GalaMesh.mix(0x6436ff,GalaMesh.mix(0x19ffbf,0xff268f,ease(-.42,.42,sin(a))),q);
+            int tint=GalaMesh.mix(0x395aa4,0x66ccff,q);
             double v=light*edge*(.24+.22*peak)*(.74+.26*cos(9*a+t*.64));
             Vec3 top=p.add(-13*sin(a),27+10*q+7*sin(a*13+t*.41),13*cos(a));
             if(previous!=null){
@@ -39,44 +35,6 @@ final class GalaSky {
             }
             previous=p;cap=top;lastLight=v;lastColor=tint;
             if(j%4==0)m.glow(p,.67,WHITE,light*.55*edge);
-        }
-        for(int j=0;j<(low?15:48);j++){
-            double u=(t*.24+j*.618)%1,a=j*2.399963;
-            Vec3 v=new Vec3(76*sin(a),71+14*sin(j*5.3),90-76*cos(a));
-            Vec3 d=new Vec3(28*cos(a),-45,28*sin(a));
-            Vec3 p=v.add(d.scale(u));
-            double f=light*pow(sin(PI*u),3);
-            if(m.behind(p,14))continue;
-            m.streak(p.subtract(d.scale(.26)),p,.014,.135,j%3==0?GOLD:CYAN,0,.59*f);
-            m.glow(p,.89,WHITE,f);
-        }
-    }
-    private void waterfalls(double t,double light,double peak){
-        // Cascades hang from the outer wing spars, not in the centre sight line.
-        for(int s=-1;s<=1;s+=2)for(int i=0;i<(low?90:320);i++){
-            double u=(i*.61803399)%1, a=t*.5-u*7;
-            double h=10+21*u*u+3*sin(a),x=s*(38+45*u);
-            double f=(i*.75487766+t*(.43+.1*sin(i*7.2)))%1;
-            double z=-9+9*sin(u*4)+.9*sin(i*5);
-            Vec3 p=new Vec3(x+s*f*f*4,h*(1-f*f),z+f*3);
-            if(m.behind(p,6)) continue;
-            double v=light*(.36+.49*peak+.28*pow(.5+.5*sin(a*2),5))*sin(PI*f);
-            int c=i%4==0?(s<0?CYAN:PINK):GOLD;
-            m.streak(p.add(0,1+3*f,0),p,.014,.085,c,0,v);
-            m.glow(p,.54,c,v);
-            if(i%5==0)m.glow(p,.22,WHITE,v);
-        }
-    }
-    private void fireflies(double t,double light,double peak){
-        for(int j=0;j<420;j++){
-            double a=j*2.39996323+t*.055,r=9+37*((j*.4142)%1);
-            double f=(j*.618+t*.119)%1;
-            double x=r*sin(a),z=90-r*cos(a);
-            double clear=ease(3,16,abs(x));
-            Vec3 p=new Vec3(x+1.2*sin(t+j),-2.45+f*(.5+clear*(5+6*peak)),z);
-            if(m.behind(p,1))continue;
-            double v=sin(PI*f)*light*(.55+.45*cos(j*13+t*3));
-            m.glow(p,.24,j%3==0?CYAN:GOLD,v);m.glow(p,.1,WHITE,v);
         }
     }
     // Cross above the dial, then bank toward and pass over the audience. Tails use the

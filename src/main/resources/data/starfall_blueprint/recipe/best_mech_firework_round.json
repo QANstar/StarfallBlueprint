@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {"item":"minecraft:copper_ingot"},
+    {"item":"minecraft:firework_rocket"},
+    {"item":"minecraft:firework_star"},
+    {"item":"minecraft:glowstone_dust"}
+  ],
+  "result": {"id":"starfall_blueprint:best_mech_firework_round","count":8}
+}

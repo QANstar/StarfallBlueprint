@@ -22,6 +22,12 @@ public final class CatalogueEquipment {
     public static void initialize(){}
     public static Item create(String key,Item.Properties p){
         if(key.equals("blackdog_fire_control"))return new BlackDogArmor.FireControl(p);
+        if(key.equals("best_mech_firework_round"))return new Item(p){
+            @Override public void appendHoverText(ItemStack stack,TooltipContext context,List<Component> lines,TooltipFlag flag){
+                lines.add(Component.translatable("tooltip.starfall_blueprint.firework_round",
+                        Component.keybind("key.starfall_blueprint.mech_payload")).withStyle(net.minecraft.ChatFormatting.AQUA));
+            }
+        };
         if(key.equals("blackdog_watch"))return new BlackDogArmor.Watch(p);
         if(key.startsWith("blackdog_armor_"))return BlackDogArmor.createProjection(key,p);
         if(key.equals("blackdog_siege_matrix"))return new Item(p.fireResistant().rarity(Rarity.EPIC));

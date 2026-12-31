@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {"item":"starfall_blueprint:laminar_alloy"},
+    {"item":"starfall_blueprint:control_board"},
+    {"item":"minecraft:firework_rocket"},
+    {"item":"minecraft:firework_star"}
+  ],
+  "result": {"id":"starfall_blueprint:blackdog_component_firework"}
+}

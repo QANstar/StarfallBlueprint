@@ -30,7 +30,8 @@ public final class GalaGameTests {
         var actors=level.getEntitiesOfClass(GalaShow.class,area);
         h.assertTrue(actors.size()==1 && actors.getFirst().getYRot()==123 && actors.getFirst().seconds()>=64,"One projection restored in phase");
         loaded.advance(level,start+105_000);
-        h.assertTrue(actors.getFirst().isRemoved() && !loaded.near(pos),"End releases stage");
+        h.assertTrue(!actors.getFirst().isRemoved() && loaded.near(pos),"Keep the live finale until stopped");
+        h.assertTrue(loaded.stopOwned(level,operator) && actors.getFirst().isRemoved() && !loaded.near(pos),"Stop releases stage");
         var cancelled=GalaDirector.load(tag,level.registryAccess());
         h.assertTrue(cancelled.stopOwned(level,operator) && !cancelled.save(new net.minecraft.nbt.CompoundTag(),level.registryAccess()).hasUUID("Owner"),"Cancel removes booking");
         var dispatcher=level.getServer().getCommands().getDispatcher();
@@ -52,7 +53,7 @@ public final class GalaGameTests {
         var slow=new GalaClock();
         slow.sample(GalaClock.scheduled(start+175),0);
         h.assertTrue(slow.elapsed(59_825_000_000L)==60_000 && GalaClock.scheduled(midnight)==60_000,"Slow start retains midnight");
-        h.assertTrue(GalaClock.scheduled(midnight+44_999)==104_999 && GalaClock.scheduled(midnight+45_000)==GalaClock.END_MS,"Finale ends at 00:00:45");
+        h.assertTrue(GalaClock.scheduled(midnight+45_000)==GalaClock.RESUME_UNTIL,"Recovery window closes at 00:00:45");
         h.succeed();
     }
 
@@ -72,7 +73,7 @@ public final class GalaGameTests {
             h.assertTrue(ms == tick * 100 && front.elapsed(now + 123_000_000L) == ms, "Real seconds at 10 TPS");
             if (tick >= 587) h.assertTrue(late.elapsed(now - 900_000_000L) == ms, "Late viewer stays in phase even without packets");
         }
-        h.assertTrue(server.elapsed(110_000_000_000L) == 105_000, "End is terminal");
+        h.assertTrue(server.elapsed(110_000_000_000L) == 98_000, "Finale repeats without replaying the show");
         h.succeed();
     }
 

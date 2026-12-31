@@ -31,12 +31,12 @@ final class GalaLetters {
         case '快'->"1528 414e 5567 74c4c8 68e8 91989b7d5e 99bcde";
         case '乐'->"c23327 27d7 848e6d 4a1d aaed";
         case '1'->"45818e 4ece";
-        case '2'->"2533527191b2c4b6985b2e 2eaecc";
+        case '2'->"2432527191b2c4b6985b2e 2ece";
         case '3'->"235181b2b59767 6797b8cabc9e6e3d2c";
         case '4'->"aea11ada";
         case '5'->"c141362878b7daCdaE6e3d";
         case '6'->"c19254372b4e8eccd9b77738";
-        case '7'->"2331d1 d1986e";
+        case '7'->"21d1 d16e";
         case '8'->"78b5b38141345678baCcae6e3c3a78";
         case '9'->"4e8dbaD6b27134375898d6";
         default->throw new IllegalArgumentException("Missing stroke: "+c);
@@ -55,7 +55,7 @@ final class GalaLetters {
             if(word.charAt(l)=='0'){
                 for(int k=0;k<432;k++){
                     double a=k*PI/216,y=6.5*cos(a);
-                    dots.add(new Vec3(x+size*(5*sin(a)+.075*y),14+size*y,3.4));
+                    dots.add(new Vec3(x+size*5*sin(a),14+size*y,3.4));
                 }
                 continue;
             }
@@ -69,7 +69,7 @@ final class GalaLetters {
                         Vec3 p=a.lerp(b,f);
                         if(digit && word.charAt(l)!='4' && word.charAt(l)!='1')
                             p=a.lerp(b,f*f*(3-2*f)).add(v.scale(f*(1-f)*(1-f))).subtract(w.scale(f*f*(1-f)));
-                        dots.add(new Vec3(x+size*(p.x+.075*p.y),14+size*p.y,3.4));
+                        dots.add(new Vec3(x+size*p.x,14+size*p.y,3.4));
                     }
                 }
             }
@@ -82,21 +82,20 @@ final class GalaLetters {
     static void draw(GalaMesh m,double t){
         int scene=0;while(scene+1<AT.length && t>=AT[scene+1])scene++;
         boolean count=scene>=5 && scene<=14;
-        double age=t-AT[scene],duration=count?.27:scene==15?.48:2.1;
-        double fade=1-ease(99,104,t);
+        double age=t-AT[scene];
         for(int i=0;i<N;i++){
             double seed=i*2.39996323, phase=seed+t*.9;
-            double u=ease(0,1,(age/duration-.12*(.5+.5*sin(seed)))/.88),arc=4*u*(1-u);
+            double u=count||scene==15?1:ease(0,1,(age/2.1-.12*(.5+.5*sin(seed)))/.88),arc=4*u*(1-u);
             Vec3 to=CLOUDS[scene][i];
             Vec3 from=scene==0?new Vec3(46*cos(seed),16+18*sin(seed),12):CLOUDS[scene-1][i];
-            double spread=arc*(count?1.4:scene==15?4:7);
+            double spread=arc*4;
             Vec3 p=from.lerp(to,u).add(spread*cos(phase),spread*sin(phase),spread*(1+.7*sin(seed*3))+.12*sin(phase));
             double shine=.5+.5*cos(seed*3+t*3), sweep=pow(max(0,cos(.21*p.x-t*2)),16);
-            double power=fade*(1-.63*arc)*(intensity(scene-1)*(1-u)+intensity(scene)*u);
-            int tint=GalaMesh.mix(0xffb237,i%2==0?0x56eaff:0xff629b,ease(.08,.8,arc));
-            m.glow(p,.44+.11*shine+.24*sweep,tint,power*(.55+.26*shine));
+            double power=(1-.63*arc)*(intensity(scene-1)*(1-u)+intensity(scene)*u);
+            int tint=t<60?0xa5d9ff:0xffc060;
+            m.glow(p,.4+.06*shine+.1*sweep,tint,power*(.54+.12*shine));
             m.glow(p,.205+.1*sweep,0xfffbde,power);
-            if(i%17==0)m.glow(p,1.16,tint,sweep*.49*fade);
+            if(i%17==0)m.glow(p,.83,tint,sweep*.32);
             if(arc>.02)m.streak(p.add(-arc*cos(phase),-arc*sin(phase),0),p,.012,.06,tint,0,.8*arc);
         }
     }

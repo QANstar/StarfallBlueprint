@@ -67,7 +67,7 @@ public final class BlackDogArmor {
         data.putInt("Abilities",abilities);CatalogueEquipment.setData(watch,data);
     }
     private static final List<String> ABILITIES=Lingchuan.ABILITIES;
-    public static final List<String> SYSTEMS=List.of("laser","missile","cannon","turret","shield","cloak","swarm","barrage");
+    public static final List<String> SYSTEMS=List.of("laser","missile","cannon","turret","shield","cloak","swarm","barrage","firework");
     // Each installed module has its own vanilla cooldown key, synchronized per player.
     public static Item cooldownKey(String system){return CatalogueContent.item("blackdog_component_"+system);}
     public static boolean enabled(ItemStack watch,String ability){
@@ -451,9 +451,9 @@ public final class BlackDogArmor {
         public ArmedWatch(Properties p){super(p);}
         public void prepare(ItemStack stack){
             if(CatalogueEquipment.getData(stack).getInt("Format")>=2){
-                if(!has(stack,"swarm")||!has(stack,"barrage")){
+                if(!has(stack,"swarm")||!has(stack,"barrage")||!has(stack,"firework")){
                     var functions=new ArrayList<>(BlackDogArmor.components(stack));
-                    for(var a:List.of("swarm","barrage"))if(!has(stack,a))functions.add(CatalogueContent.stack("blackdog_component_"+a,1));
+                    for(var a:List.of("swarm","barrage","firework"))if(!has(stack,a))functions.add(CatalogueContent.stack("blackdog_component_"+a,1));
                     var parts=new ArrayList<>(modules(stack));
                     for(int i=0;i<8;i++){
                         var next=CatalogueContent.stack(Lingchuan.baseKey(i,4),1);
@@ -524,6 +524,20 @@ public final class BlackDogArmor {
             if(player.isShiftKeyDown()){selectSystem(player,-1);return InteractionResultHolder.success(terminal);}
             Item key=cooldownKey(weapon);
             if(player.getCooldowns().isOnCooldown(key))return InteractionResultHolder.fail(terminal);
+            if(weapon.equals("firework")){
+                int cost=BlackDogTuning.energy(CatalogueEquipment.getData(watch),weapon,100);
+                if(!player.isAlive() || player.isSpectator())return InteractionResultHolder.fail(terminal);
+                if(!player.isCreative() && charge(watch)<cost){
+                    Lingchuan.fail(player,"lc.power_missing");
+                    return InteractionResultHolder.fail(terminal);
+                }
+                if(!FestivalVolley.ring(player))return InteractionResultHolder.fail(terminal);
+                if(!player.isCreative())spend(watch,cost);
+                action(player,hand,weapon,14);
+                player.getCooldowns().addCooldown(key,BlackDogTuning.cooldown(watch,60));
+                ensurePower(player,watch);
+                return InteractionResultHolder.success(terminal);
+            }
             if(weapon.equals("barrage")){
                 if(!BlackDogBarrage.start(player,watch))return InteractionResultHolder.fail(terminal);
                 action(player,hand,weapon,3*(24+BlackDogTuning.bonus(CatalogueEquipment.getData(watch),BlackDogTuning.Stat.BARRAGE)));

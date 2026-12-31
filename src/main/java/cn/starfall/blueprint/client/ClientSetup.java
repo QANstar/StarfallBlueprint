@@ -33,6 +33,7 @@ public final class ClientSetup {
     public static void wandererRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(WandererWeapons.ARROW.get(), WandererEffects.ShotRenderer::new);
         event.registerEntityRenderer(WandererWeapons.BURST.get(), WandererEffects.BurstRenderer::new);
+        event.registerEntityRenderer(cn.starfall.blueprint.BestMechMissiles.VOLLEY.get(), FestivalVolleyRenderer::new);
         if (net.neoforged.fml.ModList.get().isLoaded("create")) FieldScreens.Engine.renderers(event);
         event.registerEntityRenderer(cn.starfall.blueprint.SalvageBot.SAPPER.get(), c -> new SalvageRenderer(c,SalvageRenderer.SAPPER));
         VaultRenderer.renderers(event);

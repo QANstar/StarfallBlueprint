@@ -3,13 +3,13 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="starfall_gala"
-version="0.3.1"
+version="0.3.2"
 displayName="星落蓝图 · 跨年晚会 DLC"
 description='''把星空拨到 2027：跨年演出、导演控制、舞台灯带与实时时钟。'''
 [[dependencies.starfall_gala]]
 modId="starfall_blueprint"
 type="required"
-versionRange="[0.3.1,0.4)"
+versionRange="[0.3.2,0.4)"
 ordering="AFTER"
 side="BOTH"
 [[dependencies.starfall_gala]]

@@ -7,7 +7,7 @@ import static cn.starfall.gala.client.GalaFlight.ease;
 /** A light garden between the proscenium (z=0) and the standing audience (z=90). */
 final class GalaGarden {
     private static final int GOLD=0xffbf62, PEARL=0xfffada, AQUA=0x87caff, ROSE=0xd3e4ff;
-    private static final double[] SALVOS={12,24,40,61.65,71,90};
+    private static final double[] SALVOS={12,24,40,71};
     // Sparse charges, not a floating sign. Coordinates specify launch velocities.
     private static final String[][] FACES={
         {"..#.......#..","...#.....#...","..#########..",".#.........#.","#..##...##..#","#..##...##..#","#...........#",".#..#...#..#.","..#..###..#..","...#######..."},
@@ -18,20 +18,18 @@ final class GalaGarden {
     private final boolean low;
     GalaGarden(GalaMesh m,boolean low){this.m=m;this.low=low;}
 
-    void draw(double t){
-        double light=1-.94*ease(48,57,t)+.94*ease(60,60.25,t);
-        double peak=ease(60,60.35,t)*(1-ease(66,71,t));
-        light*=(.5+.5*peak)*(1-.58*ease(78,81,t)*(1-ease(94,97,t)));
-        water(t,light,peak);
+    void draw(double t,GalaEffects.Lighting lights){
+        double light=lights.ambient(),peak=lights.peak();
+        if(light>0) water(t,light,peak);
         for(int s=-1;s<=1;s+=2){
             int tint=s<0?AQUA:ROSE;
-            for(int j=0;j<12;j++){
+            for(int j=0;j<12 && t<63;j+=2){
                 double f=j/11d;
                 Vec3 root=new Vec3(s*(69-27*f+4*sin(6*f)),0,3+56*f);
                 if(m.behind(root,22))continue;
                 double wave=pow(.5+.5*cos(2.6*t-8*f),3);
-                double height=(4+11*wave+9*peak)*light;
-                for(int k=-2;k<=2;k++){
+                double height=(4+11*wave+9*peak)*light*(1-ease(61,63,t));
+                for(int k=-1;k<=1;k++){
                     double age=(t*.95+j*.17+k*.071+1)%1;
                     Vec3 last=root;
                     for(int q=1;q<=8;q++){
@@ -43,27 +41,17 @@ final class GalaGarden {
                     Vec3 drop=root.add(s*k*3.4*age,height*4*age*(1-age)*(1-.12*abs(k)),age*(5+k));
                     m.glow(drop,.68,PEARL,light*sin(PI*age));
                 }
-                // A second row of comets leaves the ground in a travelling wave.
-                double cycle=(t-j*.29+12)%6;
-                if(cycle<2.8 && light>.12){
-                    Vec3 end=root.add(s*7,18+6*cos(j*3.3),-6);
-                    double u=1-pow(1-min(1,cycle/1.3),2);
-                    Vec3 head=root.lerp(end,u);
-                    m.streak(root.lerp(end,max(0,u-.37)),head,.025,.14,GOLD,0,light*(1-u*u));
-                    m.glow(head,1.13,PEARL,light*(1-ease(1.2,1.6,cycle)));
-                    if(cycle>1.25) bloom(end,cycle-1.25,tint,j,light);
-                }
             }
-            for(int j=0;j<5;j++){
-                double at=switch(j){case 0->4;case 1->19;case 2->33;case 3->64;default->85;};
+            for(int j=0;j<3;j++){
+                double at=switch(j){case 0->4;case 1->19;default->33;};
                 double age=t-at;
                 if(age>=0 && age<3.3) shell(new Vec3(s*47,47,-13),age,-1-j,tint);
             }
         }
         for(int j=0;j<SALVOS.length;j++){
             double age=t-SALVOS[j];if(age<0||age>=3.3)continue;
-            int kind=switch(j){case 0->0;case 1->1;case 4->2;default->-j;};
-            shell(new Vec3(0,j==5?60:53,-12),age,kind,j==0?0x80ffac:j==1?ROSE:GOLD);
+            int kind=switch(j){case 0->0;case 1->1;case 3->2;default->-j;};
+            shell(new Vec3(0,53,-12),age,kind,j==0?0x80ffac:j==1?ROSE:GOLD);
         }
     }
 
@@ -84,9 +72,8 @@ final class GalaGarden {
                 last=p;
             }
         }
-        if(peak>0)for(int j=0;j<4;j++){
-            double age=t-60-j*.88;
-            if(age<0 || age>4)continue;
+        if(t>=60 && t<64){
+            double age=t-60;
             double r=age*31;
             for(int k=0;k<=steps;k++){
                 double a=2.7*(k/(double)steps-.5);
@@ -97,7 +84,7 @@ final class GalaGarden {
             }
         }
         // Reflected light below the eye line; leave a corridor immediately around the anchor.
-        for(int j=0;j<36;j+=low?2:1){
+        for(int j=0;j<36;j+=low?4:2){
             double z=14+j*2.05, width=72-.59*z, f=(90-z)/80;
             for(int k=-28;k<=28;k++){
                 double x=(k+.44*sin(j*8+k*21))*width/28;
@@ -112,7 +99,7 @@ final class GalaGarden {
                 if((j+k)%3==0)m.glow(p,.12+.47*f,color,opacity);
             }
         }
-        for(int s=-1;s<=1;s+=2)for(int j=0;j<54;j+=low?2:1){
+        for(int s=-1;s<=1;s+=2)for(int j=0;j<54;j+=low?6:3){
             double u=(j*.61803399)%1,z=20+63*u;
             double x=s*(3+(j*.41421356%1)*(60-.6*z));
             double floatHeight=(j%4==0?2.3+1.7*sin(t*.83+j):0)*ease(5,18,abs(x));
@@ -135,16 +122,6 @@ final class GalaGarden {
             double age=(t*.23+j*.73)%1;
             double lift=min(1,abs(x)/20)*(2+6*peak);
             m.glow(p.add(.5*sin(t+j),age*lift,0),.19,GOLD,light*sin(age*PI));
-        }
-    }
-
-    private void bloom(Vec3 c,double age,int tint,int j,double light){
-        double f=age/1.55,r=5.3*(1-exp(-4*f)),v=light*(1-f*f);
-        if(m.behind(c,7))return;
-        for(int k=0;k<(low?12:24);k++){
-            double a=k*PI/(low?6:12)+j;
-            Vec3 p=c.add(r*cos(a)*sin(a*3),r*sin(a)*sin(a*3)-3*f*f,r*cos(3*a)*.65);
-            m.streak(c.lerp(p,.48),p,.018,.088,tint,0,v);m.glow(p,.48,k%2==0?tint:GOLD,v);
         }
     }
 
@@ -172,7 +149,7 @@ final class GalaGarden {
                 }
             }
         }
-        int n=kind>=0?44:low?58:128;
+        int n=kind>=0?16:low?36:68;
         for(int i=0;i<n;i++){
             double a=i*2.39996323+kind, z=kind>=0?.19*sin(3*a):2*(i+.5)/n-1;
             double r=(kind>=0?24+2*sin(i):17+4*cos((5-kind)*a))*sqrt(1-z*z);

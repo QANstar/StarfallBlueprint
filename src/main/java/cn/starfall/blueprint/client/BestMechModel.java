@@ -346,10 +346,25 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
     }
 
     /** Uses the live posture solver for reproducible walk and flight views. */
+    private float danceReach,danceSwing,danceSpread;
     void poseGala(float lift, float kick) {
+        danceReach=danceSwing=danceSpread=0;
         weaponExtension = handExtension = lift;
         aimPitch = -1.22f * lift;
         applyMotion(0,0,0,0,0,0,0,0,kick,.5f*lift,0);
+    }
+
+    void galaStep(float phase,float amount,float spread,float punch){
+        if(amount<=0)return;
+        float swing=Mth.sin(phase*Mth.TWO_PI);
+        float down=.5f-.5f*Mth.cos(phase*Mth.TWO_PI*2);
+        applyMotion(phase,.9f*amount,0,0,0,0,1.25f*down*amount,0,0,.5f*amount,phase*20);
+        bank=.17f*swing*amount;
+        flightYaw=18*swing*amount;
+        lean=amount*(.12f*down-.07f);
+        danceReach=amount*(.38f+.7f*punch);
+        danceSwing=amount*.69f*swing;
+        danceSpread=amount*spread;
     }
 
     void poseActionPreview(float elapsed) {
@@ -612,7 +627,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             case RIGHT_KNEE -> right.knee;
             case LEFT_ANKLE -> left.ankle;
             case RIGHT_ANKLE -> right.ankle;
-            case LEFT_ARM -> free * (-.22f * (left.hip - right.hip) + flight * .18f)
+            case LEFT_ARM -> -danceReach+danceSwing+free * (-.22f * (left.hip - right.hip) + flight * .18f)
                     + weaponExtension * (BestMechRig.upper(aimPitch) - BestMechRig.HULL - shape.restPitch);
             case WEAPON -> weaponExtension * (BestMechRig.elbow(aimPitch) - shape.restPitch)
                     - kick * (active.contains(Feature.MELEE) ? 1.15f : .08f);
@@ -620,7 +635,7 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             case MISSILE_POD -> -1.27f * (1f - missileSwing) - missileRecoil * 0.08f;
             case MISSILE_DOOR_TOP -> -2.05f * Mth.clamp(missileDoors, 0f, 1.08f);
             case MISSILE_DOOR_BOTTOM -> 1.95f * Mth.clamp(missileDoors, 0f, 1.08f);
-            case RIGHT_ARM -> (1 - handExtension) * (.18f * (left.hip - right.hip) + flight * .16f - handStroke * .94f)
+            case RIGHT_ARM -> -danceReach-danceSwing+(1 - handExtension) * (.18f * (left.hip - right.hip) + flight * .16f - handStroke * .94f)
                     + handExtension * (-.32f + aimPitch * .32f - toolStroke * .18f);
             case NOZZLE -> .34f * flight * forward;
             case TOOL -> handExtension * (-.52f + .68f * aimPitch + .06f * toolStroke);
@@ -633,8 +648,8 @@ public final class BestMechModel extends EntityModel<BestMechEntity> {
             case RELAY_STAR -> .94f * relayDeployment;
             case CUTTER -> cutterAngle;
             case HULL -> free * (bank + toolStroke * .055f + handStroke * .07f);
-            case LEFT_ARM -> -shape.pose.zRot * weaponExtension + (active.contains(Feature.MELEE) ? kick * .78f : 0);
-            case RIGHT_ARM -> -handStroke * .26f;
+            case LEFT_ARM -> -Math.signum(shape.pose.x)*danceSpread-shape.pose.zRot * weaponExtension + (active.contains(Feature.MELEE) ? kick * .78f : 0);
+            case RIGHT_ARM -> -Math.signum(shape.pose.x)*danceSpread-handStroke * .26f;
             case RAILGUN_TURRET -> -0.10f * (1f - railSwing);
             case MISSILE_POD -> 0.10f * (1f - missileSwing);
             case LEFT_VANE -> .42f * Math.max(vents, railCharge + railRecoil + railVaneFlare);

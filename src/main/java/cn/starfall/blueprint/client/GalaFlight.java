@@ -40,6 +40,12 @@ final class GalaFlight {
                 -9+4*d+(5+(t-78)*3-4*d)*u);
     }
 
+    static Vec3 lead(double t){
+        double u=ease(79,82,t),d=clamp((t-79)/3,0,1);
+        Vec3 from=suit(t,1,0);
+        double drop=1-d*d*d;
+        return new Vec3(from.x*(1-u),1+(from.y-1)*drop,from.z+(12.5-from.z)*u);
+    }
     static double suitLight(double t,int i) {
         if (t<60) return 1-ease(4.2,6,abs(t-(38+4*(i/2))));
         return ease(66,70,t)*(1-ease(86,89,t));

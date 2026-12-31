@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 @EventBusSubscriber(modid=StarfallBlueprint.ID,value=Dist.CLIENT)
 public final class GalaWorldCheck {
     private static int ticks, index;
-    private static final float[] TIMES={7,21,28,43,59,60.2f,63,69,78.1f,80.2f,83.2f,89,93,96,100,104};
+    private static final float[] TIMES={3,13.8f,14.35f,19.3f,25.76f,60.75f,61.55f,65,72.86f,78,80.6f,81.8f,82.18f,82.83f,83.2f,84.9f,86.3f,87.6f,89.1f,91,93,96,100,104};
     private static int lastSecond=-1;
     private static final org.slf4j.Logger LOG=com.mojang.logging.LogUtils.getLogger();
     private static boolean side, started;
@@ -65,13 +65,13 @@ public final class GalaWorldCheck {
             lastSecond=(int)age;
             LOG.info("GALA second={} fps={} targetTPS={}",lastSecond,mc.getFps(),server.tickRateManager().tickrate());
         }
-        boolean move=age>=26.5 && age<30 || age>=81.5 && age<85;
+        boolean move=age>=26.5 && age<30 || age>=82.55 && age<84;
         if (move!=side) {
             side=move;
             server.execute(()->server.getPlayerList().getPlayer(id).teleportTo(move?39:0,170,move?-23:0));
         }
-        mc.player.setYRot(side?150:180);
-        mc.player.setXRot(-14);
+        mc.player.setYRot(age>61.2 && age<61.95?0:age>30&&age<32?120:side?150:180);
+        mc.player.setXRot(age>63.2 && age<64?-76:age>61.2 && age<61.95?-26:age<4||age>30&&age<32?-2:-14);
         if(index<TIMES.length && age>=TIMES[index]) {
             Screenshot.grab(mc.gameDirectory,"gala-"+index+".png",mc.getMainRenderTarget(),ignored->{});
             index++;

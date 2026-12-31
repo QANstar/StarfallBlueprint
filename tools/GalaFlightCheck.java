@@ -7,7 +7,42 @@ import static cn.starfall.blueprint.client.GalaFlight.*;
 /** Headless regression check. Compile against the main classes and Minecraft runtime. */
 public final class GalaFlightCheck {
     public static void main(String[] args) {
+        Vec3 target=new Vec3(0,1,12.5), previous=suit(79,1,0);
+        for(int frame=0;frame<=22*120;frame++){
+            double t=79+frame/120d;
+            Vec3 p=lead(t);
+            if(!(p.y>=1 && p.distanceTo(previous)<(frame==0?1e-6:.3)
+                    && (t<82 || p.distanceTo(target)<1e-6)))
+                throw new AssertionError("Lead handoff or touchdown at "+t);
+            previous=p;
+        }
+        // Even the highest face pixel must already be descending before the first second ends.
+        for(int i=0;i<1200;i++){
+            Vec3 v=new Vec3(19,13,2);
+            Vec3 last=GalaGarden.ballistic(Vec3.ZERO,v,.8,i);
+            for(int k=97;k<=216;k++){
+                Vec3 p=GalaGarden.ballistic(Vec3.ZERO,v,k/120d,i);
+                if(!(p.y<last.y))throw new AssertionError("Held sky charge: "+i+" at "+k);
+                last=p;
+            }
+        }
+        System.out.println("1200 shell seeds descending continuously from 0.8s");
         double turn=0, step=0, roll=0, suitStep=0;
+        double gap=Double.MAX_VALUE,clearance=Double.MAX_VALUE,escortTurn=0;
+        for(int w=0;w<5;w++) for(int frame=-360;frame<=840;frame++){
+            double u=frame/120d;
+            for(int i=0;i<9;i++){
+                Vec3 p=GalaArena.escort(u,i,w);
+                Vec3 a=p.subtract(GalaArena.escort(u-.05,i,w)).normalize();
+                Vec3 b=GalaArena.escort(u+.05,i,w).subtract(p).normalize();
+                escortTurn=max(escortTurn,toDegrees(acos(clamp(a.dot(b),-1,1))));
+                for(int k=0;k<i;k++)gap=min(gap,p.distanceTo(GalaArena.escort(u,k,w)));
+                if(abs(p.z-90)<18 && abs(p.x)<18)clearance=min(clearance,p.y+3);
+                if(abs(p.z)<7 && abs(p.x)<16 && p.y<30)throw new AssertionError("Dial collision");
+            }
+        }
+        System.out.printf("Escort gap %.2f, clearance above anchor %.2f, turn %.2f deg/50ms%n",gap,clearance,escortTurn);
+        if(!(gap>6 && clearance>=14 && escortTurn<3))throw new AssertionError("Unsafe pass");
         for(int frame=0;frame<=cn.starfall.blueprint.GalaShow.DURATION*120;frame++) {
             double t=frame/120d;
             for(int i=0;i<4;i++) {

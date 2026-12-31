@@ -17,6 +17,7 @@ final class GalaShowRenderer extends EntityRenderer<GalaShow> {
     private static final ResourceLocation ARMOR = StarfallBlueprint.id("textures/models/armor/blackdog_exosuit.png");
     private static final int FULL = LightTexture.FULL_BRIGHT, OVERLAY = OverlayTexture.NO_OVERLAY;
     private final BlackDogArmorModel armor;
+    private final BlackDogArmorModel lead=BlackDogArmorModel.solo();
     private final BestMechModel[] mechs = new BestMechModel[3];
 
     GalaShowRenderer(EntityRendererProvider.Context context) {
@@ -43,27 +44,16 @@ final class GalaShowRenderer extends EntityRenderer<GalaShow> {
         pose.mulPose(Axis.YP.rotationDegrees(180 - show.getYRot()));
         pose.translate(0, 3, -90);
         if (planesVisible(t)) planes(pose, buffers, t);
+        GalaArena.flypast(pose,buffers,t);
         if (suitsVisible(t)) suits(pose, buffers, t);
+        if(t>=79 && t<101) landing(pose,buffers,t);
         if (t > 62 && t < 103) cannons(pose, buffers, t);
         Vec3 eye=entityRenderDispatcher.camera.getPosition().subtract(show.position())
                 .yRot((float)toRadians(show.getYRot()-180)).add(0,-3,90);
-        new GalaEffects(new GalaMesh(pose, buffers, eye)).draw(t);
-        if (t>89 && t<102) greeting(pose,buffers,t);
+        var camera=entityRenderDispatcher.camera;
+        Vec3 view=Vec3.directionFromRotation(camera.getXRot(),camera.getYRot()).yRot((float)toRadians(show.getYRot()-180));
+        new GalaEffects(new GalaMesh(pose, buffers, eye,view)).draw(t);
         pose.popPose();
-    }
-
-    private void greeting(PoseStack p,MultiBufferSource buffers,double t) {
-        var font=getFont();
-        String text="新 年 快 乐";
-        double reveal=ease(89,92,t),fade=reveal*(1-ease(98,102,t));
-        if(fade<.04) return;
-        p.pushPose();
-        p.translate(0,29+3*reveal,1);
-        float scale=40f/font.width(text);
-        p.scale(scale,-scale,-.01f);
-        font.drawInBatch(text,-font.width(text)*.5f,-4,((int)(fade*255)<<24)|0xffe4a4,false,
-                p.last().pose(),buffers,net.minecraft.client.gui.Font.DisplayMode.NORMAL,0,FULL);
-        p.popPose();
     }
 
     static boolean planesVisible(double t) { return t < 35 || t >= 64 && t < 90; }
@@ -90,6 +80,7 @@ final class GalaShowRenderer extends EntityRenderer<GalaShow> {
     private void suits(PoseStack p, MultiBufferSource b, float t) {
         var out = b.getBuffer(RenderType.entityTranslucent(ARMOR));
         for (int side=-1; side<=1; side+=2) for (int i=0; i<6; i++) {
+            if(side==1 && i==0 && t>=79)continue;
             Vec3 pos = suit(t,side,i);
             double visibility=suitLight(t,i);
             if (visibility<=0) continue;
@@ -105,19 +96,57 @@ final class GalaShowRenderer extends EntityRenderer<GalaShow> {
         }
     }
 
+    private void landing(PoseStack p,MultiBufferSource b,double t){
+        Vec3 pos=GalaFlight.lead(t);
+        double focus=ease(79,81.5,t), dive=focus*(1-ease(81.56,82,t));
+        double crouch=ease(81.68,82.09,t)*(1-ease(83.35,84.72,t));
+        double salute=ease(94,95,t)*(1-ease(97.5,99,t));
+        float bend=(float)(1.19*crouch),scale=(float)(1.55+2.2*focus);
+        float neckY=12-12*(float)cos(bend),neckZ=-12*(float)sin(bend);
+        lead.body.setPos(0,neckY,neckZ);lead.body.xRot=bend;
+        lead.head.setPos(0,neckY,neckZ);
+        lead.head.xRot=(float)(.83*crouch*(1-ease(82.25,83.17,t))-.18*salute);
+        lead.head.yRot=(float)(-.12*(1-focus)+.27*sin((t-84)*1.7)*ease(84,85,t));
+        lead.leftLeg.xRot=(float)(-1.52*crouch-.39*dive);
+        lead.leftLeg.getChild("lower").xRot=(float)(1.52*crouch+.76*dive);
+        lead.rightLeg.xRot=(float)(.12*crouch+.33*dive);
+        lead.rightLeg.getChild("lower").xRot=(float)(1.43*crouch+.35*dive);
+        lead.leftLeg.zRot=(float)(-.23*focus);lead.rightLeg.zRot=(float)(.17*focus);
+        lead.rightArm.setPos(-5,neckY+2*(float)cos(bend),neckZ+2*(float)sin(bend));
+        lead.leftArm.setPos(5,lead.rightArm.y,lead.rightArm.z);
+        lead.rightArm.xRot=(float)(.58*dive-.17*crouch-2.34*salute);
+        lead.leftArm.xRot=(float)(.62*dive+1.35*crouch);
+        lead.rightArm.zRot=(float)(.08+.47*dive+.28*salute);
+        lead.leftArm.zRot=(float)(-.08-.65*dive-.64*crouch);
+        double soles=12+6*cos(1.52*crouch)+6.58;
+        p.pushPose();p.translate(pos.x,pos.y+1.3+(soles*scale/16-1.3)*focus,pos.z);
+        Vec3 v=suit(79.1,1,0).subtract(suit(78.9,1,0));
+        p.mulPose(Axis.YP.rotation((float)(atan2(v.x,v.z)*(1-focus)+.33*crouch)));
+        p.mulPose(Axis.XP.rotation((float)(toRadians(35-28*atan2(v.y,v.horizontalDistance()))*(1-focus)+.46*dive)));
+        p.scale(scale,-scale,-scale);
+        lead.renderToBuffer(p,b.getBuffer(RenderType.entityTranslucent(ARMOR)),FULL,OVERLAY,((int)(255*(1-ease(98,101,t)))<<24)|0xffffff);
+        p.popPose();
+    }
+
     private void cannons(PoseStack p, MultiBufferSource b, float t) {
         var out = b.getBuffer(RenderType.entityTranslucent(BestMechModel.PALETTE_TEXTURE));
         for (int i=0; i<3; i++) {
             double age=t<74?t-66-i:t-78;
             double visibility=ease(62+i*.4,65+i*.4,t)*(1-ease(98+i*.45,102+i*.45,t));
             if(visibility<=0) continue;
-            double salute=ease(84+i*.45,86+i*.45,t)*(1-ease(94+i*.3,97+i*.3,t));
-            mechs[i].poseGala((float)(ease(-1.65,-.15,age)*(1-ease(.5,2.25,age))+.84*salute),
-                    (float)(ease(-.04,.12,age)*(1-ease(.12,.65,age))));
+            double salute=ease(94+i*.2,95.4+i*.2,t)*(1-ease(97,98.7,t));
             for (int side=-1; side<=1; side+=2) {
+                double dance=ease(80.4+i*.28,81.55+i*.28,t)*(1-ease(93,94.3,t));
+                double phase=(t-81)/1.2-.16*i*(1-ease(85,87,t))+(side<0?.5:0);
+                double spread=.24+.94*ease(84,86,t)*(.5+.5*cos(phase*4*PI));
+                double punch=pow(max(0,cos(phase*4*PI)),3);
+                mechs[i].poseGala((float)(ease(-1.65,-.15,age)*(1-ease(.5,2.25,age))+.84*salute),
+                        (float)(ease(-.04,.12,age)*(1-ease(.12,.65,age))));
+                mechs[i].galaStep((float)phase,(float)dance,(float)spread,(float)punch);
                 p.pushPose();
                 float scale = BestMechSize.SCALE * 1.4f;
-                p.translate(side * (24 + 14 * i), 1.5 * scale, 0);
+                p.translate(side * (24 + 14 * i)+dance*.85*sin(phase*2*PI), 1.5 * scale, 18-3*i);
+                p.mulPose(Axis.YP.rotation((float)(dance*.32*sin(phase*2*PI))));
                 p.scale(scale,-scale,-scale);
                 mechs[i].renderToBuffer(p,out,FULL,OVERLAY,((int)(visibility*255)<<24)|0xffffff);
                 p.popPose();

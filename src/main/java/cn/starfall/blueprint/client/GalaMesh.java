@@ -28,46 +28,59 @@ final class GalaMesh {
 
     private final PoseStack.Pose matrix;
     private final MultiBufferSource source;
-    private final Vec3 right, up, toward;
+    private static final RenderType LIGHTS=RenderType.eyes(cn.starfall.blueprint.StarfallBlueprint.id("textures/entity/gala_halo.png"));
+    private final Vec3 right, toward, eye,view;
     private VertexConsumer out;
     private boolean luminous;
     double fade=1;
     private final java.util.Map<Integer,int[][]> skins=new java.util.HashMap<>();
 
-    GalaMesh(PoseStack pose, MultiBufferSource source, Vec3 eye) {
+    GalaMesh(PoseStack pose, MultiBufferSource source, Vec3 eye,Vec3 view) {
+        this.view=view;
         this.source=source;
         matrix=pose.last();
         toward=eye.subtract(0,20,0).normalize();
         right=UP.cross(toward).normalize();
-        up=toward.cross(right);
+        this.eye=eye;
         out=source.getBuffer(RenderType.entityTranslucent(PrintMesh.WHITE));
     }
 
     void luminous() {
         luminous=true;
-        out=source.getBuffer(RenderType.eyes(PrintMesh.WHITE));
+        out=source.getBuffer(LIGHTS);
     }
 
     private void vertex(Vec3 p, int color, double alpha, Vec3 normal) {
+        vertex(p,color,alpha,normal,.5f,.5f);
+    }
+    private void vertex(Vec3 p, int color, double alpha, Vec3 normal,float u,float v) {
         // The stock eyes pass adds RGB, so fade the light itself, not just the alpha channel.
         alpha*=fade;
         double brightness=luminous?clamp(alpha,0,1):1;
         out.addVertex(matrix,(float)p.x,(float)p.y,(float)p.z)
                 .setColor((int)((color>>16&255)*brightness),(int)((color>>8&255)*brightness),
                         (int)((color&255)*brightness),luminous?255:(int)(clamp(alpha,0,1)*255))
-                .setUv(.5f,.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
+                .setUv(u,v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
                 .setNormal(matrix,(float)normal.x,(float)normal.y,(float)normal.z);
     }
 
-    void panel(double x,double y,double w,double h,int color) {
-        for (int i=0;i<4;i++) vertex(new Vec3(x+(i==0||i==3?-w:w)/2,y+(i<2?-h:h)/2,0),color,1,FRONT);
+    void facet(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int base,int cap) {
+        Vec3 n=b.subtract(a).cross(c.subtract(a)).normalize();
+        vertex(a,base,1,n);vertex(b,base,1,n);vertex(c,cap,1,n);vertex(d,cap,1,n);
     }
 
     void line(Vec3 a,Vec3 b,double width,int color,double alpha) {
         streak(a,b,width,width,color,alpha,alpha);
     }
+    // Adjacent strips share both vertices and irradiance; no overlapping camera-facing bars.
+    void curtain(Vec3 a,Vec3 b,Vec3 c,Vec3 d,int left,int right,double l,double r,boolean upper){
+        Vec3 n=eye.subtract(a).normalize();
+        vertex(a,left,upper?l:0,n);vertex(b,right,upper?r:0,n);
+        vertex(c,right,upper?0:r,n);vertex(d,left,upper?0:l,n);
+    }
 
     void streak(Vec3 a,Vec3 b,double start,double end,int color,double tail,double head) {
+        Vec3 toward=eye.subtract(a).normalize();
         Vec3 span=b.subtract(a).cross(toward).normalize();
         if (span.lengthSqr()<.01) span=right;
         vertex(a.subtract(span.scale(start)),color,tail,toward);
@@ -76,20 +89,20 @@ final class GalaMesh {
         vertex(b.subtract(span.scale(end)),color,head,toward);
     }
 
+    boolean behind(Vec3 p,double r){return (p.x-eye.x)*view.x+(p.y-eye.y)*view.y+(p.z-eye.z)*view.z < -r;}
     void glow(Vec3 center,double size,int color,double alpha) {
-        if (alpha <= 0) return;
+        if (alpha*fade < .004 || behind(center,1.42*size)) return;
         // Only the soft halo faces the observer. Spark positions and trails stay in world space.
-        Vec3 dx=right.scale(size), dy=up.scale(size);
-        Vec3[] corners={center.add(dx),center.add(dy),center.subtract(dx),center.subtract(dy)};
-        for(int i=0;i<4;i++) {
-            vertex(center,color,alpha,toward);
-            vertex(corners[i],color,0,toward);
-            vertex(corners[(i+1)%4],color,0,toward);
-            vertex(center,color,alpha,toward);
-        }
+        Vec3 toward=eye.subtract(center).normalize();
+        Vec3 dx=(abs(toward.y)>.98?FRONT:UP).cross(toward).normalize().scale(size), dy=toward.cross(dx);
+        Vec3 bottom=center.subtract(dy),top=center.add(dy);
+        vertex(bottom.subtract(dx),color,alpha,toward,0,1);
+        vertex(bottom.add(dx),color,alpha,toward,1,1);
+        vertex(top.add(dx),color,alpha,toward,1,0);
+        vertex(top.subtract(dx),color,alpha,toward,0,0);
     }
 
-    private static int mix(int a,int b,double part) {
+    static int mix(int a,int b,double part) {
         double f=clamp(part,0,1);
         int color=0;
         for(int shift=0;shift<=16;shift+=8)

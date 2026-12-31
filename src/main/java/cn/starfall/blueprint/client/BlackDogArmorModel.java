@@ -19,7 +19,17 @@ public final class BlackDogArmorModel extends HumanoidModel<LivingEntity> {
     private static CubeListBuilder box(int u,float x,float y,float z,float w,float h,float d){return CubeListBuilder.create().texOffs(u%128,u/128*32).addBox(x,y,z,w,h,d);}
     private static CubeListBuilder face(float x,float y,float z,float w,float h,float d){return CubeListBuilder.create().texOffs(0,64).addBox(x,y,z,w,h,d);}
     private static void part(PartDefinition parent,String name,int u,float x,float y,float z,float w,float h,float d){parent.addOrReplaceChild(name,box(u,x,y,z,w,h,d),PartPose.ZERO);}
-    public static LayerDefinition layer(){
+    public static LayerDefinition layer(){return layer(false);}
+    // The isolated stage rig adds knee joints without changing equipment or player models.
+    static BlackDogArmorModel solo(){
+        var model=new BlackDogArmorModel(layer(true).bakeRoot());
+        model.young=false;
+        model.laser.visible=model.cannon.visible=model.leftMissile.visible=model.rightMissile.visible=false;
+        model.leftTurret.visible=model.rightTurret.visible=model.cloak.visible=false;
+        model.body.getChild("barrage").visible=false;
+        return model;
+    }
+    private static LayerDefinition layer(boolean jointed){
         var mesh=new MeshDefinition();var root=mesh.getRoot();
         var head=root.addOrReplaceChild("head",face(-4.25f,-8.5f,-4.25f,8.5f,8.6f,8.5f),PartPose.ZERO);
         root.addOrReplaceChild("hat",CubeListBuilder.create(),PartPose.ZERO);
@@ -110,10 +120,14 @@ public final class BlackDogArmorModel extends HumanoidModel<LivingEntity> {
             }
         }
         for(int sign:new int[]{-1,1}){
-            var leg=root.addOrReplaceChild(sign<0?"right_leg":"left_leg",box(0,-1.85f,0,-2.1f,3.7f,12,4.2f),PartPose.offset(sign*1.9f,12,0));
+            var leg=root.addOrReplaceChild(sign<0?"right_leg":"left_leg",box(0,-1.85f,0,-2.1f,3.7f,jointed?6:12,4.2f),PartPose.offset(sign*1.9f,12,0));
             part(leg,"thigh",0,-2.05f,.2f,-2.35f,4.1f,4.3f,4.7f);
             var knee=leg.addOrReplaceChild("knee",box(32,-1.82f,-1.18f,-.62f,3.64f,2.36f,1.24f),PartPose.offsetAndRotation(0,5.55f,-2.54f,-.17f,0,0));
             part(knee,"edge",96,-1.52f,-1.14f,-.78f,3.04f,.49f,.27f);
+            if(jointed){
+                var lower=leg.addOrReplaceChild("lower",box(0,-1.85f,0,-2.1f,3.7f,6,4.2f),PartPose.offset(0,6,0));
+                leg=lower.addOrReplaceChild("trim",CubeListBuilder.create(),PartPose.offset(0,-6,0));
+            }
             var shin=leg.addOrReplaceChild("shin",box(32,-1.85f,7,-2.5f,3.7f,4.5f,.6f),PartPose.ZERO);
             part(shin,"side",0,sign*1.96f-.36f,6.86f,-2.28f,.72f,3.72f,4.5f);
             part(leg,"shin_stripe",64,sign<0?-1.6f:1.3f,7.4f,-2.8f,.3f,3.8f,.2f);

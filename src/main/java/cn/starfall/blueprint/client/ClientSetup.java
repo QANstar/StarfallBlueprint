@@ -14,14 +14,6 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 @EventBusSubscriber(modid = StarfallBlueprint.ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
-    @SubscribeEvent public static void stripTint(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
-        event.register((state,level,pos,index)->{
-            var dye=state.getValue(cn.starfall.blueprint.StageStrip.COLOR);
-            int rgb=dye==net.minecraft.world.item.DyeColor.WHITE?0xffe7ba:dye.getTextureDiffuseColor();
-            if(!state.getValue(cn.starfall.blueprint.StageStrip.LIT)) rgb=(rgb&0xfcfcfc)>>2;
-            return 0xff000000|rgb;
-        }, StarfallBlueprint.STRIP.get());
-    }
     @SubscribeEvent public static void soulMeter(net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent event){
         event.register(cn.starfall.blueprint.NightKatana.SWORD.get(),KatanaMotion::soulMeter);
     }
@@ -41,8 +33,6 @@ public final class ClientSetup {
     public static void wandererRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(WandererWeapons.ARROW.get(), WandererEffects.ShotRenderer::new);
         event.registerEntityRenderer(WandererWeapons.BURST.get(), WandererEffects.BurstRenderer::new);
-        event.registerEntityRenderer(cn.starfall.blueprint.GalaShow.TYPE.get(), GalaShowRenderer::new);
-        event.registerBlockEntityRenderer(StarfallBlueprint.CLOCK_ENTITY.get(),StageClockRenderer::new);
         if (net.neoforged.fml.ModList.get().isLoaded("create")) FieldScreens.Engine.renderers(event);
         event.registerEntityRenderer(cn.starfall.blueprint.SalvageBot.SAPPER.get(), c -> new SalvageRenderer(c,SalvageRenderer.SAPPER));
         VaultRenderer.renderers(event);

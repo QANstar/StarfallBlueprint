@@ -20,16 +20,8 @@ public final class BlackDogArmorModel extends HumanoidModel<LivingEntity> {
     private static CubeListBuilder face(float x,float y,float z,float w,float h,float d){return CubeListBuilder.create().texOffs(0,64).addBox(x,y,z,w,h,d);}
     private static void part(PartDefinition parent,String name,int u,float x,float y,float z,float w,float h,float d){parent.addOrReplaceChild(name,box(u,x,y,z,w,h,d),PartPose.ZERO);}
     public static LayerDefinition layer(){return layer(false);}
-    // The isolated stage rig adds knee joints without changing equipment or player models.
-    static BlackDogArmorModel solo(){
-        var model=new BlackDogArmorModel(layer(true).bakeRoot());
-        model.young=false;
-        model.laser.visible=model.cannon.visible=model.leftMissile.visible=model.rightMissile.visible=false;
-        model.leftTurret.visible=model.rightTurret.visible=model.cloak.visible=false;
-        model.body.getChild("barrage").visible=false;
-        return model;
-    }
-    private static LayerDefinition layer(boolean jointed){
+    /** Optional articulated legs for custom humanoid poses. */
+    public static LayerDefinition layer(boolean jointed){
         var mesh=new MeshDefinition();var root=mesh.getRoot();
         var head=root.addOrReplaceChild("head",face(-4.25f,-8.5f,-4.25f,8.5f,8.6f,8.5f),PartPose.ZERO);
         root.addOrReplaceChild("hat",CubeListBuilder.create(),PartPose.ZERO);

@@ -118,7 +118,7 @@ public final class PeregrineModel {
         if(normal.dot(expected)<0){p=new Vec3[]{p[3],p[2],p[1],p[0]};normal=normal.scale(-1);}out.add(new Face(p,normal,material));
     }
     public static void render(PoseStack pose,VertexConsumer buffer,int light,boolean gear){renderFaces(AIRFRAME,pose,buffer,light,-1);if(gear)renderFaces(GEAR,pose,buffer,light,-1);}
-    static void projection(PoseStack pose,VertexConsumer buffer,int light,double opacity){
+    public static void projection(PoseStack pose,VertexConsumer buffer,int light,double opacity){
         renderFaces(AIRFRAME,pose,buffer,light,((int)(255*opacity)<<24)|0xffffff);
     }
     private static void renderFaces(List<Face> faces,PoseStack pose,VertexConsumer b,int light,int color){

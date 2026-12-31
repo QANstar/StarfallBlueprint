@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.148'
 }
-version = '0.3.0'
+version = '0.3.1'
 group = 'cn.starfall.blueprint'
 base { archivesName = 'starfall_blueprint' }
 repositories {
@@ -53,6 +53,19 @@ if (hasProperty('testAero')) {
     tasks.matching { it.name == 'runGameTestServer' }.configureEach { dependsOn installAero }
 }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+sourceSets {
+    gala {
+        java.srcDirs = ['dlc/gala/src/main/java']
+        resources.srcDirs = ['dlc/gala/src/main/resources']
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+def galaJar = tasks.register('galaJar', Jar) {
+    archiveBaseName = 'starfall_gala'
+    from sourceSets.gala.output
+}
+tasks.named('assemble') { dependsOn galaJar }
 neoForge {
     version = project.hasProperty('testAero') ? '21.1.262' : '21.1.228'
     runs {
@@ -75,6 +88,11 @@ neoForge {
                 .getOrElse('starfall_blueprint,starfall_blueprint_servicing,starfall_blueprint_mobility,starfall_blueprint_diagnostics,starfall_blueprint_lingchuan,starfall_blueprint_mech,starfall_blueprint_mech_body,starfall_blueprint_mech_core,starfall_blueprint_mech_legs,starfall_blueprint_progression,starfall_blueprint_mech_loot,starfall_blueprint_mech_assembly,starfall_blueprint_mech_three,starfall_blueprint_mech_combat,starfall_blueprint_mech_support,starfall_blueprint_mech_power,starfall_blueprint_platform,starfall_blueprint_haijia,starfall_blueprint_ammunition,starfall_blueprint_fusion')
         }
     }
-    mods { starfall_blueprint { sourceSet(sourceSets.main) } }
+    mods {
+        starfall_blueprint { sourceSet(sourceSets.main) }
+        if (project.hasProperty('withGala')) {
+            starfall_gala { sourceSet(sourceSets.gala) }
+        }
+    }
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

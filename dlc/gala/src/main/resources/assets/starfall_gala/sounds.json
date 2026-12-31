@@ -1,0 +1,90 @@
+{
+  "gala_jet": {
+    "sounds": [
+      {
+        "name": "starfall_gala:gala/jet",
+        "attenuation_distance": 224
+      }
+    ]
+  },
+  "gala_rush": {
+    "sounds": [
+      {
+        "name": "starfall_gala:gala/rush",
+        "attenuation_distance": 224
+      }
+    ]
+  },
+  "gala_air": {
+    "sounds": [
+      {
+        "name": "starfall_gala:gala/air",
+        "attenuation_distance": 224
+      }
+    ]
+  },
+  "gala_pop": {
+    "sounds": [
+      {
+        "name": "starfall_gala:gala/pop",
+        "attenuation_distance": 224
+      }
+    ]
+  },
+  "gala_servo": {
+    "sounds": [
+      {
+        "name": "starfall_gala:gala/servo",
+        "attenuation_distance": 224
+      }
+    ]
+  },
+  "gala_tick": {
+    "sounds": [
+      {
+        "name": "starfall_gala:gala/tick",
+        "attenuation_distance": 224
+      }
+    ]
+  },
+  "gala_bell": {
+    "sounds": [
+      {
+        "name": "starfall_gala:gala/bell",
+        "attenuation_distance": 224
+      }
+    ]
+  },
+  "gala_rain": {
+    "sounds": [
+      {
+        "name": "starfall_gala:gala/rain",
+        "attenuation_distance": 224
+      }
+    ]
+  },
+  "gala_rise": {
+    "sounds": [
+      {
+        "name": "starfall_gala:gala/rise",
+        "attenuation_distance": 224
+      }
+    ]
+  },
+  "gala_thump": {
+    "sounds": [
+      {
+        "name": "starfall_gala:gala/thump",
+        "attenuation_distance": 224
+      }
+    ]
+  },
+  "gala_spark": {
+    "sounds": [
+      {
+        "name": "starfall_gala:gala/spark",
+        "attenuation_distance": 224
+      }
+    ]
+  }
+}

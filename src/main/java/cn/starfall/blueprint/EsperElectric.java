@@ -455,7 +455,7 @@ final class EsperElectric {
     }
 
     static void damage(ServerPlayer source, LivingEntity target, float damage) {
-        target.hurt(source.damageSources().playerAttack(source), damage);
+        target.hurt(source.damageSources().playerAttack(source), PhaseGear.damage(source,damage));
         onHit(source, target);
         var d = Esper.data(source);
         if (!target.isAlive() && Esper.level(d, Esper.Skill.RECYCLING) > 0

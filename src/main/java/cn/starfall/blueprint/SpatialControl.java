@@ -141,7 +141,7 @@ final class SpatialControl {
         for (var e:z.world.getEntitiesOfClass(LivingEntity.class,new AABB(z.center,z.center).inflate(z.radius),
                 e->EsperEffects.canAffect(p,e) && e.getBoundingBox().getCenter().distanceToSqr(z.center)<=z.radius*z.radius)) {
             e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,18,3),p);
-            e.hurt(p.damageSources().playerAttack(p),3+z.level);
+            e.hurt(p.damageSources().playerAttack(p),PhaseGear.damage(p,3+z.level));
             EsperNetworking.fracture(z.world,TARGET_SLASH,e.getBoundingBox().getCenter(),p.getLookAngle(),1.45F,12);
         }
     }

@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FSB",
+    "RCR",
+    " I "
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:fire_charge"
+    },
+    "S": {
+      "item": "starfall_blueprint:phase_shard"
+    },
+    "B": {
+      "item": "minecraft:blue_ice"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "C": {
+      "item": "starfall_blueprint:esper_retuner"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:phase_chip_thermal"
+  }
+}

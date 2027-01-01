@@ -140,7 +140,7 @@ public final class NightKatana extends Item {
         public static Build read(ItemStack stack) {
             var tag=CatalogueEquipment.getData(stack);
             return new Build(tag.getBoolean("Lingdie")?SPIRIT.get():tag.getBoolean("Ember")?FIRE.get():ICE.get(),
-                    tag.getBoolean("Plunder")?LOOT.get():tag.getBoolean("Reach")?LONG.get():HEAVY.get(),
+                    tag.getBoolean("PhaseGrip")?PhaseBlade.GRIP.get():tag.getBoolean("Plunder")?LOOT.get():tag.getBoolean("Reach")?LONG.get():HEAVY.get(),
                     Fitting.read(tag.getString("Saya"),3),Fitting.read(tag.getString("Tsuba"),4),
                     Fitting.read(tag.getString("Knot"),5),Lingdie.Look.read(tag));
         }
@@ -151,6 +151,8 @@ public final class NightKatana extends Item {
             var data=CatalogueEquipment.getData(sword);
             data.putBoolean("Ember",fire()); data.putBoolean("Reach",reach());
             data.putBoolean("Lingdie",spirit()); data.putBoolean("Plunder",plunder());
+            data.putBoolean("PhaseGrip",phase());
+            if (!phase()) { data.remove("PhaseChip"); data.remove("PhaseReady"); }
             (spirit()?look:Lingdie.Look.NATIVE).write(data);
             data.remove("SpiritActive");
             data.remove("FocusStart");
@@ -165,6 +167,7 @@ public final class NightKatana extends Item {
         public boolean spirit() { return blade==SPIRIT.get(); }
         public boolean reach() { return grip==LONG.get(); }
         public boolean plunder() { return grip==LOOT.get(); }
+        public boolean phase() { return grip==PhaseBlade.GRIP.get(); }
         int power(int rank) { return grip==HEAVY.get() ? 3+2*rank:0; }
         int slashBonus(ItemStack sword) {
             return BladeTempering.rank(sword,1)+power(BladeTempering.rank(sword,2));
@@ -185,7 +188,7 @@ public final class NightKatana extends Item {
             return item;
         }
         public String parts() { return (spirit() ? "灵蝶 · 摄魂" : fire() ? "烬刃 · 点燃" : "霜刃 · 冻结") +
-                (plunder() ? "  /  掠柄 · 抢夺 +5" : reach() ? "  /  延柄 · 范围 +1.5" : "  /  重柄 · 伤害 +3"); }
+                (phase() ? "  /  相钥柄 · 换芯" : plunder() ? "  /  掠柄 · 抢夺 +5" : reach() ? "  /  延柄 · 范围 +1.5" : "  /  重柄 · 伤害 +3"); }
         Move element() { return spirit() ? Move.BUTTERFLY : fire() ? Move.BLAZE : Move.FROST; }
         Move finisher() { return reach() ? Move.WIND : Move.BREAK; }
         Move guardMove() { return guard==Fitting.PURE ? Move.PURIFY : guard==Fitting.STORM ? Move.THUNDER : Move.WARD; }
@@ -454,6 +457,9 @@ public final class NightKatana extends Item {
         };
         if (move==Move.WARD) p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,60+20*BladeTempering.rank(sword,4),0));
         int drained=0;
+        var phase=!weak && build.phase() && p instanceof ServerPlayer user ? PhaseBlade.active(user):null;
+        if (phase==Esper.School.SPACE) PhaseBlade.slash((ServerPlayer)p,grip);
+        boolean assisted=false;
         Slice slice=move==Move.CHARGE ? Slice.of(p,cutWidth(build,grip)):null;
         var area=slice!=null ? new AABB(slice.eye,slice.eye.add(slice.axis.scale(slice.length))).inflate(slice.width+1)
                 :p.getBoundingBox().expandTowards(forward.scale(dash)).inflate(range);
@@ -472,6 +478,11 @@ public final class NightKatana extends Item {
                 continue;
             }
             if (!Lingdie.hit(p,t,damage)) continue;
+            if (p instanceof ServerPlayer user && !assisted) {
+                PhaseCombat.onWeapon(user,t,false,move);
+                PhaseBlade.strike(user,t,phase,grip);
+                assisted=true;
+            }
             if (move==Move.DRAIN && drained++<3) p.heal(2+BladeTempering.rank(sword,5));
             if (move==Move.WARD) t.knockback(1.7,-delta.x,-delta.z);
             if (build.fire()) t.igniteForSeconds((move==Move.BLAZE ? 7:2)+edge);

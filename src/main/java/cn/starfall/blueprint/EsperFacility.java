@@ -114,6 +114,19 @@ public final class EsperFacility extends BaseEntityBlock {
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
             Player player, InteractionHand hand, BlockHitResult hit) {
+        if (kind == 0 && stack.is(PhaseGear.CORE.get())) {
+            var machine = controller(level, pos);
+            if (player instanceof ServerPlayer p && machine != null && complete(machine) && !p.isSpectator()
+                    && level.mayInteract(p, pos) && level.mayInteract(p, machine.getBlockPos())) {
+                if (!machine.expanded) {
+                    machine.expanded = true;
+                    machine.setChanged();
+                    stack.consume(1, p);
+                }
+                p.displayClientMessage(Esper.label("expanded"), true);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (kind != 0 || !stack.is(Esper.RETUNER.get())) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (player instanceof ServerPlayer p && !Esper.retune(p, pos, stack))
             p.displayClientMessage(Esper.label("retune_failed"), true);
@@ -121,16 +134,19 @@ public final class EsperFacility extends BaseEntityBlock {
     }
 
     static final class Controller extends BlockEntity {
+        boolean expanded;
         final Buffer energy = new Buffer();
         Controller(BlockPos pos, BlockState state) { super(Esper.CONTROLLER.get(), pos, state); }
         boolean spend(int amount) { return energy.spend(amount); }
         @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
             super.saveAdditional(tag, lookup);
             tag.putInt("Energy", energy.getEnergyStored());
+            tag.putBoolean("Expanded", expanded);
         }
         @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
             super.loadAdditional(tag, lookup);
             energy.load(tag.getInt("Energy"));
+            expanded = tag.getBoolean("Expanded");
         }
         final class Buffer extends EnergyStorage {
             Buffer() { super(2_000_000, 8192, 0); }

@@ -17,7 +17,7 @@ public final class BladeTempering {
     public static int slot(ItemStack part) {
         if(part.isEmpty())return 0;
         if(part.is(NightKatana.SPIRIT.get()))return 1;
-        if(part.is(NightKatana.LOOT.get()))return 2;
+        if(part.is(NightKatana.LOOT.get()) || part.is(PhaseBlade.GRIP.get()))return 2;
         if(part.is(NightKatana.FIRE.get()) || part.is(NightKatana.ICE.get()))return 1;
         if(part.is(NightKatana.HEAVY.get()) || part.is(NightKatana.LONG.get()))return 2;
         return NightKatana.Fitting.of(part).slot;
@@ -48,6 +48,7 @@ public final class BladeTempering {
     public static String effect(ItemStack part,int n) {
         if(part.is(NightKatana.SPIRIT.get()))return "斩击 +"+n+"  /  摄魂 +"+n+" 秒";
         if(part.is(NightKatana.LOOT.get()))return "额外抢夺 +"+n;
+        if(part.is(PhaseBlade.GRIP.get()))return "模组伤害 +"+n;
         if(part.is(NightKatana.FIRE.get()))return "斩击 +"+n+"  /  燃烧 +"+n+" 秒";
         if(part.is(NightKatana.ICE.get()))return "斩击 +"+n+"  /  冻结 +"+n+" 秒";
         if(part.is(NightKatana.HEAVY.get()))return "斩击伤害 +"+2*n;

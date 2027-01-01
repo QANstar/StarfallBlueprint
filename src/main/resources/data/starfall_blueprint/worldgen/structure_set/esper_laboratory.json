@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "starfall_blueprint:esper_laboratory",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 38,
+    "separation": 17,
+    "salt": 8936811
+  }
+}

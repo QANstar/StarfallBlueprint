@@ -76,6 +76,10 @@ public final class ClientSetup {
     }
     @SubscribeEvent public static void esperRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(cn.starfall.blueprint.Esper.SHOT.get(), EsperSwordRenderer::new);
+        event.registerEntityRenderer(cn.starfall.blueprint.PhaseGear.ECHO.get(), PhaseRenderer::new);
+        event.registerEntityRenderer(cn.starfall.blueprint.PhaseGear.BOSS.get(), PhaseRenderer::new);
+        event.registerEntityRenderer(cn.starfall.blueprint.PhaseGear.TITAN.get(), FrostTitanRenderer::new);
+        event.registerBlockEntityRenderer(cn.starfall.blueprint.ChargeStand.TYPE.get(),ChargeStandRenderer::new);
     }
     @SubscribeEvent public static void esperKeys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
         EsperClient.keys(event);
@@ -90,7 +94,10 @@ public final class ClientSetup {
         event.registerEntityRenderer(cn.starfall.blueprint.BlackDogWeapons.BEAM.get(),BlackDogBeamRenderer::new);
     }
     @SubscribeEvent public static void blackDogLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event){event.registerLayerDefinition(BlackDogHardwareRenderer.DRONE_LAYER,BlackDogHardwareRenderer::droneLayer);event.registerLayerDefinition(BlackDogHardwareRenderer.MISSILE_LAYER,BlackDogHardwareRenderer::missileLayer);}
-    @SubscribeEvent public static void armorLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event){event.registerLayerDefinition(BlackDogArmorModel.LAYER,BlackDogArmorModel::layer);}
+    @SubscribeEvent public static void armorLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event){
+        event.registerLayerDefinition(BlackDogArmorModel.LAYER,BlackDogArmorModel::layer);
+        event.registerLayerDefinition(PhaseArmorModel.LAYER,PhaseArmorModel::layer);
+    }
     @SubscribeEvent public static void jets(net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event){
         for(var skin:event.getSkins()){
             if(event.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer)
@@ -98,6 +105,17 @@ public final class ClientSetup {
         }
     }
     @SubscribeEvent public static void armor(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event){
+        event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions(){
+            private PhaseArmorModel model;
+            @Override @SuppressWarnings({"rawtypes","unchecked"})
+            public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(net.minecraft.world.entity.LivingEntity entity,
+                    net.minecraft.world.item.ItemStack stack,net.minecraft.world.entity.EquipmentSlot slot,net.minecraft.client.model.HumanoidModel<?> original){
+                if(model==null)model=new PhaseArmorModel(net.minecraft.client.Minecraft.getInstance().getEntityModels().bakeLayer(PhaseArmorModel.LAYER));
+                ((net.minecraft.client.model.HumanoidModel)original).copyPropertiesTo(model);
+                model.prepare(slot,entity==null?0:entity.tickCount);
+                return model;
+            }
+        },cn.starfall.blueprint.PhaseGear.armorItems());
         event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions(){
             @Override public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(net.minecraft.world.entity.LivingEntity entity,net.minecraft.world.InteractionHand hand,net.minecraft.world.item.ItemStack stack){
                 return entity instanceof net.minecraft.world.entity.player.Player player&&!cn.starfall.blueprint.BlackDogArmor.active(player).isEmpty()&&!player.isFallFlying()?net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD:net.minecraft.client.model.HumanoidModel.ArmPose.ITEM;

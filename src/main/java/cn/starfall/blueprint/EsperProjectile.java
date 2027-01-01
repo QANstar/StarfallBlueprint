@@ -35,14 +35,14 @@ public final class EsperProjectile extends ThrowableItemProjectile {
             // The carried object is recalled; the spatial impact supplies the damage.
             for (var target : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(2 + strength * .35),
                     e -> getOwner() != null && EsperEffects.canAffect(getOwner(), e)))
-                target.hurt(damageSources().thrown(this, getOwner()), 8 + strength * 3);
+                target.hurt(damageSources().thrown(this, getOwner()), PhaseGear.damage(getOwner(),8 + strength * 3));
         } else if (hit instanceof EntityHitResult result) {
             double[] damage = {3 + strength * .9};
             var modifiers = stack.get(DataComponents.ATTRIBUTE_MODIFIERS);
             if (modifiers != null) modifiers.forEach(EquipmentSlot.MAINHAND, (attribute, mod) -> {
                 if (attribute.equals(Attributes.ATTACK_DAMAGE)) damage[0] += mod.amount();
             });
-            result.getEntity().hurt(damageSources().thrown(this, getOwner()), (float)Math.clamp(damage[0],1,60));
+            result.getEntity().hurt(damageSources().thrown(this, getOwner()), PhaseGear.damage(getOwner(),(float)Math.clamp(damage[0],1,60)));
         }
         if (level() instanceof net.minecraft.server.level.ServerLevel server)
             EsperNetworking.fracture(server, EsperNetworking.Pattern.SHATTER, hit.getLocation(),

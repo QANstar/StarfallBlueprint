@@ -35,6 +35,7 @@ final class EsperEffects {
         ServerLevel l = p.serverLevel();
         Vec3 at = p.position();
         long time = l.getServer().overworld().getGameTime();
+        if (skill.school.advanced()) return PhaseCombat.cast(p, d, skill, level);
         if (skill.school == Esper.School.ELECTRIC) return EsperElectric.cast(p, d, skill, level, time);
         switch (skill) {
             case PROJECTION -> { return EsperProjection.begin(p, level); }
@@ -164,7 +165,7 @@ final class EsperEffects {
             if (distance > radius || relative.dot(direction) < distance * Math.cos(Esper.SLASH_HALF_ANGLE)) continue;
             if (world.clip(new ClipContext(from, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player))
                     .getType() != HitResult.Type.MISS) continue;
-            target.hurt(player.damageSources().playerAttack(player), 4.5F + level * 1.75F);
+            target.hurt(player.damageSources().playerAttack(player), PhaseGear.damage(player,4.5F + level * 1.75F));
             fracture(world, TARGET_SLASH, center, direction, Math.max(.9F, target.getBbHeight() * .65F), 12);
             if (++hits >= 32) break;
         }
@@ -192,7 +193,8 @@ final class EsperEffects {
         });
     }
     static boolean canAffect(Entity owner, Entity target) {
-        return owner != target && target instanceof LivingEntity && target.isAlive() && !target.isSpectator()
+        return owner != target && target instanceof LivingEntity && !(target instanceof PhaseEcho)
+                && !(target instanceof FrostTitan titan && titan.isAlliedTo(owner)) && target.isAlive() && !target.isSpectator()
                 && !owner.isAlliedTo(target) && (!(owner instanceof Player a && target instanceof Player b) || a.canHarmPlayer(b));
     }
     static Entity target(ServerPlayer p, Vec3 to, java.util.function.Predicate<Entity> filter) {
@@ -432,6 +434,7 @@ final class EsperEffects {
             event.setCanceled(true);
     }
     static boolean barrierHit(ServerPlayer p, CompoundTag data, int cost, Vec3 source, boolean melee) {
+        cost = PhaseGear.cost(data,cost);
         if (!data.contains("Barrier") || data.getInt("Power") < cost) return false;
         data.putInt("Power", data.getInt("Power") - cost);
         Vec3 center = p.position().add(0, .96, 0);

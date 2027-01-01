@@ -34,6 +34,17 @@ final class EsperChannel {
     static boolean begin(ServerPlayer p, int slot, Esper.Skill skill, int level, long now) {
         if (active(p) || EsperVolley.active(p)) return false;
         Channel c = new Channel(p, slot, skill, level, now);
+        if(skill==Esper.Skill.FLAMETHROWER) {
+            ThermalSkills.jet(p,EsperEffects.trace(p,10+level),level,true);
+            CHANNELS.put(p,c);
+            return true;
+        }
+        if (skill==Esper.Skill.ECHO || skill==Esper.Skill.SOLAR) {
+            if (skill==Esper.Skill.ECHO && !PhaseCombat.cast(p,Esper.data(p),skill,level)) return false;
+            if (skill==Esper.Skill.SOLAR) PhaseWeather.sun(p,0);
+            CHANNELS.put(p,c);
+            return true;
+        }
         if (skill == Esper.Skill.COLLAPSE && c.selected == null && c.focus.distanceToSqr(EsperProjection.eye(p)) < 4) return false;
         CHANNELS.put(p, c);
         if (skill == Esper.Skill.SURGE) EsperElectric.chargeOrb(p);
@@ -56,6 +67,8 @@ final class EsperChannel {
     static boolean release(ServerPlayer p, int slot, long now) {
         Channel c = CHANNELS.get(p);
         if (c == null || c.slot != slot) return false;
+        if (c.skill==Esper.Skill.SOLAR && valid(p,Esper.data(p),c,now))
+            PhaseWeather.launch(p,c.level,Math.clamp((now-c.start)/60f,0,1));
         if (valid(p, Esper.data(p), c, now) && c.skill == Esper.Skill.COLLAPSE) explode(p, c);
         if (c.skill == Esper.Skill.SURGE && valid(p, Esper.data(p), c, now))
             EsperElectric.launchOrb(p, c.level, Math.clamp((now - c.start) / 30F, 0, 1));
@@ -77,6 +90,29 @@ final class EsperChannel {
         if (c.lastTick == now) return;
         c.lastTick = now;
         c.elapsed = (int) (now - c.start);
+        if(c.skill==Esper.Skill.FLAMETHROWER) {
+            if(c.elapsed>=100){cancel(p);return;}
+            if(c.elapsed>0 && c.elapsed%5==0) {
+                int cost=PhaseGear.cost(d,3);
+                if(d.getInt("Power")<cost){cancel(p);return;}
+                d.putInt("Power",d.getInt("Power")-cost);
+                ThermalSkills.jet(p,EsperEffects.trace(p,10+c.level),c.level,c.elapsed%10==0);
+            }
+            return;
+        }
+        if (c.skill==Esper.Skill.ECHO) {
+            if (c.elapsed>0 && c.elapsed%5==0) {
+                int price=PhaseGear.cost(d,5);
+                if (d.getInt("Power")<price || PhaseCombat.echoes(p).size()>=PhaseCombat.limit(d)) { cancel(p); return; }
+                if (PhaseCombat.randomEcho(p,c.level)) d.putInt("Power",d.getInt("Power")-price);
+            }
+            return;
+        }
+        if (c.skill==Esper.Skill.SOLAR) {
+            if (c.elapsed>=60) release(p,c.slot,now);
+            else if (c.elapsed%3==0) PhaseWeather.sun(p,c.elapsed/60f);
+            return;
+        }
         if (c.skill == Esper.Skill.SURGE) {
             if (c.elapsed >= 30) release(p, c.slot, now);
             return;
@@ -85,6 +121,7 @@ final class EsperChannel {
         if (c.elapsed <= 0 || c.elapsed % interval != 0) return;
         int discount = Esper.level(d, Esper.Skill.RESONANCE) / 2;
         int cost = c.skill == Esper.Skill.SLASH ? Math.max(1, 3 - discount) : 5 - discount;
+        cost = PhaseGear.cost(d,cost);
         if (d.getInt("Power") < cost) { release(p, c.slot, now); return; }
         d.putInt("Power", d.getInt("Power") - cost);
         if (c.skill == Esper.Skill.SLASH) { EsperEffects.slash(p, c.level); return; }
@@ -94,7 +131,7 @@ final class EsperChannel {
             EsperEffects.bind(p, c.selected, 8, c.bindingToken);
         for (LivingEntity target : victims(p, c, radius)) {
             if (target != c.selected) EsperEffects.bind(p, target, 8);
-            if (c.elapsed % 10 == 0) target.hurt(p.damageSources().playerAttack(p), 2 + c.level);
+            if (c.elapsed % 10 == 0) target.hurt(p.damageSources().playerAttack(p), PhaseGear.damage(p,2 + c.level));
         }
         if (c.elapsed >= GROW_TICKS) { explode(p, c); cancel(p); }
     }
@@ -114,7 +151,7 @@ final class EsperChannel {
         float strength = Math.clamp(c.elapsed / (float) GROW_TICKS, .12F, 1);
         for (LivingEntity target : victims(p, c, r + .7)) {
             target.invulnerableTime = 0;
-            target.hurt(p.damageSources().playerAttack(p), (16 + c.level * 7) * strength);
+            target.hurt(p.damageSources().playerAttack(p), PhaseGear.damage(p,(16 + c.level * 7) * strength));
         }
         EsperNetworking.fracture(c.world, EsperNetworking.Pattern.DETONATION, c.focus, EsperProjection.look(p), (float) r, 26);
         EsperCollapse.enqueue(p, c.focus, r, c.level);

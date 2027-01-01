@@ -162,6 +162,7 @@ public final class BladeBench extends Block implements EntityBlock {
                 new NightKatana.Build(false,false,NightKatana.Fitting.GALE,NightKatana.Fitting.STORM,NightKatana.Fitting.MOON),
                 new NightKatana.Build(true,true,NightKatana.Fitting.FOCUS,NightKatana.Fitting.IRON,NightKatana.Fitting.LIFE)};
         public static ItemStack option(int part,int variant) {
+            if (variant==3) return part==2?PhaseBlade.GRIP.toStack():ItemStack.EMPTY;
             if (variant<2) return OPTIONS[variant].component(part);
             return switch(part) {
                 case 1 -> NightKatana.SPIRIT.toStack();
@@ -171,7 +172,7 @@ public final class BladeBench extends Block implements EntityBlock {
                 default -> ItemStack.EMPTY;
             };
         }
-        public static int choose(int part,int variant) { return variant==2 ? 30+part : 10+(part-1)*2+variant; }
+        public static int choose(int part,int variant) { return variant==3 ? 36 : variant==2 ? 30+part : 10+(part-1)*2+variant; }
         private final ContainerLevelAccess access;
         private final SimpleContainer inputs=new SimpleContainer(6);
         private final SimpleContainer blade;
@@ -254,9 +255,9 @@ public final class BladeBench extends Block implements EntityBlock {
                 }
                 return false;
             }
-            if (button>=10 && button<=20 || button>=31 && button<=35 && button!=33) {
-                int part=button>=31 ? button-30 : button==20 ? 5 : 1+(button-10)/2;
-                Item wanted=option(part,button>=20 ? 2 : button%2).getItem();
+            if (button>=10 && button<=20 || button>=31 && button<=36 && button!=33) {
+                int part=button==36 ? 2 : button>=31 ? button-30 : button==20 ? 5 : 1+(button-10)/2;
+                Item wanted=option(part,button==36 ? 3 : button>=20 ? 2 : button%2).getItem();
                 if (displayed(part).is(wanted) || mounted(part).is(wanted)) return false;
                 for (int i=0;i<36;i++) {
                     var inv=p.getInventory();

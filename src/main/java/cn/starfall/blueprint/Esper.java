@@ -29,9 +29,17 @@ public final class Esper {
     public static final double SLASH_HALF_ANGLE = Math.toRadians(56);
     public static final float BARRIER_RADIUS = 1.55F;
     public enum School {
-        SPACE, ELECTRIC;
+        SPACE, ELECTRIC, QUANTUM, THERMAL;
+        public boolean advanced() { return this == QUANTUM || this == THERMAL; }
         public Component title() { return label("school." + name().toLowerCase(Locale.ROOT)); }
-        public Skill root() { return this == SPACE ? Skill.BLINK : Skill.INDUCTION; }
+        public Skill root() {
+            return switch (this) {
+                case SPACE -> Skill.BLINK;
+                case ELECTRIC -> Skill.INDUCTION;
+                case QUANTUM -> Skill.ECHO;
+                case THERMAL -> Skill.FROSTBITE;
+            };
+        }
         public java.util.List<Skill> skills() { return java.util.Arrays.stream(SKILLS).filter(s -> s.school == this).toList(); }
     }
     public enum Skill {
@@ -49,26 +57,92 @@ public final class Esper {
         IONIZE(3, 12, 32, 2, 3, 4),
         CAPACITOR(1, 0, 0, 0, 2, 0), RECYCLING(3, 0, 0, 2, 4, 0),
         ANCHOR(2, 0, 0, 0, 3), RESONANCE(4, 0, 0, 3, 3),
-        PROJECTION(3, 16, 40, 2, 3), STRATA(4, 22, 15, 3, 4), SANCTUM(6, 85, 800, 5, 1);
+        PROJECTION(3, 16, 40, 2, 3), STRATA(4, 22, 15, 3, 4), SANCTUM(6, 85, 800, 5, 1),
+        ECHO(School.QUANTUM, 1, 14, 26, 0, 1),
+        SWAP(School.QUANTUM, 2, 10, 24, 1, 0),
+        FISSION(School.QUANTUM, 3, 30, 90, 2, 0),
+        DUET(School.QUANTUM, 3, 20, 36, 2, 1),
+        CONVERGE(School.QUANTUM, 6, 48, 140, 4, 1),
+        UNCERTAIN(School.QUANTUM, 2, 0, 0, 1, 3),
+        REFLEX(School.QUANTUM, 4, 0, 0, 2, 3),
+        FORTUNE(School.QUANTUM, 3, 0, 0, 1, 4),
+        LINK(School.QUANTUM, 2, 20, 160, 1, 2),
+        SHELTER(School.QUANTUM, 4, 28, 200, 3, 3),
+        PROBE(School.QUANTUM, 1, 9, 14, 0, 2),
+        INTERFERENCE(School.QUANTUM, 3, 18, 38, 2, 2),
+        RUPTURE(School.QUANTUM, 5, 34, 76, 3, 2),
+        FROSTBITE(School.THERMAL, 1, 9, 14, 0, 2),
+        EMBER(School.THERMAL, 1, 9, 14, 1, 3),
+        RIME(School.THERMAL, 2, 18, 45, 1, 1),
+        GLACIER(School.THERMAL, 4, 26, 70, 2, 1),
+        FLARE(School.THERMAL, 2, 18, 45, 2, 3),
+        SOLAR(School.THERMAL, 4, 28, 72, 3, 3),
+        TEMPER(School.THERMAL, 3, 20, 120, 2, 2),
+        SINK(School.THERMAL, 3, 16, 120, 2, 4),
+        SHOCK(School.THERMAL, 4, 0, 0, 3, 2),
+        INVERSION(School.THERMAL, 6, 42, 120, 4, 2),
+        CASCADE(School.QUANTUM, 4, 24, 75, 3, 0),
+        AFTERIMAGE(School.QUANTUM, 4, 0, 0, 2, 4),
+        CYCLONE(School.THERMAL, 3, 0, 0, 4, 3),
+        FLAMETHROWER(School.THERMAL, 3, 10, 38, 3, 4),
+        HAIL(School.THERMAL, 3, 26, 125, 2, 0),
+        TITAN(School.THERMAL, 5, 46, 540, 3, 0),
+        ICEBLADE(School.THERMAL, 5, 32, 85, 3, 1);
 
         public final int rank, cost, cooldown, column, row, charge;
         public final School school;
         public final String key;
-        public boolean passive() { return this == CAPACITOR || this == RECYCLING || this == ANCHOR || this == RESONANCE; }
-        public boolean channelled() { return this == SLASH || this == COLLAPSE || this == VOLLEY || this == SURGE; }
+        public boolean passive() { return cooldown == 0; }
+        public boolean channelled() { return this == SLASH || this == COLLAPSE || this == VOLLEY || this == SURGE || this == ECHO || this == SOLAR || this == FLAMETHROWER; }
         public int cooldownAt(int level) { return Math.max(0, cooldown - cooldown * (Math.max(1, level) - 1) / 12); }
         Skill(int rank, int cost, int cooldown, int column, int row) {
             this(rank, cost, cooldown, column, row, -1);
         }
         Skill(int rank, int cost, int cooldown, int column, int row, int charge) {
+            this(charge < 0 ? School.SPACE : School.ELECTRIC, rank, cost, cooldown, column, row, charge);
+        }
+        Skill(School school, int rank, int cost, int cooldown, int column, int row) {
+            this(school, rank, cost, cooldown, column, row, 0);
+        }
+        Skill(School school, int rank, int cost, int cooldown, int column, int row, int charge) {
             this.rank = rank; this.cost = cost; this.cooldown = cooldown;
             this.column = column; this.row = row; this.charge = Math.max(0, charge);
-            school = charge < 0 ? School.SPACE : School.ELECTRIC;
+            this.school = school;
             key = name().toLowerCase(Locale.ROOT);
         }
         public java.util.List<Skill> prerequisites() {
             return switch (this) {
                 case BLINK, INDUCTION -> java.util.List.of();
+                case CASCADE -> java.util.List.of(FISSION, DUET);
+                case AFTERIMAGE -> java.util.List.of(UNCERTAIN, FORTUNE);
+                case CYCLONE -> java.util.List.of(RIME, FLARE);
+                case ECHO -> java.util.List.of();
+                case SWAP -> java.util.List.of(ECHO);
+                case FISSION -> java.util.List.of(SWAP);
+                case DUET -> java.util.List.of(ECHO, PROBE);
+                case CONVERGE -> java.util.List.of(DUET, FISSION, INTERFERENCE);
+                case UNCERTAIN -> java.util.List.of(ECHO);
+                case REFLEX -> java.util.List.of(UNCERTAIN, SWAP);
+                case FORTUNE -> java.util.List.of(ECHO);
+                case LINK -> java.util.List.of(ECHO);
+                case SHELTER -> java.util.List.of(LINK, REFLEX);
+                case PROBE -> java.util.List.of(ECHO);
+                case INTERFERENCE -> java.util.List.of(PROBE);
+                case RUPTURE -> java.util.List.of(INTERFERENCE, DUET);
+                case FROSTBITE -> java.util.List.of();
+                case EMBER -> java.util.List.of(FROSTBITE);
+                case RIME -> java.util.List.of(FROSTBITE);
+                case GLACIER -> java.util.List.of(RIME);
+                case FLARE -> java.util.List.of(EMBER);
+                case SOLAR -> java.util.List.of(FLARE);
+                case TEMPER -> java.util.List.of(RIME, EMBER);
+                case SINK -> java.util.List.of(RIME);
+                case SHOCK -> java.util.List.of(TEMPER, FLARE);
+                case FLAMETHROWER -> java.util.List.of(EMBER, SINK);
+                case HAIL -> java.util.List.of(RIME);
+                case TITAN -> java.util.List.of(HAIL);
+                case ICEBLADE -> java.util.List.of(GLACIER);
+                case INVERSION -> java.util.List.of(GLACIER, SOLAR, SHOCK);
                 case SLING, SLASH, STORAGE, ANCHOR -> java.util.List.of(BLINK);
                 case PORTAL -> java.util.List.of(SLING);
                 case PULL -> java.util.List.of(SLASH);
@@ -139,6 +213,7 @@ public final class Esper {
                 .displayItems((p, out) -> {
                     out.accept(AWAKENER.get()); out.accept(COMPUTE.get()); out.accept(SATELLITE.get());
                     out.accept(Haijia.item("hj_terminal")); out.accept(RETUNER.get()); out.accept(MAXIMIZER.get());
+                    PhaseGear.tab(out);
                 }).build());
     }
 
@@ -192,6 +267,8 @@ public final class Esper {
         return switch (data.getString("School")) {
             case "SPACE" -> School.SPACE;
             case "ELECTRIC" -> School.ELECTRIC;
+            case "QUANTUM" -> School.QUANTUM;
+            case "THERMAL" -> School.THERMAL;
             default -> null;
         };
     }
@@ -229,6 +306,7 @@ public final class Esper {
         CompoundTag d = data(player);
         int rank = rank(d), level = level(d, skill);
         boolean awakening = school(d) == null;
+        if (skill.school.advanced() && (machine == null || !machine.expanded)) return false;
         if (awakening ? skill != skill.school.root() : (skill.school != school(d) || skill.rank > rank || level >= MAX_LEVEL
                 || level >= rank || !prerequisites(d, skill))) return false;
         if (level == 0 && skill.prerequisites().stream().anyMatch(parent -> level(d, parent) < skill.prerequisiteLevel()))
@@ -254,6 +332,7 @@ public final class Esper {
         data.putInt("Level_" + root.key, 1);
         data.putInt("Slot0_" + school, root.ordinal() + 1);
         if (school == School.ELECTRIC) data.putInt("Charge", 40);
+        if (school == School.QUANTUM) data.putInt("Coherence", 80);
     }
     static boolean retune(ServerPlayer p, BlockPos pos, ItemStack stack) {
         CompoundTag d = data(p);
@@ -263,15 +342,18 @@ public final class Esper {
                 || !p.level().mayInteract(p, pos)
                 || !pay(p, EsperFacility.controller(p.level(), pos), 0, 8000)) return false;
         stack.consume(1, p);
-        return switchSchool(p, d, from == School.SPACE ? School.ELECTRIC : School.SPACE);
+        int count = EsperFacility.controller(p.level(), pos).expanded ? School.values().length : 2;
+        return switchSchool(p, d, School.values()[(from.ordinal() + 1) % count]);
     }
     static boolean switchAtMachine(ServerPlayer p, EsperFacility.Controller machine, School next) {
+        if (next.advanced() && (machine == null || !machine.expanded)) return false;
         CompoundTag d = data(p);
         if (school(d) == null || school(d) == next || p.level().dimension().equals(EsperDomain.KEY)
                 || !pay(p, machine, 0, 8000)) return false;
         return switchSchool(p, d, next);
     }
     private static boolean switchSchool(ServerPlayer p, CompoundTag d, School next) {
+        PhaseCombat.clear(p);
         EsperEffects.endSchoolEffects(p, d);
         activate(d, next);
         refresh(p, d);
@@ -322,6 +404,8 @@ public final class Esper {
     static final java.util.function.Supplier<net.minecraft.sounds.SoundEvent> RAIL_LAUNCH =
             SOUNDS.register("rail_launch", () -> net.minecraft.sounds.SoundEvent.createVariableRangeEvent(StarfallBlueprint.id("rail_launch")));
     public static void register(IEventBus bus) {
+        PhaseGear.register(bus);
+        PhaseCombat.register();
         SOUNDS.register(bus);
         PROJECTILES.register(bus);
         bus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) ->
@@ -401,7 +485,7 @@ public final class Esper {
         }
         if (now < d.getLong("Ready_" + skill.key)) return false;
         d.putLong("NextCast", now + 4);
-        if (d.getInt("Power") < skill.cost) {
+        if (d.getInt("Power") < PhaseGear.cost(d, skill.cost)) {
             p.displayClientMessage(label("low"), true);
             return false;
         }
@@ -428,7 +512,7 @@ public final class Esper {
     }
 
     static void completeCast(CompoundTag d, Skill skill, int level, long now) {
-        d.putInt("Power", d.getInt("Power") - skill.cost);
+        d.putInt("Power", d.getInt("Power") - PhaseGear.cost(d, skill.cost));
         if (skill.charge > 0) d.putInt("Charge", d.getInt("Charge") - skill.charge);
         d.putLong("Ready_" + skill.key, now + skill.cooldownAt(level));
         award(d, 1);
@@ -447,6 +531,7 @@ public final class Esper {
         d.putInt("Local", local); d.putInt("Remote", remote); d.putInt("Online", satellites);
         d.putInt("Max", 80 + rank(d) * 20 + (local + remote) * 8 + satellites * 18);
         d.putInt("Regen", 3 + rank(d) + (local + remote) + satellites * 2);
+        PhaseGear.refresh(p, d);
         d.putInt("Power", Math.min(d.getInt("Power"), d.getInt("Max")));
     }
     private static void tick(PlayerTickEvent.Post event) {
@@ -468,6 +553,9 @@ public final class Esper {
         if (d.getBoolean("Mode") && p.tickCount % 5 == 0) EsperNetworking.sync(p, d, now);
         if (p.tickCount % 20 != 0) return;
         refresh(p, d);
+        PhaseCombat.regenerate(d);
+        if (d.getBoolean("Mode") || d.contains("Barrier") || d.contains("Shift")
+                || d.getInt("Power") < d.getInt("Max")) PhaseGear.drain(p);
         if (!d.contains("Shift") && !EsperChannel.active(p) && !EsperProjection.active(p))
             d.putInt("Power", Math.min(d.getInt("Max"), d.getInt("Power") + d.getInt("Regen")));
     }
@@ -486,6 +574,7 @@ public final class Esper {
     private static void damage(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) {
             if (SpatialControl.inside(p)) { event.setCanceled(true); return; }
+            if (PhaseCombat.evade(p, event)) { event.setCanceled(true); return; }
             EsperProjection.stop(p);
             EsperEffects.protect(p, event);
         }

@@ -1,4 +1,6 @@
 package cn.starfall.blueprint.client;
+import cn.starfall.blueprint.PhaseBlade;
+import net.minecraft.world.entity.LivingEntity;
 
 import cn.starfall.blueprint.*;
 import cn.starfall.blueprint.NightKatana.Move;
@@ -89,6 +91,7 @@ public final class KatanaMotion {
             }
         }
         if(stack.is(NightKatana.LOOT.get()))e.getToolTip().add(Component.literal("刀柄 / 抢夺 +5，每次强化额外 +1").withColor(0xffd28d));
+        if(stack.is(PhaseBlade.GRIP.get()))e.getToolTip().add(Component.literal("刀柄 / 相钥装填 · 轻按轮换，长按选择").withColor(0x72ecdc));
         if(stack.is(NightKatana.SPIRIT.get())) {
             e.getToolTip().add(Component.literal("刀身 / 命中摄取灵魂、削弱攻击，积满灵能可施放归蝶").withColor(0xd5b1ff));
             e.getToolTip().add(Component.literal("末地 · 灵蝶祠 / 击败灵蝶").withColor(0xb2a3ce));
@@ -117,6 +120,8 @@ public final class KatanaMotion {
                 .withColor(power<NightKatana.SKILL?0xff8569:0x62e7ff));
         if(Screen.hasShiftDown())lines.add(Component.literal("普攻 100 · 攻击技 1000 FE / 刀匠台或卫星终端充电").withColor(0x92a1b2));
         lines.add(Component.literal(build.parts()).withColor(build.spirit()?0xd9bcff:build.fire()?0xff905d:0x6ceeff));
+        if (build.phase() && PhaseBlade.loaded(stack)>=0)
+            lines.add(PhaseBlade.chip(PhaseBlade.loaded(stack)).getHoverName().copy().withColor(0x72ecdc));
         if (build.spirit()) lines.add(Component.literal("灵能 "+Lingdie.energy(stack)+" / "+Lingdie.CAP+
                 (Lingdie.energy(stack)==Lingdie.CAP ? "  ·  归蝶就绪":"")).withColor(0xc8abef));
         if (build.spirit() && Screen.hasShiftDown() && !build.look().equals(Lingdie.Look.NATIVE))
@@ -209,7 +214,14 @@ public final class KatanaMotion {
     private record Frame(Pose pose,boolean blade,float charge) {
         Frame(Pose pose,boolean blade){this(pose,blade,0);}
     }
-    private static Frame frame(Player p,float partial) {
+    private static Frame frame(LivingEntity p,float partial) {
+        if (p instanceof cn.starfall.blueprint.PhaseEcho echo && echo.cut()>=0) {
+            float age=p.level().getGameTime()-(echo.cut()>>6)+partial;
+            if (age>=0 && age<11) {
+                var swing=new Swing(Move.values()[(int)(echo.cut()&63)],0,HIGH);
+                return new Frame(swing.at(age),swing.blade(age));
+            }
+        }
         var data=CatalogueEquipment.getData(p.getMainHandItem());
         if(data.contains("FocusStart")){
             float elapsed=p.level().getGameTime()-data.getLong("FocusStart")+partial;
@@ -249,7 +261,7 @@ public final class KatanaMotion {
         mc.getItemRenderer().render(item,ItemDisplayContext.NONE,false,stack,buffers,light,OverlayTexture.NO_OVERLAY,model);
         attachment(NightKatana.Build.read(item).saya(),item,stack,buffers,light);
     }
-    private static void renderBlade(Player p,Frame frame,PoseStack stack,MultiBufferSource buffers,int light) {
+    private static void renderBlade(LivingEntity p,Frame frame,PoseStack stack,MultiBufferSource buffers,int light) {
         var item=p.getMainHandItem();
         var data=CatalogueEquipment.getData(item);
         if (frame.blade!=data.getBoolean("Drawn")) {
@@ -277,12 +289,25 @@ public final class KatanaMotion {
         if(charge>.96f)BlackDogBeamRenderer.ring(b,pose,Vec3.ZERO,new Vec3(1,0,0),new Vec3(0,0,1),
                 .105+.012*Math.sin(time),.006,0x6deaff,.95f);
     }
-    static void renderSword(ItemStack item,boolean drawn,Player p,PoseStack stack,MultiBufferSource buffers,int light) {
+    static void renderSword(ItemStack item,boolean drawn,LivingEntity p,PoseStack stack,MultiBufferSource buffers,int light) {
         stack.translate(0,(8-6.25)/16,0);
         Minecraft.getInstance().getItemRenderer().renderStatic(p,item,ItemDisplayContext.NONE,false,stack,buffers,
                 p.level(),light,OverlayTexture.NO_OVERLAY,p.getId());
         var build=NightKatana.Build.read(item);
         if (!drawn) attachment(build.saya(),item,stack,buffers,light);
+        if (build.phase() && PhaseBlade.loaded(item)>=0) {
+            float left=Mth.clamp((PhaseBlade.ready(item)-p.level().getGameTime()
+                    -Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false))/12f,0,1);
+            stack.pushPose();
+            // Pommel sits at model y=-2.6. Slide the contacts in along the local grip axis.
+            stack.translate(0,-.68-.44*left*left,0);
+            stack.scale(.19f,.24f,.28f);
+            Minecraft.getInstance().getItemRenderer().renderStatic(p,PhaseBlade.chip(PhaseBlade.loaded(item)),
+                    ItemDisplayContext.NONE,false,stack,buffers,p.level(),light,OverlayTexture.NO_OVERLAY,p.getId());
+            stack.popPose();
+            if (drawn && left<=0) PhaseGeometry.blade(stack,buffers,PhaseBlade.loaded(item),
+                    p.tickCount+Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+        }
         attachment(build.guard(),item,stack,buffers,light);
         if (build.reach()) stack.translate(0,-3/16F,0);
         attachment(build.knot(),item,stack,buffers,light);
@@ -294,6 +319,10 @@ public final class KatanaMotion {
         e.setCanceled(true);
         var frame=frame(p,e.getPartialTick());
         var a=frame.pose;
+        var sword=p.getMainHandItem();
+        float remaining=PhaseBlade.ready(sword)-p.level().getGameTime()-e.getPartialTick();
+        if (remaining>0 && remaining<=12)
+            a=a.toward(new Pose(.32f,.10f,1.03f,75,0),Mth.clamp(Math.min(remaining,12-remaining)/2,0,1));
         PoseStack stack=e.getPoseStack();
         var swing=swings.get(p);
         float age=swing==null ? 11 : p.tickCount-swing.start+e.getPartialTick();
@@ -319,7 +348,7 @@ public final class KatanaMotion {
         stack.popPose();
     }
 
-    private static boolean posing(Player p) {
+    private static boolean posing(LivingEntity p) {
         return p.getMainHandItem().is(NightKatana.SWORD.get()) && !p.isSwimming() && !p.isFallFlying() && !p.isSleeping();
     }
     // Humanoid model coordinates are sixteenths, +Y down, -Z forward.
@@ -348,7 +377,7 @@ public final class KatanaMotion {
             arm.zRot=(float)Math.atan2(-dx,dy);
         }
     }
-    public static void thirdPerson(HumanoidModel<?> model,Player p,float age) {
+    public static void thirdPerson(HumanoidModel<?> model,LivingEntity p,float age) {
         if (!posing(p)) return;
         var frame=frame(p,age-p.tickCount);
         var grip=Grip.from(frame);
@@ -365,7 +394,7 @@ public final class KatanaMotion {
         grip.reach(main,1);
         if (p.getOffhandItem().isEmpty()) grip.reach(support,frame.blade ? 4.2F:-1);
     }
-    public static boolean thirdPersonItem(Player p,HumanoidArm arm,PoseStack stack,MultiBufferSource buffers,int light) {
+    public static boolean thirdPersonItem(LivingEntity p,HumanoidArm arm,PoseStack stack,MultiBufferSource buffers,int light) {
         if (arm!=p.getMainArm() || !posing(p)) return false;
         var frame=frame(p,Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
         var grip=Grip.from(frame);

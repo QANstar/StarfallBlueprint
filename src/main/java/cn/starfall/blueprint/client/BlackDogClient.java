@@ -61,7 +61,8 @@ public final class BlackDogClient {
     private static void select(int action){var mc=Minecraft.getInstance();if(mc.player!=null&&mc.screen==null&&BlackDogArmor.holdingTerminal(mc.player))PacketDistributor.sendToServer(new BlackDogNetworking.Control(action));}
     @SubscribeEvent public static void tick(ClientTickEvent.Post event){
         var mc=Minecraft.getInstance();
-        while(NEXT.consumeClick())select(-1);while(PREVIOUS.consumeClick())select(-2);for(int i=0;i<DIRECT.length;i++)while(DIRECT[i].consumeClick())select(i);
+        if (!PhaseWheel.handle(mc,NEXT)) while(NEXT.consumeClick())select(-1);
+        while(PREVIOUS.consumeClick())select(-2);for(int i=0;i<DIRECT.length;i++)while(DIRECT[i].consumeClick())select(i);
         if(mc.player==null||mc.level==null){reset();return;}
         var player=mc.player;var watch=BlackDogArmor.active(player);var data=CatalogueEquipment.getData(watch);
         boolean capable=!watch.isEmpty()&&BlackDogArmor.has(watch,"flight")&&BlackDogArmor.charge(watch)>=100&&player.isAlive()&&!player.isPassenger()&&!player.isSpectator();

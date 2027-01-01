@@ -12,7 +12,7 @@ public final class EsperMenu extends AbstractContainerMenu {
     public static final int PROMOTE = 40, EQUIP = 48, CLEAR = 124;
     private final Inventory inventory;
     private final ContainerLevelAccess access;
-    private final int[] info = new int[11 + 2 * COUNT + Esper.SLOTS];
+    private final int[] info = new int[12 + 2 * COUNT + Esper.SLOTS];
 
     public EsperMenu(int id, Inventory inv) { this(id, inv, ContainerLevelAccess.NULL); }
     EsperMenu(int id, Inventory inv, ContainerLevelAccess access) {
@@ -42,9 +42,15 @@ public final class EsperMenu extends AbstractContainerMenu {
         info[info.length - 3] = Esper.school(d) == null ? 0 : Esper.school(d).ordinal() + 1;
         info[info.length - 2] = d.getInt("Charge");
         var machine = machine();
+        info[info.length - 4] = machine != null && machine.expanded ? 1 : 0;
         info[info.length - 1] = machine == null ? 0 : machine.energy.getEnergyStored() / 1000;
     }
     public int rank() { return info[0]; }
+    public boolean expanded() { return info[info.length - 4] != 0; }
+    // Container button IDs must fit a signed byte. Encode training within the current tree.
+    public int trainButton(Esper.Skill skill) {
+        return school() == null ? 30 + skill.school.ordinal() : skill.school.skills().indexOf(skill);
+    }
     public int xp() { return (info[1] << 16) | (info[2] & 65535); }
     public int power() { return info[3]; }
     public int capacity() { return info[4]; }
@@ -73,6 +79,7 @@ public final class EsperMenu extends AbstractContainerMenu {
     public boolean canTrain(int index) {
         int level = level(index), rank = rank(), required = Esper.SKILLS[index].rank;
         Esper.Skill skill = Esper.SKILLS[index];
+        if (skill.school.advanced() && !expanded()) return false;
         return energy() >= trainEnergy(index) && (school() == null ? skill.school.root() == skill : skill.school == school()
                 && skill.prerequisites().stream().allMatch(node -> level(node.ordinal()) >= (level == 0 ? skill.prerequisiteLevel() : 1))
                 && mastery(index) >= practiceCost(index)
@@ -93,9 +100,15 @@ public final class EsperMenu extends AbstractContainerMenu {
     @Override public boolean clickMenuButton(Player player, int id) {
         if (!(player instanceof ServerPlayer p) || p.containerMenu != this || !stillValid(p)) return false;
         boolean success;
-        if (id >= 0 && id < COUNT) success = Esper.train(p, Esper.SKILLS[id], machine());
+        var current = Esper.school(Esper.data(p));
+        if (current == null && id >= 30 && id < 30 + Esper.School.values().length)
+            success = Esper.train(p, Esper.School.values()[id - 30].root(), machine());
+        else if (current == null && (id == 0 || id == Esper.Skill.INDUCTION.ordinal()))
+            success = Esper.train(p, Esper.SKILLS[id], machine());
+        else if (current != null && id >= 0 && id < current.skills().size())
+            success = Esper.train(p, current.skills().get(id), machine());
         else if (id == PROMOTE) success = Esper.promote(p, machine());
-        else if (id == SWITCH || id == SWITCH + 1)
+        else if (id >= SWITCH && id < SWITCH + Esper.School.values().length)
             success = Esper.switchAtMachine(p, machine(), Esper.School.values()[id-SWITCH]);
         else if (id >= EQUIP && id < CLEAR && Esper.school(Esper.data(p)) != null) {
             var skills = Esper.school(Esper.data(p)).skills();

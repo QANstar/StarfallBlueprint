@@ -55,7 +55,7 @@ def check(base, gala):
 
 
 if __name__ == '__main__':
-    version = sys.argv[1] if len(sys.argv) > 1 else '0.3.2'
+    version = sys.argv[1] if len(sys.argv) > 1 else '0.4'
     libs = Path(__file__).resolve().parents[3] / 'build/libs'
     with ZipFile(libs / f'starfall_blueprint-{version}.jar') as base, \
             ZipFile(libs / f'starfall_gala-{version}.jar') as gala:

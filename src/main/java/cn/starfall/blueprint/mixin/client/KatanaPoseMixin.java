@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class KatanaPoseMixin {
     @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",at=@At("TAIL"))
     private void starfall$katana(LivingEntity entity,float walk,float speed,float age,float yaw,float pitch,CallbackInfo ci) {
+        if(entity instanceof cn.starfall.blueprint.PhaseEcho) KatanaMotion.thirdPerson((HumanoidModel<?>)(Object)this,entity,age);
         if (entity instanceof Player p) {
             var model=(HumanoidModel<?>)(Object)this;
             KatanaMotion.thirdPerson(model,p,age);

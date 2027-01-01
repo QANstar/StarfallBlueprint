@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  A",
+    " C ",
+    "A  "
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "C": {
+      "item": "starfall_blueprint:esper_retuner"
+    }
+  },
+  "result": {
+    "id": "starfall_blueprint:phase_grip"
+  }
+}

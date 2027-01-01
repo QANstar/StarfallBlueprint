@@ -21,8 +21,8 @@ public abstract class KatanaItemMixin {
     @Inject(method="renderArmWithItem",at=@At("HEAD"),cancellable=true)
     private void starfall$katanaItem(LivingEntity entity,ItemStack item,ItemDisplayContext context,HumanoidArm arm,
                                       PoseStack stack,MultiBufferSource buffers,int light,CallbackInfo ci) {
-        if (entity instanceof Player p && item.is(NightKatana.SWORD.get())
-                && KatanaMotion.thirdPersonItem(p,arm,stack,buffers,light)) ci.cancel();
+        if ((entity instanceof Player || entity instanceof cn.starfall.blueprint.PhaseEcho) && item.is(NightKatana.SWORD.get())
+                && KatanaMotion.thirdPersonItem(entity,arm,stack,buffers,light)) ci.cancel();
         if(entity instanceof Player p && item.getItem() instanceof cn.starfall.blueprint.BlackDogArmor.FireControl
                 && ((ItemInHandLayer<?,?>)(Object)this).getParentModel() instanceof net.minecraft.client.model.ArmedModel model){
             stack.pushPose();

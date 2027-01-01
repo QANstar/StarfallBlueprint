@@ -8,6 +8,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import static cn.starfall.blueprint.Esper.Skill.*;
 
 final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
     private static final String[] GRADES = {"-", "F", "E", "D", "C", "B", "A", "S"};
@@ -16,15 +17,37 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
     private final Button[] equip = new Button[Esper.SLOTS], clear = new Button[Esper.SLOTS];
     private Esper.School preview = Esper.School.SPACE, displayed;
     private Esper.Skill selected = Esper.Skill.BLINK;
-    private Button train, promote, space, electric;
+    private Button train, promote;
+    private final Button[] schools = new Button[Esper.School.values().length];
     private int panel, treeX, treeY, treeW, treeH, detailScroll, detailHeight;
+    private boolean combos;
+    private int comboScroll, comboMax;
+    private final java.util.List<RecipeRow> rows = new java.util.ArrayList<>();
+    private record RecipeRow(int top, int bottom, Esper.Skill skill) {}
+    private record Combo(String id, Esper.Skill first, Esper.Skill second, Esper.Skill passive) {
+        boolean involves(Esper.Skill skill) { return skill==first || skill==second || skill==passive; }
+        Component sequence() { return Esper.label("combo.order",first.title(),second.title()); }
+        Component effect() { return Esper.label("combo."+id); }
+    }
+    private static final java.util.List<Combo> COMBOS=java.util.List.of(
+            new Combo("vortex",RIME,FLARE,CYCLONE), new Combo("snap",FLARE,RIME,CYCLONE),
+            new Combo("pierce",SINK,EMBER,SHOCK), new Combo("steam",GLACIER,SOLAR,SHOCK),
+            new Combo("shatter",GLACIER,ICEBLADE,null), new Combo("melt",HAIL,FLAMETHROWER,null),
+            new Combo("shock",FROSTBITE,EMBER,null), new Combo("bind",EMBER,GLACIER,null));
     private double zoom = 1, panX, panY;
     private boolean dragging, positioned;
 
     EsperScreen(EsperMenu menu, Inventory inventory, Component title) { super(menu, inventory, title); }
 
     private Esper.School tree() { return menu.school() == null ? preview : menu.school(); }
-    private int accent() { return displayed == Esper.School.ELECTRIC ? ELECTRIC : SPACE; }
+    private int accent() {
+        return switch (displayed) {
+            case SPACE -> SPACE;
+            case ELECTRIC -> ELECTRIC;
+            case QUANTUM -> 0xffd6acff;
+            case THERMAL -> 0xffffaa77;
+        };
+    }
     private void send(int action) {
         if (minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, action);
     }
@@ -36,6 +59,8 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
         var school = tree();
         if (school != displayed) {
             displayed = school;
+            combos=false;
+            comboScroll=0;
             selected = school.root();
             positioned = false;
             detailScroll = 0;
@@ -47,13 +72,18 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
         treeH = Math.max(1, imageHeight - 89);
         if (!positioned) fit();
         if (treeW < 50) return;
-        int schoolWidth = Math.min(74, (treeW - 22) / 2);
-        space = button(8, 23, schoolWidth, 17, Esper.School.SPACE.title(), b -> choose(Esper.School.SPACE));
-        electric = button(11 + schoolWidth, 23, schoolWidth, 17, Esper.School.ELECTRIC.title(), b -> choose(Esper.School.ELECTRIC));
+        int schoolWidth = Math.min(74, (treeW - 20) / schools.length);
+        for (var s : Esper.School.values())
+            schools[s.ordinal()] = button(8 + s.ordinal()*schoolWidth, 23, schoolWidth-2, 17, s.title(), b -> choose(s));
         button(8 + treeW - 18, 23, 18, 17, Component.literal("[]"), b -> fit())
                 .setTooltip(Tooltip.create(Esper.label("view_fit")));
         int panelX = imageWidth - panel - 8;
-        train = button(panelX + 5, imageHeight - 80, panel - 10, 16, Esper.label("train"), b -> send(selected.ordinal()));
+        if(school==Esper.School.THERMAL)
+            button(panelX,23,panel,17,Esper.label(combos?"combo.back":"combo.book"),b->{
+                combos=!combos;
+                b.setMessage(Esper.label(combos?"combo.back":"combo.book"));
+            });
+        train = button(panelX + 5, imageHeight - 80, panel - 10, 16, Esper.label("train"), b -> send(menu.trainButton(selected)));
         promote = button(panelX + 5, imageHeight - 62, panel - 10, 16, Esper.label("promote"), b -> send(EsperMenu.PROMOTE));
         int slotWidth = (imageWidth - 16) / Esper.SLOTS;
         for (int i = 0; i < Esper.SLOTS; i++) {
@@ -88,6 +118,7 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
         return x >= treeX && x < treeX + treeW && y >= treeY && y < treeY + treeH;
     }
     private Esper.Skill nodeAt(double mx, double my) {
+        if(combos)return null;
         if (!inTree(mx, my)) return null;
         double x = (mx - treeX - panX) / zoom, y = (my - treeY - panY) / zoom;
         for (var node : displayed.skills()) {
@@ -98,6 +129,14 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
     }
     @Override public boolean mouseClicked(double x, double y, int button) {
         if (inTree(x, y) && (button == 0 || button == 2)) {
+            if(combos){
+                for(var row:rows)if(y>=row.top && y<row.bottom){
+                    selected=row.skill;
+                    detailScroll=0;
+                    break;
+                }
+                return true;
+            }
             var node = button == 0 ? nodeAt(x, y) : null;
             if (node != null) { selected = node; detailScroll = 0; }
             else dragging = true;
@@ -115,6 +154,10 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
     }
     @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
         if (inTree(x, y)) {
+            if(combos){
+                comboScroll=Math.clamp(comboScroll-(int)Math.round(dy*27),0,comboMax);
+                return true;
+            }
             double next = Math.clamp(zoom * Math.pow(1.16, dy), .22, 2.0);
             panX = x - treeX - (x - treeX - panX) * next / zoom;
             panY = y - treeY - (y - treeY - panY) * next / zoom;
@@ -133,11 +176,57 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
         g.renderOutline(leftPos, topPos, imageWidth, imageHeight, 0xff54757b);
         g.hLine(leftPos + 1, leftPos + imageWidth - 2, topPos + 1, accent());
         if (treeW < 50) return;
-        drawTree(g, mx, my);
+        if(combos)drawCombos(g,mx,my);
+        else drawTree(g, mx, my);
         details(g);
         g.hLine(treeX, leftPos + imageWidth - 8, topPos + imageHeight - 35, 0xff456067);
     }
 
+    private void drawCombos(GuiGraphics g,int mx,int my) {
+        rows.clear();
+        int bottom=treeY+treeH,right=treeX+treeW;
+        g.fill(treeX,treeY,right,bottom,0xff0b161a);
+        g.enableScissor(treeX,treeY,right,bottom);
+        int y=treeY-comboScroll;
+        for(var c:COMBOS) {
+            var missing=new java.util.ArrayList<Esper.Skill>();
+            if(menu.level(c.first.ordinal())==0)missing.add(c.first);
+            if(menu.level(c.second.ordinal())==0)missing.add(c.second);
+            if(c.passive!=null && menu.level(c.passive.ordinal())==0)missing.add(c.passive);
+            boolean ready=missing.isEmpty();
+            int start=y;
+            var names=Component.empty();
+            for(var skill:missing) {
+                if(!names.getSiblings().isEmpty())names.append(" + ");
+                names.append(skill.title());
+            }
+            var info=ready?Esper.label("combo.ready"):Esper.label("combo.need",names);
+            if(c.passive!=null && !missing.contains(c.passive))info=Esper.label("combo.passive",c.passive.title(),info);
+            var order=font.split(c.sequence(),treeW-42);
+            var effect=font.split(c.effect(),treeW-18);
+            var status=font.split(info,treeW-18);
+            int height=15+11*(order.size()+effect.size()+status.size());
+            rows.add(new RecipeRow(start,start+height,ready?c.second:missing.getFirst()));
+            boolean hover=inTree(mx,my) && my>=start && my<start+height;
+            g.fill(treeX,y,right,y+height,hover?0xff28474c:0xff172a30);
+            g.fill(treeX,y,treeX+2,y+height,ready?0xff70ebcb:0xff51717f);
+            EsperSkillIcons.draw(g,c.second,treeX+6,y+4);
+            y+=6;
+            for(var line:order){g.drawString(font,line,treeX+26,y,INK,false);y+=11;}
+            y+=4;
+            for(var line:effect){g.drawString(font,line,treeX+7,y,0xffa3e4ff,false);y+=11;}
+            for(var line:status){g.drawString(font,line,treeX+7,y,ready?0xff70ebcb:accent(),false);y+=11;}
+            y=start+height+3;
+        }
+        comboMax=Math.max(0,y+comboScroll-bottom);
+        comboScroll=Math.min(comboScroll,comboMax);
+        if(comboMax>0) {
+            int h=Math.max(9,treeH*treeH/(treeH+comboMax));
+            int top=treeY+comboScroll*(treeH-h)/comboMax;
+            g.fill(right-3,top,right,top+h,accent());
+        }
+        g.disableScissor();
+    }
     private void drawTree(GuiGraphics g, int mx, int my) {
         int right = treeX + treeW, bottom = treeY + treeH;
         g.fill(treeX, treeY, right, bottom, 0xff0b161a);
@@ -167,8 +256,17 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
             g.renderOutline(x, y, CARD_W, CARD_H, node == selected ? accent() : 0xff4c686e);
             g.fill(x + 1, y + 1, x + 4, y + CARD_H - 1, color);
             EsperSkillIcons.draw(g, node, x + 6, y + 5);
-            g.drawString(font, font.plainSubstrByWidth(node.title().getString(), CARD_W - 32), x + 25, y + 8, INK, false);
+            String name=font.plainSubstrByWidth(node.title().getString(),CARD_W-32);
+            float scale=displayed==Esper.School.THERMAL
+                    ?Math.min((CARD_W-32f)/Math.max(1,font.width(name)),(float)Math.clamp(1/zoom,1,1.52)):1;
+            pose.pushPose();
+            pose.translate(x+25,y+7,0);
+            pose.scale(scale,scale,1);
+            g.drawString(font,name,0,0,INK,false);
+            pose.popPose();
             g.drawString(font, GRADES[node.rank], x + 10, y + 24, color, false);
+            if(displayed==Esper.School.THERMAL && COMBOS.stream().anyMatch(c->c.involves(node)))
+                g.drawString(font,Esper.label("combo.tag"),x+24,y+24,0xffffc581,false);
             for (int i = 0; i < Esper.MAX_LEVEL; i++)
                 g.fill(x + 61 + i * 8, y + 29, x + 67 + i * 8, y + 33, i < level ? color : 0xff3d545a);
         }
@@ -187,6 +285,14 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
         int index = selected.ordinal(), level = menu.level(index);
         y = paragraph(g, selected.title(), x + 8, y, accent()) + 5;
         y = paragraph(g, Esper.label("desc." + selected.key), x + 8, y, INK) + 5;
+        if(displayed==Esper.School.THERMAL)for(var c:COMBOS)if(c.involves(selected)) {
+            y=paragraph(g,c.sequence(),x+8,y,0xffffc581);
+            y=paragraph(g,c.effect(),x+8,y,0xffa3e4ff);
+            if(c.passive!=null && c.passive!=selected)
+                y=paragraph(g,Esper.label("combo.requires",c.passive.title()),x+8,y,
+                        menu.level(c.passive.ordinal())>0?0xff70ebcb:0xffff997f);
+            y+=5;
+        }
         var requirements = Component.empty();
         for (var parent : selected.prerequisites()) {
             if (!requirements.getSiblings().isEmpty()) requirements.append(Component.literal(" + "));
@@ -214,6 +320,12 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
         detailHeight = Math.max(0, y + detailScroll - bottom + 4);
         detailScroll = Math.min(detailScroll, detailHeight);
         g.disableScissor();
+        if(detailHeight>0 && displayed==Esper.School.THERMAL){
+            int height=bottom-treeY;
+            int bar=Math.max(6,height*height/(height+detailHeight));
+            int top=treeY+detailScroll*(height-bar)/detailHeight;
+            g.fill(x+panel-3,top,x+panel,top+bar,accent());
+        }
     }
     private int paragraph(GuiGraphics g, Component text, int x, int y, int color) {
         for (var row : font.split(text, panel - 16)) {
@@ -234,11 +346,13 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
         if (displayed != tree()) rebuildWidgets();
         if (treeW >= 50) {
             int selectedIndex = selected.ordinal();
-            space.active = displayed != Esper.School.SPACE;
-            electric.active = displayed != Esper.School.ELECTRIC;
-            var hint = menu.school() == null ? null : net.minecraft.client.gui.components.Tooltip.create(Esper.label("switch_hint"));
-            space.setTooltip(space.active ? hint : null);
-            electric.setTooltip(electric.active ? hint : null);
+            for (var s : Esper.School.values()) {
+                var button = schools[s.ordinal()];
+                boolean locked = s.advanced() && !menu.expanded();
+                button.active = displayed != s && !locked;
+                button.setTooltip(locked ? Tooltip.create(Esper.label("locked")) :
+                        button.active && menu.school() != null ? Tooltip.create(Esper.label("switch_hint")) : null);
+            }
             train.setMessage(Esper.label(menu.school() == null ? "awaken" : menu.level(selectedIndex) == 0 ? "learn" : "train"));
             train.active = menu.canTrain(selectedIndex);
             promote.active = menu.canPromote();
@@ -255,7 +369,7 @@ final class EsperScreen extends AbstractContainerScreen<EsperMenu> {
         super.render(g, mx, my, partial);
         renderTooltip(g, mx, my);
         var hovered = nodeAt(mx, my);
-        if (hovered != null && zoom < .6) g.renderTooltip(font, hovered.title(), mx, my);
+        if (hovered != null && zoom < .9) g.renderTooltip(font, hovered.title(), mx, my);
     }
 
     private final class Control extends Button {

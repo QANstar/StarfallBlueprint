@@ -50,7 +50,8 @@ public final class EsperNetworking {
         @Override public Type<Hud> type() { return TYPE; }
     }
 
-    public enum Pattern { RIFT, SLICE, SHATTER, PORTAL, GUARD, BIND, WAKE, COLLAPSE, BUBBLE_IMPACT, LIGHTNING, ELECTRIC_RING, ELECTRIC_HIT, SINGULARITY, DETONATION, TARGET_SLASH, WARP, GUARD_MELEE, ORB, RAIL, DOME, GRID, NOVA }
+    public enum Pattern { RIFT, SLICE, SHATTER, PORTAL, GUARD, BIND, WAKE, COLLAPSE, BUBBLE_IMPACT, LIGHTNING, ELECTRIC_RING, ELECTRIC_HIT, SINGULARITY, DETONATION, TARGET_SLASH, WARP, GUARD_MELEE, ORB, RAIL, DOME, GRID, NOVA,
+        QUANTUM, Q_RAY, Q_FIELD, Q_BURST, SUN, SOLAR_FLARE, ICE, VORTEX, FLAME_WAVE, FIRE_JET, ICE_RAIN, FROST_SWORD }
 
     public record StrataPreview(net.minecraft.core.Direction normal, List<net.minecraft.core.BlockPos> faces)
             implements CustomPacketPayload {
@@ -134,7 +135,8 @@ public final class EsperNetworking {
             }
         }
         PacketDistributor.sendToPlayer(p, new Hud(data.getBoolean("Mode"), school == null ? -1 : school.ordinal(),
-                data.getInt("Power"), data.getInt("Max"), data.getInt("Charge"), SpatialControl.mode(p),
+                data.getInt("Power"), data.getInt("Max"), data.getInt(school == Esper.School.QUANTUM ? "Coherence"
+                        : school == Esper.School.THERMAL ? "Heat" : "Charge"), SpatialControl.mode(p),
                 Esper.xp(data), Esper.rank(data) < Esper.MAX_RANK ? Esper.rankPrice(Esper.rank(data)) : 0, List.copyOf(slots)));
     }
 

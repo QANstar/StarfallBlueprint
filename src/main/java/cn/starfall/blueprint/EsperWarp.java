@@ -35,7 +35,7 @@ final class EsperWarp {
             for (int offset = -half; offset <= half; offset++) {
                 Vec3 shift = side.scale(offset);
                 if (!box.contains(from.add(shift)) && box.clip(from.add(shift), stop.add(shift)).isEmpty()) continue;
-                target.hurt(p.damageSources().playerAttack(p), 10 + level * 4);
+                target.hurt(p.damageSources().playerAttack(p), PhaseGear.damage(p,10 + level * 4));
                 EsperNetworking.fracture(world, EsperNetworking.Pattern.TARGET_SLASH,
                         target.getBoundingBox().getCenter(), axis, 1.3F, 18);
                 break;

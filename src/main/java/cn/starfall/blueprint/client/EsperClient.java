@@ -105,16 +105,18 @@ public final class EsperClient {
         String power = hud.power() + "/" + hud.capacity();
         int powerX = right - font.width(power) - 4;
         g.drawString(font, power, powerX, top + 3, 0xfff3f6f7, false);
-        String charge = electric ? "\u26A1" + hud.charge() : "";
+        String charge = electric ? "\u26A1" + hud.charge() :
+                hud.school() == Esper.School.QUANTUM.ordinal() ? "Q " + hud.charge() :
+                hud.school() == Esper.School.THERMAL.ordinal() ? "T " + hud.charge() : "";
         int chargeX = powerX - font.width(charge) - 5;
-        int meter = Math.min(45, (electric ? chargeX : powerX) - left - 10);
+        int meter = Math.min(45, (charge.isEmpty() ? powerX : chargeX) - left - 10);
         if (meter > 0) {
             int start = left + 6;
             int fill = meter * Math.clamp(hud.power(), 0, Math.max(1, hud.capacity())) / Math.max(1, hud.capacity());
             g.fill(start, top + 6, start + meter, top + 9, 0xff455565);
             g.fill(start, top + 6, start + fill, top + 9, accent);
         }
-        if (electric) g.drawString(font, charge, chargeX, top + 3, 0xffffcd79, false);
+        if (!charge.isEmpty()) g.drawString(font, charge, chargeX, top + 3, 0xffffcd79, false);
         for (int i = 0; i < Esper.SLOTS; i++) {
             int x = left + i * 27, y = top + 18;
             var slot = hud.slots().get(i);

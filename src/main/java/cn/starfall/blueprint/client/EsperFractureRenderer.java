@@ -171,6 +171,7 @@ public final class EsperFractureRenderer {
     private static void draw(Effect e, VertexConsumer out, Matrix4f pose, Vec3 camera, float t) {
         Vec3 center = e.packet.center().subtract(camera);
         Pattern pattern = e.packet.pattern();
+        if (PhaseGeometry.draw(e.packet,out,pose,center,t))return;
         float alpha = (1 - t) * Math.min(1, .35F + t * 7);
         double radius = e.packet.radius();
         if (pattern == Pattern.LIGHTNING || pattern == Pattern.ELECTRIC_RING || pattern == Pattern.ELECTRIC_HIT) {

@@ -20,6 +20,444 @@ import net.neoforged.neoforge.gametest.*;
 @PrefixGameTestTemplate(false)
 public final class EsperGameTests {
     @GameTest(template = "empty")
+    public static void phase_solar_and_formation_motion(GameTestHelper h) {
+        var l=h.getLevel();
+        var p=player(h);
+        var pos=Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1,2,1)).atY(143));
+        p.setPos(pos);
+        p.setNoGravity(true);
+        p.setXRot(0);
+        p.setYRot(0);
+        l.addNewPlayer(p);
+        var t=net.minecraft.world.entity.EntityType.RAVAGER.create(l);
+        t.moveTo(pos.add(0,0,10));
+        t.setNoGravity(true);
+        t.setNoAi(true);
+        l.addFreshEntity(t);
+        var d=Esper.data(p);
+        Esper.activate(d,Esper.School.QUANTUM);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,NightKatana.SWORD.toStack());
+        var echo=PhaseEcho.spawn(p,pos.add(0,1,1),200,false);
+        echo.form(t,0,1,160);
+        h.assertTrue(echo.order(p,t,1,1),"Queue katana pass");
+        for(int i=0;i<9;i++)echo.tick();
+        h.assertTrue(Math.abs(echo.getX()-pos.x)>1.25,"Midpoint curves sideways");
+        for(int i=0;i<11;i++)echo.tick();
+        h.assertTrue(echo.cut()>=0 && t.getHealth()<t.getMaxHealth(),"Strike with synchronized move");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,new ItemStack(Items.BOW));
+        p.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND);
+        for(int i=0;i<12;i++){p.doTick();echo.tick();}
+        h.assertTrue(echo.isUsingItem() && echo.getUseItem()==echo.getMainHandItem()
+                && echo.getTicksUsingItem()==p.getTicksUsingItem() && echo.getTicksUsingItem()>0,"Echo matches bow draw");
+        p.stopUsingItem();
+        echo.tick();
+        h.assertTrue(!echo.isUsingItem(),"Echo drops draw on cancellation");
+        var lead=new net.minecraft.world.entity.projectile.Arrow(l,p,new ItemStack(Items.ARROW),null);
+        lead.shoot(0,0,1,3,0);
+        l.addFreshEntity(lead);
+        echo.tick();
+        echo.tick();
+        var arrows=l.getEntitiesOfClass(net.minecraft.world.entity.projectile.Arrow.class,p.getBoundingBox().inflate(20),
+                a->a.getOwner()==p);
+        h.assertTrue(arrows.size()==2 && arrows.stream().filter(a->a.getPersistentData().getBoolean("BaiwanVolley")).count()==1,
+                "An arrow release yields one replica per echo, without recursion");
+        arrows.forEach(net.minecraft.world.entity.Entity::discard);
+        echo.discard();
+        Esper.activate(d,Esper.School.THERMAL);
+        d.putInt("Level_solar",4);
+        d.putInt("Level_shock",1);
+        d.putLong("GlacierUntil",l.getGameTime()+100);
+        d.putInt("Heat",30);
+        d.putBoolean("Mode",true);
+        Esper.equip(p,Esper.Skill.SOLAR.ordinal(),0);
+        float before=t.getHealth();
+        long now=l.getGameTime();
+        h.assertTrue(EsperChannel.begin(p,0,Esper.Skill.SOLAR,4,now),"Solar charge begins");
+        for(int i=1;i<=60;i++){
+            EsperChannel.hold(p,0,now+i);
+            EsperChannel.tick(p,d,now+i);
+        }
+        h.assertTrue(!EsperChannel.active(p) && d.getInt("Heat")==0 && !d.contains("GlacierUntil"),"Solar launched with steam");
+        h.runAfterDelay(14,()->{
+            h.assertTrue(t.getHealth()<before-20,"Sun burst reaches the target");
+            float after=t.getHealth();
+            h.runAfterDelay(14,()->{
+                h.assertTrue(t.getHealth()<after,"Steam updraft keeps dealing damage");
+                t.discard();p.discard();h.succeed();
+            });
+        });
+    }
+    @GameTest(template = "empty")
+    public static void phase_air_casts_and_combos(GameTestHelper h){
+        var p=player(h);
+        var l=h.getLevel();
+        var origin=Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1,2,1)).atY(207));
+        p.moveTo(origin.x,origin.y,origin.z,0,0);
+        var d=Esper.data(p);
+        Esper.activate(d,Esper.School.QUANTUM);
+        d.putInt("Coherence",50);
+        h.assertTrue(PhaseCombat.cast(p,d,Esper.Skill.PROBE,1) && d.getInt("Coherence")==50,"No coherence on miss");
+        for(var skill:java.util.List.of(Esper.Skill.INTERFERENCE,Esper.Skill.FISSION,Esper.Skill.RUPTURE))
+            h.assertTrue(PhaseCombat.cast(p,d,skill,1),"Air cast "+skill);
+        h.assertTrue(PhaseCombat.echoes(p).size()==2,"Place both echoes without a mob");
+        PhaseCombat.clear(p);
+        Esper.activate(d,Esper.School.THERMAL);
+        d.putInt("Heat",0);
+        for(var skill:java.util.List.of(Esper.Skill.FROSTBITE,Esper.Skill.GLACIER,Esper.Skill.EMBER,Esper.Skill.FLARE,Esper.Skill.INVERSION))
+            h.assertTrue(PhaseCombat.cast(p,d,skill,1),"Air cast "+skill);
+        h.assertTrue(d.getInt("Heat")==0,"Cannot farm heat from empty air");
+        d.putInt("Level_shock",1);
+        d.putInt("Level_cyclone",1);
+        var first=target(l,origin.add(0,0,4));
+        var last=target(l,origin.add(0,0,10));
+        PhaseCombat.cast(p,d,Esper.Skill.SINK,2);
+        PhaseCombat.cast(p,d,Esper.Skill.EMBER,2);
+        h.assertTrue(first.isOnFire() && last.isOnFire() && !d.contains("SinkUntil"),"Jet pierces and consumes primer");
+        PhaseCombat.cast(p,d,Esper.Skill.FLARE,2);
+        PhaseCombat.cast(p,d,Esper.Skill.RIME,2);
+        h.assertTrue(first.getDeltaMovement().z<0 && !first.isOnFire() && !d.contains("FlareUntil"),"Reverse vortex pulls inward");
+        first.discard();last.discard();
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void thermal_jet_rain_and_sword(GameTestHelper h) {
+        var p=player(h);
+        var l=h.getLevel();
+        var pos=Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,2,2)).atY(165));
+        p.moveTo(pos.x,pos.y,pos.z,0,0);
+        p.setNoGravity(true);
+        l.addNewPlayer(p);
+        var d=Esper.data(p);
+        Esper.activate(d,Esper.School.THERMAL);
+        d.putBoolean("Mode",true);
+        d.putInt("Level_flamethrower",2);
+        d.putInt("Power",50);
+        Esper.equip(p,Esper.Skill.FLAMETHROWER.ordinal(),0);
+        var front=target(l,pos.add(0,0,4));
+        var back=target(l,pos.add(0,0,10));
+        var wall=BlockPos.containing(pos.add(0,1,7));
+        l.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
+        long now=l.getGameTime();
+        h.assertTrue(EsperChannel.begin(p,0,Esper.Skill.FLAMETHROWER,2,now) && front.isOnFire()
+                && !back.isOnFire(),"Jet hits first enemy but stops at wall");
+        EsperChannel.tick(p,d,now+5);
+        h.assertTrue(d.getInt("Power")==47 && EsperChannel.release(p,0,now+5) && !EsperChannel.active(p),"Jet upkeep and release");
+        l.removeBlock(wall,false);
+        front.discard();
+        var rain=target(l,pos.add(-9,0,0));
+        ThermalSkills.schedule(p,Esper.Skill.HAIL,rain.position(),3);
+        p.setXRot(4);
+        h.assertTrue(PhaseCombat.cast(p,d,Esper.Skill.GLACIER,1) && PhaseCombat.mark(back,now)<0,"Glacier marks aimed victim");
+        h.assertTrue(PhaseCombat.cast(p,d,Esper.Skill.ICEBLADE,3),"Queue shatter");
+        float before=back.getHealth();
+        h.runAfterDelay(10,()->{
+            h.assertTrue(PhaseCombat.mark(rain,l.getGameTime())<0 && back.getHealth()==before,"Rain pulses before sword landing");
+            h.runAfterDelay(6,()->{
+                h.assertTrue(back.getHealth()<before-30 && PhaseCombat.mark(back,l.getGameTime())==0,
+                        "Shatter consumes frost: "+before+" -> "+back.getHealth()+" at "+back.position());
+                rain.discard();back.discard();p.discard();h.succeed();
+            });
+        });
+    }
+    @GameTest(template="empty",timeoutTicks=340)
+    public static void thermal_titan_guard(GameTestHelper h){
+        var p=player(h);
+        var l=h.getLevel();
+        var base=h.absolutePos(new BlockPos(2,2,2)).atY(175);
+        var pos=Vec3.atBottomCenterOf(base);
+        p.moveTo(pos.x,pos.y,pos.z,0,0);
+        p.setNoGravity(true);
+        l.addNewPlayer(p);
+        var d=Esper.data(p);
+        Esper.activate(d,Esper.School.THERMAL);
+        for(int x=-2;x<=2;x++)for(int z=1;z<=5;z++)l.setBlockAndUpdate(base.offset(x,-1,z),Blocks.STONE.defaultBlockState());
+        h.assertTrue(PhaseCombat.cast(p,d,Esper.Skill.TITAN,1),"Summon on clear ground");
+        var titan=l.getEntitiesOfClass(FrostTitan.class,p.getBoundingBox().inflate(6)).getFirst();
+        h.assertTrue(!PhaseCombat.valid(p,titan),"Owner cannot freeze own guardian");
+        var mob=net.minecraft.world.entity.EntityType.HUSK.create(l);
+        mob.setNoAi(true);
+        mob.setPos(titan.position().add(1.6,0,0));
+        l.addFreshEntity(mob);
+        h.runAfterDelay(12,()->{
+            h.assertTrue(mob.getHealth()<mob.getMaxHealth(),"Guardian strikes hostile");
+            mob.discard();
+        });
+        h.runAfterDelay(285,()->{
+            h.assertTrue(titan.isRemoved(),"Guardian expires after 14s");
+            for(int x=-2;x<=2;x++)for(int z=1;z<=5;z++)l.removeBlock(base.offset(x,-1,z),false);
+            p.discard();h.succeed();
+        });
+    }
+    @GameTest(template = "empty")
+    public static void phase_boss_ultimates(GameTestHelper h){
+        var p=player(h);
+        var l=h.getLevel();
+        var origin=Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,2,2)).atY(234));
+        var boss=PhaseGear.BOSS.get().create(l);
+        boss.setPos(origin);
+        p.setPos(origin.add(0,0,15));
+        l.addNewPlayer(p);
+        for(int i=0;i<60;i++)p.tick(); // Vanilla spawn protection.
+        h.assertTrue(boss.getScale()>1 && boss.beginUltimate(p)==Esper.Skill.STORM,"Distant target draws storm");
+        for(int i=0;i<14;i++)boss.tickUltimate(l);
+        h.assertTrue(p.getHealth()==20,"Telegraph does not hit");
+        p.setPos(origin.add(4,0,15));
+        boss.tickUltimate(l);
+        h.assertTrue(p.getHealth()==20,"Old strike point can be dodged");
+        for(int i=15;i<80;i++)boss.tickUltimate(l);
+        h.assertTrue(p.getHealth()<20,"Following wave reacquires the target");
+        p.setPos(origin.add(0,0,8));
+        h.assertTrue(boss.beginUltimate(p)==Esper.Skill.SURGE,"Mid range thunder core");
+        p.setPos(origin.add(0,0,3));
+        h.assertTrue(boss.beginUltimate(p)==Esper.Skill.SANCTUM,"Close range domain");
+        for(int i=0;i<20;i++)boss.tickUltimate(l);
+        h.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),"Domain pulse");
+        p.discard();
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void phase_stand_charge_and_return(GameTestHelper h){
+        var level=h.getLevel();
+        var pos=h.absolutePos(new BlockPos(2,2,2));
+        var p=player(h);
+        var hand=net.minecraft.world.InteractionHand.MAIN_HAND;
+        var state=ChargeStand.BLOCK.get().defaultBlockState();
+        level.setBlockAndUpdate(pos,state);
+        var station=(ChargeStand.Station)level.getBlockEntity(pos);
+        var port=level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK,pos,null);
+        h.assertTrue(port!=null && port.receiveEnergy(6234,false)==6234,"Stand FE input");
+        for(var s:java.util.List.of(PhaseGear.SUIT.get(1).toStack(),NightKatana.SWORD.toStack())){
+            if (s.is(NightKatana.SWORD.get()))NightKatana.setPower(s,0);
+            p.setItemInHand(hand,s);
+            ChargeStand.BLOCK.get().useItemOn(s,state,level,pos,p,hand,null);
+            h.assertTrue(p.getMainHandItem().isEmpty() && !station.item().isEmpty(),"Transfer device");
+            station.charge();
+            ChargeStand.BLOCK.get().useItemOn(ItemStack.EMPTY,state,level,pos,p,hand,null);
+            h.assertTrue(station.item().isEmpty() && p.getMainHandItem().getCapability(
+                    net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM).getEnergyStored()==
+                    (p.getMainHandItem().is(NightKatana.SWORD.get())?2234:4000),"Return exactly the energy delivered");
+        }
+        h.assertTrue(port.getEnergyStored()==0,"No duplicated energy");
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void phase_echo_formation_and_passive(GameTestHelper h){
+        var p=player(h);
+        var l=h.getLevel();
+        p.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,2,2)).atY(200)));
+        l.addNewPlayer(p);
+        p.setNoGravity(true);
+        var d=Esper.data(p);
+        Esper.activate(d,Esper.School.QUANTUM);
+        d.putInt("Level_echo",5);
+        d.putInt("Rank_QUANTUM",7);
+        d.putInt("Power",300);
+        d.putBoolean("Mode",true);
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST,PhaseGear.SUIT.get(1).toStack());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,NightKatana.SWORD.toStack());
+        h.assertTrue(Esper.cast(p,0),"Hold ECHO");
+        long start=l.getServer().overworld().getGameTime();
+        for(int i=5;i<=105;i+=5) {
+            EsperChannel.hold(p,0,start+i);
+            EsperChannel.tick(p,d,start+i);
+        }
+        var list=PhaseCombat.echoes(p);
+        h.assertTrue(list.size()==20 && d.getInt("Power")==191 && !EsperChannel.active(p),"20 copies, exact hold budget");
+        h.assertTrue(list.stream().allMatch(e->e.getMainHandItem().is(NightKatana.SWORD.get()) &&
+                e.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(PhaseGear.SUIT.get(1).get())),"Mirror gear");
+        h.assertTrue(PhaseCombat.cast(p,d,Esper.Skill.CONVERGE,5) && list.stream().allMatch(PhaseEcho::formed),"Form arc");
+        h.assertTrue(PhaseCombat.cast(p,d,Esper.Skill.CASCADE,4) && PhaseCombat.echoes(p).isEmpty(),"Consume echoes");
+        h.assertTrue(PhaseCombat.cast(p,d,Esper.Skill.CONVERGE,3) && !PhaseCombat.echoes(p).isEmpty(),"Formation fallback");
+        PhaseCombat.clear(p);p.discard();h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void phase_electric_chain_and_water(GameTestHelper h) {
+        var p=player(h);
+        var l=h.getLevel();
+        var pos=h.absolutePos(new BlockPos(2,2,2)).atY(180);
+        p.setPos(Vec3.atBottomCenterOf(pos));
+        var enemies=new java.util.ArrayList<net.minecraft.world.entity.monster.Zombie>();
+        for(int i=0;i<4;i++) {
+            var z=net.minecraft.world.entity.EntityType.ZOMBIE.create(l);
+            z.moveTo(Vec3.atBottomCenterOf(pos.offset(i,0,3)));
+            l.addFreshEntity(z);
+            enemies.add(z);
+        }
+        PhaseBlade.strike(p,enemies.getFirst(),Esper.School.ELECTRIC,1);
+        h.assertTrue(enemies.stream().allMatch(z->z.getHealth()<z.getMaxHealth()),"Chain reaches every nearby hostile");
+        var d=Esper.data(p);
+        Esper.activate(d,Esper.School.THERMAL);
+        d.putInt("Level_cyclone",1);
+        l.setBlockAndUpdate(pos.east().below(),Blocks.WATER.defaultBlockState());
+        h.assertTrue(PhaseCombat.cast(p,d,Esper.Skill.RIME,3) && l.getBlockState(pos.east().below()).is(Blocks.FROSTED_ICE),"Frosted water");
+        h.assertTrue(PhaseCombat.cast(p,d,Esper.Skill.FLARE,2) && !d.contains("RimeUntil"),"Consume Rime on cyclone");
+        l.setBlockAndUpdate(pos.east().below(),Blocks.AIR.defaultBlockState());
+        enemies.forEach(net.minecraft.world.entity.Entity::discard);
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void phase_lab_structure_loot(GameTestHelper h) {
+        var l=h.getLevel();
+        var id=StarfallBlueprint.id("esper_laboratory");
+        h.assertTrue(l.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).containsKey(id),"Lab registered");
+        var center=h.absolutePos(new BlockPos(2,2,2)).atY(245);
+        var hall=new EsperLaboratory.Hall(center);
+        var chunk=new net.minecraft.world.level.ChunkPos(center);
+        var clip=net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(center.offset(-16,-7,-14),center.offset(16,15,14));
+        hall.postProcess(l,l.structureManager(),l.getChunkSource().getGenerator(),l.random,clip,chunk,center);
+        var bosses=l.getEntitiesOfClass(RunawayEsper.class,new net.minecraft.world.phys.AABB(center).inflate(2));
+        h.assertTrue(bosses.size()==1,"One boss in the lab");
+        for(int x:new int[]{13,-13})for(int z:new int[]{-7,6}) {
+            var chest=(net.minecraft.world.level.block.entity.ChestBlockEntity)l.getBlockEntity(center.offset(x,0,z));
+            h.assertTrue(chest!=null && !chest.isEmpty(),"Cache resolves real loot");
+        }
+        bosses.forEach(net.minecraft.world.entity.Entity::discard);
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void phase_boss_rewards_and_satellite(GameTestHelper h) {
+        var p=player(h);
+        var world=h.getLevel();
+        var boss=h.spawn(PhaseGear.BOSS.get(),new BlockPos(2,2,2));
+        h.assertTrue(boss.hurt(p.damageSources().playerAttack(p),5000),"Defeat runaway");
+        var drops=world.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,boss.getBoundingBox().inflate(1));
+        h.assertTrue(drops.stream().anyMatch(e->e.getItem().is(PhaseGear.CORE.get())) &&
+                drops.stream().anyMatch(e->e.getItem().is(PhaseGear.SHARD.get())),"Core and clusters");
+        var hand=net.minecraft.world.InteractionHand.MAIN_HAND;
+        var helmet=PhaseGear.SUIT.getFirst().toStack();
+        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,helmet);
+        p.setItemInHand(hand,new ItemStack(PhaseGear.SHARD.get(),6));
+        for(int i=0;i<3;i++) PhaseGear.SHARD.get().use(world,p,hand);
+        h.assertTrue(PhaseGear.rank(helmet)==3 && p.getMainHandItem().isEmpty(),"Three tiers consume six clusters");
+        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,ItemStack.EMPTY);
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,helmet);
+        p.setItemInHand(hand,Haijia.stack("hj_terminal",1));
+        var fleet=OrbitalFleet.get(world).fleet(p);
+        fleet.count[0]=1; fleet.active[0]=true; fleet.chargingEnabled=true; fleet.energy=2000;
+        OrbitalFleet.playerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        h.assertTrue(PhaseGear.energy(helmet)==200 && fleet.energy==1800,"Remote charging uses real satellite budget");
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void phase_team_link(GameTestHelper h) {
+        var p=player(h);
+        var ally=player(h);
+        var stranger=player(h);
+        var world=h.getLevel();
+        var board=world.getScoreboard();
+        var team=board.addPlayerTeam("phase"+p.getId());
+        for (var user:java.util.List.of(p,ally,stranger)) {
+            world.addNewPlayer(user);
+            user.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1,2,1))));
+            if (user!=stranger) board.addPlayerToTeam(user.getScoreboardName(),team);
+        }
+        try {
+            var d=Esper.data(p);
+            Esper.activate(d,Esper.School.QUANTUM);
+            PhaseCombat.cast(p,d,Esper.Skill.LINK,1);
+            PhaseCombat.cast(p,d,Esper.Skill.SHELTER,1);
+            var resistance=net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE;
+            h.assertTrue(ally.hasEffect(resistance) && ally.getEffect(resistance).getDuration()==220
+                    && !stranger.hasEffect(resistance),"Linked guard extends for teammates only");
+        } finally {
+            board.removePlayerTeam(team);
+            p.discard(); ally.discard(); stranger.discard();
+        }
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void phase_expansion_and_rotation(GameTestHelper h) {
+        var p=player(h);
+        var pos=h.absolutePos(new BlockPos(1,2,1));
+        p.setPos(Vec3.atBottomCenterOf(pos.east()));
+        h.getLevel().setBlockAndUpdate(pos,Esper.AWAKENER.get().defaultBlockState());
+        var machine=EsperFacility.controller(h.getLevel(),pos);
+        machine.energy.load(100000);
+        var menu=new EsperMenu(1,p.getInventory(),ContainerLevelAccess.create(h.getLevel(),pos));
+        p.containerMenu=menu;
+        int awaken=menu.trainButton(Esper.Skill.ECHO);
+        h.assertTrue(!menu.clickMenuButton(p,awaken) && machine.energy.getEnergyStored()==100000,"Phase II must be gated");
+        var core=PhaseGear.CORE.toStack();
+        Esper.AWAKENER.get().useItemOn(core,h.getLevel().getBlockState(pos),h.getLevel(),pos,p,
+                net.minecraft.world.InteractionHand.MAIN_HAND,null);
+        menu.broadcastChanges();
+        h.assertTrue(core.isEmpty() && menu.expanded() && menu.clickMenuButton(p,awaken),"Install core then awaken");
+        menu.broadcastChanges();
+        Esper.award(Esper.data(p),100);
+        h.assertTrue(menu.clickMenuButton(p,menu.trainButton(Esper.Skill.PROBE)),"Train quantum skill");
+        h.assertTrue(menu.clickMenuButton(p,EsperMenu.SWITCH+Esper.School.THERMAL.ordinal()),"Switch to thermal");
+        var active=java.util.EnumSet.noneOf(Esper.Skill.class);
+        for (var row:RunawayEsper.ROTATIONS) active.addAll(java.util.List.of(row));
+        for (var s:Esper.SKILLS) h.assertTrue(active.contains(s)!=s.passive(),"Rotation mismatch "+s);
+        for (var school:Esper.School.values())
+            h.assertTrue(EsperMenu.EQUIP+school.skills().size()*Esper.SLOTS<=EsperMenu.CLEAR,"Button overflow");
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void phase_blade_inventory(GameTestHelper h) {
+        var p=player(h);
+        var b=new NightKatana.Build(NightKatana.ICE.get(),PhaseBlade.GRIP.get(),NightKatana.Fitting.NONE,
+                NightKatana.Fitting.NONE,NightKatana.Fitting.NONE,Lingdie.Look.NATIVE);
+        var sword=b.model(true);
+        p.getInventory().setItem(0,sword);
+        var box=PhaseBlade.CASE.toStack();
+        box.set(net.minecraft.core.component.DataComponents.CONTAINER,
+                net.minecraft.world.item.component.ItemContainerContents.fromItems(java.util.List.of(PhaseBlade.chip(3),PhaseBlade.chip(1))));
+        p.getInventory().setItem(1,box);
+        p.getInventory().setItem(3,PhaseBlade.chip(0));
+        h.assertTrue(PhaseBlade.order(p).equals(java.util.List.of(3,1,0)) && !PhaseBlade.load(p,2),"Only carried keys");
+        h.assertTrue(PhaseBlade.load(p,-1) && PhaseBlade.loaded(sword)==3 && PhaseBlade.active(p)==null,"Insertion delay");
+        h.runAfterDelay(14,()->{
+            h.assertTrue(PhaseBlade.active(p)==Esper.School.THERMAL,"Armed after insertion");
+            p.getInventory().setItem(1,ItemStack.EMPTY);
+            h.assertTrue(PhaseBlade.active(p)==null && PhaseBlade.load(p,-1) && PhaseBlade.loaded(sword)==0,"Removed case invalidates key");
+            h.succeed();
+        });
+    }
+    @GameTest(template = "empty")
+    public static void phase_equipment_and_reactions(GameTestHelper h) {
+        var p=player(h);
+        var d=Esper.data(p);
+        Esper.activate(d,Esper.School.THERMAL);
+        for (var item:PhaseGear.SUIT) {
+            var s=item.toStack();
+            var port=s.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);
+            h.assertTrue(port!=null && port.receiveEnergy(80,false)==80,"FE capability");
+            p.setItemSlot(item.get().getEquipmentSlot(),s);
+        }
+        Esper.refresh(p,d);
+        h.assertTrue(d.getInt("Max")>=136 && d.getInt("Regen")>=8 && PhaseGear.cost(d,100)==88
+                && PhaseGear.damage(p,100)>115,"All four powered stats");
+        PhaseGear.drain(p);
+        for (var s:p.getArmorSlots()) h.assertTrue(PhaseGear.energy(s)==40,"Exact draw");
+        var cold=h.spawn(net.minecraft.world.entity.EntityType.COW,new BlockPos(1,2,2));
+        var hot=h.spawn(net.minecraft.world.entity.EntityType.COW,new BlockPos(2,2,2));
+        PhaseCombat.thermal(p,cold,false,1,false);
+        PhaseCombat.thermal(p,cold,true,2,false);
+        PhaseCombat.thermal(p,hot,true,1,false);
+        PhaseCombat.thermal(p,hot,false,2,false);
+        h.assertTrue(cold.getHealth()<hot.getHealth() && hot.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)
+                && !hot.isOnFire(),"Ice-fire bursts; fire-ice weakens");
+        h.succeed();
+    }
+    @GameTest(template = "empty")
+    public static void phase_echo_orders(GameTestHelper h) {
+        var p=player(h);
+        p.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1,2,1))));
+        h.getLevel().addNewPlayer(p);
+        Esper.activate(Esper.data(p),Esper.School.QUANTUM);
+        var t=h.spawn(net.minecraft.world.entity.EntityType.COW,new BlockPos(2,2,2));
+        p.getInventory().setItem(0,new ItemStack(Items.BOW));
+        PhaseEcho.spawn(p,p.position(),100,false);
+        h.assertTrue(PhaseCombat.assist(p,t,.5f) && Esper.data(p).getInt("Coherence")==72,"Dispatch and spend");
+        h.runAfterDelay(4,()->{
+            h.assertTrue(t.getHealth()<t.getMaxHealth(),"Echo hit");
+            PhaseCombat.clear(p);
+            p.discard();
+            h.succeed();
+        });
+    }
+    @GameTest(template = "empty")
     public static void portal_requires_trained_sling(GameTestHelper h) {
         var p = player(h);
         var pos = h.absolutePos(new BlockPos(1, 2, 1));

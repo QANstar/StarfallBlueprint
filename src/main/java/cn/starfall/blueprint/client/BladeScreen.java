@@ -22,7 +22,7 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
     private final Inventory inventory;
     private Tool apply, back, remove, spirit;
     private SpiritPicker picker;
-    private final Tool[] variants=new Tool[3];
+    private final Tool[] variants=new Tool[4];
     private boolean drawn=true, modelDrawn, dragging;
     private float roll=22;
     private int selected, hover;
@@ -100,6 +100,7 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
     private static String shortName(ItemStack item) {
         if (item.is(NightKatana.SPIRIT.get())) return "灵蝶";
         if (item.is(NightKatana.LOOT.get())) return "掠柄";
+        if (item.is(cn.starfall.blueprint.PhaseBlade.GRIP.get())) return "相钥柄";
         if (item.is(NightKatana.FIRE.get())) return "烬刃";
         if (item.is(NightKatana.ICE.get())) return "霜刃";
         if (item.is(NightKatana.LONG.get())) return "延柄";
@@ -110,6 +111,7 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
     private static String effect(ItemStack item) {
         if (item.is(NightKatana.SPIRIT.get())) return "摄魂";
         if (item.is(NightKatana.LOOT.get())) return "抢夺 V";
+        if (item.is(cn.starfall.blueprint.PhaseBlade.GRIP.get())) return "换芯";
         if (item.is(NightKatana.FIRE.get())) return "点燃";
         if (item.is(NightKatana.ICE.get())) return "冻结";
         if (item.is(NightKatana.LONG.get())) return "增距";
@@ -150,7 +152,9 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
         spirit.setMessage(Component.literal(kit.look().equals(Lingdie.Look.NATIVE)?"刀灵：原生灵蝶 >":"刀灵：YSM >"));
         for (int i=0;i<variants.length;i++) {
             var option=variants[i];
-            option.visible=selected!=0 && (i<2 || selected!=3);
+            option.visible=selected!=0 && (i<2 || i==2 && selected!=3 || selected==2);
+            option.setY(topPos+(selected==2?169+i*16:171+i*20));
+            option.setHeight(selected==2?16:18);
             if (!option.visible) continue;
             var item=BladeBench.Menu.option(selected,i);
             option.active=!menu.displayed(selected).is(item.getItem()) && !menu.mounted(selected).is(item.getItem())
@@ -304,7 +308,7 @@ final class BladeScreen extends AbstractContainerScreen<BladeBench.Menu> {
         if (font.width(name)>102) name=font.plainSubstrByWidth(name,92)+"...";
         g.drawString(font,name,34,16,WHITE,false);
         if (!spirit.visible && (menu.hasSword() || menu.ready())) {
-            String stats=(kit.spirit()?"摄魂":kit.fire()?"点燃":"冻结")+" / "+(kit.plunder()?"抢夺 V":kit.reach()?"范围 +1.5":"伤害 +3");
+            String stats=(kit.spirit()?"摄魂":kit.fire()?"点燃":"冻结")+" / "+(kit.phase()?"相钥换芯":kit.plunder()?"抢夺 V":kit.reach()?"范围 +1.5":"伤害 +3");
             g.drawCenteredString(font,stats,145,131,kit.spirit()?0xd4adff:kit.fire()?0xffac73:0x93daee);
         } else if (!spirit.visible) {
             g.drawCenteredString(font,"基础样式预览",145,131,SUB);

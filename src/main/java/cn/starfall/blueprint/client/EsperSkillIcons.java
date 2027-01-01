@@ -17,6 +17,10 @@ final class EsperSkillIcons {
         boolean electric = skill.school == Esper.School.ELECTRIC;
         int light = electric ? 0xffeaf7ff : 0xffeffffc;
         int color = electric ? 0xff65b8ff : 0xff63d7d5;
+        if (skill.school == Esper.School.QUANTUM) color = 0xffc19aff;
+        if (skill.school == Esper.School.THERMAL) color = 0xffff9156;
+        if (skill==Esper.Skill.FROSTBITE || skill==Esper.Skill.RIME || skill==Esper.Skill.GLACIER
+                || skill==Esper.Skill.HAIL || skill==Esper.Skill.TITAN || skill==Esper.Skill.ICEBLADE) color=0xff6acfff;
         for (int row = 0; row < SIZE; row++) {
             for (int col = 0; col < SIZE;) {
                 byte tone = glyph[row * SIZE + col];
@@ -32,6 +36,36 @@ final class EsperSkillIcons {
     private static byte[] make(Esper.Skill skill) {
         Glyph g = new Glyph();
         switch (skill) {
+            case FLAMETHROWER -> g.accent(1,8,5,4,13,2,10,6,13,8,9,11,4,10).ink(1,8,8,7,5,9);
+            case HAIL -> g.accent(1,4,4,2,11,2,13,4,12,5,2,5).ink(4,7,2,12).ink(8,7,6,13).ink(12,7,10,11);
+            case TITAN -> g.accent(1,10,1,5,4,3,7,7,10,3,13,5,13,10,10,9,7,13,4,9,1,10).ink(5,1,9,1,7,4,5,1).ink(7,8,7,10);
+            case ICEBLADE -> g.accent(3,9,9,2,13,1,12,5,5,11).ink(1,7,7,13).ink(1,13,11,3);
+            case ECHO -> g.accent(1,10,1,6,5,2,5,11).ink(7,13,7,5,11,1,11,9,7,13);
+            case CASCADE -> g.accent(2,8,1,3,5,4,8,1,9,5,13,6,10,9,11,13,7,11,3,13,4,9,2,8).ink(5,5,9,9).ink(9,5,5,9);
+            case AFTERIMAGE -> g.accent(1,7,5,3,5,11,1,7).accent(9,3,13,7,9,11,9,3).ink(7,1,7,13);
+            case CYCLONE -> g.accent(1,2,13,2,2,5,12,5,4,8,10,8,7,12).ink(3,3,7,13,11,3);
+            case FISSION -> g.accent(1,11,1,5,4,2,4,10).accent(13,11,13,5,10,2,10,10).ink(7,13,7,2,5,4);
+            case CONVERGE -> g.accent(1,2,7,7,13,2).accent(1,12,7,7,13,12).ink(7,1,9,7,7,13,5,7,7,1);
+            case SWAP -> g.accent(2,5,12,5,9,2).ink(12,9,2,9,5,12);
+            case REFLEX -> g.accent(2,2,2,9,7,13,12,9,12,2).ink(1,7,7,1,13,7).ink(7,1,7,9);
+            case UNCERTAIN -> g.accent(1,7,5,3,9,3,13,7,9,11,5,11,1,7).ink(3,13,11,1);
+            case FORTUNE -> g.accent(1,5,4,2,10,2,13,5,7,13,1,5).ink(2,5,12,5).ink(5,3,7,11,9,3);
+            case LINK -> g.accent(1,8,1,3,7,3,7,8,1,8).ink(7,6,13,6,13,11,7,11,7,6);
+            case SHELTER -> g.accent(1,7,1,3,7,1,13,3,13,7,7,13,1,7).ink(4,6,10,6).ink(7,3,7,9);
+            case DUET -> g.ink(1,3,6,7,1,11).accent(7,3,13,7,7,11);
+            case PROBE -> g.accent(1,7,13,7,10,4).accent(13,7,10,10).ink(4,3,7,6,7,8,4,11);
+            case INTERFERENCE -> g.accent(1,7,5,2,9,12,13,7).ink(1,7,5,12,9,2,13,7);
+            case RUPTURE -> g.accent(1,1,5,4,7,1,9,5,13,3,10,8,13,12,8,10,6,13,4,9,1,10,4,6,1,1).ink(5,7,9,7);
+            case FROSTBITE -> g.accent(1,4,13,10).accent(1,10,13,4).ink(7,1,7,13).ink(5,1,7,3,9,1);
+            case RIME -> g.accent(1,7,4,4,10,4,13,7,10,10,4,10,1,7).ink(7,1,7,13).ink(4,7,10,7);
+            case GLACIER -> g.accent(1,12,3,4,6,11,8,1,10,10,13,4,13,12,1,12).ink(3,11,11,11);
+            case EMBER -> g.accent(6,1,12,7,11,12,4,12,2,6,5,8,6,1).ink(6,11,8,7,9,11);
+            case FLARE -> g.accent(1,10,4,7,7,10,10,7,13,10).ink(1,6,4,3,7,6,10,3,13,6);
+            case SOLAR -> g.accent(7,1,7,13).accent(1,7,13,7).accent(2,2,12,12).accent(2,12,12,2).ink(4,7,7,4,10,7,7,10,4,7);
+            case TEMPER -> g.ink(3,11,12,2,12,5,6,11).accent(2,8,7,13).accent(1,13,4,10);
+            case SINK -> g.accent(1,3,7,1,13,3,12,9,7,13,2,9,1,3).ink(4,6,7,9,10,6).ink(7,4,7,9);
+            case SHOCK -> g.accent(1,7,4,7,6,2,9,12,11,7,13,7).ink(2,12,12,2);
+            case INVERSION -> g.accent(2,2,12,2,2,12,12,12).ink(7,1,7,13);
             case PROJECTION -> g.accent(1, 7, 4, 3, 10, 3, 13, 7, 10, 11, 4, 11, 1, 7)
                     .ink(7, 4, 10, 7, 7, 10, 4, 7, 7, 4).ink(7, 6, 7, 8);
             case BLINK -> g.accent(1, 10, 5, 10).accent(2, 13, 6, 13).ink(9, 2, 9, 12, 14, 7, 9, 2);

@@ -62,7 +62,7 @@ public final class EsperVolley {
         boolean allowed = valid(player, data, charge, now);
         cancel(player);
         var skill = Esper.Skill.VOLLEY;
-        if (!allowed || data.getInt("Power") < skill.cost
+        if (!allowed || data.getInt("Power") < PhaseGear.cost(data,skill.cost)
                 || now < data.getLong("Ready_" + skill.key)) return false;
 
         var level = player.serverLevel();
